@@ -1,8 +1,26 @@
 name: CodeQL
 on:
+  pull_request:
+    paths:
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.mts"
+      - "**/*.cts"
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "**/tsconfig*.json"
+      - "worker/wrangler*.toml"
+      - ".github/codeql/**"
+      - ".github/workflows/codeql.yml"
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
+
+permissions: {}
 
 concurrency:
   group: codeql-${{ github.ref }}
@@ -14,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      security-events: write
+      security-events: write # Upload analysis results to code scanning.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

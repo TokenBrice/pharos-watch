@@ -456,6 +456,7 @@ export async function logCronRun(
         progressWriteTail = progressWriteTail.then(async () => {
           try {
             await runWithOverloadRetry(() => db.prepare(
+              // SAFETY: childAttemptTable selects between two fixed table names. The fallback is one of them.
               `UPDATE ${scheduledIdentity ? childAttemptTable(scheduledIdentity.executionFence) : "scheduled_child_attempts"} SET lease_owner = ? WHERE attempt_key = ? AND terminal_token IS NULL AND lease_owner IS NOT ?`,
             ).bind(owner, scheduledAttemptKey, owner).run());
           } catch (err) {

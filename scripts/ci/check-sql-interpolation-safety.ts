@@ -15,8 +15,8 @@ import { runDirectCli } from "../lib/cli-args.mjs";
 import ts from "typescript";
 
 export const DEFAULT_SQL_SAFETY_ROOTS = ["worker/src", "worker/scripts", "scripts", "functions", "shared/lib"];
-export const SQL_INTERPOLATION_PATTERN = /`\s*(?:(?:SELECT|DELETE|UPDATE|INSERT)[^`]*(?:FROM|INTO|UPDATE|JOIN)\s+\$\{|(?:SELECT|DELETE|UPDATE)[^`]*(?:WHERE|AND|OR|SET)\s+[\w.]+\s*=\s*['"]?\$\{)/i;
-export const SQL_SAFETY_PATTERN = /\/\/\s*SAFETY:/;
+export const SQL_INTERPOLATION_PATTERN = /`\s*(?:UPDATE\s+\$\{|(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)[^`]*(?:FROM|INTO|UPDATE|JOIN)\s+\$\{|(?:SELECT|DELETE|UPDATE)[^`]*(?:WHERE|AND|OR|SET)\s+[\w.]+\s*=\s*['"]?\$\{)/i;
+export const SQL_SAFETY_PATTERN = /^\/\/\s*SAFETY:\s*\S/;
 export const SQL_SAFETY_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 
 const ALLOW_D1_OVERLOAD_PATTERN = /^\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
@@ -667,7 +667,7 @@ export function scanSqlSafetySource(
     if ((checkOverload || checkLoopWrite) && ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;
       const receiver = node.expression.expression;
-      const isStmtMethod = method === "first" || method === "all" || method === "run";
+      const isStmtMethod = method === "first" || method === "all" || method === "raw" || method === "run";
       const isBatchCall = method === "batch" && isDbBatchReceiver(receiver);
 
       let prepareCall: ts.CallExpression | null = null;
@@ -707,19 +707,19 @@ export function scanSqlSafetySource(
         }
       }
 
-      if (checkLoopWrite && method === "run" && (prepareCall !== null || isPreparedVar)) {
+      if (checkLoopWrite && isStmtMethod && (prepareCall !== null || isPreparedVar) && isInsideSameFunctionLoop(node)) {
         const sql = prepareCall
           ? (prepareCall.arguments[0] ? extractSqlFromExpression(prepareCall.arguments[0]) : null)
           : preparedVarSql;
-        if (sql && /\b(?:INSERT|UPDATE|DELETE)\b/i.test(structuralSql(sql))
-          && !/\bLIMIT\b/i.test(structuralSql(sql))
-          && isInsideSameFunctionLoop(node)
+        const structure = sql && structuralSql(sql);
+        if (structure && /\b(?:INSERT|UPDATE|DELETE|REPLACE\s+INTO)\b/i.test(structure)
+          && !/\bLIMIT\b/i.test(structure)
           && !hasReviewedComment(node, sourceFile, ALLOW_D1_LOOP_WRITE_PATTERN, MIN_ESCAPE_REASON_LEN)) {
           const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
           violations.push({
             file: relativePath,
             line,
-            text: `${lines[line - 1]?.trim() ?? ""} (unbatched D1 write .run() inside loop)`,
+            text: `${lines[line - 1]?.trim() ?? ""} (unbatched D1 write .${method}() inside loop)`,
             root,
             rule: "d1-unbatched-loop-write",
           });
@@ -840,7 +840,7 @@ export function printSqlInterpolationSafetyReport(report: SqlSafetyReport): numb
     heading: "SQL interpolation, INSERT arity, or D1 query/write-cost safety violations",
     violations: report.violations.map((violation) =>
       `${violation.file}:${violation.line}: ${violation.rule === "interpolation" ? "" : `[${violation.rule}] `}${violation.text}`),
-    hint: "Fix: guard SQL interpolations with an allowlist or // SAFETY:, wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
+    hint: "Fix: guard SQL interpolations with an allowlist or // SAFETY: <reason>, wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
     scannedCount: report.scannedFiles.length,
   });
 }

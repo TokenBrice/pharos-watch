@@ -183,9 +183,11 @@ describe("check-unused-code production reachability", () => {
 
 const checker = resolve(process.cwd(), "scripts/ci/check-phishing-signatures.ts");
 
-function runPhishingChecker(html: string) {
+function runPhishingChecker(html: string, chunk?: string) {
   const cwd = mkdtempSync(resolve(tmpdir(), "pharos-phishing-signatures-"));
-  mkdirSync(resolve(cwd, "out"));
+  const chunks = resolve(cwd, "out/_next/static/chunks/app");
+  mkdirSync(chunks, { recursive: true });
+  if (chunk) writeFileSync(join(chunks, "page.js"), chunk);
   writeFileSync(resolve(cwd, "out/index.html"), html);
   try {
     return execFileSync(process.execPath, [checker], {
@@ -199,64 +201,38 @@ function runPhishingChecker(html: string) {
 }
 
 describe("check-phishing-signatures", () => {
-  it("scans executable inline scripts even when they carry data-src attributes", () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><script data-src="inline-metadata">try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
-      ),
-    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  const kit = 'try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}';
+
+  it.each([
+    '<script data-src="inline-metadata">',
+    '<script data-note=" src = not-an-attribute">',
+    '<!-- <script src="/ignored.js"> --><script>',
+    '<script>console.log("<!-- benign legacy marker");</script><script>',
+    "<script>",
+  ])("scans inline scripts after %s", (open) => {
+    const end = open === "<script>" ? "</script >" : "</script>";
+    expect(() => runPhishingChecker(`<html><body>${open}${kit}${end}</body></html>`))
+      .toThrow(/Inline-script phishing-kit signatures detected/);
   });
 
-  it("scans inline scripts when src-like text appears inside another attribute value", () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><script data-note=" src = not-an-attribute">try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
-      ),
-    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  it.each([
+    ['window.__PHAROS_TOKEN__ = value', "token-shaped-window-global"],
+    ['new URLSearchParams(location.hash.slice(1)).get("access_token")', "hash-credential-read"],
+    ['wallet.request({method:"eth_sendTransaction",params:[{data:"0xa22cb465"}]})', "wallet-approval-request"],
+  ])("blocks %s in nested chunks", (chunk, signature) => {
+    expect(() => runPhishingChecker("", chunk)).toThrow(signature);
   });
 
-  // Nightly tier: these two pass-path guards (no false positive on an external
-  // src or comment-only markup) run nightly only; the real `out/` scan in
-  // scripts/maintenance/run-pages-release-checks.ts never contains such markup.
-  // The detection and comment-parsing cases below stay on PR.
-  it("continues to skip external script tags that use a real src attribute", { tags: ["nightly"] }, () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><script src="/bundle.js">try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
-      ),
-    ).not.toThrow();
+  it("allows routing, Telegram init data and normal wallet sign-in", () => {
+    expect(runPhishingChecker("", 'new URLSearchParams(window.location.hash).get("tgWebAppData");history.replaceState({key:1},"");wallet.request({method:"personal_sign"})'))
+      .toContain("JS chunks scanned: 1");
   });
 
-  it("ignores commented fake external scripts before scanning real inline scripts", () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><!-- <script src="/ignored.js"> --><script>try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
-      ),
-    ).toThrow(/Inline-script phishing-kit signatures detected/);
-  });
-
-  it("does not scan script-looking markup that only appears inside HTML comments", { tags: ["nightly"] }, () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><!-- <script>window.__PHAROS_TOKEN__ = "comment-only";</script> --><script src="/bundle.js"></script></body></html>`,
-      ),
-    ).not.toThrow();
-  });
-
-  it("scans executable inline scripts after legacy comment markers inside prior scripts", () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><script>console.log("<!-- benign legacy marker");</script><script>try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
-      ),
-    ).toThrow(/Inline-script phishing-kit signatures detected/);
-  });
-
-  it("detects inline phishing signatures when script end tags contain browser-accepted spacing", () => {
-    expect(() =>
-      runPhishingChecker(
-        `<html><body><script>try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script ></body></html>`,
-      ),
-    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  it.each([
+    `<script src="/bundle.js">${kit}</script>`,
+    '<!-- <script>window.__PHAROS_TOKEN__ = "comment-only";</script> --><script src="/bundle.js"></script>',
+  ])("ignores external scripts and comments: %s", { tags: ["nightly"] }, (html) => {
+    expect(() => runPhishingChecker(`<html><body>${html}</body></html>`)).not.toThrow();
   });
 });
 
@@ -270,23 +246,27 @@ describe("Safe Browsing provider boundary", () => {
     await expect(findThreats("fixture-key", stalledFetch, 5)).rejects.toThrow();
   });
 
-  it("rejects malformed success payloads instead of reporting them clean", async () => {
-    const malformedFetch = vi.fn(async () => Response.json({ matches: "bad" })) as unknown as typeof fetch;
-
-    await expect(findThreats("fixture-key", malformedFetch)).rejects.toThrow();
-  });
-
   it("accepts the provider's documented empty-object clean response", async () => {
-    const cleanFetch = vi.fn(async () => Response.json({})) as unknown as typeof fetch;
-
+    const cleanFetch = vi.fn(async (_url: unknown, _init?: RequestInit) => Response.json({}));
     await expect(findThreats("fixture-key", cleanFetch)).resolves.toEqual([]);
+    expect(cleanFetch).toHaveBeenCalledOnce();
+    const { threatEntries } = JSON.parse(String(cleanFetch.mock.calls[0][1]?.body)).threatInfo;
+    const urls = threatEntries.map(({ url }: { url: string }) => url);
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls.length).toBeGreaterThanOrEqual(20);
+    expect(urls.length).toBeLessThanOrEqual(500);
+    expect(urls).toEqual(expect.arrayContaining([
+      "https://pharos.watch/stablecoin/usdt-tether/", "https://pharos.watch/pharoswatchbot/app/",
+      "https://pharos.watch/api/key-pickup/", "https://pharos.watch/docs/", "https://pharosville.pharos.watch/", "https://api.pharos.watch/api/health",
+    ]));
   });
 
   it.each([
+    { matches: "bad" },
     { error: { code: 403, message: "Permission denied" } },
     { status: "unavailable" },
     { matches: [], error: { code: 500, message: "Provider failure" } },
-  ])("rejects HTTP-200 error or unknown envelopes: %j", async (payload) => {
+  ])("rejects malformed, error or unknown HTTP-200 envelopes: %j", async (payload) => {
     const fetchImpl = vi.fn(async () => Response.json(payload)) as unknown as typeof fetch;
 
     await expect(findThreats("fixture-key", fetchImpl)).rejects.toThrow();

@@ -2,7 +2,7 @@
 /**
  * Queries Google's Safe Browsing v4 threatMatches:find API for pharos.watch
  * and key public URLs. Prints any matches and exits non-zero on a flag, so
- * this can be wired into a daily CI cron or invoked manually after deploys.
+ * the monthly CI monitor and manual runs share one verdict.
  *
  * Requires GOOGLE_SAFE_BROWSING_API_KEY. The Safe Browsing API is free for
  * the volumes we need (thousands of lookups per day). Get a key at:
@@ -13,18 +13,27 @@
  * platformTypes: ANY_PLATFORM (covers all platforms) for URL targets.
  */
 
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { runDirectCli } from "../lib/cli-args.mjs";
 import { z } from "zod";
 
 const API_KEY = process.env.GOOGLE_SAFE_BROWSING_API_KEY;
 
+// One Lookup API v4 request (500 URLs maximum). Keep inputs public and query-free.
 const URLS_TO_CHECK = [
-  "https://pharos.watch/",
-  "https://pharos.watch/api/",
-  "https://pharos.watch/funding/",
-  "https://pharos.watch/stablecoins/",
-  "https://pharos.watch/methodology/",
+  ...[
+    "/", "/api/", "/api/key-pickup/", "/funding/", "/stablecoins/", "/methodology/",
+    "/stablecoin/usdt-tether/", "/stablecoin/usdc-circle/",
+    "/screener/", "/compare/", "/portfolio/", "/safety-scores/", "/depeg/",
+    "/stability-index/", "/liquidity/", "/yield/", "/flows/", "/chains/",
+    "/freezewatch/", "/dependency-map/", "/digest/", "/docs/", "/status/",
+    "/pharoswatchbot/", "/pharoswatchbot/app/",
+  ].map((path) => SITE_ORIGIN + path),
   "https://pharosville.pharos.watch/",
+  `${API_ORIGIN}/`,
+  API_ORIGIN + API_PATHS.health(),
+  API_ORIGIN + API_PATHS.stablecoins(),
 ];
 
 const THREAT_TYPES = [

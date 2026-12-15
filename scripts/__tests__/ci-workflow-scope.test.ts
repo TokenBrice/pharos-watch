@@ -224,11 +224,21 @@ describe("CI workflow scope", () => {
     expect(shardRun?.env).toEqual({ PHAROS_VITEST_FILE_TIMINGS: ".tmp/vitest-file-timings-${{ matrix.shard }}.json" });
   });
 
-  it("runs CodeQL weekly on Monday and manual dispatch, not pushes", () => {
+  it("runs CodeQL on scoped PRs, Mondays and dispatch only", () => {
     const workflow = readWorkflow("codeql.yml");
-    expect(workflow.on.push).toBeUndefined();
-    expect(workflow.on).toHaveProperty("workflow_dispatch");
-    expect(workflow.on.schedule).toEqual([{ cron: "0 6 * * 1" }]);
+    const job = workflow.jobs["codeql-analyze"];
+    expect(job.permissions).toEqual({ "security-events": "write" });
+    expect(job.steps[0].with["persist-credentials"]).toBe(false);
+    for (const step of job.steps) expect(step.uses).toMatch(/@[a-f0-9]{40}$/);
+    expect(workflow.on).toEqual({
+      pull_request: { paths: [
+        ...["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"].map((ext) => `**/*.${ext}`),
+        "**/package.json", "**/package-lock.json", "**/tsconfig*.json", "worker/wrangler*.toml",
+        ".github/codeql/**", ".github/workflows/codeql.yml",
+      ] },
+      schedule: [{ cron: "0 6 * * 1" }],
+      workflow_dispatch: null,
+    });
   });
 
   it("restricts auxiliary production publishers to main for manual and scheduled runs", () => {
