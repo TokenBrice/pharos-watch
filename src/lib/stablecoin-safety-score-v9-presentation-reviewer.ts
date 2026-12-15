@@ -16,7 +16,7 @@ import {
   SAFETY_SCORE_V9_DOCUMENTATION_ONLY_LIMITED_SUFFIX,
   SAFETY_SCORE_V9_EVIDENCE_LEVEL_DESCRIPTIONS,
 } from "@/lib/safety-score-v9-labels";
-import { readV9PricedUnknown, type V9PricedUnknown } from "@/lib/safety-score-v9-consumers";
+import { readV9PricedUnknown, type V9PricedUnknown } from "@/lib/safety-score-v9-card-readers";
 
 const PILLARS = [
   ["backing", "Backing"],

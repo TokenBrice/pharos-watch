@@ -1,3 +1,4 @@
+import { readDdrTrackRecord } from "./stablecoin-detail-ddr-availability";
 import { formatElapsedSeconds, formatIsoDate } from "@shared/lib/format";
 import {
   DDRR_PUBLIC_WARNING,
@@ -158,10 +159,8 @@ export function projectDdrTrackRecordSummary(
   data: DdrrResponse | undefined,
   stablecoinId: string,
 ): DdrTrackRecordSummary | null {
-  if (!data || !Array.isArray(data.rows) || !stablecoinId) return null;
-
-  const authoritative = data.summary.byStablecoin?.find((coin) => coin.stablecoinId === stablecoinId);
-  if (!authoritative || authoritative.reviewedRowCount <= authoritative.notCalledCount) return null;
+  const authoritative = readDdrTrackRecord(data, stablecoinId);
+  if (!data || !authoritative) return null;
   const rows = data.rows.filter(
     (row): row is DdrrResponseRow =>
       row != null && row.stablecoinId === stablecoinId && Number.isFinite(row.startedAt),

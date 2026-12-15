@@ -17,6 +17,13 @@ export const FeedbackModal = dynamic(
   { ssr: false, loading: () => null },
 );
 
+// The caller keeps the same static fallback through the viewport and chunk waits.
+export const ContagionSnapshot = dynamic(
+  () => import("@/components/stablecoin-detail/contagion-snapshot").then((mod) => mod.ContagionSnapshot),
+);
+export const RedemptionRouteSection = dynamic(
+  () => import("@/components/stablecoin-detail/redemption-backstop-card").then((mod) => mod.RedemptionRouteSection),
+);
 export const McapChart = dynamic(
   () => import("@/components/chart-primitives/mcap-chart").then((mod) => mod.McapChart),
   { loading: () => <Skeleton className="h-[420px] w-full rounded-xl" /> },

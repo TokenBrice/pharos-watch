@@ -1,6 +1,5 @@
 "use client";
 
-import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
@@ -9,10 +8,6 @@ import { cn } from "@/lib/utils";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import { SCORE_TIER_5_CLASSES, SCORE_TIER_5_POLICY, resolveScoreTier5 } from "@shared/lib/classification";
-import {
-  REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS,
-  type RedemptionCoverageReasonCode,
-} from "@shared/data/coverage-dispositions/redemption-coverage-dispositions";
 import { formatPercent, formatV9PresentationUsd } from "@shared/lib/format";
 import {
   REDEMPTION_BACKSTOP_COMPONENT_WEIGHTS,
@@ -35,12 +30,12 @@ import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosu
 import { StationLabel } from "@/components/stablecoin-detail/rail-station";
 import { RedemptionRouteRail } from "@/components/stablecoin-detail/redemption-route-rail";
 import { ScoreBandSpectrum, type SpectrumBand } from "@/components/stablecoin-detail/score-band-spectrum";
-import { ScorePill } from "@/components/stablecoin-detail/score-pill";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { deriveDataHealth } from "@/lib/data-health";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import type { StablecoinDetailStaleQuery } from "@/lib/stablecoin-detail-view-model-types";
+import { isEntryRoute, NoHolderRouteSection } from "./redemption-route-evidence";
 import { buildRedemptionBackstopCardViewModel } from "./redemption-backstop-card-view-model";
 
 type ExitBreakdown = NonNullable<SafetyScoreV9CurrentCard["breakdowns"]>["exit"];
@@ -126,13 +121,6 @@ function MetadataBadgeList({ items }: { items: readonly { label: string; value: 
   );
 }
 
-const NO_HOLDER_ROUTE_REASONS: Partial<Record<RedemptionCoverageReasonCode, string>> = {
-  "pegkeeper-only": "Only PegKeeper contracts redeem; holders exit through markets.",
-  "no-holder-route": "No issuer or protocol route lets ordinary holders redeem; holders exit through markets.",
-  "borrower-repay-only": "Only borrowers repaying debt reclaim collateral; holders exit through markets.",
-  "secondary-market-only": "Holders exit through secondary markets only.",
-};
-
 /**
  * Why the route has no score, without a "not rated" prefix: the header pill
  * says "Not rated", so the verdict states only the reason. The Exit pillar
@@ -209,14 +197,6 @@ function SpectrumScoreLabel({ score }: { score: number }) {
       </span>
     </div>
   );
-}
-
-/** Opaque publication keys may change across generations; only typed identity joins routes. */
-export function isEntryRoute(
-  route: Pick<ExitAlternativeRoute, "routeId" | "lane">,
-  entry: RedemptionBackstopEntry,
-): boolean {
-  return route.lane === "redemption" && route.routeId === redemptionRouteId(entry.stablecoinId, entry.routeFamily);
 }
 
 /** Missing evidence cannot be zero-filled into a displayed total or cap delta. */
@@ -461,20 +441,8 @@ function ExitRouteUsage({ rows, heading }: { rows: readonly ExitRouteUsageRow[];
 
 const methodologyHint = <MethodologyHint topic="redemptionBackstop" />;
 
-/** The reviewed "no holder route" reason for a coin without a scored route, if one is published. */
-function noHolderRouteReason(coinId: string) {
-  const disposition = REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS.find((row) => row.id === coinId);
-  const reason = disposition ? NO_HOLDER_ROUTE_REASONS[disposition.reasonCode] : undefined;
-  return disposition && reason !== undefined ? { disposition, reason } : null;
-}
-
 /** The page's redemption health lane: endpoint generation, budgets, error and retention. */
 type RedemptionFreshnessLane = Pick<StablecoinDetailStaleQuery, "dataUpdatedAt" | "error" | "hasData" | "meta">;
-
-/** Whether `RedemptionRouteSection` renders anything for this coin. */
-export function hasRedemptionRouteModule(entry: RedemptionBackstopEntry | null | undefined, coinId: string): boolean {
-  return entry != null || noHolderRouteReason(coinId) !== null;
-}
 
 /**
  * Exit-evidence module: the scored redemption route, an explicit "No holder
@@ -510,32 +478,11 @@ export function RedemptionRouteSection({
       />
     );
   }
-  const noHolder = noHolderRouteReason(coinId);
-  if (!noHolder) return null;
-  const { disposition, reason } = noHolder;
   const usage = buildExitRouteUsage(reportCard, null);
   return (
-    <EvidenceModule
-      id="redemption"
-      title="Redemption route"
-      variant={variant}
-      stripForm
-      methodology={methodologyHint}
-      headerRight={
-        <ScorePill label="No holder route" title="No holder redemption route exists, so none is scored" className="font-sans" />
-      }
-      verdict={reason}
-      footer={
-        <EvidenceFooter
-          notes={<p>{disposition.blocker}</p>}
-          notesCount={1}
-          sources={disposition.evidenceUrls.map((url) => ({ label: new URL(url).hostname, url }))}
-          reviewed={disposition.reviewedDate}
-        />
-      }
-    >
+    <NoHolderRouteSection coinId={coinId} variant={variant}>
       {usage ? <ExitRouteUsage rows={usage} heading="Where the Exit pillar looks instead" /> : null}
-    </EvidenceModule>
+    </NoHolderRouteSection>
   );
 }
 

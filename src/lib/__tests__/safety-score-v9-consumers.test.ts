@@ -4,8 +4,9 @@ import { projectV9Table as toTable, projectV9TableCard as toTableCard, projectV9
 import { ReportCardsV9DetailResponseSchema as DetailSchema, ReportCardsV9TableResponseSchema as TableSchema } from "@shared/types/report-cards-v9-projections";
 import {
   buildV9PortfolioProjection as buildPortfolio, buildV9SafetyTableMap as buildMap, buildV9SafetyTableRows as buildRows,
-  getV9GradeRiskBucket as riskBucket, resolveV9ConsumerResponse as resolveV9, readV9CardMintComponent as readMint, readV9CardIssuanceSummary as readIssuance,
+  getV9GradeRiskBucket as riskBucket, resolveV9ConsumerResponse as resolveV9,
 } from "@/lib/safety-score-v9-consumers";
+import { readV9CardMintComponent as readMint, readV9CardIssuanceSummary as readIssuance } from "@/lib/safety-score-v9-card-readers";
 import { buildStablecoinTableInputs } from "@/lib/stablecoin-table-inputs";
 import { makePublishedProcessDiagnostic } from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
 import { makeReportCardsV9ArchivedResponse as v9Archived, makeReportCardsV9Response as v9Res, makeV9Card as v9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";

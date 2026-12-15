@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { IntentLink } from "@/components/intent-link";
+import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { ContractDeployments } from "@/components/stablecoin-detail/contract-deployments";
 import { StablecoinDetailLoadingShell } from "@/components/stablecoin-detail/loading-shell";
 import { StablecoinDetailIdentityProvider } from "@/components/stablecoin-detail/module-title";
@@ -42,6 +43,8 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { DetailContent } from "./detail-content";
+import { FailureScenarioDossierLink } from "./detail-risk-context-sections";
+import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { HistoryTabs } from "./detail-lazy-sections";
 
 function DetailLoadingShell({
@@ -51,6 +54,7 @@ function DetailLoadingShell({
   logoSrc,
   heading,
   mechanismArchetype,
+  scenarioLink,
   exploreNextContent,
   depegHistoryPreview,
   firstFoldContent,
@@ -61,6 +65,7 @@ function DetailLoadingShell({
   logoSrc?: string;
   heading?: string;
   mechanismArchetype?: MechanismArchetype | null;
+  scenarioLink: ReactNode;
   exploreNextContent: ReactNode;
   depegHistoryPreview?: ReactNode;
   firstFoldContent?: ReactNode;
@@ -76,8 +81,8 @@ function DetailLoadingShell({
         heading={heading}
       />
       {firstFoldContent}
-      <div className="mt-10 rounded-xl border border-border/60 p-4">
-        <Skeleton className="mb-4 h-6 w-32" />
+      <div id="overview" className="mt-10 rounded-xl border border-border/60 p-4">
+        <Skeleton id="risk" className="mb-4 h-6 w-32" />
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex items-center gap-4">
             <Skeleton className="h-14 w-14 rounded-lg" />
@@ -86,7 +91,7 @@ function DetailLoadingShell({
               <Skeleton className="h-4 w-28" />
             </div>
           </div>
-          <Skeleton className="h-[180px] rounded-xl" />
+          <Skeleton id="reserves" className="h-[180px] rounded-xl" />
         </div>
       </div>
       <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -94,6 +99,7 @@ function DetailLoadingShell({
         <Skeleton className="h-[200px] rounded-xl" />
       </div>
       <Skeleton className="mt-12 h-[420px] rounded-xl" />
+      {scenarioLink}
       {/* Contracts are registry facts, not live lanes, so the in-flow module
           mounts before the dossier settles. It is the only `#contracts` owner
           here: the shell is replaced by the loaded layout, whose below-xl copy
@@ -267,7 +273,13 @@ function StablecoinDetailClientContent({
     },
   });
 
+  // An offline export may have no market lanes. The published dossier
+  // still needs a crawlable return path before the ready layout takes over.
+  const scenarioLink = failureScenario && !failureScenario.isDraft ? (
+    <FailureScenarioDossierLink coinId={id} id="how-it-breaks" />
+  ) : null;
   if (viewModel.status === "loading") {
+    const { rest } = placeCoinNotices(coin.notices);
     const mechanismArchetype = resolveMechanismArchetype(coin, CLIENT_TRACKED_META_BY_ID);
     return (
       <DetailLoadingShell
@@ -277,9 +289,21 @@ function StablecoinDetailClientContent({
         logoSrc={logoSrc}
         heading={heading}
         mechanismArchetype={mechanismArchetype}
+        scenarioLink={scenarioLink}
         exploreNextContent={exploreNextContent}
         depegHistoryPreview={depegHistoryPreview}
-        firstFoldContent={<>{sameTickerNotice}{firstFoldContent}</>}
+        firstFoldContent={
+          <>
+            {coin.status !== "frozen" && rest.length > 0 ? (
+              <div id="holder-notices" tabIndex={-1} className={SECTION_SCROLL_MT}><NoticeStack notices={rest} /></div>
+            ) : null}
+            {sameTickerNotice}
+            <div className="text-sm leading-relaxed text-muted-foreground">
+              {coin.oneLiner ? <p className="mt-3">{coin.oneLiner}</p> : null}
+              {firstFoldContent}
+            </div>
+          </>
+        }
       />
     );
   }
@@ -293,6 +317,7 @@ function StablecoinDetailClientContent({
         {/* Registry-backed SSR answer and shared-ticker bar; a failed API read never erases them. */}
         {sameTickerNotice}
         {firstFoldContent}
+        {scenarioLink}
         {/* The list read failed, but the recorded depeg ledger is static: keep
             its dated facts at the History module's lower-page position, with
             Depeg selected because the Grade tab cannot resolve here. */}

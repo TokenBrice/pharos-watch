@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDepegResolverReview, useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
 import { HISTORY_PANEL_ANCHORS, TAB_PANEL_REVEAL_EVENT } from "@/lib/anchor-reveal";
 import { isDepegResolverEnabled, isDepegResolverReviewerEnabled } from "@/lib/feature-flags";
-import { projectDdrTrackRecordSummary } from "@/lib/stablecoin-detail-ddr-track-record-client";
+import { readDdrTrackRecord } from "@/lib/stablecoin-detail-ddr-availability";
 import { cn } from "@/lib/utils";
 
 type DepegHistoryProps = Omit<
@@ -130,7 +130,7 @@ function HistoryTabAvailabilityProbe({
       || gradeData.history.length > 0
     ));
   const ddr = ddrEnabled && (
-    projectDdrTrackRecordSummary(ddrData, stablecoinId) != null
+    readDdrTrackRecord(ddrData, stablecoinId) != null
     || ddrQuery.error != null
     || ddrData?._meta?.degraded === true
     || (ddrData != null && ddrData.summary.byStablecoin == null)

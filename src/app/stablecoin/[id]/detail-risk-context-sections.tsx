@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import { Suspense, type ReactNode, type Ref } from "react";
 import { ChartPie, Unlink } from "lucide-react";
 import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { AccessPosturePanel } from "@/components/stablecoin-detail/access-posture-panel";
@@ -11,13 +11,13 @@ import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-modu
 import { FailureScenarioModule } from "@/components/stablecoin-detail/failure-scenario/failure-scenario-module";
 import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
 import { FreezeSeizureModule } from "@/components/stablecoin-detail/freeze-seizure-card";
-import { ContagionSnapshot } from "@/components/stablecoin-detail/contagion-snapshot";
+import { DependencyContextShell } from "@/components/stablecoin-detail/dependency-context-shell";
 import { MintAuthoritySection } from "@/components/stablecoin-detail/mint-authority-section";
 import {
   OracleLiquidationSection,
   oracleModuleSize,
 } from "@/components/stablecoin-detail/oracle-liquidation-section";
-import { RedemptionRouteSection } from "@/components/stablecoin-detail/redemption-backstop-card";
+import { NoHolderRouteSection } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { RegulatoryStandingCard } from "@/components/stablecoin-detail/regulatory-standing-card";
 import type {
   PillarEvidenceAnchors,
@@ -43,13 +43,28 @@ import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-clien
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { resolveMechanismArchetype } from "@shared/lib/classification";
 import {
+  ContagionSnapshot,
   DEWSDetail,
   FlowsSection,
   PegStabilityCard,
+  RedemptionRouteSection,
   ReservesSection,
   StablecoinSafetyScoreV9Card,
   StablecoinDepegResolverCard,
 } from "./detail-lazy-sections";
+
+export function FailureScenarioDossierLink({ coinId, id }: { coinId: string; id?: string }) {
+  return (
+    <p id={id} className={cn("text-sm", id && SECTION_SCROLL_MT)}>
+      <IntentLink
+        href={`/learn/scenarios/${coinId}/`}
+        className="pharos-focus-ring inline-flex min-h-8 items-center rounded-sm font-medium text-muted-foreground hover:text-foreground hover:underline hover:underline-offset-4"
+      >
+        Read full failure scenario dossier &rarr;
+      </IntentLink>
+    </p>
+  );
+}
 
 type ReadyDetailViewModel = Extract<StablecoinDetailViewModel, { status: "ready" }>;
 
@@ -291,16 +306,27 @@ function ExitBoard({
   viewModel: ReadyDetailViewModel;
   visibility: PillarEvidenceBoardVisibility;
 }) {
+  // Keep the reviewed reason and anchor in the export, even before a live read.
+  const routePlaceholder = viewModel.redemptionBackstop
+    ? <Skeleton id="redemption" className="h-[320px] w-full rounded-xl" />
+    : <NoHolderRouteSection coinId={viewModel.coin.id} />;
   return (
     <PillarBoard id="exit-evidence" title="Exit evidence" visibility={visibility}>
       {shared.redemptionEvidence.kind === "route" ? (
-        <RedemptionRouteSection
-          entry={viewModel.redemptionBackstop}
-          reportCard={viewModel.reportCard}
-          coinId={viewModel.coin.id}
-          variant="module"
-          freshness={viewModel.staleQueries.find((query) => query.preset === "redemptionBackstops")}
-        />
+        <LazySection
+          minHeight={viewModel.redemptionBackstop ? 320 : undefined}
+          placeholder={routePlaceholder}
+        >
+          <Suspense fallback={routePlaceholder}>
+            <RedemptionRouteSection
+              entry={viewModel.redemptionBackstop}
+              reportCard={viewModel.reportCard}
+              coinId={viewModel.coin.id}
+              variant="module"
+              freshness={viewModel.staleQueries.find((query) => query.preset === "redemptionBackstops")}
+            />
+          </Suspense>
+        </LazySection>
       ) : shared.redemptionEvidence.kind === "placeholder" ? (
         shared.redemptionEvidence.status === "empty" ? (
           <EvidenceStateStrip id="redemption" title="Redemption route" state="not-reviewed" density="main" />
@@ -451,6 +477,9 @@ export function DetailRiskContextSections({
   const resolvedMechanismArchetype = resolveMechanismArchetype(viewModel.coin, TRACKED_META_BY_ID);
   const archetypeOverride = viewModel.coin.archetypeOverride === true;
   const isWrapperVariant = viewModel.isVariant && !archetypeOverride;
+  const staticContext = variantRelationshipCard ? (
+    <DependencyContextShell stablecoinId={viewModel.id}>{variantRelationshipCard}</DependencyContextShell>
+  ) : null;
   const parentArchetype = isWrapperVariant && viewModel.variantParent
     ? resolveMechanismArchetype(viewModel.variantParent, TRACKED_META_BY_ID)
     : null;
@@ -527,7 +556,7 @@ export function DetailRiskContextSections({
             width, stacked. Paired cards share one height so the row reads
             as a unit; each pins its folds to its foot, so the shorter one's
             slack sits above its folds, not as a blank band under them. */}
-        <div className={cn("grid gap-6", pairScoreAndReserves ? "items-stretch lg:grid-cols-2" : "items-start")}>
+        <div id="risk" className={cn(SECTION_SCROLL_MT, "grid gap-6", pairScoreAndReserves ? "items-stretch lg:grid-cols-2" : "items-start")}>
           <section id="report-card" className={cn("min-w-0", SECTION_SCROLL_MT, pairScoreAndReserves && "lg:flex lg:flex-col lg:[&>*]:flex-1")}>
             {isTokenizedFund ? (
               <TokenizedFundPanel
@@ -652,16 +681,7 @@ export function DetailRiskContextSections({
           {/* The standalone dossier (`/learn/scenarios/<id>/`, the path
               `failureScenarioDossierPath` owns) is additive: this section keeps
               its thesis, stages and figures. Drafts have no published dossier. */}
-          {failureScenario.isDraft ? null : (
-            <p className="text-sm">
-              <IntentLink
-                href={`/learn/scenarios/${viewModel.id}/`}
-                className="pharos-focus-ring inline-flex min-h-8 items-center rounded-sm font-medium text-muted-foreground hover:text-foreground hover:underline hover:underline-offset-4"
-              >
-                Read full failure scenario dossier &rarr;
-              </IntentLink>
-            </p>
-          )}
+          {failureScenario.isDraft ? null : <FailureScenarioDossierLink coinId={viewModel.id} />}
         </div>
       ) : null}
 
@@ -674,10 +694,11 @@ export function DetailRiskContextSections({
         {/* A frozen archive keeps only its static relationship; the dependency
             context reads current report cards and supply. */}
         {viewModel.coin.status === "frozen" ? variantRelationshipCard : (
-          <ContagionSnapshot
-            stablecoinId={viewModel.id}
-            variantRelationshipCard={variantRelationshipCard}
-          />
+          <LazySection minHeight={contextHasContent ? 240 : undefined} placeholder={staticContext}>
+            <Suspense fallback={staticContext}>
+              <ContagionSnapshot stablecoinId={viewModel.id} variantRelationshipCard={variantRelationshipCard} />
+            </Suspense>
+          </LazySection>
         )}
       </div>
     </>

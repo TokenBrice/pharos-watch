@@ -854,14 +854,16 @@ export function DetailContent({
           viewModel={viewModel}
         />
       </div>
-      <FeedbackModal
-        open={feedbackOpen}
-        onOpenChange={onFeedbackOpenChange}
-        defaultType="data-correction"
-        stablecoinId={viewModel.coin.id}
-        stablecoinName={viewModel.coin.name}
-        pegValue={isObservedPrice(viewModel.coinData) && viewModel.coinData.price != null ? `$${viewModel.coinData.price.toFixed(6)}` : undefined}
-      />
+      {feedbackOpen ? (
+        <FeedbackModal
+          open={feedbackOpen}
+          onOpenChange={onFeedbackOpenChange}
+          defaultType="data-correction"
+          stablecoinId={viewModel.coin.id}
+          stablecoinName={viewModel.coin.name}
+          pegValue={isObservedPrice(viewModel.coinData) && viewModel.coinData.price != null ? `$${viewModel.coinData.price.toFixed(6)}` : undefined}
+        />
+      ) : null}
     </div>
   );
 }
