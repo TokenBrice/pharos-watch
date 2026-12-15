@@ -24,7 +24,7 @@ import { PlotMapPortrait } from "../cemetery/plot-map-portrait";
 import type { PlotMapPortraitSlotProps } from "../cemetery/plot-map-portrait-slot";
 import { PlotMapHero } from "../cemetery/plot-map-hero";
 import { PlotMapRecordCard } from "../cemetery/plot-map-record-card";
-import { PLOT_VIEWPORT_BANDS, desktopPlotLayout } from "../cemetery/plot-map-scene";
+import { PLOT_VIEWPORT_BANDS, PlotMapScene, desktopPlotLayout } from "../cemetery/plot-map-scene";
 import { PLOT_PORTRAIT_QUERY } from "../cemetery/use-plot-layout";
 
 // vi.mock factories are hoisted above the imports, so the helper loads lazily inside it.
@@ -157,10 +157,7 @@ function renderHero(heroRows = rows, heroAsOf = asOf, heroLayout = layout) {
   return screen.getByRole("region", { name: "Stablecoin Cemetery" });
 }
 
-// The keyboard census needs the production plan; the pinning, phone and
-// responsive-continuity cases exercise the hero's interaction contract instead,
-// so they render a small plan that still carries the two named graves. Laying
-// out every registered grave per case was most of this file's cost.
+// Only the keyboard census needs every grave. Keep pinning and handoff tests small.
 const pinCohortRows = [...rows.slice(0, 12), ...rows.filter((row) =>
   row.id === UST || row.id === "mim-abracadabra")]
   .filter((row, index, all) => all.findIndex((candidate) => candidate.id === row.id) === index);
@@ -179,8 +176,7 @@ describe("PlotMapHero keyboard model", () => {
 
   it("walks a section chronologically with ←/→, crosses sections at the nearest date with ↑/↓, and jumps with Home/End", () => {
     renderHero();
-    // The newest grave can belong to the final cause lane after a catalog update.
-    // Choose a lane with both an in-lane neighbor and a later nonempty lane.
+    // Need both a peer and a later occupied lane.
     const sectionIndex = map.keyboard.sections.findIndex((s, index) =>
       s.ids.length > 1 && map.keyboard.sections.slice(index + 1).some((other) => other.ids.length > 0),
     );
@@ -457,37 +453,41 @@ describe("desktopPlotLayout and SSR contracts", () => {
     selection.real = true;
 
     const heroHtml = renderToStaticMarkup(<CemeteryScene />);
-    expect(heroHtml).toContain('aria-label="Stablecoin Cemetery plot map"');
-    expect(heroHtml).not.toContain("<title");
-    expect(heroHtml).toContain("data-plot-strata-divider");
-    expect(heroHtml).toContain("cem-world-clip");
-    expect(heroHtml).toContain("cem-sea-fade");
-    expect(heroHtml).toContain("cem-g-col-dim");
-    expect(heroHtml).toContain("cem-g-sea");
-    // Item 2: SSR emits real desktop grave anchors directly inside objects (no duplicated hits/focus layers) and a
-    // lightweight portrait skeleton (zero walk-* grave hit anchors) with a <noscript> desktop fallback.
-    expect(heroHtml).toContain('id="grave-ust-terrausd-2022-05"');
-    expect(heroHtml).not.toContain('data-plot-layer="hits"');
-    expect(heroHtml).not.toContain('data-plot-layer="focus"');
-    expect(heroHtml).toContain("data-plot-portrait-skeleton");
-    expect(heroHtml).not.toContain('id="walk-');
-    expect(heroHtml).toContain("<noscript>");
-    // Item 10: SE lawn inscription explicitly scopes the empty front lanes instead of claiming all causes.
-    expect(heroHtml).toContain("NO ABANDONED OR COUNTERPARTY");
-    expect(heroHtml).toContain("DEATHS RECORDED BEFORE 2022");
-    expect(heroHtml).not.toContain(">NONE RECORDED BEFORE 2022<");
+    for (const token of [
+      'aria-label="Stablecoin Cemetery plot map"', "data-plot-strata-divider", "cem-world-clip",
+      "cem-sea-fade", "cem-g-col-dim", "cem-g-sea", `id="grave-${UST}"`, "data-plot-portrait-skeleton",
+      "<noscript>", "NO ABANDONED OR COUNTERPARTY", "DEATHS RECORDED BEFORE 2022",
+    ]) expect(heroHtml).toContain(token);
+    for (const token of ["<title", 'data-plot-layer="hits"', 'data-plot-layer="focus"', 'id="walk-', ">NONE RECORDED BEFORE 2022<"]) {
+      expect(heroHtml).not.toContain(token);
+    }
+
+    // Expand every relative edge and compare the entire desktop scene against the OG polygon renderer.
+    const state = { hotId: null, hotFocus: false, pinnedId: null, tabId: map.keyboard.initialId, dim: null, beamAimed: false, zoom: null, flowers: {} };
+    const world = (html: string) => html.split("data-plot-world")[1].split("data-plot-beam")[0];
+    const compact = world(heroHtml);
+    expect(compact).not.toContain("<polygon");
+    expect(compact.match(/<a id="grave-/g)).toHaveLength(rows.length);
+    const expanded = compact.replace(/<path class="([^"]+)" d="M([\d., -]+l[\d., -]+)z"><\/path>/g, (_, cls, d: string) => {
+      let x = 0, y = 0;
+      const points = d.split(/[l ]/).map((pair) => {
+        const [dx, dy] = pair.split(",").map(Number);
+        x += dx * 10;
+        y += dy * 10;
+        return `${x / 10},${y / 10}`;
+      });
+      return `<polygon class="${cls}" points="${points.join(" ")}"></polygon>`;
+    });
+    expect(expanded).toBe(world(renderToStaticMarkup(<PlotMapScene map={map} layout={layout} atlas={atlas} state={state} />)));
 
     const portraitHtml = renderToStaticMarkup(<PlotMapPortrait map={portraitMap} atlas={atlas} />);
     expect(portraitHtml).not.toMatch(/title="/);
 
     const legendHtml = renderToStaticMarkup(<PlotMapLegend firstYear={stats.firstYear} lastYear={stats.latestYear} />);
     expect(legendHtml.match(/data-plot-lens="[^"]+"/g) ?? []).toHaveLength(14);
-    // F15: SSR legend lens buttons are inert (`disabled`, no dead `aria-pressed`) until hydrated and show explicit ranges.
     expect(legendHtml.match(/disabled=""/g) ?? []).toHaveLength(14);
     expect(legendHtml).not.toContain('aria-pressed="false"');
-    expect(legendHtml).toContain("$10M–$100M");
-    expect(legendHtml).toContain("$100M–$1B");
-    expect(legendHtml).toContain("$1B–$10B");
+    for (const range of ["$10M–$100M", "$100M–$1B", "$1B–$10B"]) expect(legendHtml).toContain(range);
 
     const unrecordedRow = rows.find((r) => r.peak === null)!;
     const cardHtml = renderToStaticMarkup(recordCard(unrecordedRow, "inspector"));
@@ -495,7 +495,7 @@ describe("desktopPlotLayout and SSR contracts", () => {
     expect(cardHtml).not.toMatch(/title="/);
   });
 
-  it("keeps 0 pointer theft across all 134 visible desktop medallions (A4)", () => {
+  it("prevents pointer theft across all visible desktop medallions (A4)", () => {
     const p = PLOT_PROJECTIONS[map.projection];
     const byDraw = [...map.graves].sort((a, b) => a.draw - b.draw);
     const geos = new Map(byDraw.map((g) => [g.id, graveGeometry(p, g)]));

@@ -56,6 +56,7 @@ import { PlotMapPortraitSlot } from "./plot-map-portrait-slot";
 import { PlotMapRecordCard } from "./plot-map-record-card";
 import { PlotMapScene, createPlotMapSceneHandle, desktopLayoutStyle, type PlotDesktopLayout, type PlotDim, type PlotSceneState, type PlotMapSceneHandle } from "./plot-map-scene";
 import {
+  CompactPlotMarks,
   PLOT_FLOWER_MAX,
   describePlotLens,
   matchesPlotLens,
@@ -1293,6 +1294,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
       <div className={styles.stageWrap} data-plot-stage-wrap>
         {map ? (
           <PlotMapScene
+            Marks={CompactPlotMarks}
             stageRef={registerSceneStage}
             registerGrave={registerSceneGrave}
             map={map}

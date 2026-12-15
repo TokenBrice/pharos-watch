@@ -37,13 +37,16 @@ function isD1OnlyCacheBackedActiveCoin(meta: WorkerRuntimeStablecoinMeta): boole
   return meta.detailProvider === "coingecko" && (!meta.geckoId || !isCoinGeckoHistoryAllowed(meta.geckoId));
 }
 
-function boundSnapshotEntry(
-  entry: DetailSnapshotInputEntry,
-  sources: DetailSnapshotInputEntry["sources"],
-): DetailSnapshotInputEntry {
-  return new TextEncoder().encode(JSON.stringify(entry)).byteLength > DETAIL_SNAPSHOT_INPUT_ENTRY_MAX_BYTES
-    ? { id: entry.id, status: "unavailable", reason: "entry-too-large", sources }
-    : entry;
+function historyFreshness(updatedAt: number) {
+  const maxAgeSec = API_FRESHNESS_MAX_AGE_SEC.supplyHistory;
+  return { status: Date.now() - updatedAt < maxAgeSec * 1000 ? "fresh" : "stale", maxAgeSec } as const;
+}
+
+function boundSnapshotEntry(entry: DetailSnapshotInputEntry): DetailSnapshotInputEntry {
+  if (new TextEncoder().encode(JSON.stringify(entry)).byteLength <= DETAIL_SNAPSHOT_INPUT_ENTRY_MAX_BYTES) return entry;
+  // An oversized optional lane must not mask the original detail failure.
+  const reason = entry.status === "unavailable" ? entry.reason : "entry-too-large";
+  return { id: entry.id, status: "unavailable", reason, sources: entry.sources };
 }
 
 /**
@@ -141,7 +144,7 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
                 },
               },
               sources,
-            }, sources));
+            }));
             continue;
           }
           entries.push(boundSnapshotEntry({
@@ -151,13 +154,10 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
             supplyHistory,
             updatedAt: { supplyHistory: supplyHistoryUpdatedAt },
             freshness: {
-              supplyHistory: {
-                status: Date.now() - supplyHistoryUpdatedAt < API_FRESHNESS_MAX_AGE_SEC.supplyHistory * 1000 ? "fresh" : "stale",
-                maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.supplyHistory,
-              },
+              supplyHistory: historyFreshness(supplyHistoryUpdatedAt),
             },
             sources,
-          }, sources));
+          }));
           continue;
         }
         if (isD1OnlyCacheBackedActiveCoin(meta)) {
@@ -208,13 +208,10 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
                 status: Date.now() - liveSummaryUpdatedAt < CACHE_TTL_SECONDS * 1000 ? "fresh" : "stale",
                 maxAgeSec: CACHE_TTL_SECONDS,
               },
-              supplyHistory: {
-                status: Date.now() - supplyHistoryUpdatedAt < API_FRESHNESS_MAX_AGE_SEC.supplyHistory * 1000 ? "fresh" : "stale",
-                maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.supplyHistory,
-              },
+              supplyHistory: historyFreshness(supplyHistoryUpdatedAt),
             },
             sources,
-          }, sources));
+          }));
           continue;
         }
         entries.push({ id, status: "unavailable", reason: "detail-cache-missing", sources });
@@ -232,7 +229,18 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
         continue;
       }
       if (isActiveStablecoinMeta(meta) && age >= DETAIL_STALE_CACHE_MAX_AGE_SECONDS) {
-        entries.push({ id, status: "unavailable", reason: "detail-cache-too-old", sources });
+        const expired: DetailSnapshotInputEntry = { id, status: "unavailable", reason: "detail-cache-too-old", sources };
+        if (completedSnapshot && publication.kind === "ok" && !supplyHistoryError) {
+          try {
+            const { supplyHistory, updatedAt } = readHistoryLane(id, now);
+            if (updatedAt !== null && updatedAt > 0) {
+              expired.history = { data: supplyHistory, updatedAt, freshness: historyFreshness(updatedAt) };
+            }
+          } catch (error) {
+            logWorkerEventArgs("api", "warn", `[detail-snapshot-inputs] history unavailable stablecoin=${id}`, error);
+          }
+        }
+        entries.push(boundSnapshotEntry(expired));
         continue;
       }
       if (isActiveStablecoinMeta(meta) && publication.kind !== "ok") {
@@ -275,13 +283,10 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
             status: Date.now() - liveSummaryUpdatedAt < CACHE_TTL_SECONDS * 1000 ? "fresh" : "stale",
             maxAgeSec: CACHE_TTL_SECONDS,
           },
-          supplyHistory: {
-            status: Date.now() - supplyHistoryUpdatedAt < API_FRESHNESS_MAX_AGE_SEC.supplyHistory * 1000 ? "fresh" : "stale",
-            maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.supplyHistory,
-          },
+          supplyHistory: historyFreshness(supplyHistoryUpdatedAt),
         },
         sources,
-      }, sources));
+      }));
     } catch (error) {
       logWorkerEventArgs("api", "warn", `[detail-snapshot-inputs] cache input unavailable stablecoin=${id}`, error);
       entries.push({ id, status: "unavailable", reason: error instanceof SyntaxError ||

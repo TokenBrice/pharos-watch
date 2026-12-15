@@ -279,9 +279,35 @@ function Medallion({ mark, face }: { mark: PlotMedallionMark; face: PlotMedallio
   );
 }
 
+interface PlotMarksProps {
+  marks: readonly PlotMark[];
+  face?: PlotMedallionFace;
+}
+
 /** Renders marks in paint order through the kit's `SceneMarks`; `face` fills any medallion among them. */
-export function PlotMarks({ marks, face = null }: { marks: readonly PlotMark[]; face?: PlotMedallionFace }): ReactElement {
+export function PlotMarks({ marks, face = null }: PlotMarksProps): ReactElement {
   return <SceneMarks marks={marks} classOf={plotClass} renderMark={(m: PlotMedallionMark, key) => <Medallion key={key} mark={m} face={face} />} />;
+}
+
+// Match the kit's formatPoints rounding before subtracting. Integer tenths keep each
+// relative step exact, including on long curved edges and across negative coordinates.
+function compactPolygon(mark: PlotMark): PlotMark {
+  if (mark.kind !== "polygon" || mark.points.length < 3) return mark;
+  let x = 0;
+  let y = 0;
+  let d = "";
+  for (const [i, point] of mark.points.entries()) {
+    const nextX = Math.round(point[0] * 10);
+    const nextY = Math.round(point[1] * 10);
+    d += `${i === 0 ? "M" : i === 1 ? "l" : " "}${(nextX - x) / 10},${(nextY - y) / 10}`;
+    x = nextX;
+    y = nextY;
+  }
+  return { kind: "path", cls: mark.cls, d: `${d}z`, transform: null };
+}
+
+export function CompactPlotMarks({ marks, face }: PlotMarksProps): ReactElement {
+  return <PlotMarks marks={marks.map(compactPolygon)} face={face} />;
 }
 
 /**
@@ -293,23 +319,25 @@ export function PlotGraveBody({
   geometry,
   face,
   showContact = true,
+  Marks = PlotMarks,
 }: {
   geometry: PlotGraveGeometry;
   face: PlotMedallionFace;
   showContact?: boolean;
+  Marks?: typeof PlotMarks;
 }): ReactElement {
   const { lean } = geometry;
   return (
     <>
-      {showContact && geometry.contact.length > 0 ? <PlotMarks marks={geometry.contact} /> : null}
+      {showContact && geometry.contact.length > 0 ? <Marks marks={geometry.contact} /> : null}
       <g className={styles.stone} aria-hidden="true">
-        {geometry.plinth.length > 0 ? <PlotMarks marks={geometry.plinth} /> : null}
+        {geometry.plinth.length > 0 ? <Marks marks={geometry.plinth} /> : null}
         {lean ? (
           <g transform={`rotate(${lean.deg} ${lean.x} ${lean.y})`}>
-            <PlotMarks marks={geometry.stone} face={face} />
+            <Marks marks={geometry.stone} face={face} />
           </g>
         ) : (
-          <PlotMarks marks={geometry.stone} face={face} />
+          <Marks marks={geometry.stone} face={face} />
         )}
       </g>
     </>

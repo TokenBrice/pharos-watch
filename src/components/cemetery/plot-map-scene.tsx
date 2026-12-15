@@ -659,6 +659,8 @@ export interface PlotMapSceneProps {
    * False during SSR / static OG rendering so HTML stays slim while every grave still carries a real `#<id>` anchor.
    */
   interactive?: boolean;
+  /** The page opts into relative paths. Keep the signed OG document on the kit's polygon renderer. */
+  Marks?: typeof PlotMarks;
   /** Frame-top toolbar (the zoom row): first in DOM and tab order, before the plan. */
   toolbar?: ReactNode;
   /** Extra frame overlay content (the hover tag). */
@@ -734,7 +736,7 @@ function emptySeLawnArt(map: DesktopPlotMap): { walk: PlotMark[]; note: { lines:
  * The scene's drawn marks as React elements, built once per model: re-renders for hover, pin or zoom reuse these
  * element objects, so React skips the ~2,400 static nodes and only revisits the grave wrappers.
  */
-function useSceneArt(map: DesktopPlotMap, atlas: PlotLogoAtlas, interactive: boolean) {
+function useSceneArt(map: DesktopPlotMap, atlas: PlotLogoAtlas, interactive: boolean, Marks: typeof PlotMarks) {
   return useMemo(() => {
     const p = PLOT_PROJECTIONS[map.projection];
     const site = desktopSiteMarks(map);
@@ -751,7 +753,7 @@ function useSceneArt(map: DesktopPlotMap, atlas: PlotLogoAtlas, interactive: boo
     const renderedObjects = objects.map((o) => {
       if (o.kind === "grave") {
         const g = o.grave;
-        const body = <PlotGraveBody geometry={o.geometry} face={plotMedallionFace(atlas, g.id, g.symbol)} />;
+        const body = <PlotGraveBody Marks={Marks} geometry={o.geometry} face={plotMedallionFace(atlas, g.id, g.symbol)} />;
         if (interactive) {
           const ring = graveRingGeometry(g, o.geometry);
           graveArtById.set(g.id, { grave: g, body, ring });
@@ -767,7 +769,7 @@ function useSceneArt(map: DesktopPlotMap, atlas: PlotLogoAtlas, interactive: boo
           grave: null,
           art: (
             <g key={o.key} aria-hidden="true" data-plot-object="lighthouse">
-              <PlotMarks marks={marks} />
+              <Marks marks={marks} />
             </g>
           ),
         };
@@ -775,39 +777,39 @@ function useSceneArt(map: DesktopPlotMap, atlas: PlotLogoAtlas, interactive: boo
       const art =
         o.kind === "lamp" ? (
           <g key={o.key} className={styles.lamp} aria-hidden="true" data-year={o.year}>
-            <PlotMarks marks={o.geometry.marks} />
+            <Marks marks={o.geometry.marks} />
           </g>
         ) : (
           <g key={o.key} aria-hidden="true" data-plot-object={o.kind === "post" ? `post:${o.cause}` : o.kind}>
-            <PlotMarks marks={o.geometry.marks} />
+            <Marks marks={o.geometry.marks} />
           </g>
         );
       return { key: o.key, grave: null, art };
     });
     return {
-      sea: <PlotMarks marks={seaMarks} />,
-      backStructure: <PlotMarks marks={backStructureMarks} />,
-      ground: <PlotMarks marks={[...site.ground, ...seLawn.walk]} />,
+      sea: <Marks marks={seaMarks} />,
+      backStructure: <Marks marks={backStructureMarks} />,
+      ground: <Marks marks={[...site.ground, ...seLawn.walk]} />,
       seLawnNote: seLawn.note,
-      beds: site.beds.map((bed) => ({ cause: bed.cause, marks: <PlotMarks marks={bed.marks} /> })),
+      beds: site.beds.map((bed) => ({ cause: bed.cause, marks: <Marks marks={bed.marks} /> })),
       graveGround: objects
         .flatMap((o) => (o.kind === "grave" ? [o] : []))
         .sort((a, b) => (a.grave.id < b.grave.id ? -1 : 1))
-        .map(({ grave, geometry }) => ({ grave, marks: <PlotMarks marks={geometry.ground} /> })),
-      pools: <PlotMarks marks={site.pools} />,
+        .map(({ grave, geometry }) => ({ grave, marks: <Marks marks={geometry.ground} /> })),
+      pools: <Marks marks={site.pools} />,
       objects: renderedObjects,
       hits,
       graveArtById,
-      front: <PlotMarks marks={site.front} />,
-      trees: site.trees.map((t) => ({ year: t.year, marks: <PlotMarks marks={t.marks} /> })),
+      front: <Marks marks={site.front} />,
+      trees: site.trees.map((t) => ({ year: t.year, marks: <Marks marks={t.marks} /> })),
     };
-  }, [map, atlas, interactive]);
+  }, [map, atlas, interactive, Marks]);
 }
 
 /** Desktop plan (≥ 761 px fine pointer, or ≥ 1025 px): the framed SVG scene and its HTML overlays. */
-export function PlotMapScene({ map, layout, atlas, state, interactive = false, toolbar, overlay, children, stageRef, registerGrave }: PlotMapSceneProps): ReactElement {
+export function PlotMapScene({ map, layout, atlas, state, interactive = false, Marks = PlotMarks, toolbar, overlay, children, stageRef, registerGrave }: PlotMapSceneProps): ReactElement {
   const [vbX, vbY, vbW, vbH] = map.viewBox;
-  const art = useSceneArt(map, atlas, interactive);
+  const art = useSceneArt(map, atlas, interactive, Marks);
   const { dim, zoom } = state;
   const at = (x: number, y: number): CSSProperties => ({ left: `${pct(x - vbX, vbW)}%`, top: `${pct(y - vbY, vbH)}%` });
   const lit = (g: PlotGrave): "true" | undefined => {

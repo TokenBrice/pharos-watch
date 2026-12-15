@@ -55,6 +55,12 @@ const DetailSnapshotInputEntrySchema = z.discriminatedUnion("status", [
     status: z.literal("unavailable"),
     reason: z.enum(["unknown-id", "detail-cache-missing", "detail-cache-invalid-clock", "detail-cache-too-old", "publication-unavailable", "supply-marker-missing", "source-clock-unavailable", "invalid-cache-input", "entry-too-large", "cache-read-failed"]),
     sources: SourcesSchema,
+    // An invalid optional lane must fall back like an older Worker that omitted it.
+    history: z.object({
+      data: SupplyHistoryResponseSchema.nonempty(),
+      updatedAt: z.number().finite().positive(), // Independent producer clock in milliseconds.
+      freshness: FreshnessSchema,
+    }).optional().catch(undefined),
   }),
 ]);
 export type DetailSnapshotInputEntry = z.infer<typeof DetailSnapshotInputEntrySchema>;

@@ -5,10 +5,12 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 import { API_ORIGIN, PAGES_APP_ORIGIN, SITE_API_ORIGIN } from "@shared/lib/runtime-origins";
 import { SITE_DATA_PATH_PREFIX } from "@shared/lib/site-data-lane";
 import {
+  DETAIL_SNAPSHOT_INPUT_ENTRY_MAX_BYTES,
   detailSnapshotSourceUpdatedAt,
 } from "@shared/lib/detail-snapshot-inputs";
 import {
@@ -70,13 +72,28 @@ function detailGenerationRefreshable(coinId: string): boolean {
   return meta != null && isActiveStablecoinMeta(meta);
 }
 
+type UnavailableEntry = Extract<DetailSnapshotInputEntry, { status: "unavailable" }>;
+
+function reusableExpiredHistory(entry: UnavailableEntry, assessedAt: number) {
+  const { history, sources } = entry;
+  const { supplySnapshotDate } = sources;
+  if (entry.reason !== "detail-cache-too-old" || !history || !detailGenerationRefreshable(entry.id)
+      || sources.detailCacheUpdatedAt === null || sources.publicationUpdatedAt === null
+      || sources.supplySnapshotUpdatedAt === null || supplySnapshotDate === null
+      || history.data.some((point) => point.date > supplySnapshotDate)
+      || history.freshness.maxAgeSec !== API_FRESHNESS_MAX_AGE_SEC.supplyHistory
+      || assessFreshnessTimestampMs(assessedAt, history.updatedAt).reason !== null
+      || Buffer.byteLength(JSON.stringify(entry)) > DETAIL_SNAPSHOT_INPUT_ENTRY_MAX_BYTES) return undefined;
+  return history;
+}
+
 /**
  * Bulk reasons a non-active record reports when its detail cache row is absent:
  * the row itself, or the inline history lane failing closed (missing supply
  * marker, non-empty rows without a clock). The latter two also follow a cached
  * row, so only a null `sources.detailCacheUpdatedAt` proves the absence.
  */
-const DETAIL_CACHE_ABSENT_REASONS = new Set<Extract<DetailSnapshotInputEntry, { status: "unavailable" }>["reason"]>([
+const DETAIL_CACHE_ABSENT_REASONS = new Set<UnavailableEntry["reason"]>([
   "detail-cache-missing", "supply-marker-missing", "source-clock-unavailable",
 ]);
 /**
@@ -508,10 +525,14 @@ export async function generateSnapshots(
   );
   const assessedAt = options.generatedAt ?? Date.now();
   const assessedAtSec = Math.floor(assessedAt / 1000);
-  const fetchCoin = async (id: string, detailLane = true): Promise<SnapshotCoinLanes> => {
+  const fetchCoin = async (
+    id: string,
+    detailLane = true,
+    bulkHistory?: { data: SupplyHistoryPoint[]; updatedAt: number },
+  ): Promise<SnapshotCoinLanes> => {
     const [detail, history] = await Promise.all([
       detailLane ? fetchDetailLane(id) : Promise.resolve(null),
-      fetchHistoryLane(id),
+      bulkHistory ?? fetchHistoryLane(id),
     ]);
     if (!detail && !history) {
       throw new Error(`No detail snapshot lanes were available for live stablecoin ${id}.`);
@@ -530,7 +551,7 @@ export async function generateSnapshots(
   const acquisition: Array<{
     id: string;
     source: "per-coin" | "bulk-cache-only" | "bulk-history-only" | "bulk-unavailable-fallback"
-      | "bulk-unavailable-history-only" | "bulk-stale-refresh";
+      | "bulk-unavailable-history-only" | "bulk-unavailable-detail-only" | "bulk-stale-refresh";
     updatedAt: SnapshotCoinLanes["updatedAt"];
     bulkUpdatedAt?: SnapshotCoinLanes["updatedAt"];
     bulkSources?: DetailSnapshotInputEntry["sources"];
@@ -617,23 +638,12 @@ export async function generateSnapshots(
       source: entrySource,
       updatedAt: lane.updatedAt,
       bulkSources: entry.sources,
-      ...(entry.status === "available"
+      ...(entry.status !== "available" && { reason: entry.reason }),
+      ...(entry.status !== "unavailable"
         ? { bulkUpdatedAt: entry.updatedAt }
-        : entry.status === "history-only"
-          ? { bulkUpdatedAt: lane.updatedAt, reason: entry.reason }
-          : { reason: entry.reason }),
+        : entrySource === "bulk-unavailable-detail-only" && { bulkUpdatedAt: { supplyHistory: lane.updatedAt.supplyHistory } }),
     });
     const acquired = await Promise.all(entries.map((entry) => {
-      const refresh = refreshIds.has(entry.id);
-      // An inactive record with no cached detail row can only be answered by the
-      // route's inactive 404, so the reviewed fallback reads the history lane alone.
-      const historyOnly = entry.status === "unavailable" && DETAIL_CACHE_ABSENT_REASONS.has(entry.reason)
-        && entry.sources.detailCacheUpdatedAt === null && !detailGenerationRefreshable(entry.id);
-      const entrySource: (typeof acquisition)[number]["source"] = entry.status === "history-only"
-        ? "bulk-history-only"
-        : entry.status === "unavailable"
-          ? (historyOnly ? "bulk-unavailable-history-only" : "bulk-unavailable-fallback")
-          : refresh ? "bulk-stale-refresh" : "bulk-cache-only";
       if (entry.status === "history-only") {
         const lane: SnapshotCoinLanes = {
           id: entry.id,
@@ -643,47 +653,35 @@ export async function generateSnapshots(
             ? { supplyHistory: entry.updatedAt.supplyHistory }
             : {},
         };
-        return { lane, provenance: buildProvenance(entry, entrySource, lane) };
+        return { lane, provenance: buildProvenance(entry, "bulk-history-only", lane) };
       }
-      if (entry.status === "available" && !refresh) {
+      if (entry.status === "available" && !refreshIds.has(entry.id)) {
         const lane: SnapshotCoinLanes = {
           id: entry.id,
           liveSummary: normalizeStablecoinLiveSummary(entry.liveSummary),
           supplyHistory: entry.supplyHistory,
           updatedAt: entry.updatedAt,
         };
-        return { lane, provenance: buildProvenance(entry, entrySource, lane) };
+        return { lane, provenance: buildProvenance(entry, "bulk-cache-only", lane) };
       }
-      const permits = entry.status === "unavailable" && !historyOnly ? 2 : 1;
+      // The detail route can only return an inactive 404 for a cache-absent inactive record.
+      const historyOnly = entry.status === "unavailable" && DETAIL_CACHE_ABSENT_REASONS.has(entry.reason)
+        && entry.sources.detailCacheUpdatedAt === null && !detailGenerationRefreshable(entry.id);
+      const bulkHistory = entry.status === "available"
+        ? { data: entry.supplyHistory, updatedAt: entry.updatedAt.supplyHistory }
+        : reusableExpiredHistory(entry, assessedAt);
+      const entrySource = entry.status === "available" ? "bulk-stale-refresh"
+        : historyOnly ? "bulk-unavailable-history-only"
+        : bulkHistory ? "bulk-unavailable-detail-only" : "bulk-unavailable-fallback";
+      const permits = historyOnly || bulkHistory ? 1 : 2;
       return (async () => {
         await semaphore.acquire(permits);
         try {
           if (acquisitionFailed) {
             throw new Error(`Aborted ${entrySource} for ${entry.id} after earlier fallback failure`);
           }
-          let lane: SnapshotCoinLanes;
-          if (historyOnly) {
-            console.warn(`[stablecoin-detail-snapshots] ${entrySource} for ${entry.id}; fetching supply history only`);
-            lane = await fetchCoin(entry.id, false);
-          } else if (entry.status === "unavailable") {
-            console.warn(`[stablecoin-detail-snapshots] ${entrySource} for ${entry.id}; fetching per-coin`);
-            lane = await fetchCoin(entry.id);
-          } else {
-            console.warn(`[stablecoin-detail-snapshots] ${entrySource} for ${entry.id}; refreshing detail lane`);
-            // The route may serve the original generation while revalidating. Do not
-            // mistake a successful GET for a new producer generation or re-stamp it.
-            // Reuse the bulk supplyHistory lane and clock instead of re-fetching /api/supply-history.
-            const detail = await fetchDetailLane(entry.id);
-            lane = {
-              id: entry.id,
-              liveSummary: detail ? projectStablecoinLiveSummary(detail.data, entry.id, assessedAtSec) : null,
-              supplyHistory: entry.supplyHistory,
-              updatedAt: {
-                ...(detail?.updatedAt != null ? { liveSummary: detail.updatedAt } : {}),
-                supplyHistory: entry.updatedAt.supplyHistory,
-              },
-            };
-          }
+          console.warn(`[stablecoin-detail-snapshots] ${entrySource} for ${entry.id}`);
+          const lane = await fetchCoin(entry.id, !historyOnly, bulkHistory);
           return { lane, provenance: buildProvenance(entry, entrySource, lane) };
         } catch (error) {
           acquisitionFailed = true;
