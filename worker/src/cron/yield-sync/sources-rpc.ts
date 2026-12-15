@@ -1,5 +1,6 @@
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import type { StablecoinData } from "@shared/types/supply";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
 import { validateCompositePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import {
@@ -185,6 +186,7 @@ const OPTIONAL_RPC_MIN_TARGET_BUDGET_MS = 2_000;
 const OPTIONAL_RPC_MIN_ENDPOINT_ATTEMPT_MS = 500;
 const AAVE_V3_RPC_BUDGET_MS = 28_000;
 const AAVE_V3_RPC_MAX_CONCURRENCY = getCronJobMeta("sync-yield-supplemental")!.maxConnections!;
+const ON_CHAIN_RATE_MAX_CONCURRENCY = getCronJobMeta("sync-yield-data")!.maxConnections!;
 const ON_CHAIN_RATE_REQUEST_TIMEOUT_MS = 6_000;
 export const OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT = 20;
 
@@ -559,18 +561,15 @@ export async function fetchOnChainRates(
     };
   }
 
-  const allResults: PromiseSettledResult<OnChainRateFetchResult>[] = [];
-  for (const config of ON_CHAIN_RATE_CONFIGS) {
+  // Each config awaits RPC failover, explorer and optional TVL reads serially.
+  const allResults = await mapWithConcurrency(ON_CHAIN_RATE_CONFIGS, ON_CHAIN_RATE_MAX_CONCURRENCY, async (config) => {
     try {
       const rpc = getChainRpc(chainRpcs, config.chain);
-      allResults.push({
-        status: "fulfilled",
-        value: await fetchSingleOnChainRate(config, rpc, etherscanApiKey, signal),
-      });
-    } catch (reason) {
-      allResults.push({ status: "rejected", reason });
+      return await fetchSingleOnChainRate(config, rpc, etherscanApiKey, signal);
+    } catch {
+      return { status: "rejected" as const, explorerAttempted: false };
     }
-  }
+  }, { signal });
 
   const rates = new Map<string, OnChainRateValue>();
   const failureCounts: Record<string, number> = {};
@@ -578,19 +577,15 @@ export async function fetchOnChainRates(
   let explorerResolvedCount = 0;
 
   for (const result of allResults) {
-    const val = result.status === "fulfilled" ? result.value : { id: "unknown", status: "rejected" as const };
-    if ("rate" in val && val.status === "ok") {
-      rates.set(val.id, {
-        rate: val.rate,
-        sourceTvlUsd: val.sourceTvlUsd,
+    if (result.explorerAttempted) explorerAttemptedCount += 1;
+    if (result.status === "ok") {
+      rates.set(result.id, {
+        rate: result.rate,
+        sourceTvlUsd: result.sourceTvlUsd,
       });
-      if (val.explorerAttempted) explorerAttemptedCount += 1;
-      if (val.resolvedVia === "etherscan") explorerResolvedCount += 1;
+      if (result.resolvedVia === "etherscan") explorerResolvedCount += 1;
     } else {
-      if (result.status === "fulfilled" && result.value.explorerAttempted) {
-        explorerAttemptedCount += 1;
-      }
-      failureCounts[val.status] = (failureCounts[val.status] ?? 0) + 1;
+      failureCounts[result.status] = (failureCounts[result.status] ?? 0) + 1;
     }
   }
 
