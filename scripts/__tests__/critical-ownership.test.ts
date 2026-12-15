@@ -361,24 +361,34 @@ describe("critical execution contracts", () => {
   });
 
   it("shards every owner once with the full measurement scope", () => {
-    const args = ["1", "2", "3", "4"].map((shard) => buildCriticalCoverageArgs([], { shard }));
+    const shards = ["1", "2", "3", "4", "5", "6"];
+    const args = shards.map((shard) => buildCriticalCoverageArgs([], { shard }));
     const files = args.map((row) => row.filter((arg) => !arg.startsWith("-")).slice(1));
     expect(files.flat().sort()).toEqual(CRITICAL_TEST_FILES);
-    expect(files[0].length - files[3].length).toBeLessThanOrEqual(1);
+    for (const bucket of files) expect(bucket.length).toBeGreaterThan(0);
+    const heavy = [
+      "worker/scripts/__tests__/replay-safety-score-v9.test.ts",
+      "worker/src/lib/__tests__/safety-score-v9-native-input-pipeline.test.ts",
+      "worker/src/cron/__tests__/compute-safety-score-v9-queue.test.ts",
+      "worker/src/lib/__tests__/safety-score-v9-candidate.test.ts",
+      "worker/src/lib/__tests__/safety-score-v9-reviewed-registry.test.ts",
+      "worker/src/lib/__tests__/safety-score-v9-operational-flow-contract.test.ts",
+    ];
+    expect(new Set(heavy.map((suite) => files.findIndex((bucket) => bucket.includes(suite)))).size).toBe(6);
     const includes = (row: string[]) => row.filter((arg) => arg.startsWith("--coverage.include="));
     const all = includes(buildCriticalCoverageArgs());
     for (const row of args) expect(includes(row)).toEqual(all);
-    expect(() => buildCriticalCoverageArgs([], { shard: "5" })).toThrow();
+    expect(() => buildCriticalCoverageArgs([], { shard: "7" })).toThrow();
   });
 
   it("requires each shard's successful suites and source map", () => {
-    const files = ["shard-1", "shard-2", "shard-3", "shard-4"];
+    const files = ["shard-1", "shard-2", "shard-3", "shard-4", "shard-5", "shard-6"];
     const path = resolve("source");
     const read = (patch = {}) => readCriticalCoverageMaps(files, ["source"], (report) => {
       const name = resolve(basename(report, ".json"));
       return JSON.stringify({ success: true, coverageMap: { [path]: { path } }, testResults: [{ name, status: "passed" }], ...patch });
     });
-    expect(read()).toHaveLength(4);
+    expect(read()).toHaveLength(6);
     for (const patch of [{ success: false }, { coverageMap: {} }, { testResults: [] }]) expect(() => read(patch)).toThrow();
   });
 
