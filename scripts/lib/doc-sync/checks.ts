@@ -9,7 +9,7 @@ import {
   ISOLATE_LOCAL_STATE_DOC_START,
   renderIsolateLocalStateDocumentation,
 } from "@shared/lib/isolate-local-state-registry";
-import { findDocContractDrift } from "./contract-blocks";
+import { docContractStartMarker, findDocContractDrift } from "./contract-blocks";
 import { checkReportCardsEvidenceLog } from "./report-cards-evidence-log";
 import { END_MARKER, renderLaneFreshnessMatrix, START_MARKER } from "../../maintenance/generate-lane-freshness-matrix";
 
@@ -79,12 +79,11 @@ function checkLaneFreshnessSignOff(failures: Failure[], readDocument: typeof rea
   const matrix = readDocument(LANE_FRESHNESS_FILE);
   const add = (label: string, expected: string, found: string | null) =>
     failures.push({ file: LANE_FRESHNESS_FILE, label, expected, found });
-  const expectContains = (label: string, needle: string) => {
-    if (!matrix.includes(needle)) add(label, needle, null);
-  };
-
-  expectContains("draft sign-off boundary", "**Draft for owner sign-off.**");
-  expectContains("sign-off boundary heading", "## Sign-off boundary");
+  const introduction = matrix.split(/^## /m, 1)[0];
+  if (!/^\*\*Draft\b[^*]*\bowner sign-off\b[^*]*\*\*/im.test(introduction)) {
+    add("draft sign-off boundary", "Draft / owner sign-off", null);
+  }
+  if (!/^## Sign-off boundary\s*$/m.test(matrix)) add("sign-off boundary heading", "## Sign-off boundary", null);
 
   for (const drift of findDocContractDrift(readDocument, [{
     file: LANE_FRESHNESS_FILE,
@@ -103,6 +102,26 @@ function checkLaneFreshnessSignOff(failures: Failure[], readDocument: typeof rea
   if (strayRow) add("hand-authored matrix row outside the generated block", "rows only inside the generated block", strayRow);
 }
 
+function checkMintBurnFreshnessOwners(failures: Failure[], readDocument: typeof read): void {
+  const file = "docs/status-dashboard.md";
+  const doc = readDocument(file);
+  // Generated values can be current even when the two markers have traded places.
+  const paragraphs = doc.split(/\n\s*\n/);
+  for (const [id, owner] of [
+    ["status-mint-burn-public-freshness", "/api/mint-burn-flows"],
+    ["status-mint-burn-sync-window", "computeMintBurnSyncFreshnessStatus"],
+  ]) {
+    const paragraph = paragraphs.find((text) => text.includes(docContractStartMarker(id)));
+    if (paragraph && !paragraph.includes(`\`${owner}\``)) {
+      failures.push({ file, label: `${id} owner`, expected: owner, found: null });
+    }
+  }
+  const reuse = doc.match(/\bsame\s+floor\b[^.\n]*\bAvailability status\b/i);
+  if (reuse) {
+    failures.push({ file, label: "mint/burn floor reuse", expected: "independent sync window", found: reuse[0] });
+  }
+}
+
 export function runDocSyncChecks(readDocument: typeof read = read): Failure[] {
   const failures: Failure[] = [];
 
@@ -111,10 +130,7 @@ export function runDocSyncChecks(readDocument: typeof read = read): Failure[] {
   checkLaneFreshnessSignOff(failures, readDocument);
   checkRedemptionBackstopsDoc(failures, readDocument);
   checkReportCardsEvidenceLog(failures, readDocument);
-  const obsoleteFloorReuse = "the same floor described under Availability status above";
-  if (readDocument("docs/status-dashboard.md").includes(obsoleteFloorReuse)) {
-    failures.push({ file: "docs/status-dashboard.md", label: "mint/burn floor reuse", expected: `no ${obsoleteFloorReuse}`, found: obsoleteFloorReuse });
-  }
+  checkMintBurnFreshnessOwners(failures, readDocument);
 
   return failures;
 }

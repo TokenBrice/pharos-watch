@@ -1,3 +1,6 @@
+import type { Root, RootContent } from "mdast";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { type Failure, read } from "./shared";
 
 /**
@@ -17,52 +20,78 @@ export const ISSUE_1683_COMPACT_GRADES_ROWS = [
 ];
 
 const FILE = "docs/process/report-cards-evidence-log.md";
-const SECTION_HEADING = "## Escrow and Unmatched-Supply Rows — 2026-11-20";
-const REASON = "nonmaterial-bridge-supply-unmatched";
+const SECTION = "Escrow and Unmatched-Supply Rows — 2026-11-20";
+const TON_URL = "https://ethena.ston.fi/";
 
-/** Fail-closed prerequisites an editor must not silently drop from the section. */
-const REQUIRED_CLAIMS: ReadonlyArray<readonly [label: string, needle: string]> = [
-  ["susde-aptos-escrow-binding", "no pinned peer or transfer proves the Aptos FA draws on the Ethereum adapter escrow"],
-  ["susde-aptos-attribution-blocked", "Aptos attribution stays blocked until a pinned peer setting or a bridging transfer proves the escrow binding"],
-  ["susde-tempo-peer-one-way", "does not prove the adapter ever paired with Tempo or that the Tempo token's only mint path is the adapter escrow"],
-  ["susn-extension-escrow-proof", "any extension must first prove that each added leg draws on the escrow being debited"],
-  ["susn-extension-timing-reconcile", "— and reconcile pending bridge messages and cross-read timing against the pinned reads; the unmatched row remains"],
-  ["nopal-accepted-partition-blocker", "Blocker: the accepted supply partition behind an accepted generation"],
-  ["nopal-partition-reconciliation", "reconcile the accepted supply partition's positive-share rows after any admitted provider-row exclusions"],
-  ["nopal-diagnostics-subordinate", "use join diagnostics only to explain individual joins"],
-  ["nopal-subthreshold-residual-both-lists", "absent from both `unmatchedRowIdentities` and `unprovenRouteJoins`"],
+// The review table binds a decision to its asset and evidence. Explanations,
+// row order, Markdown emphasis and citation labels are free to change.
+const DISPOSITIONS: ReadonlyArray<readonly [label: string, asset: string, evidence: string, decision: string]> = [
+  ["susde-aptos-escrow-binding", "sUSDe", "Aptos escrow binding", "unproven"],
+  ["susde-aptos-attribution-blocked", "sUSDe", "Aptos attribution", "blocked"],
+  ["susde-tempo-peer-one-way", "sUSDe", "Tempo peer", "one-way"],
+  ["susn-extension-escrow-proof", "sUSN", "Escrow proof per added leg", "required"],
+  ["susn-extension-timing-reconcile", "sUSN", "Pending messages and cross-read timing", "required"],
+  ["nopal-accepted-partition-blocker", "nOPAL", "Accepted generation and supply partition", "required"],
+  ["nopal-partition-reconciliation", "nOPAL", "Positive shares after provider exclusions", "reconcile all"],
+  ["nopal-diagnostics-subordinate", "nOPAL", "Join diagnostics", "explanatory only"],
+  ["nopal-subthreshold-residual-both-lists", "nOPAL", "Subthreshold residual in unmatchedRowIdentities and unprovenRouteJoins", "absent from both"],
 ];
 
-const TON_CITATION = "[STON.fi Ethena staking page](https://ethena.ston.fi/)";
+function nodeText(node: RootContent): string {
+  if (node.type === "delete") return "";
+  if ("children" in node) return node.children.map(nodeText).join("");
+  return node.type === "text" || node.type === "inlineCode" ? node.value : "";
+}
 
-/** Inline code is not rendered prose: a citation met only inside backticks never renders its destination. */
-const withoutInlineCode = (section: string): string => section.replace(/`[^`]*`/g, "");
+function parseEvidenceLog(source: string) {
+  const rows: string[][] = [];
+  let sections = 0;
+  let cited = false;
+  function inspect(root: Root): void {
+    let inSection = false;
+    let inSusde = false;
+    for (const node of root.children) {
+      if (node.type === "heading" && node.depth <= 2) {
+        inSection = node.depth === 2 && nodeText(node) === SECTION;
+        if (inSection) sections++;
+        inSusde = false;
+      } else if (inSection && node.type === "heading" && node.depth === 3) {
+        inSusde = /^sUSDe\b/.test(nodeText(node));
+      } else if (inSection && node.type === "table" && node.children[0].children.length === 3) {
+        for (const row of node.children.slice(1)) rows.push(row.children.map(nodeText));
+      } else if (inSusde && node.type === "paragraph") {
+        cited ||= node.children.some((child) => child.type === "link" && child.url === TON_URL && nodeText(child).trim() !== "");
+      }
+    }
+  }
+  Markdown({ children: source, remarkPlugins: [remarkGfm, () => inspect] });
+  return { source, rows, sections, cited };
+}
 
-const englishList = (names: readonly string[]): string =>
-  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+// Drift checks exercise many document variants against the same unchanged log.
+let lastLog: ReturnType<typeof parseEvidenceLog> | undefined;
 
 export function checkReportCardsEvidenceLog(failures: Failure[], readDocument: typeof read): void {
-  const section = readDocument(FILE).split(SECTION_HEADING)[1]?.split("\n## ")[0];
-  if (section === undefined) {
-    failures.push({ file: FILE, label: "issue-1683 evidence section", expected: SECTION_HEADING, found: null });
+  const source = readDocument(FILE);
+  if (lastLog?.source !== source) lastLog = parseEvidenceLog(source);
+  const { rows, sections, cited } = lastLog;
+
+  const fail = (label: string, expected: string, found: string | null = null) =>
+    failures.push({ file: FILE, label: `issue-1683 ${label}`, expected, found });
+  if (sections !== 1) {
+    fail("evidence section", `one ## ${SECTION}`, String(sections));
     return;
   }
-  for (const [label, needle] of REQUIRED_CLAIMS) {
-    if (!section.includes(needle)) failures.push({ file: FILE, label: `issue-1683 ${label}`, expected: needle, found: null });
-  }
-  // The TON citation must RENDER to its destination: the markdown link has to
-  // exist outside inline code, where a quoted correct-looking string could
-  // otherwise stand in beside a swapped live link.
-  if (!withoutInlineCode(section).includes(TON_CITATION)) {
-    failures.push({ file: FILE, label: "issue-1683 susde-ton-citation-link", expected: TON_CITATION, found: null });
-  }
-  // The log's historical assignment must match the archived rows it cites.
-  const carriers = ISSUE_1683_COMPACT_GRADES_ROWS.filter((row) => row.reasonCodes.includes(REASON)).map((row) => row.logName);
-  const withoutBridgeReason = ISSUE_1683_COMPACT_GRADES_ROWS.filter(
-    (row) => !row.reasonCodes.some((code) => code.includes("bridge-supply")),
-  ).map((row) => row.logName);
-  const claim = `on ${englishList(carriers)} and no bridge-supply reason on ${englishList(withoutBridgeReason)}`;
-  if (!section.includes(claim)) {
-    failures.push({ file: FILE, label: "issue-1683 historical reason-code claim", expected: claim, found: null });
+  if (!cited) fail("susde-ton-citation-link", TON_URL);
+  const checkRow = (label: string, asset: string, evidence: string, decision: string) => {
+    const matches = rows.filter(([name, field]) => name === asset && field === evidence);
+    if (matches.length !== 1 || matches[0].length !== 3 || matches[0][2] !== decision) {
+      fail(label, [asset, evidence, decision].join(" | "), matches.map((row) => row.join(" | ")).join("; ") || null);
+    }
+  };
+  for (const row of DISPOSITIONS) checkRow(...row);
+  for (const { logName, reasonCodes } of ISSUE_1683_COMPACT_GRADES_ROWS) {
+    const reason = reasonCodes.filter((code) => code.includes("bridge-supply")).join(", ") || "none";
+    checkRow("historical reason-code claim", logName, "Compact bridge-supply reason", reason);
   }
 }
