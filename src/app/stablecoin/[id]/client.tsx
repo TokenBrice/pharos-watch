@@ -44,6 +44,7 @@ import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { DetailContent } from "./detail-content";
 import { FailureScenarioDossierLink } from "./detail-risk-context-sections";
+import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { HistoryTabs } from "./detail-lazy-sections";
 
 function DetailLoadingShell({
@@ -294,7 +295,7 @@ function StablecoinDetailClientContent({
         firstFoldContent={
           <>
             {coin.status !== "frozen" && rest.length > 0 ? (
-              <div id="holder-notices" tabIndex={-1}><NoticeStack notices={rest} /></div>
+              <div id="holder-notices" tabIndex={-1} className={SECTION_SCROLL_MT}><NoticeStack notices={rest} /></div>
             ) : null}
             {sameTickerNotice}
             <div className="text-sm leading-relaxed text-muted-foreground">

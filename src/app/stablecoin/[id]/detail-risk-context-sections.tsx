@@ -55,7 +55,7 @@ import {
 
 export function FailureScenarioDossierLink({ coinId, id }: { coinId: string; id?: string }) {
   return (
-    <p id={id} className="text-sm">
+    <p id={id} className={cn("text-sm", id && SECTION_SCROLL_MT)}>
       <IntentLink
         href={`/learn/scenarios/${coinId}/`}
         className="pharos-focus-ring inline-flex min-h-8 items-center rounded-sm font-medium text-muted-foreground hover:text-foreground hover:underline hover:underline-offset-4"
