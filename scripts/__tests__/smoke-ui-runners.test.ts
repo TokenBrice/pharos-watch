@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { JSDOM } from "jsdom";
-import { chunkOverflowRoutes, getOverflowWorkerCount, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
+import { chunkOverflowRoutes, getOverflowWorkerCount, isAnalyticsCspViolation, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
 import {
   getTouchScanOutcome,
   ROUTE_CAPTURE_FN,
@@ -330,6 +330,17 @@ describe("chunkOverflowRoutes", () => {
   it("returns no chunks for empty input or disabled workers", () => {
     expect(chunkOverflowRoutes([], 2)).toEqual([]);
     expect(chunkOverflowRoutes(["/"], 0)).toEqual([]);
+  });
+
+  it("matches analytics CSP hosts without spoofed domains", () => {
+    for (const [v, ok] of [
+      [{ blockedURI: "https://www.googletagmanager.com/gtag/js" }, true],
+      [{ blockedURI: "https://www.google.com/g/collect?v=2" }, true],
+      [{ violatedDirective: "connect-src https://*.google-analytics.com" }, true],
+      [{ blockedURI: "https://evil-googletagmanager.com/gtag/js" }, false],
+      [{ blockedURI: "https://google-analytics.com.evil.com/g/collect" }, false],
+      [{ blockedURI: "https://evil.com/googletagmanager.com" }, false],
+    ] as const) expect(isAnalyticsCspViolation(v, "G-1")).toBe(ok);
   });
 });
 

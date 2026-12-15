@@ -1,5 +1,19 @@
 name: Pharos CodeQL config
 
+queries:
+  - uses: security-extended
+
+# Exclude three security-extended queries whose alerts are exclusively CLI
+# maintenance script false positives (existsSync->read/write and HTTP artifact
+# downloaders under scripts/ and worker/scripts/; zero findings in runtime code).
+query-filters:
+  - exclude:
+      id: js/file-system-race
+  - exclude:
+      id: js/http-to-file-access
+  - exclude:
+      id: js/file-access-to-http
+
 paths-ignore:
   - "**/__tests__/**"
   - "**/*.test.ts"

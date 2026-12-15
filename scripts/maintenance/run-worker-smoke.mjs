@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, unlink, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { assertHeavyNeutralProof, assertHeavySmokeWindow, isolatedEntrySource, isolatedSmokeConfig, nextHeavySmokeWindow, selectSmokeConfig } from "../lib/worker-compatibility-smoke.mjs";
 
-const LOG_FILE = join(tmpdir(), `worker-smoke-${process.pid}.log`);
 const WORKER_PORT = Number.parseInt(process.env.WORKER_SMOKE_PORT ?? "8787", 10);
 if (!Number.isInteger(WORKER_PORT) || WORKER_PORT <= 0 || WORKER_PORT > 65535) {
   throw new Error("WORKER_SMOKE_PORT must be an integer between 1 and 65535");
@@ -32,12 +31,13 @@ const READINESS_ATTEMPTS = 60;
 
 let wrangler = null;
 let persistenceDirectory = null;
+let logDir = null;
+let logFile = null;
 
 async function cleanup(dumpLog = false) {
-  if (dumpLog) {
+  if (dumpLog && logFile) {
     try {
-      const { readFile } = await import("node:fs/promises");
-      const log = await readFile(LOG_FILE, "utf8");
+      const log = await readFile(logFile, "utf8");
       if (log) process.stderr.write(`\n--- wrangler dev log ---\n${log}\n`);
     } catch {
       // log may not exist
@@ -52,9 +52,13 @@ async function cleanup(dumpLog = false) {
       // already gone
     }
   }
-  try {
-    await unlink(LOG_FILE);
-  } catch {
+  if (logDir) {
+    try {
+      await rm(logDir, { recursive: true, force: true });
+    } catch {
+    }
+    logDir = null;
+    logFile = null;
   }
   if (persistenceDirectory) {
     await rm(persistenceDirectory, { recursive: true, force: true });
@@ -191,9 +195,11 @@ try {
   }
 
   // 1. Start wrangler dev
+  logDir = await mkdtemp(join(tmpdir(), "worker-smoke-"));
+  logFile = join(logDir, "worker.log");
   const logFd = await (async () => {
     const { open } = await import("node:fs/promises");
-    return (await open(LOG_FILE, "a")).fd;
+    return (await open(logFile, "a")).fd;
   })();
 
   const wranglerArgs = ["--no-install", "wrangler", "dev", "--config", runtimeConfig, "--port", String(WORKER_PORT), "--local"];

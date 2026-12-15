@@ -151,8 +151,18 @@ async function importPublicKey(jwk: JwksKey): Promise<CryptoKey | null> {
  */
 export function normalizeTeamDomain(input: string): string {
   const trimmed = input.trim();
-  const match = trimmed.match(/^https?:\/\/([^.]+)\.cloudflareaccess\.com/);
-  return match ? match[1] : trimmed;
+  if (!/^https?:\/\//i.test(trimmed)) return trimmed;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    const suffix = ".cloudflareaccess.com";
+    if (host.endsWith(suffix)) {
+      const team = host.slice(0, -suffix.length);
+      if (team.length > 0 && !team.includes(".")) return team;
+    }
+  } catch {
+    // Fall through to trimmed input so callers still fail closed on invalid URLs.
+  }
+  return trimmed;
 }
 
 export async function verifyAccessJwt(options: JwtVerifyOptions): Promise<boolean> {

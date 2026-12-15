@@ -591,15 +591,39 @@ export function getUnexpectedGaAnalyticsFailures(
   );
 }
 
+const ANALYTICS_CSP_HOSTS = ["googletagmanager.com", "google-analytics.com", "analytics.google.com"];
+
+function isAnalyticsHostMatch(host) {
+  return ANALYTICS_CSP_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+function isAnalyticsUrlToken(token) {
+  let parsed;
+  try {
+    parsed = new URL(token);
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (isAnalyticsHostMatch(host)) return true;
+  return (host === "google.com" || host.endsWith(".google.com")) && parsed.pathname.startsWith("/g/collect");
+}
+
 export function isAnalyticsCspViolation(violation, expectedGaId) {
   if (!expectedGaId || !violation) {
     return false;
   }
 
-  const values = [violation.blockedURI, violation.sourceFile, violation.violatedDirective, violation.effectiveDirective]
-    .filter((value) => typeof value === "string")
-    .join(" ");
-  return /googletagmanager\.com|google-analytics\.com|analytics\.google\.com|google\.com\/g\/collect/.test(values);
+  for (const value of [violation.blockedURI, violation.sourceFile, violation.violatedDirective, violation.effectiveDirective]) {
+    if (typeof value !== "string") continue;
+    for (const token of value.split(/\s+/)) {
+      if (!token) continue;
+      if (isAnalyticsUrlToken(token)) return true;
+      const host = token.replace(/^https?:\/\//i, "").replace(/^\*\./, "").split(/[:/?#]/, 1)[0].toLowerCase();
+      if (isAnalyticsHostMatch(host)) return true;
+    }
+  }
+  return false;
 }
 
 export function getUnexpectedGaCspViolations(violations, expectedGaId) {

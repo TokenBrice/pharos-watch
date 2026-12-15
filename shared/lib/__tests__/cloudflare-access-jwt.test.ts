@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { _resetJwksCache, verifyAccessJwt, verifyAccessJwtClaims } from "../cloudflare-access-jwt";
+import { _resetJwksCache, normalizeTeamDomain, verifyAccessJwt, verifyAccessJwtClaims } from "../cloudflare-access-jwt";
 
 const TEAM_DOMAIN = "pharos-test";
 const AUDIENCE = "admin-audience";
@@ -91,5 +91,11 @@ describe("verifyAccessJwt", () => {
     await expect(claims({ email: undefined, sub: "", common_name: "client.access" }))
       .resolves.toEqual({ email: null, sub: null, commonName: "client.access" });
     await expect(claims({ aud: "other-audience" })).resolves.toBeNull();
+  });
+
+  it("normalizes Access team URLs without accepting spoofed hosts", () => {
+    expect(normalizeTeamDomain(" pharos-test ")).toBe("pharos-test");
+    expect(normalizeTeamDomain("https://pharos-test.cloudflareaccess.com/")).toBe("pharos-test");
+    for (const u of ["https://pharos-test.cloudflareaccess.com.evil.com", "https://a.b.cloudflareaccess.com", "https://[invalid"]) expect(normalizeTeamDomain(u)).toBe(u);
   });
 });

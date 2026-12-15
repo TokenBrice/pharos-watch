@@ -145,7 +145,8 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
     }
     const message = err instanceof Error ? err.message : String(err);
     const cause = err instanceof Error && err.cause instanceof Error ? ` (${err.cause.message})` : "";
-    console.error(`[dev-proxy] ${req.url} → ${message}${cause}`);
+    const safeUrl = (req.url ?? "").replace(/[\r\n]/g, "");
+    console.error("[dev-proxy] %s → %s%s", safeUrl, message, cause);
     res.writeHead(502, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "Dev proxy upstream error" }));
   }
