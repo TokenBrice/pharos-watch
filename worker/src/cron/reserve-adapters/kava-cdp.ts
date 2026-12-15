@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import { rethrowIfAborted } from "../../lib/abort";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import {
   fetchJsonWithRetry,
   isHttpJsonInput,
@@ -24,6 +25,8 @@ import {
 import type { AdapterContext, AdapterResult } from "./types";
 
 const ADAPTER_KEY = "kava-cdp";
+// Leave room for finalization inside the normal 20s adapter attempt.
+const KAVA_LCD_TOTAL_TIMEOUT_MS = 18_000;
 const KAVA_USDX_MARKET_ID = "usdx:usd";
 
 // USDX is Kava-native: 6 decimals on both the bank supply (10,001,377.482335
@@ -351,38 +354,42 @@ async function fetchKavaCdpReservesFromInput(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const lcdBase = new URL(totalCollateralUrl).origin;
+  const readLcd = (url: string) => {
+    throwIfAborted(signal);
+    return fetchJsonWithRetry(url, signal, 12_000, ctx, { redirect: "manual" });
+  };
 
   // Sequential reads keep the attempt inside the orchestrator's shared
   // connection budget; every fetch runs through the adapter I/O limiter and
   // binds all six module/block reads to one LCD origin.
   const collateral = parsePayload(
     KavaCdpTotalsSchema,
-    await fetchJsonWithRetry<unknown>(totalCollateralUrl, signal, 12_000, ctx),
+    await readLcd(totalCollateralUrl),
     "totalCollateral",
   );
   const principal = parsePayload(
     KavaCdpPrincipalSchema,
-    await fetchJsonWithRetry<unknown>(`${lcdBase}/kava/cdp/v1beta1/totalPrincipal`, signal, 12_000, ctx),
+    await readLcd(`${lcdBase}/kava/cdp/v1beta1/totalPrincipal`),
     "totalPrincipal",
   );
   const params = parsePayload(
     KavaCdpParamsSchema,
-    await fetchJsonWithRetry<unknown>(`${lcdBase}/kava/cdp/v1beta1/params`, signal, 12_000, ctx),
+    await readLcd(`${lcdBase}/kava/cdp/v1beta1/params`),
     "cdp params",
   );
   const prices = parsePayload(
     KavaPricefeedPricesSchema,
-    await fetchJsonWithRetry<unknown>(`${lcdBase}/kava/pricefeed/v1beta1/prices`, signal, 12_000, ctx),
+    await readLcd(`${lcdBase}/kava/pricefeed/v1beta1/prices`),
     "pricefeed prices",
   );
   const supply = parsePayload(
     KavaBankSupplySchema,
-    await fetchJsonWithRetry<unknown>(`${lcdBase}/cosmos/bank/v1beta1/supply/by_denom?denom=${USDX_DENOM}`, signal, 12_000, ctx),
+    await readLcd(`${lcdBase}/cosmos/bank/v1beta1/supply/by_denom?denom=${USDX_DENOM}`),
     "bank supply",
   );
   const block = parsePayload(
     KavaBlockSchema,
-    await fetchJsonWithRetry<unknown>(`${lcdBase}/cosmos/base/tendermint/v1beta1/blocks/latest`, signal, 12_000, ctx),
+    await readLcd(`${lcdBase}/cosmos/base/tendermint/v1beta1/blocks/latest`),
     "latest block",
   );
 
@@ -401,16 +408,27 @@ export async function fetchKavaCdpReserves(
     ...(config.inputs.fallbacks ?? []).filter(isHttpJsonInput).map((fallback) => fallback.url),
   ];
 
-  let lastError: unknown = null;
-  for (const totalCollateralUrl of candidateUrls) {
-    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1_000);
-    try {
-      return await fetchKavaCdpReservesFromInput(totalCollateralUrl, nowSec, signal, ctx);
-    } catch (error) {
-      rethrowIfAborted(error, signal);
-      lastError = error;
+  const timeoutMs = Math.min(KAVA_LCD_TOTAL_TIMEOUT_MS, (ctx?.attemptDeadlineMs ?? Infinity) - Date.now());
+  const timeoutReason = "kava-cdp LCD deadline exceeded";
+  throwIfAborted(signal);
+  if (timeoutMs <= 0) throw new Error(timeoutReason);
+  const deadline = createTimeoutSignal({ timeoutMs, timeoutReason, parentSignal: signal });
+  const lcdContext = { ...ctx, abortSignal: deadline.signal };
+  try {
+    let lastError: unknown = null;
+    for (const totalCollateralUrl of candidateUrls) {
+      const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1_000);
+      try {
+        const result = await fetchKavaCdpReservesFromInput(totalCollateralUrl, nowSec, deadline.signal, lcdContext);
+        throwIfAborted(deadline.signal);
+        return result;
+      } catch (error) {
+        rethrowIfAborted(error, deadline.signal);
+        lastError = error;
+      }
     }
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
+  } finally {
+    deadline.dispose();
   }
-
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }

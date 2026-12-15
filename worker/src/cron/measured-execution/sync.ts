@@ -508,6 +508,12 @@ async function syncDexMeasuredExecutionLane(
     "sync-cl-exit-depth",
   );
   const admissionCursor = admissionState.cursor?.trim() || null;
+  const admissionOptions = {
+    cursor: admissionCursor,
+    priorityTargetIds,
+    priorityMaxEstimatedRpcRequests: MAX_EXPIRING_PRIORITY_RPC_REQUESTS,
+  };
+  const firstAdmission = admitTargetsWithinBudget(eligibleTargets, admissionOptions);
   const {
     admitted,
     deferred,
@@ -518,16 +524,8 @@ async function syncDexMeasuredExecutionLane(
     estimatedSetupRpcRequests,
     estimatedQuoteRpcRequests,
     nextCursor,
-  } = admitTargetsWithinBudget(eligibleTargets, {
-    cursor: admissionCursor,
-    priorityTargetIds,
-    priorityMaxEstimatedRpcRequests: MAX_EXPIRING_PRIORITY_RPC_REQUESTS,
-  });
-  const admissionRotationCycles = estimateAdmissionRotationCycles(eligibleTargets, {
-    cursor: admissionCursor,
-    priorityTargetIds,
-    priorityMaxEstimatedRpcRequests: MAX_EXPIRING_PRIORITY_RPC_REQUESTS,
-  });
+  } = firstAdmission;
+  const admissionRotationCycles = estimateAdmissionRotationCycles(eligibleTargets, admissionOptions, firstAdmission);
   const budgetDeferredCount = deferred.size - oversized.size;
   const orderedTargets = targetGeneration.targets
     .map((target, index) => ({
