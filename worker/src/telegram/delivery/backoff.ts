@@ -25,7 +25,7 @@ export function pendingBackoffSec(priorAttempts: number, retryAfterSec: number |
  * The upsert folds the maximum into the row itself (`MAX` over the cached and
  * excluded values), so two overlapping writers can never lower the durable
  * value the way a read-then-write max could. Returns whether the write
- * landed; a `false` return must be answered with a per-row `not_before_at`
+ * landed; a `false` return must be answered with a per-row `next_attempt_at`
  * fallback by the caller, otherwise the next drain would send immediately.
  */
 export async function setTelegramGlobalBackoff(db: D1Database, notBeforeAt: number | null): Promise<boolean> {

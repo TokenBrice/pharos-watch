@@ -184,6 +184,8 @@ export const handleTelegramWebhook = withErrorHandler(
       return ok();
     }
 
+    const updateId = update?.update_id;
+    if (updateId == null || !Number.isSafeInteger(updateId)) return ok();
     const updateType = resolveUpdateType(update);
     if (updateType === "unknown") return ok();
     // Ordinary private DMs without a slash command are silently ignored: return
@@ -191,45 +193,38 @@ export const handleTelegramWebhook = withErrorHandler(
     if (isSilentPrivateNonCommandMessage(update)) return ok();
 
     const nowSec = unixNow();
-    const updateId = Number.isSafeInteger(update.update_id) ? update.update_id as number : null;
-    if (updateId != null) {
-      const claim = await claimTelegramProcessedUpdate(db, {
-        updateId,
-        nowSec,
-        updateType,
-        chatId: resolveUpdateChatId(update),
+    const claim = await claimTelegramProcessedUpdate(db, {
+      updateId,
+      nowSec,
+      updateType,
+      chatId: resolveUpdateChatId(update),
+    });
+    if (claim.status === "duplicate") return ok();
+    if (claim.status === "in_flight") {
+      logTelegramEvent({
+        level: "warn",
+        message: "duplicate update still in flight",
+        action: "processed-update-dedupe",
+        retryAfterSec: claim.retryAfterSec,
       });
-      if (claim.status === "duplicate") return ok();
-      if (claim.status === "in_flight") {
-        logTelegramEvent({
-          level: "warn",
-          message: "duplicate update still in flight",
-          action: "processed-update-dedupe",
-          retryAfterSec: claim.retryAfterSec,
-        });
-        return new Response("retry", {
-          status: 503,
-          headers: { "Retry-After": String(claim.retryAfterSec) },
-        });
-      }
+      return new Response("retry", {
+        status: 503,
+        headers: { "Retry-After": String(claim.retryAfterSec) },
+      });
     }
 
     try {
       const errorClass = await dispatchTelegramUpdate(db, botToken, update, nowSec);
-      if (updateId != null) {
-        await markTelegramProcessedUpdateProcessed(db, { updateId, claimedAt: nowSec, nowSec: unixNow(), errorClass });
-      }
+      await markTelegramProcessedUpdateProcessed(db, { updateId, claimedAt: nowSec, nowSec: unixNow(), errorClass });
     } catch (err) {
-      if (updateId != null) {
-        try {
-          await releaseTelegramProcessedUpdate(db, { updateId, claimedAt: nowSec });
-        } catch (releaseErr) {
-          logTelegramEvent({
-            message: "telegram processed-update release failed",
-            action: "processed-update-release",
-            errorClass: classifyTelegramLogError(releaseErr),
-          });
-        }
+      try {
+        await releaseTelegramProcessedUpdate(db, { updateId, claimedAt: nowSec });
+      } catch (releaseErr) {
+        logTelegramEvent({
+          message: "telegram processed-update release failed",
+          action: "processed-update-release",
+          errorClass: classifyTelegramLogError(releaseErr),
+        });
       }
       if (err instanceof TelegramGroupWelcomeBusyError) {
         return new Response("retry", { status: 503, headers: { "Retry-After": String(err.retryAfterSec) } });

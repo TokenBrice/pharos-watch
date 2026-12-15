@@ -45,7 +45,7 @@ interface MiniAppSessionStatusProps {
    * Non-null when launch auth expired for edits. When the 24h session read also
    * expired (`sessionExpired`), it replaces every other status banner.
    */
-  staleAuth: { sessionExpired: boolean } | null;
+  staleAuth: { sessionExpired: boolean; invalidLaunch: boolean } | null;
   onClose: () => void;
   /** Inline actions render only where no Telegram MainButton carries them. */
   onRetry?: () => void;
@@ -95,9 +95,11 @@ export function MiniAppSessionStatus({
 
   const showStaleBotFallback = !onStaleAuthRelaunch && !canClose && !relaunchInMainButton;
   const staleAuthBanner = staleAuth ? (
-    <Callout tone="warn" title={hasDisplayState && !staleAuth.sessionExpired ? "Editing paused" : "This window has expired"}>
+    <Callout tone="warn" title={staleAuth.invalidLaunch
+      ? "Reopen Mini App"
+      : hasDisplayState && !staleAuth.sessionExpired ? "Editing paused" : "This window has expired"}>
       <p>
-        {hasDisplayState
+        {staleAuth.invalidLaunch ? message : hasDisplayState
           ? "Telegram windows can save changes for 5 minutes. Reopen it to keep editing; your settings below are still current."
           : "Reopen it from PharosWatchBot to see your alerts."}
       </p>

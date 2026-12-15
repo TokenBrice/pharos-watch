@@ -2,6 +2,9 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { makeJsonRequest } from "../../../test-helpers/__shared/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  deliverUpdate,
+  deliverMessage,
+  expectOnlyUpdateFence,
   fetchSpy,
   handleTelegramWebhook,
   makeWebhookRequest,
@@ -75,7 +78,7 @@ describe("handleTelegramWebhook", () => {
       headers: {},
     });
 
-    const res = await handleTelegramWebhook(db, request, "test-secret", "bot-token");
+    const res = await deliverUpdate(db, request);
 
     expect(res.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -123,22 +126,33 @@ describe("handleTelegramWebhook", () => {
       body: "{",
     });
 
-    const response = await handleTelegramWebhook(db, request, "test-secret", "bot-token");
+    const response = await deliverUpdate(db, request);
 
     expect(response.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(db.getHistory()).toHaveLength(0);
   });
 
+  it.each([undefined, null, "42", 1.5, Number.MAX_SAFE_INTEGER + 1])(
+    "discards authenticated commands and callbacks with invalid update_id %s before any effects",
+    async (updateId) => {
+      const db = makeLifecycleDb();
+      const message = { chat: { id: 123, type: "private" }, text: "/pause" };
+      for (const payload of [{ message }, { callback_query: { id: "cb", data: "forget:yes", message } }]) {
+        const request = makeJsonRequest("https://x/api/telegram-webhook", { ...payload, update_id: updateId }, {
+          headers: { "X-Telegram-Bot-Api-Secret-Token": "test-secret" },
+        });
+        expect((await deliverUpdate(db, request)).status).toBe(200);
+      }
+      expect(db.getHistory()).toHaveLength(0);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
   it("ignores ordinary private non-command DMs with zero D1 calls and zero replies", async () => {
     const db = makeLifecycleDb([]);
     const prepare = vi.spyOn(db, "prepare");
-    const res = await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(123, "hello there", "test-secret", { updateId: 501 }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverMessage(db, 123, "hello there", { updateId: 501 });
     expect(res.status).toBe(200);
     expect(prepare).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -165,8 +179,7 @@ describe("handleTelegramWebhook", () => {
       { match: "SELECT status, received_at FROM telegram_processed_updates", rows: [],
         first: { status, received_at: Math.floor(Date.now() / 1000) } },
     ]);
-    const res = await handleTelegramWebhook(db,
-      makeWebhookRequest(123, "/help", "test-secret", { updateId: 502 }), "test-secret", "bot-token");
+    const res = await deliverMessage(db, 123, "/help", { updateId: 502 });
     expect(res.status).toBe(status === "processed" ? 200 : 503);
     if (status === "processing") expect(res.headers.get("Retry-After")).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -181,23 +194,20 @@ describe("handleTelegramWebhook", () => {
         BEFORE UPDATE OF status ON telegram_processed_updates
         WHEN NEW.status = 'processed'
         BEGIN SELECT RAISE(ABORT, 'processed marker unavailable'); END`);
-      const first = await handleTelegramWebhook(db,
-        makeWebhookRequest(123, "/help", "test-secret", { updateId: 5_500 }), "test-secret", "bot-token");
+      const first = await deliverMessage(db, 123, "/help", { updateId: 5_500 });
       expect(first.status).toBe(500);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_processed_updates").get()).toEqual({ count: 0 });
 
       sqlite.exec("DROP TRIGGER fail_terminal_marker");
-      const retry = await handleTelegramWebhook(db,
-        makeWebhookRequest(123, "/help", "test-secret", { updateId: 5_500 }), "test-secret", "bot-token");
+      const retry = await deliverMessage(db, 123, "/help", { updateId: 5_500 });
       expect(retry.status).toBe(200);
       // The accepted trade-off: the reply may repeat once on redelivery.
       expect(fetchSpy).toHaveBeenCalledTimes(2);
       expect(sqlite.prepare("SELECT status FROM telegram_processed_updates WHERE update_id = 5500").get())
         .toEqual({ status: "processed" });
 
-      const duplicate = await handleTelegramWebhook(db,
-        makeWebhookRequest(123, "/help", "test-secret", { updateId: 5_500 }), "test-secret", "bot-token");
+      const duplicate = await deliverMessage(db, 123, "/help", { updateId: 5_500 });
       expect(duplicate.status).toBe(200);
       expect(fetchSpy).toHaveBeenCalledTimes(2);
     } finally {
@@ -214,8 +224,7 @@ describe("handleTelegramWebhook", () => {
         VALUES (5600, ?, 'my_chat_member', '123', 'processing', 'planned', 'old-owner', 1, 'member:lifecycle')`)
         .run(Math.floor(Date.now() / 1000) - 3_600);
 
-      const res = await handleTelegramWebhook(db,
-        makeWebhookRequest(123, "/help", "test-secret", { updateId: 5_600 }), "test-secret", "bot-token");
+      const res = await deliverMessage(db, 123, "/help", { updateId: 5_600 });
 
       expect(res.status).toBe(200);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -233,7 +242,7 @@ describe("handleTelegramWebhook", () => {
       return new Response("blocked", { status: 403 });
     });
     try {
-      expect((await handleTelegramWebhook(db, makeMyChatMemberRequest(), "test-secret", "bot-token")).status).toBe(200);
+      expect((await deliverUpdate(db, makeMyChatMemberRequest())).status).toBe(200);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(sqlite.prepare("SELECT value FROM cache").all()).toEqual(replaced ? [{ value: "pending:replacement" }] : []);
     } finally { sqlite.close(); }
@@ -281,7 +290,7 @@ describe("handleTelegramWebhook", () => {
   it.each([1, 59])("crash redelivery: welcome starts %is after ingress", async (lag) => {
     vi.useFakeTimers();
     const { sqlite, db } = createLatestSchemaSqlite(), now = Math.floor(Date.now() / 1000);
-    const deliver = () => handleTelegramWebhook(db, makeMyChatMemberRequest({ updateId: 5610 }), "test-secret", "bot-token");
+    const deliver = () => deliverUpdate(db, makeMyChatMemberRequest({ updateId: 5610 }));
     try {
       sqlite.prepare("INSERT INTO telegram_processed_updates (update_id, received_at, status) VALUES (5610, ?, 'processing')")
         .run(now - TELEGRAM_PROCESSING_STALE_SEC);
@@ -307,8 +316,7 @@ describe("handleTelegramWebhook", () => {
     try {
       sqlite.prepare("INSERT INTO cache VALUES ('telegram:group-welcome:-123', ?, ?), ('telegram:group-welcome:-100123', ?, ?)")
         .run(old, oldAt, next, nextAt);
-      expect((await handleTelegramWebhook(db,
-        makeChatMigrationRequest({ chatId: -123, migrateToChatId: -100123 }), "test-secret", "bot-token")).status).toBe(200);
+      expect((await deliverUpdate(db, makeChatMigrationRequest({ chatId: -123, migrateToChatId: -100123 }))).status).toBe(200);
       expect(sqlite.prepare("SELECT value, updated_at FROM cache").all())
         .toEqual([{ value: oldWins ? old : next, updated_at: oldWins ? oldAt : nextAt }]);
     } finally { sqlite.close(); }
@@ -323,12 +331,7 @@ describe("handleTelegramWebhook", () => {
       },
     ]);
 
-    const res = await handleTelegramWebhook(
-      db,
-      makeMyChatMemberRequest({ from: { id: 999, first_name: "Alice <Ops>" } }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverUpdate(db, makeMyChatMemberRequest({ from: { id: 999, first_name: "Alice <Ops>" } }));
 
     expect(res.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -340,17 +343,16 @@ describe("handleTelegramWebhook", () => {
     { oldStatus: "member", newStatus: "administrator" },
   ])("ignores member updates outside bot-added group transitions: %j", async patch => {
     const db = makeLifecycleDb([]);
-    await handleTelegramWebhook(db, makeMyChatMemberRequest(patch), "test-secret", "bot-token");
+    await deliverUpdate(db, makeMyChatMemberRequest(patch));
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(db.getHistory()).toHaveLength(0);
+    expectOnlyUpdateFence(db);
   });
 
   it.each([
     [-123, "group", "member"], [-100123, "channel", "administrator"],
   ] as const)("cleans subscriber and lifecycle caches when removed from %s (%s)", async (chatId, chatType, oldStatus) => {
     const db = makeLifecycleDb();
-    const res = await handleTelegramWebhook(db,
-      makeMyChatMemberRequest({ chatId, chatType, oldStatus, newStatus: "left" }), "test-secret", "bot-token");
+    const res = await deliverUpdate(db, makeMyChatMemberRequest({ chatId, chatType, oldStatus, newStatus: "left" }));
     expect(res.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
     const history = db.getHistory();
@@ -363,9 +365,9 @@ describe("handleTelegramWebhook", () => {
   it.each(["to", "from"] as const)("migrates stored chat state on migrate_%s_chat_id service messages", async direction => {
     const db = makeLifecycleDb([{ match: "INSERT INTO telegram_subscribers", rows: [] }]);
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const res = await handleTelegramWebhook(db, makeChatMigrationRequest(direction === "to"
+    const res = await deliverUpdate(db, makeChatMigrationRequest(direction === "to"
       ? { chatId: -123, migrateToChatId: -100123, updateId: 700 }
-      : { chatId: -100123, migrateFromChatId: -123, updateId: 701 }), "test-secret", "bot-token");
+      : { chatId: -100123, migrateFromChatId: -123, updateId: 701 }));
     expect(res.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
     const history = db.getHistory();
@@ -391,12 +393,7 @@ describe("handleTelegramWebhook", () => {
       },
     ]);
 
-    const response = await handleTelegramWebhook(
-      db,
-      makeChatMigrationRequest({ chatId: -123, migrateToChatId: -100123, updateId: 504 }),
-      "test-secret",
-      "bot-token",
-    );
+    const response = await deliverUpdate(db, makeChatMigrationRequest({ chatId: -123, migrateToChatId: -100123, updateId: 504 }));
 
     expect(response.status).toBe(status);
     const history = db.getHistory();
@@ -428,12 +425,7 @@ describe("handleTelegramWebhook", () => {
       },
     ]);
 
-    const res = await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(123, "/help", "test-secret", { updateId: 100 }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverMessage(db, 123, "/help", { updateId: 100 });
 
     expect(res.status).toBe(200);
     expect(sentMessageBody().text).toBeTruthy();

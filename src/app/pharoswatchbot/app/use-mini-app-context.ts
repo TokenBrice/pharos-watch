@@ -148,7 +148,7 @@ export interface UseMiniAppContextArgs {
   isNewUser: boolean;
   /** Increment on explicit session refresh to allow re-fetching live context. */
   refreshGeneration: number;
-  onSessionAuthExpired: () => void;
+  onSessionAuthExpired: (error: MiniAppRequestError) => void;
   onUpdateRequired: () => void;
 }
 
@@ -411,8 +411,8 @@ export function useMiniAppContext({
           }
           return;
         }
-        if (err instanceof MiniAppRequestError && err.status === 401 && err.code === "stale-auth") {
-          onSessionAuthExpiredRef.current();
+        if (err instanceof MiniAppRequestError && err.status === 401) {
+          onSessionAuthExpiredRef.current(err);
           return;
         }
         if (err instanceof MiniAppRequestError && err.status === 429) {

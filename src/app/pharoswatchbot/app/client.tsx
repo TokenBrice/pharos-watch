@@ -9,6 +9,7 @@ import { useTelegramMainButton } from "./use-telegram-main-button";
 import { useTelegramBridge } from "./use-telegram-bridge";
 import { useMiniAppContext } from "./use-mini-app-context";
 import { useMiniAppMutations } from "./use-mini-app-mutations";
+import { miniAppErrorMessage, type MiniAppRequestError } from "./error-messages";
 import { useMiniAppSessionLoader } from "./use-mini-app-session-loader";
 import { presetLabel as presetCopyLabel } from "./constants";
 import { buildPresetMemberSetById, hasAnyCoverage } from "./format";
@@ -112,9 +113,10 @@ export function PharosWatchBotMiniAppClient() {
   const [sessionStatus, setSessionStatus] = useState<MiniAppSessionStatusValue>("loading");
   const [loadMessage, setLoadMessage] = useState<string | null>(null);
   const [refreshedAtMs, setRefreshedAtMs] = useState<number | null>(null);
-  // Telegram never refreshes initData inside a running Mini App, so a session
-  // `stale-auth` is terminal: no refresh can succeed without a fresh launch.
-  const [sessionAuthExpired, setSessionAuthExpired] = useState(false);
+  // A rejected launch cannot refresh its initData inside the same WebView.
+  const [sessionAuthFailure, setSessionAuthFailure] = useState<"expired" | "invalid" | null>(null);
+  const sessionAuthExpired = sessionAuthFailure != null;
+  const invalidLaunch = sessionAuthFailure === "invalid";
   const [clockAuthExpired, setClockAuthExpired] = useState(false);
   const [writeAuthAnchor, setWriteAuthAnchor] = useState<WriteAuthClockAnchor | null>(null);
   const [supportsV10, setSupportsV10] = useState(false);
@@ -144,8 +146,8 @@ export function PharosWatchBotMiniAppClient() {
   const readOnlyGroup = Boolean(state && state.viewer.mutationBlockReason === "not-private");
 
   const { webApp, initData, startParam, previewName, status: bridgeStatus } = useTelegramBridge({
-    onBack: forgotten || readOnlyGroup ? undefined : handleBack,
-    backButtonVisible: !forgotten && !readOnlyGroup && depth > 1,
+    onBack: forgotten || invalidLaunch || readOnlyGroup ? undefined : handleBack,
+    backButtonVisible: !forgotten && !invalidLaunch && !readOnlyGroup && depth > 1,
     onSettings: forgotten || readOnlyGroup || !state ? undefined : onTelegramSettings,
   });
   const status: MiniAppSessionStatusValue = bridgeStatus === "preview"
@@ -210,7 +212,7 @@ export function PharosWatchBotMiniAppClient() {
     return true;
   }, [resetExpanded]);
 
-  const enterForgottenState = useCallback(() => {
+  const clearSession = useCallback(() => {
     terminalRef.current = true;
     stateRef.current = null;
     setState(null);
@@ -220,10 +222,23 @@ export function PharosWatchBotMiniAppClient() {
     setClockAuthExpired(false);
     setSupportsV10(false);
     setHasUnsavedDraft(false);
-    setForgotten(true);
   }, []);
 
-  const markSessionAuthExpired = useCallback(() => setSessionAuthExpired(true), []);
+  const enterForgottenState = useCallback(() => {
+    clearSession();
+    setForgotten(true);
+  }, [clearSession]);
+
+  const markSessionAuthExpired = useCallback((error: MiniAppRequestError) => {
+    if (terminalRef.current) return;
+    if (error.code === "stale-auth") {
+      setSessionAuthFailure("expired");
+      return;
+    }
+    clearSession();
+    setSessionAuthFailure("invalid");
+    setLoadMessage(miniAppErrorMessage(error, "session"));
+  }, [clearSession]);
   const markUpdateRequired = useCallback(() => {
     terminalRef.current = true;
     setSessionUpdateRequired(true);
@@ -237,7 +252,7 @@ export function PharosWatchBotMiniAppClient() {
     applyConfirmedSnapshot,
     setStatus: setSessionStatus,
     setSessionMessage: setLoadMessage,
-    setSessionAuthExpired,
+    onSessionAuthExpired: markSessionAuthExpired,
     setUpdateRequired: markUpdateRequired,
   });
 
@@ -247,14 +262,14 @@ export function PharosWatchBotMiniAppClient() {
   }, [initData, loadSession, sessionAuthExpired, sessionUpdateRequired]);
 
   const mutations = useMiniAppMutations({
-    initData,
+    initData: invalidLaunch ? "" : initData,
     state,
     stateRevision,
     webApp,
     onSnapshotReplaced: applyConfirmedSnapshot,
     onForgotten: enterForgottenState,
     authExpired: sessionAuthExpired || clockAuthExpired || state?.viewer.mutationBlockReason === "stale-auth",
-    mutationsAllowed: status === "ready" && !sessionUpdateRequired,
+    mutationsAllowed: status === "ready" && !invalidLaunch && !sessionUpdateRequired,
     signedReadsAllowed: status === "ready" && !sessionAuthExpired && !sessionUpdateRequired,
     onSessionAuthExpired: markSessionAuthExpired,
     onRefreshSession: refreshAfterDrift,
@@ -422,7 +437,7 @@ export function PharosWatchBotMiniAppClient() {
   }, [clockAuthExpired, forgotten, updateRequired, writeAuthAnchor]);
 
   // Edits expire after 5 minutes (`authExpired`), but signed reads stay valid for
-  // 24h, so only a session-read `stale-auth` stops refreshing.
+  // 24h unless Telegram rejects the launch itself.
   const authExpired = sessionAuthExpired || clockAuthExpired || state?.viewer.mutationBlockReason === "stale-auth" || staleAuth != null;
   const triggerRefresh = useCallback(() => {
     if (forgotten || updateRequired || sessionAuthExpired || !initData || status === "loading" || isMutating) return;
@@ -505,7 +520,7 @@ export function PharosWatchBotMiniAppClient() {
   const canMutate = Boolean(!forgotten && !updateRequired && !authExpired && initData && status === "ready" && state?.viewer.canMutate);
   // Expired private sessions keep edit controls live (not greyed out); the
   // mutations hook turns each attempt into visible unsaved intent instead of a request.
-  const canEdit = canMutate || Boolean(!forgotten && !updateRequired && authExpired && state?.viewer.chatId != null);
+  const canEdit = canMutate || Boolean(!invalidLaunch && !forgotten && !updateRequired && authExpired && state?.viewer.chatId != null);
   const rateLimited = mutationRetryAfterSec > 0;
   const busy = isMutating || rateLimited;
   const newUser = Boolean(state && !readOnlyGroup && isNewUser(state));
@@ -609,7 +624,7 @@ export function PharosWatchBotMiniAppClient() {
   });
 
   const staleIntent = staleAuth?.intent ? staleAuth : null;
-  const snackbar: SnackbarMessage | null = updateRequired
+  const snackbar: SnackbarMessage | null = updateRequired || invalidLaunch
     ? null
     : mutationRetryAfterSec > 0
       ? {
@@ -799,7 +814,7 @@ export function PharosWatchBotMiniAppClient() {
               retryAvailable={Boolean(initData) && !sessionAuthExpired && !updateRequired}
               relaunchInMainButton={hasMainButton && primaryAction?.kind === "reopen"}
               updateRequired={updateRequired}
-              staleAuth={authExpired ? { sessionExpired: sessionAuthExpired } : null}
+              staleAuth={authExpired ? { sessionExpired: sessionAuthExpired, invalidLaunch } : null}
               onClose={handleClose}
               // The native MainButton carries these actions; render them inline only without one.
               onRetry={hasMainButton || !initData || sessionAuthExpired || updateRequired ? undefined : triggerRefresh}

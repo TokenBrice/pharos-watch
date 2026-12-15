@@ -22,6 +22,8 @@ const { resolveTicker } = await import("../../common/alerts-parser");
 const { FROZEN_STABLECOINS } = await import("@shared/lib/stablecoins/registry");
 const { resetTelegramInvalidSecretLogStateForTests } = await import("../../common/log");
 
+let nextUpdateId = 100_000;
+
 function makeWebhookRequest(
   chatId: number,
   text: string,
@@ -41,7 +43,7 @@ function makeWebhookRequest(
   if (options.includeFrom !== false) {
     message.from = { id: options.fromId ?? 999, username: options.fromUsername ?? "requester" };
   }
-  return makeTelegramUpdateRequest({ message }, { secret, updateId: options.updateId });
+  return makeTelegramUpdateRequest({ message }, { secret, updateId: options.updateId ?? nextUpdateId++ });
 }
 
 function makeMyChatMemberRequest(
@@ -68,7 +70,7 @@ function makeMyChatMemberRequest(
         new_chat_member: { status: options.newStatus ?? "member" },
       },
     },
-    { secret: options.secret, updateId: options.updateId },
+    { secret: options.secret, updateId: options.updateId ?? nextUpdateId++ },
   );
 }
 
@@ -87,7 +89,7 @@ function makeChatMigrationRequest(options: {
         ...(options.migrateFromChatId != null ? { migrate_from_chat_id: options.migrateFromChatId } : {}),
       },
     },
-    { secret: options.secret, updateId: options.updateId },
+    { secret: options.secret, updateId: options.updateId ?? nextUpdateId++ },
   );
 }
 
@@ -115,8 +117,32 @@ function makeCallbackRequest(
         },
       },
     },
-    { secret: options.secret, updateId: options.updateId },
+    { secret: options.secret, updateId: options.updateId ?? nextUpdateId++ },
   );
+}
+
+export function deliverUpdate(db: D1Database, request: Request) {
+  return handleTelegramWebhook(db, request, "test-secret", "bot-token");
+}
+
+export function deliverMessage(
+  db: D1Database,
+  chatId: number,
+  text: string,
+  options?: Parameters<typeof makeWebhookRequest>[3],
+) {
+  return deliverUpdate(db, makeWebhookRequest(chatId, text, "test-secret", options));
+}
+
+export function deliverCallback(db: D1Database, ...args: Parameters<typeof makeCallbackRequest>) {
+  return deliverUpdate(db, makeCallbackRequest(...args));
+}
+
+export function expectOnlyUpdateFence(db: MockD1Database) {
+  expect(db.getHistory().map(({ sql }) => sql.trim())).toEqual([
+    expect.stringMatching(/^INSERT INTO telegram_processed_updates/),
+    expect.stringMatching(/^UPDATE telegram_processed_updates/),
+  ]);
 }
 
 function sentMessageBody(callIndex = 0): { text: string; reply_markup?: unknown } {
@@ -175,15 +201,10 @@ function resetTelegramWebhookTest() {
   resetTelegramInvalidSecretLogStateForTests();
 }
 
-const fixtureMockD1 = mockTelegramD1;
-const fixtureLastSendMessageBody = lastSendMessageBody;
-const fixtureTelegramApiCallBody = telegramApiCallBody;
-
 const COMMAND_DB_EXTRA_TABLES: MockTableConfig[] = [
   { match: "RETURNING value", rows: [{ value: "1" }] },
 ];
 
-const LIFECYCLE_DB_EXTRA_TABLES: MockTableConfig[] = [];
 const TELEGRAM_WEBHOOK_HARNESS_FALLBACKS: MockTableConfig[] = [
   { match: "INSERT INTO cache", rows: [] },
   { match: "UPDATE cache", rows: [] },
@@ -203,7 +224,7 @@ export function makeTelegramWebhookDb(
   options: MockTelegramD1Options = {},
   profile: "command" | "lifecycle" = "command",
 ): MockD1Database {
-  const defaults = profile === "lifecycle" ? LIFECYCLE_DB_EXTRA_TABLES : COMMAND_DB_EXTRA_TABLES;
+  const defaults = profile === "lifecycle" ? [] : COMMAND_DB_EXTRA_TABLES;
   const hasFloodOverride = tables.some((table) => table.match.includes("RETURNING value"));
   const floodDefault: MockTableConfig[] = hasFloodOverride
     ? []
@@ -237,7 +258,6 @@ export {
   mockTelegramMembership,
   resetTelegramWebhookTest,
   type InlineButton,
-  fixtureMockD1,
-  fixtureLastSendMessageBody,
-  fixtureTelegramApiCallBody,
+  lastSendMessageBody as fixtureLastSendMessageBody,
+  telegramApiCallBody as fixtureTelegramApiCallBody,
 };

@@ -70,6 +70,12 @@ async function parseBody(request: Request): Promise<TelegramBroadcastRequest | R
   });
 }
 
+function maskBroadcastChatId(chatId: string): string {
+  const kind = chatId.startsWith("-") ? "group" : "private";
+  const suffix = chatId.replace(/^-/, "").length >= 6 ? chatId.slice(-3) : "";
+  return `${kind}:***${suffix}`;
+}
+
 function preflightTelegramHtml(html: string): { ok: true } | { ok: false; error: string; position: number } {
   const stack: Array<{ tag: string; position: number }> = [];
   const tagPattern = /<[^>]*>/g;
@@ -94,10 +100,13 @@ function preflightTelegramHtml(html: string): { ok: true } | { ok: false; error:
     if (!TELEGRAM_HTML_ALLOWED_TAGS.has(tag)) {
       return { ok: false, error: `Unsupported Telegram HTML tag <${tag}>`, position };
     }
-    if (attrs.trim().length > 0 && !selfClosing) {
+    if (!selfClosing && (attrs.trim().length > 0 || (tag === "a" && !closing))) {
       if (tag === "a") {
-        const allowed = attrs.trim().match(/^href=(?:"[^"]+"|'[^']+')$/i);
-        if (!allowed) return { ok: false, error: "Only href is allowed on Telegram <a> tags", position };
+        const href = attrs.trim().match(/^href=(?:"([^"]+)"|'([^']+)')$/i);
+        const url = href?.[1] ?? href?.[2];
+        if (closing || !url || !/^(?:https|tg):/i.test(url) || !URL.canParse(url)) {
+          return { ok: false, error: "Telegram links require an https: or tg: href", position };
+        }
       } else if (tag === "blockquote") {
         const allowed = attrs.trim() === "expandable";
         if (!allowed) return { ok: false, error: "Only expandable is allowed on Telegram <blockquote> tags", position };
@@ -269,10 +278,10 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
           htmlPreflight: "ok",
           canary: {
             requiredForLive: true,
-            chatId: canaryChatId ?? null,
+            chatId: canaryChatId ? maskBroadcastChatId(canaryChatId) : null,
             wouldSendChunkCount: chunks.length,
           },
-          sample: chatIds.slice(0, SAMPLE_SIZE),
+          sample: chatIds.slice(0, SAMPLE_SIZE).map(maskBroadcastChatId),
         },
         { status: 200 },
       );
@@ -409,7 +418,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
           deliveryEstimate,
           enqueued: targetMessageCount,
           jobId,
-          canaryChatId,
+          canaryChatId: maskBroadcastChatId(canaryChatId),
           canaryChunksSent: canaryResults.length,
           messageLength: messageHtml.length,
         },
@@ -421,7 +430,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
       enqueued: targetMessageCount,
       jobId,
       deliveryEstimate,
-      canary: { chatId: canaryChatId, chunksSent: canaryResults.length },
+      canary: { chatId: maskBroadcastChatId(canaryChatId), chunksSent: canaryResults.length },
     }, { status: 200 });
   },
 );

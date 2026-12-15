@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  deliverUpdate,
+  deliverMessage,
+  deliverCallback,
+  expectOnlyUpdateFence,
   fetchSpy,
-  handleTelegramWebhook,
   TELEGRAM_GROUP_ADMIN_GATING,
   makeWebhookRequest,
   makeCallbackRequest,
@@ -26,9 +29,7 @@ describe("handleTelegramWebhook", () => {
     "runs subscription deep link %s without pending state",
     async (payload, confirms) => {
       const { sqlite, db } = fixtures.open();
-      const response = await handleTelegramWebhook(
-        db, makeWebhookRequest(123, `/start ${payload}`, "test-secret", { updateId: 2 }), "test-secret", "bot-token",
-      );
+      const response = await deliverMessage(db, 123, `/start ${payload}`, { updateId: 2 });
       expect(response.status).toBe(200);
       if (confirms) {
         expect(latestSendMessageBody().text).toContain("Confirm");
@@ -42,12 +43,7 @@ describe("handleTelegramWebhook", () => {
 
   it("handles addressed commands in group chats", async () => {
     const db = makeTelegramWebhookDb([]);
-    const res = await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/help@PharosWatchBot", "test-secret", { chatType: "group" }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverMessage(db, -123, "/help@PharosWatchBot", { chatType: "group" });
 
     expect(res.status).toBe(200);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -57,15 +53,7 @@ describe("handleTelegramWebhook", () => {
 
   it("rejects channel-originated mutating commands without changing subscriptions", async () => {
     const db = makeTelegramWebhookDb([]);
-    const res = await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-100123, "/subscribe dews USDC", "test-secret", {
-        chatType: "channel",
-        fromId: 222,
-      }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverMessage(db, -100123, "/subscribe dews USDC", { chatType: "channel", fromId: 222 });
 
     expect(res.status).toBe(200);
     expect(sentMessageBody().text).toContain("Channel-originated mutations are not supported");
@@ -81,12 +69,7 @@ describe("handleTelegramWebhook", () => {
       { match: "FROM cache WHERE key = ?", rows: [] },
     ]);
 
-    const coverageRes = await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/coverage@PharosWatchBot USDC", "test-secret", { chatType: "group", fromId: 222 }),
-      "test-secret",
-      "bot-token",
-    );
+    const coverageRes = await deliverMessage(db, -123, "/coverage@PharosWatchBot USDC", { chatType: "group", fromId: 222 });
 
     expect(coverageRes.status).toBe(200);
     // Coverage now reads the served yield snapshot, never the raw yield table.
@@ -108,21 +91,16 @@ describe("handleTelegramWebhook", () => {
 
   it("ignores commands addressed to the channel handle in group chats", async () => {
     const db = makeTelegramWebhookDb([]);
-    const res = await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/help@pharoswatch", "test-secret", { chatType: "supergroup" }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverMessage(db, -123, "/help@pharoswatch", { chatType: "supergroup" });
 
     expect(res.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(db.getHistory()).toEqual([]);
+    expectOnlyUpdateFence(db);
   });
 
   it("handles /subscribe validation: no tickers", async () => {
     const db = makeTelegramWebhookDb([]);
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/subscribe dews"), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/subscribe dews");
 
     expect(sentMessageBody().text.toLowerCase()).toContain("ticker");
   });
@@ -134,15 +112,7 @@ describe("handleTelegramWebhook", () => {
       { match: "FROM telegram_subscriptions", rows: [] },
     ]);
 
-    await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/list@PharosWatchBot", "test-secret", {
-        chatType: "supergroup",
-        fromId: 7,
-      }),
-      "test-secret",
-      "bot-token",
-    );
+    await deliverMessage(db, -123, "/list@PharosWatchBot", { chatType: "supergroup", fromId: 7 });
 
     expect(sentMessageBody().text).toContain("You don't follow any stablecoins yet.");
     expect(fetchSpy.mock.calls.some((call) => String(call[0]).includes("getChatMember"))).toBe(false);
@@ -154,15 +124,7 @@ describe("handleTelegramWebhook", () => {
       { match: "FROM telegram_subscribers", rows: [], first: null },
     ]);
 
-    await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/settings@PharosWatchBot", "test-secret", {
-        chatType: "supergroup",
-        fromId: 7,
-      }),
-      "test-secret",
-      "bot-token",
-    );
+    await deliverMessage(db, -123, "/settings@PharosWatchBot", { chatType: "supergroup", fromId: 7 });
 
     expect(fetchSpy.mock.calls.some((call) => String(call[0]).includes("getChatMember"))).toBe(false);
     expect(fetchSpy.mock.calls.some((call) => String(call[0]).includes("getChatAdministrators"))).toBe(false);
@@ -183,15 +145,7 @@ describe("handleTelegramWebhook", () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/unsubscribe@PharosWatchBot all", "test-secret", {
-        chatType: "supergroup",
-        includeFrom: false,
-      }),
-      "test-secret",
-      "bot-token",
-    );
+    await deliverMessage(db, -123, "/unsubscribe@PharosWatchBot all", { chatType: "supergroup", includeFrom: false });
 
     expect(latestSendMessageBody().text).toMatch(/Only group admins/i);
     expect(
@@ -213,15 +167,7 @@ describe("handleTelegramWebhook", () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/pause@PharosWatchBot", "test-secret", {
-        chatType: "supergroup",
-        fromId: 7,
-      }),
-      "test-secret",
-      "bot-token",
-    );
+    await deliverMessage(db, -123, "/pause@PharosWatchBot", { chatType: "supergroup", fromId: 7 });
 
     expect(latestSendMessageBody().text).toMatch(/Only group admins/i);
     expect(
@@ -262,15 +208,7 @@ describe("handleTelegramWebhook", () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    await handleTelegramWebhook(
-      db,
-      makeWebhookRequest(-123, "/unsubscribe@PharosWatchBot all", "test-secret", {
-        chatType: "supergroup",
-        fromId: 7,
-      }),
-      "test-secret",
-      "bot-token",
-    );
+    await deliverMessage(db, -123, "/unsubscribe@PharosWatchBot all", { chatType: "supergroup", fromId: 7 });
 
     expect(latestSendMessageBody().text).toMatch(/Only group admins/i);
     expect(db.getHistory().some((entry) => entry.binds.includes("telegram:chat-member:-123:7"))).toBe(false);
@@ -297,15 +235,7 @@ describe("handleTelegramWebhook", () => {
         return new Response(JSON.stringify({ ok: true }), { status: 200 });
       });
 
-      await handleTelegramWebhook(
-        db,
-        makeWebhookRequest(-123, "/subscribe@PharosWatchBot dews USDC", "test-secret", {
-          chatType: "supergroup",
-          fromId: 7,
-        }),
-        "test-secret",
-        "bot-token",
-      );
+      await deliverMessage(db, -123, "/subscribe@PharosWatchBot dews USDC", { chatType: "supergroup", fromId: 7 });
 
       expect(db.getHistory().some((entry) => /INSERT INTO telegram_subscribers/i.test(entry.sql))).toBe(true);
       const usageRow = db
@@ -352,7 +282,7 @@ describe("handleTelegramWebhook", () => {
       { match: "FROM telegram_subscriptions", rows: subscriptions },
     ]);
 
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/list"), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/list");
 
     expect(fetchSpy.mock.calls).toHaveLength(1);
     const body = sentMessageBody();
@@ -381,7 +311,7 @@ describe("handleTelegramWebhook", () => {
       },
     ]);
 
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/list"), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/list");
 
     const body = sentMessageBody() as {
       text: string;
@@ -399,9 +329,7 @@ describe("landing deep links and bare /subscribe", () => {
     "answers /start %s with onboarding, never the generic error",
     async (token) => {
       const { db } = fixtures.open();
-      const response = await handleTelegramWebhook(
-        db, makeWebhookRequest(123, `/start ${token}`, "test-secret", { updateId: 1 }), "test-secret", "bot-token",
-      );
+      const response = await deliverMessage(db, 123, `/start ${token}`, { updateId: 1 });
       expect(response.status).toBe(200);
       expect(latestSendMessageBody().text).not.toContain("Something went wrong");
     },
@@ -409,7 +337,7 @@ describe("landing deep links and bare /subscribe", () => {
 
   it("prompts on bare /subscribe with the one-tap choices and records outcome prompted", async () => {
     const { sqlite, db } = fixtures.open();
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/subscribe", "test-secret", { updateId: 1 }), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/subscribe", { updateId: 1 });
     const body = latestSendMessageBody();
     expect(body.text).toContain("What do you want to follow?");
     expect(JSON.stringify(body.reply_markup)).toContain("setup:top25");
@@ -419,7 +347,7 @@ describe("landing deep links and bare /subscribe", () => {
 
   it("defaults /subscribe <ticker> to DEWS and depeg", async () => {
     const { sqlite, db } = fixtures.open();
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/subscribe USDC", "test-secret", { updateId: 1 }), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/subscribe USDC", { updateId: 1 });
     expect(sqlite.prepare("SELECT stablecoin_id, alert_dews, alert_depeg FROM telegram_subscriptions WHERE chat_id = '123'").get())
       .toMatchObject({ stablecoin_id: "usdc-circle", alert_depeg: 1 });
   });
@@ -441,10 +369,10 @@ describe("handleTelegramWebhook", () => {
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)").run(
       JSON.stringify({ peggedAssets: [{ id: "usdc-circle", symbol: "USDC", name: "USD Coin", circulating: { peggedUSD: 1_000_000 } }] }), now,
     );
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/start pw1_landing_setup", "test-secret", { updateId: 9601 }), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/start pw1_landing_setup", { updateId: 9601 });
     const callback = callbackFromLatest("setup:top25");
     for (let i = 0; i < 2; i += 1) {
-      await handleTelegramWebhook(db, makeCallbackRequest(callback, { updateId: 9602 }), "test-secret", "bot-token");
+      await deliverCallback(db, callback, { updateId: 9602 });
     }
     expect(sqlite.prepare("SELECT first_follow_at FROM telegram_subscribers WHERE chat_id = '123'").get())
       .toEqual({ first_follow_at: now });
@@ -463,7 +391,7 @@ describe("handleTelegramWebhook", () => {
     const request = route.command
       ? makeWebhookRequest(123, route.command, "test-secret", { updateId: 9701 })
       : makeCallbackRequest(route.callback!, { updateId: 9701 });
-    expect((await handleTelegramWebhook(db, request, "test-secret", "bot-token")).status).toBe(200);
+    expect((await deliverUpdate(db, request)).status).toBe(200);
     expect(sqlite.prepare("SELECT first_follow_at FROM telegram_subscribers WHERE chat_id = '123'").get())
       .toEqual({ first_follow_at: now });
   });
@@ -471,12 +399,12 @@ describe("handleTelegramWebhook", () => {
     const { sqlite, db } = fixtures.open();
     const now = 1_800_000_000;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    await handleTelegramWebhook(db, makeWebhookRequest(123, "/subscribe dews all", "test-secret", { updateId: 9801 }), "test-secret", "bot-token");
+    await deliverMessage(db, 123, "/subscribe dews all", { updateId: 9801 });
     expect((sqlite.prepare("SELECT first_follow_at FROM telegram_subscribers WHERE chat_id = '123'").get() as
       { first_follow_at: number | null } | undefined)?.first_follow_at ?? null).toBeNull();
     const callback = callbackFromLatest("bulk:sa:");
-    await handleTelegramWebhook(db, makeCallbackRequest(callback, { updateId: 9802 }), "test-secret", "bot-token");
-    await handleTelegramWebhook(db, makeCallbackRequest(callback, { updateId: 9802 }), "test-secret", "bot-token");
+    await deliverCallback(db, callback, { updateId: 9802 });
+    await deliverCallback(db, callback, { updateId: 9802 });
     expect(sqlite.prepare("SELECT first_follow_at, global_alert_dews FROM telegram_subscribers WHERE chat_id = '123'").get())
       .toEqual({ first_follow_at: now, global_alert_dews: 1 });
   });
@@ -484,7 +412,7 @@ describe("handleTelegramWebhook", () => {
   it("applies an 11-coin /subscribe at once without a confirmation", async () => {
     const { sqlite, db } = fixtures.open();
     const coins = TELEGRAM_SUBSCRIBABLE_STABLECOINS.slice(0, 11).map((coin) => coin.id).join(" ");
-    await handleTelegramWebhook(db, makeWebhookRequest(123, `/subscribe dews ${coins}`, "test-secret", { updateId: 9803 }), "test-secret", "bot-token");
+    await deliverMessage(db, 123, `/subscribe dews ${coins}`, { updateId: 9803 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions WHERE chat_id = '123'").get()).toEqual({ count: 11 });
   });
 
@@ -492,7 +420,7 @@ describe("handleTelegramWebhook", () => {
     const { db } = fixtures.open();
     const commands = ["/start", "/subscribe dews USDC", "/subscribe depeg USDF", "/unsubscribe USDF", "/status USDF", "/subscribe dews,depeg,safety all", "/unsubscribe all", "/forget"];
     for (const [index, text] of commands.entries()) {
-      await handleTelegramWebhook(db, makeWebhookRequest(123, text, "test-secret", { updateId: 9900 + index }), "test-secret", "bot-token");
+      await deliverMessage(db, 123, text, { updateId: 9900 + index });
     }
     const callbacks = fetchSpy.mock.calls.flatMap(([, init]) => {
       const body = JSON.parse(String(init?.body)) as { reply_markup?: unknown };
@@ -513,7 +441,7 @@ describe("handleTelegramWebhook", () => {
       },
     ]);
 
-    const res = await handleTelegramWebhook(db, makeCallbackRequest("status:usdc-circle"), "test-secret", "bot-token");
+    const res = await deliverCallback(db, "status:usdc-circle");
 
     expect(res.status).toBe(200);
     const answerBody = fixtureTelegramApiCallBody<{ text?: string }>(fetchSpy, "answerCallbackQuery");
@@ -529,12 +457,7 @@ describe("handleTelegramWebhook", () => {
       { match: "INSERT INTO telegram_subscriptions", rows: [] },
     ]);
 
-    const res = await handleTelegramWebhook(
-      db,
-      makeCallbackRequest("quicksub:usdc-circle"),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverCallback(db, "quicksub:usdc-circle");
 
     expect(res.status).toBe(200);
     const history = db.getHistory();
@@ -581,12 +504,7 @@ describe("handleTelegramWebhook", () => {
   it("rejects channel-originated mutating callbacks before callback handlers run", async () => {
     const db = makeTelegramWebhookDb();
 
-    const res = await handleTelegramWebhook(
-      db,
-      makeCallbackRequest("quicksub:usdc-circle", { chatId: -100123, chatType: "channel" }),
-      "test-secret",
-      "bot-token",
-    );
+    const res = await deliverCallback(db, "quicksub:usdc-circle", { chatId: -100123, chatType: "channel" });
 
     expect(res.status).toBe(200);
     const answerBody = fixtureTelegramApiCallBody<{ text?: string }>(fetchSpy, "answerCallbackQuery", { last: false });
@@ -598,9 +516,9 @@ describe("handleTelegramWebhook", () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec("INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_dews) VALUES ('123', 'usdc-circle', 1)");
     const expiry = (Math.floor(Date.now() / 1000) + 600).toString(36);
-    await handleTelegramWebhook(db, makeCallbackRequest("bulk:no", { updateId: 9950 }), "test-secret", "bot-token");
+    await deliverCallback(db, "bulk:no", { updateId: 9950 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions").get()).toEqual({ count: 1 });
-    await handleTelegramWebhook(db, makeCallbackRequest(`bulk:ua:${expiry}`, { updateId: 9951 }), "test-secret", "bot-token");
+    await deliverCallback(db, `bulk:ua:${expiry}`, { updateId: 9951 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions").get()).toEqual({ count: 0 });
   });
 });
