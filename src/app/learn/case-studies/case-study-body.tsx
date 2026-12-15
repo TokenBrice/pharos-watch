@@ -20,7 +20,7 @@ import {
   SectionHeading,
   SectionKicker,
 } from "../_shared/section-primitives";
-import { CaseStudyChart } from "./case-study-chart";
+import { CaseStudyFigure } from "./case-study-chart";
 import {
   CASE_STUDY_OUTCOME_BARS,
   CASE_STUDY_OUTCOME_CHIP_BASE,
@@ -435,7 +435,7 @@ function HowPharosSawIt({
           {widgets.map((widget, i) => {
             const meta = TRACKED_META_BY_ID.get(widget.coinId);
             return (
-              <CaseStudyChart
+              <CaseStudyFigure
                 key={`${widget.coinId}-${i}`}
                 widget={widget}
                 eventWindows={study.eventWindows ?? [study.eventWindow]}

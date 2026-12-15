@@ -34,7 +34,7 @@ import {
   type ElevatedCoin,
 } from "@/components/dews/dews-summary-model";
 import { ChartTooltipSurface, TooltipRow } from "@/components/pharos-chart-tooltip";
-import { useSvgId } from "@/components/chart-primitives/axes";
+import { useSvgId } from "@/components/chart-primitives/svg-id";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 

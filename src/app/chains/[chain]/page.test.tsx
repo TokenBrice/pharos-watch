@@ -8,6 +8,14 @@ import { CHAIN_CONTRACT_TABLE_PILOTS } from "@/lib/presentation-pilots.mjs";
 import { getTrackedDeploymentsForChain, rankChainDeployments } from "../static-chain-content";
 import ChainProfilePage, { generateMetadata } from "./page";
 
+vi.mock("next/link", async (original) => {
+  const { default: Link } = await original<typeof import("next/link")>();
+  return { default: (props: React.ComponentProps<typeof Link>) => {
+    if (String(props.href).startsWith("/stablecoin/")) expect(props.prefetch).toBe(false);
+    return <Link {...props} />;
+  } };
+});
+
 vi.mock("./client", () => ({
   ChainProfileClient: ({ chainId }: { chainId: string }) => (
     <div data-testid="chain-profile-client">chain client {chainId}</div>

@@ -28,6 +28,7 @@ export function CompositionSection({ model }: { model: ChainRouteViewModel }) {
               key={coin.id}
               role="listitem"
               href={buildStablecoinUrl(coin.id)}
+              prefetch={false}
               className="pharos-focus-ring h-full min-w-[2px] transition-opacity hover:opacity-80"
               style={{ width: `${coin.chainShare * 100}%`, backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length] }}
               title={`${coin.name} (${coin.symbol}) · ${formatChainShare(coin.chainShare)} · ${formatCompactUsdOrSubDollar(coin.supplyUsd)}`}
@@ -49,6 +50,7 @@ export function CompositionSection({ model }: { model: ChainRouteViewModel }) {
             <li key={coin.id}>
               <Link
                 href={buildStablecoinUrl(coin.id)}
+                prefetch={false}
                 className="pharos-focus-ring flex items-center gap-2 rounded-md text-sm hover:text-foreground"
               >
                 <span

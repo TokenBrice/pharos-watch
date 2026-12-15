@@ -64,6 +64,7 @@ export function ChainContractTable({
         stablecoin: (
           <Link
             href={`${deployment.href}#contracts`}
+            prefetch={false}
             className="pharos-focus-ring rounded-sm font-medium text-foreground hover:underline"
           >
             {deployment.name} ({deployment.symbol})

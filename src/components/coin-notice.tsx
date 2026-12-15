@@ -142,24 +142,35 @@ function ChainScopePills({ chains }: { chains: readonly string[] | undefined }) 
   );
 }
 
-/** A shortcut to scoped instructions, never an asset-wide alarm. The stack
- * has already ordered upcoming deadlines and retains every full notice. */
+const SCOPED_LINK_CLASS = "pharos-focus-ring flex min-h-11 items-center gap-2 text-xs font-medium underline-offset-4 hover:underline xl:hidden";
+
+/** Keep the shortcut in flow through hydration and UTC rollover. Only the
+ * reader's clock can promote a scoped notice to an upcoming deadline. */
 export function ScopedDeadlineLink({ notices, nowMs }: { notices: readonly DisplayNotice[]; nowMs: number | null }) {
-  if (nowMs === null) return null;
+  let hasScopedDeadline = false;
   for (const notice of notices) {
     if (notice.kind !== "deadline" || !notice.deadline || !notice.chains?.length) continue;
+    hasScopedDeadline = true;
+    if (nowMs === null) break;
     const days = daysUntilIsoDate(notice.deadline, nowMs / 1000);
     if (days === null || days < 0 || days > DEADLINE_HORIZON_DAYS) continue;
     return (
-      <a href="#holder-notices" className="pharos-focus-ring flex min-h-11 flex-wrap items-center gap-2 text-xs font-medium text-state-warn underline-offset-4 hover:underline xl:hidden">
-        <CalendarClock aria-hidden="true" className="size-4" />
-        <ChainScopePills chains={notice.chains} />
-        <span>Deadline · {formatNoticeDeadline(notice.deadline, days)}</span>
-        <ArrowDown aria-hidden="true" className="size-3.5" />
+      <a href="#holder-notices" className={cn(SCOPED_LINK_CLASS, "text-state-warn")}>
+        <CalendarClock aria-hidden="true" className="size-4 shrink-0" />
+        <span className="flex flex-wrap items-center gap-x-2">
+          <ChainScopePills chains={notice.chains} />
+          <span>Deadline · {formatNoticeDeadline(notice.deadline, days)}</span>
+        </span>
+        <ArrowDown aria-hidden="true" className="size-3.5 shrink-0" />
       </a>
     );
   }
-  return null;
+  return hasScopedDeadline ? (
+    <a href="#holder-notices" className={cn(SCOPED_LINK_CLASS, "text-muted-foreground")}>
+      Chain-specific notices
+      <ArrowDown aria-hidden="true" className="size-3.5" />
+    </a>
+  ) : null;
 }
 
 /** The one flat notice callout: hairline border, severity tint, leading icon, title, scope pills and kicker, then the body. */

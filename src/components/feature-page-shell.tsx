@@ -139,6 +139,7 @@ function MethodologyDocsLink({ href }: { href: string }) {
       &middot;{" "}
       <Link
         href={href}
+        prefetch={false}
         className="pharos-focus-ring whitespace-nowrap rounded-sm underline underline-offset-4 hover:text-foreground"
       >
         How this is computed{"\u00a0\u2192"}

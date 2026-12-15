@@ -16,22 +16,18 @@ const fixture = vi.hoisted(() => [
 
 vi.mock("@shared/lib/stablecoins/client-registry", () => ({ CLIENT_TRACKED_STABLECOINS: fixture }));
 vi.mock("@/lib/logos", () => ({ logosById: {}, getLogoSrc: () => undefined }));
+vi.mock("@/hooks/api-hooks", () => ({
+  useHomepageSnapshot: () => ({ dataUpdatedAt: 0 }), useStabilityIndex: () => ({}), usePegSummary: () => ({}),
+}));
 vi.mock("next/image", () => ({ default: ({ alt }: { alt: string }) => <img alt={alt} /> }));
 vi.mock("@/data/blog", () => ({
   LATEST_BLOG_POST: { slug: "fresh-post", title: "Fresh post", datePublished: new Date().toISOString().slice(0, 10) },
 }));
 // Records the prefetch prop that real Link would act on; the default mock drops it.
-vi.mock("next/link", async () => {
-  const React = await import("react");
-  return {
-    default: ({ href, prefetch, children, ...rest }: { href: string; prefetch?: boolean; children?: ReactNode }) =>
-      React.createElement(
-        "a",
-        { href, "data-prefetch": prefetch === undefined ? "default" : String(prefetch), ...rest },
-        children,
-      ),
-  };
-});
+vi.mock("next/link", () => ({
+  default: ({ prefetch, ...props }: { href: string; prefetch?: boolean; children?: ReactNode }) =>
+    <a {...props} data-prefetch={prefetch ?? "default"} />,
+}));
 
 const { HomeBlogBanner } = await import("../homepage/home-blog-banner");
 const { HorizonConstellation } = await import("../upcoming/horizon-constellation");
@@ -49,6 +45,20 @@ function profileLinks(): HTMLElement[] {
 }
 
 describe("speculative media prefetch", () => {
+  it("keeps the market line and methodology links without prefetching their routes", async () => {
+    const { HomeMarketStateLine } = await import("../homepage/home-market-state-line");
+    const { FeaturePageShell } = await import("../feature-page-shell");
+    const { container } = render(
+      <FeaturePageShell breadcrumbName="Test" path="/test/" title="Test"
+        methodology={{ version: "1", changelogPath: "/history/", docsPath: "/docs/depeg-detection/" }}>
+        <HomeMarketStateLine />
+      </FeaturePageShell>,
+    );
+    for (const path of ["/depeg/", "/stability-index/", "/docs/depeg-detection/"]) {
+      expect(container.querySelector(`a[href="${path}"]`)?.getAttribute("data-prefetch"), path).toBe("false");
+    }
+  });
+
   it("does not prefetch the blog banner destination", () => {
     render(<HomeBlogBanner />);
     const link = screen.getByRole("link");

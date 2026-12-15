@@ -4,6 +4,14 @@ import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH, CHAIN_HEALTH_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import ChainsPage from "./page";
 
+vi.mock("next/link", async (original) => {
+  const { default: Link } = await original<typeof import("next/link")>();
+  return { default: (props: React.ComponentProps<typeof Link>) => {
+    if (String(props.href).startsWith("/chains/")) expect(props.prefetch).toBe(false);
+    return <Link {...props} />;
+  } };
+});
+
 vi.mock("./client", () => ({
   ChainsLeaderboardClient: () => <div data-testid="chains-client">chains client</div>,
 }));

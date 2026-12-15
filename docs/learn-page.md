@@ -16,6 +16,8 @@ Visible article metadata credits Pharos, links to `/about/#editorial-ai-policy`,
 
 The opening facts link to the primary asset's current or archived profile according to registry lifecycle and to its Cemetery record when authored. A cemetery-only study links directly to that record. These links render in the static article with route prefetch disabled.
 
+Only case studies with eligible USD peg widgets load the live chart and its history query. The client figure keeps its caption, crisis window and plot space while the chart chunk and data load.
+
 The article's Copy link control copies the current page URL through the shared clipboard helper, including its legacy fallback. Its polite “Link copied” status lasts two seconds after the latest successful copy; repeated copies restart that window.
 
 `CASE_STUDY_BY_DEPEG_SLUG` and `caseStudySlugForEvent(coinId, tsMs)` provide reverse lookups. An optional `depegEventSlug` is a lookup key, not proof that the corresponding event route exists: `resolveDepegEventHref()` (`src/lib/depeg-event-page-data.ts`) links `/depeg/<slug>/` only when that permanent page was generated, else `/depeg/`. A live-tape article adds a `Depeg event record` link for a permanent page and a `Depeg tracker` link to `/depeg/` otherwise, the same fallback as the archival snapshot's record links. Client surfaces must use generated `src/lib/case-study-client-index.ts`, not import the full content registry. Its compact coin-id and cemetery-id maps have no server-registry counterpart. Articles, chart widgets and ordinary links remain the supported surfaces; there is no live chart-annotation hook.

@@ -23,8 +23,11 @@ vi.mock("@/generated/sitemap-dates.json", () => ({
 }));
 
 vi.mock("../case-study-chart", () => ({
-  CaseStudyChart: () => <div data-testid="case-study-chart" />,
+  CaseStudyFigure: () => <div data-testid="case-study-chart" />,
 }));
+
+const studyBySlug = (slug: string) => CASE_STUDY_LIST.find((entry) => entry.slug === slug)!;
+const renderBody = (slug: string) => renderToStaticMarkup(<CaseStudyBody study={studyBySlug(slug)} />);
 
 describe("case-study publication metadata", () => {
   it("uses the search-phrased metaTitle when present and the editorial title otherwise", async () => {
@@ -49,19 +52,17 @@ describe("case-study publication metadata", () => {
   });
 
   it("labels venue-scoped deviation metrics at the point of display", () => {
-    const study = CASE_STUDY_LIST.find((entry) => entry.slug === "usde-oracle-2025")!;
-    const html = renderToStaticMarkup(<CaseStudyBody study={study} />);
+    const html = renderBody("usde-oracle-2025");
     expect(html).toContain("Scope: Binance order-book print");
     // A live tape links the curated slug's permanent event page, and only when one was generated.
     expect(html).not.toContain("Depeg event record");
-    const svb = renderToStaticMarkup(<CaseStudyBody study={CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!} />);
+    const svb = renderBody("usdc-svb-2023");
     expect(svb).toMatch(/href="\/depeg\/usdc-2023-03-11\/?"[^>]*><span>Depeg event record/);
   });
 
   it("drops NAV-priced widgets so the archival snapshot renders instead of a $1 tape", () => {
     for (const slug of ["usyc-nav-pricing-2025", "usd0pp-usual-2025"]) {
-      const study = CASE_STUDY_LIST.find((entry) => entry.slug === slug)!;
-      const html = renderToStaticMarkup(<CaseStudyBody study={study} />);
+      const html = renderBody(slug);
       expect(html, slug).not.toContain('data-testid="case-study-chart"');
       expect(html, slug).toContain("Archival record");
       expect(html, slug).toContain("Event window");
@@ -70,7 +71,7 @@ describe("case-study publication metadata", () => {
   });
 
   it("drops a non-USD widget that would be drawn on a $1 tape", () => {
-    const base = CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!;
+    const base = studyBySlug("usdc-svb-2023");
     const study: CaseStudy = {
       ...base,
       dataWidgets: [
@@ -83,34 +84,30 @@ describe("case-study publication metadata", () => {
   });
 
   it("keeps a USD peg tape for a non-NAV widget and shows par-to-low track on USD archival studies", () => {
-    const usdc = CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!;
-    const usdcHtml = renderToStaticMarkup(<CaseStudyBody study={usdc} />);
+    const usdcHtml = renderBody("usdc-svb-2023");
     expect(usdcHtml).toContain('data-testid="case-study-chart"');
     expect(usdcHtml).toContain("-1,300 bps");
     expect(usdcHtml.split("</dl>")[0]).toMatch(/href="\/stablecoin\/usdc-circle\/?"[^>]*>Current USDC profile/);
 
-    const terra = CASE_STUDY_LIST.find((entry) => entry.slug === "terra-ust-2022")!;
-    const terraHtml = renderToStaticMarkup(<CaseStudyBody study={terra} />);
+    const terraHtml = renderBody("terra-ust-2022");
     expect(terraHtml).toContain("Archival record");
     expect(terraHtml).toContain("-9,900 bps");
     expect(terraHtml).toContain("Par to low:");
     expect(terraHtml).toContain("$0.010");
     expect(terraHtml.split("</dl>")[0]).toMatch(/href="\/cemetery\/?#ust-terrausd-2022-05"[^>]*>Cemetery record/);
-    const usr = CASE_STUDY_LIST.find((entry) => entry.slug === "usr-resolv-2026")!;
-    const facts = renderToStaticMarkup(<CaseStudyBody study={usr} />).split("</dl>")[0];
+    const facts = renderBody("usr-resolv-2026").split("</dl>")[0];
     expect(facts).toMatch(/href="\/stablecoin\/usr-resolv\/?"[^>]*>Archived USR profile/);
     expect(facts).toContain("#usr-resolv");
   });
 
   it("shows an unavailable archival metric as an em dash", () => {
-    const study = CASE_STUDY_LIST.find((entry) => entry.slug === "usyc-nav-pricing-2025")!;
-    const html = renderToStaticMarkup(<CaseStudyBody study={study} />);
+    const html = renderBody("usyc-nav-pricing-2025");
     expect(html).not.toContain("n/a");
     expect(html.match(/—/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the authored Published byline, article fold order, and per-study sitemap dateModified", async () => {
-    const study = CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!;
+    const study = studyBySlug("usdc-svb-2023");
     const metaHtml = renderToStaticMarkup(<CaseStudyArticleMeta study={study} />);
     expect(metaHtml).toContain(`Published <time dateTime="${study.datePublished}">`);
     expect(metaHtml).toMatch(/href="\/about\/?#editorial-ai-policy"/);
@@ -138,8 +135,7 @@ describe("case-study publication metadata", () => {
   });
 
   it("deduplicates RelatedStudies against crossLinks", () => {
-    const study = CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!;
-    const html = renderToStaticMarkup(<CaseStudyBody study={study} />);
+    const html = renderBody("usdc-svb-2023");
     const relatedSectionStart = html.indexOf("Related case studies");
     const pagerStart = html.indexOf('aria-label="Case study pager"');
     const relatedSlice = html.slice(relatedSectionStart, pagerStart);
@@ -259,7 +255,7 @@ describe("case-study sharing and interactive surfaces", () => {
   });
 
   it("renders visible timeline severity labels and switches Track/Linear without details chrome", () => {
-    const study = CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!;
+    const study = studyBySlug("usdc-svb-2023");
     const { container } = render(<CaseStudyTimeline entries={study.timeline} />);
     expect(container.querySelector("details")).toBeNull();
     expect(screen.getAllByText(/^High$/).length).toBeGreaterThan(1);
