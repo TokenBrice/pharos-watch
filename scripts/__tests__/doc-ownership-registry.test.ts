@@ -155,6 +155,10 @@ describe("doc-ownership registry integrity", () => {
     ["pricing-pipeline", ["worker/src/lib/stablecoin-publication-coverage.ts"], [
       { path: "docs/process/pricing-pipeline-appendix.md", anchor: "active-price-coverage-health" },
     ]],
+    ["pricing-pipeline", ["docs/process/supply-snapshot-appendix.md"], [
+      { path: "docs/supply-snapshot.md", anchor: "coverage-decisions" },
+      { path: "docs/architecture.md", anchor: "adr-8" },
+    ]],
     ["about-page", ["LICENSE", "src/lib/about-principles-content.ts"], []],
   ] as const)("routes %s sources to their selected owner sections", (id, files, docs) => {
     const owner = mappings.find((mapping) => mapping.id === id);

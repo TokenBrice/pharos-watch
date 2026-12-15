@@ -201,6 +201,7 @@
         "docs/data-flow-map.md",
         "docs/pricing-pipeline.md",
         "docs/process/pricing-pipeline-appendix.md",
+        "docs/process/supply-snapshot-appendix.md",
         "docs/runbooks/stablecoins-cache.md",
         "docs/supply-snapshot.md"
       ],
@@ -209,6 +210,13 @@
         { "path": "docs/supply-snapshot.md", "anchor": "supply-pipeline" }
       ],
       "reading": [
+        {
+          "sources": ["docs/process/supply-snapshot-appendix.md"],
+          "local": [
+            { "path": "docs/supply-snapshot.md", "anchor": "coverage-decisions" },
+            { "path": "docs/architecture.md", "anchor": "adr-8" }
+          ]
+        },
         {
           "sources": ["worker/src/lib/stablecoin-publication-coverage.ts"],
           "local": [
@@ -242,6 +250,7 @@
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "active-price-coverage-health"},
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "native-hive-order-book"},
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "primary-collection-bookkeeping"},
+        {"path": "docs/process/supply-snapshot-appendix.md", "anchor": "supply-snapshot--review-evidence-appendix"},
         { "path": "docs/runbooks/stablecoins-cache.md", "runbook": { "label": "Stablecoin cache or publication failure", "kind": "symptom" } }
       ],
       "checks": ["npm run audit:pricing-providers", "npx vitest run worker/src/lib"],

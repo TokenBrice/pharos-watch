@@ -602,11 +602,13 @@ describe("reading selectors and context modes", () => {
   );
 
   it.each([
+    ["docs/process/supply-snapshot-appendix.md", "docs/supply-snapshot.md#coverage-decisions"],
     ["docs/safety-score-map.md", "docs/safety-score-map.md#serving"], [REPORT_APPENDIX, REPORT_SCOPED],
     ["docs/report-cards.md", "docs/report-cards.md#v10-model"], ["docs/process/report-cards-evidence-log.md", REPORT_SCOPED],
-  ])("selects scoring documentation %s without the broad family fallback", (file, owner) => {
+  ])("selects documentation %s without the broad family fallback", (file, owner) => {
     const contract = classifyChangedFiles([file]);
     expectDocs(contract, [owner]);
+    expect(docKeys(contract)).not.toContain("docs/pricing-pipeline.md#primary-consensus");
     expect(docKeys(contract)).not.toContain("docs/digest-pipeline.md#generation");
     expect(docKeys(contract)).not.toContain("docs/process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting");
   });
