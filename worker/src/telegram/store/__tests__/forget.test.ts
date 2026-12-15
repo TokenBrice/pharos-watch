@@ -6,12 +6,10 @@ import { forgetSubscriber, migrateTelegramChatId, unsubscribeAll } from "../subs
 import { acquireTelegramMiniAppMutationBurst } from "../../mini-app/telegram-mini-app-rate-limit";
 import { computeTelegramCurrentLifecycleSnapshot } from "../usage-analytics";
 
-const fixtures = createLatestSchemaFixtureTracker({ uncached: true });
-afterEach(() => fixtures.closeAll());
-
-function setupChatMigrationSqlite(): { sqlite: DatabaseSync; db: D1Database } {
-  return fixtures.open();
-}
+const { open: setupChatMigrationSqlite, closeAll } = createLatestSchemaFixtureTracker();
+const migrations = createLatestSchemaFixtureTracker({ uncached: true });
+afterEach(closeAll);
+afterEach(migrations.closeAll);
 
 // Legacy pipeline tables that no runtime code reads or writes; a later
 // migration drops them, so lifecycle coverage no longer applies.
@@ -35,7 +33,7 @@ function isRetiredTelegramTable(name: string): boolean {
 }
 
 function discoverTelegramChatIdTablesFromMigrations(): string[] {
-  const { sqlite } = fixtures.open();
+  const { sqlite } = migrations.open();
   const tables = sqlite.prepare(`
     SELECT tables.name
     FROM sqlite_master AS tables
@@ -167,7 +165,7 @@ describe("forgetSubscriber", () => {
   });
 
   it("has no live Telegram table that names the user outside chat_id", () => {
-    const { sqlite } = setupChatMigrationSqlite();
+    const { sqlite } = migrations.open();
     const userColumns = sqlite.prepare(`
       SELECT tables.name AS table_name, columns.name AS column_name
         FROM sqlite_master AS tables, pragma_table_info(tables.name) AS columns
@@ -369,7 +367,7 @@ describe("migrateTelegramChatId", () => {
   });
 
   it("round-trips every current column in merge-owned chat tables from the latest schema", async () => {
-    const { sqlite, db } = setupChatMigrationSqlite();
+    const { sqlite, db } = migrations.open();
     const oldChatId = "-123";
     const newChatId = "-100123";
     sqlite.exec("PRAGMA ignore_check_constraints = ON");

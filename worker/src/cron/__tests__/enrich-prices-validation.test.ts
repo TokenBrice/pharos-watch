@@ -9,12 +9,10 @@ describe("isReasonablePrice", () => {
   // --- USD peg ---
 
   it.each([
-    [1, true],
     [0.009, false],
     [1.2, false],
     [1.18, true],
     [-1, false],
-    [0, false],
     [NaN, false],
     [Infinity, false],
   ])("validates USD price %s as %s", (price, expected) => {

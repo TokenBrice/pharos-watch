@@ -4,6 +4,7 @@ import {
   expectWarningEffect,
   installAdapterNetwork,
   runAdapter,
+  runAdapterWithFakeTimers,
   type AdapterNetwork,
   type AdapterNetworkSpec,
   expectValidAdapterOutput,
@@ -515,7 +516,7 @@ describe("hive-hbd-protocol adapter", () => {
         return { status: 429, headers: { "Retry-After": "1" } };
       }
     });
-    const { result, network: observed } = await fetchFixture(network);
+    const { result, network: observed } = await runAdapterWithFakeTimers(() => fetchFixture(network));
     expect(result.metadata?.details).toMatchObject({ sourceNodes: [PRIMARY_URL, FALLBACK_URL] });
     expect(observed.requests).toHaveLength(9);
     expect(calls).toBe(6);

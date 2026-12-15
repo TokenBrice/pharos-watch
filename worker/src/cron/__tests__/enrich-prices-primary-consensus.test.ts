@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   installPrimaryPriceRoutes,
   makePrimaryPricingDb,
@@ -13,7 +13,13 @@ import { DEX_PRICE_CHECK_FRESHNESS_SEC } from "../../lib/dex-cron-constants";
 
 
 describe("fetchPrimaryPrices", () => {
+  beforeEach(() => {
+    // Let Coinbase's /book to /ticker fallback run through the real pacer.
+    vi.useFakeTimers().setTimerTickMode("nextTimerAsync");
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
