@@ -683,7 +683,7 @@ export function HeroIdentityHeader({
                 <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
               </IntentLink>
             ) : null}
-            <ShareButton stablecoinId={header.coinId} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
+            <ShareButton stablecoinId={header.coinId} coinSymbol={coin.symbol} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
             <button
               type="button"
               className={iconActionClass}

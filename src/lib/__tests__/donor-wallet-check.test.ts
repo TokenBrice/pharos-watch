@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
 import type { Donation } from "@shared/lib/funding/schema";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
-import { checkDonorWallet, donorKeyGradesFromResponse, resolveDonorWalletGrades } from "@/lib/donor-wallet-check";
+import { checkDonorWallet, projectWalletDonation, donorKeyGradesFromResponse, resolveDonorWalletGrades } from "@/lib/donor-wallet-check";
 import { PHAROS_WEB_ACCEPT_MARKER } from "@shared/lib/request-source-marker";
 import {
   DONOR_CLAIM_SIWE_DOMAIN,
@@ -30,12 +30,12 @@ const ETHEREUM_TOKEN: Record<string, string | null> = {
   ETH: null,
 };
 
-let txCounter = 0;
-function donation(overrides: Partial<Donation> & { asset_symbol: string }): Donation {
-  txCounter += 1;
-  return {
+let rowKey = 0;
+function donation(overrides: Partial<Donation> & { asset_symbol: string }) {
+  return projectWalletDonation({
     chain: "ethereum",
-    tx_hash: `0x${txCounter.toString(16).padStart(64, "0")}`,
+    tx_hash: "0x" + "a".repeat(64),
+    transfer_discriminator: `log:${rowKey}`,
     block_timestamp: 1_780_000_000,
     from_address: DONOR,
     display: "donor",
@@ -45,7 +45,7 @@ function donation(overrides: Partial<Donation> & { asset_symbol: string }): Dona
     usd_at_receipt: 1,
     price_note: "stablecoin-par",
     ...overrides,
-  };
+  }, rowKey++);
 }
 
 const GRADES = new Map<string, ReportCardGrade>([
@@ -60,9 +60,13 @@ describe("donor wallet check", () => {
       donation({ asset_symbol: "USDC", usd_at_receipt: 6 }),
       donation({ asset_symbol: "USDT", usd_at_receipt: 4 }),
     ];
+    const revenue = donation({ asset_symbol: "USDC", kind: "revenue", usd_at_receipt: 20 });
+    expect(Object.keys(revenue)).toEqual(["key", "chain", "token_address", "from_address", "kind", "asset_symbol", "usd_at_receipt"]);
     const upper = `0x${DONOR.slice(2).toUpperCase()}`;
 
-    expect(checkDonorWallet(upper, ledger, GRADES)).toMatchObject({ verdict: "eligible", qualifyingUsd: 10 });
+    const result = checkDonorWallet(upper, [...ledger, revenue], GRADES);
+    expect(result).toMatchObject({ verdict: "eligible", qualifyingUsd: 10, rows: [{}, {}, { status: "revenue" }] });
+    expect(new Set(result.rows.map((row) => row.key)).size).toBe(3);
 
     const under = [donation({ asset_symbol: "USDC", usd_at_receipt: 9.99 })];
     expect(checkDonorWallet(DONOR, under, GRADES).verdict).toBe("short");

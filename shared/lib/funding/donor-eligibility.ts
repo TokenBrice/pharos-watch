@@ -488,8 +488,10 @@ export interface DonorKeyDonationClassification {
   readonly grade: ReportCardGrade | null;
 }
 
+type EligibilityDonation = Pick<Donation, "chain" | "token_address" | "kind" | "from_address" | "usd_at_receipt">;
+
 export function classifyDonorKeyDonation(
-  row: Donation,
+  row: EligibilityDonation,
   gradesById: ReadonlyMap<string, ReportCardGrade>,
 ): DonorKeyDonationClassification {
   const stablecoin = resolveDonorKeyQualifyingStablecoin(row.chain, row.token_address);
@@ -525,25 +527,25 @@ export function sumEligibleDonationsByAddress(
   return totals;
 }
 
-export interface DonorKeyEligibilitySummary {
+export interface DonorKeyEligibilitySummary<T extends EligibilityDonation = Donation> {
   /** Receipt-date USD of this address's counted donations. */
   readonly qualifyingUsd: number;
   /** Labels of the stablecoins that counted, in `DONOR_KEY_QUALIFYING_STABLECOINS` order. */
   readonly countedAssets: readonly string[];
   /** Every ledger row sent by this address, in ledger order, with its classification. */
-  readonly rows: readonly (DonorKeyDonationClassification & { readonly donation: Donation })[];
+  readonly rows: readonly (DonorKeyDonationClassification & { readonly donation: T })[];
 }
 
 /** Per-address breakdown behind the eligibility total; the address match ignores case. */
-export function summarizeDonorKeyEligibility(
+export function summarizeDonorKeyEligibility<T extends EligibilityDonation>(
   address: string,
-  donations: readonly Donation[],
+  donations: readonly T[],
   gradesById: ReadonlyMap<string, ReportCardGrade>,
-): DonorKeyEligibilitySummary {
+): DonorKeyEligibilitySummary<T> {
   const target = address.toLowerCase();
   let qualifyingUsd = 0;
   const counted = new Set<string>();
-  const rows: (DonorKeyDonationClassification & { donation: Donation })[] = [];
+  const rows: (DonorKeyDonationClassification & { donation: T })[] = [];
   for (const donation of donations) {
     if (donation.from_address.toLowerCase() !== target) continue;
     const classification = classifyDonorKeyDonation(donation, gradesById);

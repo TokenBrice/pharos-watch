@@ -37,9 +37,8 @@ it("withholds a cached wallet verdict until the free feed clears a sibling hold"
   const from_address = "0x" + "a".repeat(40);
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected fetch"));
   render(<QueryClientProvider client={client}><DonorWalletCheck ledgerDate="today" chainNames={{}} donations={[{
-    from_address, chain: "ethereum", tx_hash: "0x1", block_timestamp: updatedAt, display: "donor", kind: "community",
-    asset_symbol: "USDC", token_address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", amount_decimal: 10,
-    usd_at_receipt: 10, price_note: "stablecoin-par",
+    from_address, chain: "ethereum", key: 0, kind: "community",
+    asset_symbol: "USDC", token_address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", usd_at_receipt: 10,
   }]} /></QueryClientProvider>);
   fireEvent.change(screen.getByLabelText("Wallet address"), { target: { value: from_address } });
   fireEvent.click(screen.getByText("Check"));

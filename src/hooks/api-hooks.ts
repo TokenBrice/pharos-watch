@@ -159,7 +159,7 @@ function createRegisteredStaticQueryOptions<T>(
 }
 
 export const useDailyDigest = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dailyDigest);
-export const useHomepageSnapshot = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.homepageSnapshot);
+export { useHomepageSnapshot, useStabilityIndex } from "./use-shell-queries";
 export const useHomepageHistory = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.homepageHistory);
 export const useDexLiquidity = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidity, undefined);
 export const useDexLiquidityTable = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityTable);
@@ -302,7 +302,6 @@ export function useSafetyScoreHistoryV2(stablecoinId: string, days = 3650) {
 
 export const useStablecoinCharts = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stablecoinCharts);
 export const useNonUsdShare = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.nonUsdShare);
-export const useStabilityIndex = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndex, undefined);
 export const useStabilityIndexDetail = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndexDetail);
 export const useStabilityIndexFullHistory = bindRegisteredApiQuery(
   FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndexFullHistory,

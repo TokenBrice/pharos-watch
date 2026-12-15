@@ -4,6 +4,7 @@ import { ShareButton } from "@/components/share-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
+import { coveragePageData } from "./coverage-data";
 import { COVERAGE_FAQ_ITEMS } from "./coverage-faq";
 import { RemovedStablecoinsSection } from "./removed-stablecoins-section";
 import { buildCoverageDatasetJsonLd } from "@/lib/analytics-dataset-json-ld";
@@ -25,6 +26,7 @@ const route = createClientFeaturePage({
     title: "Coverage Matrix: Stablecoin Feature Coverage",
     description: coverageDescription,
   },
+  clientProps: coveragePageData,
   loadClient: () => import("./client").then((m) => ({ default: m.default })),
   loading: <Skeleton className="h-[560px] w-full rounded-xl" />,
   shell: {

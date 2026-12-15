@@ -8,7 +8,7 @@ import { QUICK_NAV_ITEMS } from "@/lib/nav-config";
 import { OPEN_NAV_DRAWER_EVENT, setNavDrawerOpen } from "@/lib/nav-drawer";
 
 const { pathnameMock, snapshotMock } = vi.hoisted(() => ({ pathnameMock: vi.fn(), snapshotMock: vi.fn(() => ({ data: undefined as unknown })) }));
-vi.mock("@/hooks/api-hooks", () => ({ useHomepageSnapshot: snapshotMock }));
+vi.mock("@/hooks/use-shell-queries", () => ({ useHomepageSnapshot: snapshotMock }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathnameMock() }));
 vi.mock("next/link", async () => {
   const { forwardRef } = await import("react");

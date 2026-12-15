@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { coveragePageData } from "@/app/coverage/coverage-data";
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import type { StablecoinClientMeta } from "@shared/types/stablecoin-client-meta";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
@@ -26,7 +27,7 @@ function makeMatrixInput({ activeStablecoins, errors, ...payloads }: MatrixInput
     const error = errors?.[key] ?? null;
     return [key, { data: error ? undefined : (payloads[key] ?? DEFAULT_PAYLOADS[key]), dataUpdatedAt: 7, error, meta: { updatedAt: 7, ageSeconds: 0, status: "fresh" as const } }];
   })) as unknown as CoverageMatrixModelInput;
-  return activeStablecoins ? { ...resources, activeStablecoins } : resources;
+  return { ...resources, activeStablecoins, complianceById: coveragePageData.complianceById };
 }
 
 const trackedMeta = (id: string): StablecoinClientMeta => {
@@ -86,6 +87,11 @@ describe("buildCoverageMatrixModel", () => {
   it("joins compliance profiles onto compact registry rows and aggregates assessed coverage", () => {
     const model = matrix({ stablecoins: assets(usdAsset(USDC, 1_000)) });
     const profiles = new Map(complianceAsset.map((e) => [e.id, e]));
+    for (const { id, mica, genius } of complianceAsset) {
+      expect(coveragePageData.complianceById[id]).toEqual([
+        mica?.status ?? null, mica?.tokenType ?? null, mica?.competentAuthority ?? null, genius?.authorizationStatus ?? null,
+      ]);
+    }
     for (const key of ["mica", "genius"] as const) {
       const assessed = model.rows.filter((r) => profiles.get(r.id)?.[key]);
       expect(assessed.length).toBeGreaterThan(0);

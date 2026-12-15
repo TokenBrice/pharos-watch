@@ -15,8 +15,14 @@ import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-sc
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { CoverageCoinIdentity } from "@/components/coverage/coverage-coin-identity";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
+import { V9OpenEvidenceSchema } from "@shared/types/safety-score-v9-open-evidence";
+import { coveragePageData } from "@/app/coverage/coverage-data";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 
+function renderCoverage(response: Parameters<typeof buildDataCoverageModel>[0]) {
+  const model = buildDataCoverageModel(response, coveragePageData.documentationLabels, V9OpenEvidenceSchema);
+  return render(<CoverageSafetyScoreDataCard safetyScoreDataCoverage={model} />);
+}
 const NO_SCORING_PATH_LABEL = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.documentation!.reasons.find(
   (entry) => entry.reason === "no-scoring-path",
 )!.publicLabel;
@@ -232,14 +238,14 @@ describe("CoveragePricingSourcesCard", () => {
 });
 
 describe("CoverageSafetyScoreDataCard", () => {
+  const singleCard = () => makeReportCardsV9Response({ cards: [makeV9Card({ id: "asset-a" })] });
   it.each([true, false])("labels a mixed-status cohort as assessed with rated membership %s", (hasRated) => {
     const cards = [
       ...(hasRated ? [makeV9Card({ id: "rated" })] : []),
       makeV9Card({ id: "nr", score: null, ratingStatus: "not-rated" }),
       makeReportCardsV9PipelineGapCard("control", "A", { id: "gap" }),
     ];
-    const model = buildDataCoverageModel(makeReportCardsV9Response({ cards }));
-    const { container } = render(<CoverageSafetyScoreDataCard safetyScoreDataCoverage={model} />);
+    const { container } = renderCoverage(makeReportCardsV9Response({ cards }));
     expect(container.textContent).toContain(`${hasRated ? 3 : 2} assets are assessed`);
     expect(container.textContent).not.toMatch(/assets? (?:is|are) scored|Assets scored/);
     expect(container.textContent).toContain(`${hasRated ? 1 : 0} rated (0 partial) · 1 not rated · 1 unrated pipeline gap`);
@@ -247,13 +253,7 @@ describe("CoverageSafetyScoreDataCard", () => {
   });
 
   it("renders the score-input summary and expandable detail on the coverage page", () => {
-    const safetyScoreDataCoverage = buildDataCoverageModel(
-      makeReportCardsV9Response({ cards: [makeV9Card({ id: "asset-a" })] }),
-    );
-
-    const { container } = render(
-      <CoverageSafetyScoreDataCard safetyScoreDataCoverage={safetyScoreDataCoverage} />,
-    );
+    const { container } = renderCoverage(singleCard());
 
     expect(screen.getByRole("heading", { name: "Score input coverage" })).toBeTruthy();
     expect(container.textContent).toContain("1 asset is assessed");
@@ -296,15 +296,11 @@ describe("CoverageSafetyScoreDataCard", () => {
         },
       ],
     };
-    const safetyScoreDataCoverage = buildDataCoverageModel(
+    const { container } = renderCoverage(
       makeReportCardsV9Response({
         cards: [makeV9Card({ id: "asset-a" })],
         openEvidence: evidence,
       }),
-    );
-
-    const { container } = render(
-      <CoverageSafetyScoreDataCard safetyScoreDataCoverage={safetyScoreDataCoverage} />,
     );
 
     expect(container.textContent).toContain(
@@ -322,13 +318,7 @@ describe("CoverageSafetyScoreDataCard", () => {
   });
 
   it("says the question counts are unavailable when the payload predates open evidence", () => {
-    const safetyScoreDataCoverage = buildDataCoverageModel(
-      makeReportCardsV9Response({ cards: [makeV9Card({ id: "asset-a" })] }),
-    );
-
-    const { container } = render(
-      <CoverageSafetyScoreDataCard safetyScoreDataCoverage={safetyScoreDataCoverage} />,
-    );
+    const { container } = renderCoverage(singleCard());
 
     expect(container.textContent).toContain("Open-question counts are unavailable for this publication, not zero.");
     expect(container.textContent).toContain("Evidence obligations");

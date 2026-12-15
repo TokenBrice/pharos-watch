@@ -19,11 +19,12 @@ vi.mock("@/components/pharos-logo", () => ({ PharosLogo: () => <span aria-hidden
 vi.mock("@/lib/command-palette", () => ({ OPEN_COMMAND_PALETTE_EVENT: "open-command-palette", openCommandPalette: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: trackEventMock }));
 vi.mock("@/components/psi-beacon/regime-bar", () => ({ RegimeBarToggle: () => null }));
-vi.mock("@/hooks/api-hooks", () => ({ useHealth: useHealthMock, useHomepageSnapshot: useHomepageSnapshotMock }));
+vi.mock("@/hooks/use-shell-queries", () => ({ useHomepageSnapshot: useHomepageSnapshotMock }));
+vi.mock("@/hooks/api-hooks", () => ({ useHealth: useHealthMock }));
 
 const pointerEnterMouse = (el: Element) => fireEvent.pointerOver(el, { pointerType: "mouse" });
 const pointerLeaveMouse = (el: Element) => fireEvent.pointerOut(el, { pointerType: "mouse" });
-const expanded = (el: Element) => el.getAttribute("aria-expanded");
+const expectExpanded = (el: Element, open: boolean) => expect(el.getAttribute("aria-expanded")).toBe(String(open));
 const tick = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const btn = (name: string | RegExp) => screen.getByRole("button", { name });
 const lnk = (name: string | RegExp) => screen.getByRole("link", { name });
@@ -41,6 +42,7 @@ describe("TopNav", () => {
   it("renders the 5-item quick rail without a duplicate Home pill and marks the brand link current on /", () => {
     const { rerender } = render(<TopNav />);
     expect(lnk("Pharos home").getAttribute("aria-current")).toBe("page");
+    expect(useHomepageSnapshotMock).toHaveBeenCalled();
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
     const railLinks = [...primaryNav.querySelectorAll<HTMLAnchorElement>(":scope > div:first-child a[href]")];
     const stripSlash = (href: string | null) => href?.replace(/(.)\/$/, "$1");
@@ -63,7 +65,7 @@ describe("TopNav", () => {
     expect(NAV_GROUPS.map((g) => g.label)).toEqual(["Markets", "Risk", "Tools", "Learn", "Pharos"]);
     for (const menu of NAV_GROUPS) {
       const trigger = btn(menu.label);
-      expect(expanded(trigger)).toBe("false");
+      expectExpanded(trigger, false);
       const panel = document.getElementById(trigger.getAttribute("aria-controls")!);
       expect(panel).not.toBeNull();
       expect([panel!.hidden, panel!.hasAttribute("inert")]).toEqual([true, true]);
@@ -119,23 +121,23 @@ describe("TopNav", () => {
       const riskMenu = document.querySelector('[data-section-menu="risk"]')!;
       const learnTrigger = btn("Learn"), marketsTrigger = btn("Markets"), riskTrigger = btn("Risk");
       fireEvent.pointerOver(learnMenu, { pointerType: "touch" }); tick(500);
-      expect(expanded(learnTrigger)).toBe("false");
-      pointerEnterMouse(learnMenu); tick(349); expect(expanded(learnTrigger)).toBe("false");
-      tick(1); expect(expanded(learnTrigger)).toBe("true");
+      expectExpanded(learnTrigger, false);
+      pointerEnterMouse(learnMenu); tick(349); expectExpanded(learnTrigger, false);
+      tick(1); expectExpanded(learnTrigger, true);
       expect(header.className).toContain("z-modal");
       expect(dismissSpy).toHaveBeenCalledTimes(1);
       pointerLeaveMouse(learnMenu); pointerEnterMouse(marketsMenu); tick(50);
-      expect(expanded(learnTrigger)).toBe("true"); expect(expanded(marketsTrigger)).toBe("false");
-      pointerLeaveMouse(marketsMenu); tick(449); expect(expanded(learnTrigger)).toBe("true");
-      tick(1); expect(expanded(learnTrigger)).toBe("false");
-      pointerEnterMouse(learnMenu); tick(350); expect(expanded(learnTrigger)).toBe("true");
+      expectExpanded(learnTrigger, true); expectExpanded(marketsTrigger, false);
+      pointerLeaveMouse(marketsMenu); tick(449); expectExpanded(learnTrigger, true);
+      tick(1); expectExpanded(learnTrigger, false);
+      pointerEnterMouse(learnMenu); tick(350); expectExpanded(learnTrigger, true);
       fireEvent.pointerDown(learnTrigger); fireEvent.click(learnTrigger);
-      expect(expanded(learnTrigger)).toBe("true");
-      pointerLeaveMouse(learnMenu); tick(600); expect(expanded(learnTrigger)).toBe("true");
+      expectExpanded(learnTrigger, true);
+      pointerLeaveMouse(learnMenu); tick(600); expectExpanded(learnTrigger, true);
       pointerEnterMouse(riskMenu); tick(500);
-      expect(expanded(learnTrigger)).toBe("true"); expect(expanded(riskTrigger)).toBe("false");
+      expectExpanded(learnTrigger, true); expectExpanded(riskTrigger, false);
       fireEvent.pointerDown(learnTrigger); fireEvent.click(learnTrigger);
-      expect(expanded(learnTrigger)).toBe("false");
+      expectExpanded(learnTrigger, false);
       expect(header.className).toContain("z-chrome-header");
     } finally { window.removeEventListener(CHROME_DISMISS_EVENT, dismissSpy); }
   });
@@ -144,11 +146,11 @@ describe("TopNav", () => {
     render(<TopNav />);
     const marketsTrigger = btn("Markets"), riskTrigger = btn("Risk"), pharosTrigger = btn("Pharos");
     marketsTrigger.focus();
-    key(marketsTrigger, "ArrowRight"); expect(document.activeElement).toBe(riskTrigger); expect(expanded(riskTrigger)).toBe("false");
+    key(marketsTrigger, "ArrowRight"); expect(document.activeElement).toBe(riskTrigger); expectExpanded(riskTrigger, false);
     key(riskTrigger, "ArrowLeft"); expect(document.activeElement).toBe(marketsTrigger);
     key(marketsTrigger, "ArrowLeft"); expect(document.activeElement).toBe(pharosTrigger);
     key(pharosTrigger, "ArrowRight"); expect(document.activeElement).toBe(marketsTrigger);
-    key(marketsTrigger, "ArrowDown"); expect(expanded(marketsTrigger)).toBe("true");
+    key(marketsTrigger, "ArrowDown"); expectExpanded(marketsTrigger, true);
     expect(document.querySelector('nav[aria-label="Primary"] [role="menu"], nav[aria-label="Primary"] [role="menuitem"]')).toBeNull();
     const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-section-menu="markets"] a[href]')];
     expect(links.length).toBeGreaterThan(1);
@@ -159,12 +161,12 @@ describe("TopNav", () => {
       expect(document.activeElement).toBe(links[expectedIndex]);
     }
     key(document.activeElement!, "ArrowRight");
-    expect(document.activeElement).toBe(riskTrigger); expect(expanded(marketsTrigger)).toBe("false"); expect(expanded(riskTrigger)).toBe("true");
+    expect(document.activeElement).toBe(riskTrigger); expectExpanded(marketsTrigger, false); expectExpanded(riskTrigger, true);
     const docEscapeSpy = vi.fn(); document.addEventListener("keydown", docEscapeSpy);
     try {
       const riskLink = document.querySelector<HTMLAnchorElement>('[data-section-menu="risk"] a[href]')!;
       riskLink.focus(); key(riskLink, "Escape");
-      expect(expanded(riskTrigger)).toBe("false"); expect(document.activeElement).toBe(riskTrigger); expect(docEscapeSpy).not.toHaveBeenCalled();
+      expectExpanded(riskTrigger, false); expect(document.activeElement).toBe(riskTrigger); expect(docEscapeSpy).not.toHaveBeenCalled();
     } finally { document.removeEventListener("keydown", docEscapeSpy); }
   });
 
@@ -195,20 +197,20 @@ describe("TopNav", () => {
       const { container } = render(<><TopNav /><button type="button" data-slot="popover-trigger">Page popover</button></>);
       expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).toBeNull();
       const marketsTrigger = btn("Markets");
-      fireEvent.click(marketsTrigger); expect(expanded(marketsTrigger)).toBe("true");
-      fireEvent.pointerDown(btn("Page popover")); expect(expanded(marketsTrigger)).toBe("false");
-      fireEvent.click(marketsTrigger); expect(expanded(marketsTrigger)).toBe("true");
+      fireEvent.click(marketsTrigger); expectExpanded(marketsTrigger, true);
+      fireEvent.pointerDown(btn("Page popover")); expectExpanded(marketsTrigger, false);
+      fireEvent.click(marketsTrigger); expectExpanded(marketsTrigger, true);
       const appearanceTrigger = btn("Appearance");
-      expect(expanded(appearanceTrigger)).toBe("false");
+      expectExpanded(appearanceTrigger, false);
       fireEvent.pointerDown(appearanceTrigger); fireEvent.click(appearanceTrigger);
-      expect(expanded(marketsTrigger)).toBe("false"); expect(expanded(appearanceTrigger)).toBe("true");
+      expectExpanded(marketsTrigger, false); expectExpanded(appearanceTrigger, true);
       expect(container.querySelector("header")!.className).toContain("z-modal");
       const panel = document.querySelector("[data-top-nav-appearance]")!;
       expect(panel).not.toBeNull(); expect(panel.getAttribute("role")).toBeNull();
       expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
       const shortcutsButton = btn(/Keyboard shortcuts/);
       shortcutsButton.focus(); key(shortcutsButton, "Escape");
-      expect(expanded(appearanceTrigger)).toBe("false"); expect(document.activeElement).toBe(appearanceTrigger);
+      expectExpanded(appearanceTrigger, false); expect(document.activeElement).toBe(appearanceTrigger);
       fireEvent.click(appearanceTrigger); fireEvent.click(btn(/Keyboard shortcuts/));
       expect(openShortcutsSpy).toHaveBeenCalledTimes(1);
       expect(document.querySelector("[data-top-nav-appearance]")).toBeNull();

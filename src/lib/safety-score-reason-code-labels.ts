@@ -10,9 +10,8 @@ import type { V9ReasonCode } from "@shared/types/safety-score-v9";
  * payload authored either side of a methodology bump; an unlabelled code would
  * render an empty inventory row. Completeness for live codes is enforced below.
  *
- * Kept out of `safety-score-data-coverage.ts` (which imports the whole
- * OpenEvidence contract) so routes that only need a reason label — the digest
- * page — do not pull the open-evidence schemas into their client chunk.
+ * Keep label-only consumers such as the digest independent of the coverage
+ * model and its client coin registry.
  */
 const REASON_CODE_LABELS = {
   // Neutral on cause, because the code carries two shapes: a component the

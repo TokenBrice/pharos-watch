@@ -23,9 +23,19 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+const button = (name: string) => screen.getByRole("button", { name });
+const renderCoin = () => render(<ShareButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
+
 function select(name: string) {
-  return act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
+  return act(async () => {
+    fireEvent.click(button(name));
+    if (name === "Share dated scorecard") await vi.dynamicImportSettled();
+  });
 }
+
+const expectNoScorecard = () => expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
+const expectCreationError = () => expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
+const shareDated = () => select("Share dated scorecard");
 
 function retainedLinks(digit = "a") {
   const base = `https://pharos.watch/share/scorecard/${digit.repeat(64)}`;
@@ -93,7 +103,7 @@ describe("ShareButton", () => {
     render(<ShareButton stablecoinId={dossier ? "usdc-circle" : undefined} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Download PNG" }));
+      fireEvent.click(button("Download PNG"));
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -124,23 +134,23 @@ describe("ShareButton", () => {
     mockFetch([{ match: "/og/v2/", respond: () => response.promise }], { requireMatch: true });
     render(<ShareButton />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+      fireEvent.click(button("Copy link"));
     });
-    expect(screen.getByRole("button", { name: "Copied!" })).toHaveProperty("disabled", false);
+    expect(button("Copied!")).toHaveProperty("disabled", false);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: action }));
+      fireEvent.click(button(action));
       if (action === "Copy as image") expect(write).toHaveBeenCalledOnce();
     });
-    expect(screen.getByRole("button", { name: "Share" })).toHaveProperty("disabled", true);
+    expect(button("Share")).toHaveProperty("disabled", true);
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-    expect(screen.getByRole("button", { name: "Share" })).toHaveProperty("disabled", true);
+    expect(button("Share")).toHaveProperty("disabled", true);
     await act(async () => { response.resolve(new Response("png")); });
     const completedLabel = action === "Copy as image" ? "Copied!" : "Share";
-    expect(screen.getByRole("button", { name: completedLabel })).toHaveProperty("disabled", false);
+    expect(button(completedLabel)).toHaveProperty("disabled", false);
     await act(async () => { await vi.advanceTimersByTimeAsync(1999); });
-    expect(screen.getByRole("button", { name: completedLabel })).toHaveProperty("disabled", false);
+    expect(button(completedLabel)).toHaveProperty("disabled", false);
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(screen.getByRole("button", { name: "Share" })).toHaveProperty("disabled", false);
+    expect(button("Share")).toHaveProperty("disabled", false);
   });
 
   it.each(["clean", "private-state", "missing"])("preserves public search params while stripping private params and fragments; canonical=%s", async (canonicalKind) => {
@@ -162,8 +172,9 @@ describe("ShareButton", () => {
     const { url, imageUrl } = retainedLinks();
     const writeText = mockCopy();
     const fetchMock = mockEdition();
-    render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Share dated scorecard");
+    renderCoin();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await shareDated();
     expect(fetchMock.getHistory()).toMatchObject([{ method: "POST", body: JSON.stringify({ stablecoinId: "usdc-circle" }) }]);
     expect(writeText).toHaveBeenCalledWith(url);
     expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "dated_scorecard", outcome: "success", surface: "stablecoin" });
@@ -180,7 +191,7 @@ describe("ShareButton", () => {
   it("offers no dated scorecard for a coin without a published grade", () => {
     render(<ShareButton stablecoinId="usdc-circle" datedScorecard={false} />);
     expect(screen.queryByRole("button", { name: "Share dated scorecard" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Download PNG" })).toBeTruthy();
+    expect(button("Download PNG")).toBeTruthy();
   });
 
   it("leaves session acquisition disabled when the browser rollout flag is off", async () => {
@@ -188,8 +199,8 @@ describe("ShareButton", () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
     mockCopy();
     const fetchMock = mockEdition();
-    render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Share dated scorecard");
+    renderCoin();
+    await shareDated();
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(getSiteSessionGate).not.toHaveBeenCalled();
   });
@@ -206,11 +217,11 @@ describe("ShareButton", () => {
     const writeText = mockCopy();
     const { url } = retainedLinks();
     const fetchMock = mockEdition();
-    render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Share dated scorecard");
+    renderCoin();
+    await shareDated();
     expect(session.waitForSiteSession).toHaveBeenCalledWith(expect.any(AbortSignal));
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Share" })).toHaveProperty("disabled", true);
+    expect(button("Share")).toHaveProperty("disabled", true);
     await act(async () => { ready.resolve(); });
     expect(fetchMock.getHistory()).toMatchObject([{ method: "POST", body: JSON.stringify({ stablecoinId: "usdc-circle" }) }]);
     expect(fetchMock).toHaveBeenCalledWith("/_site-data/scorecard", expect.objectContaining({ credentials: "same-origin" }));
@@ -225,19 +236,19 @@ describe("ShareButton", () => {
     });
     const writeText = mockCopy();
     const fetchMock = mockFetch([], { requireMatch: true });
-    const view = render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Share dated scorecard");
+    const view = renderCoin();
+    await shareDated();
     await act(async () => {
       if (action === "unmount") view.unmount();
       else {
-        fireEvent.click(screen.getByRole("button", { name: "Cancel sharing" }));
-        if (action === "supersede") fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+        fireEvent.click(button("Cancel sharing"));
+        if (action === "supersede") fireEvent.click(button("Copy link"));
       }
     });
     await act(async () => { ready.resolve(); });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
+    expectNoScorecard();
     expect(writeText).toHaveBeenCalledTimes(action === "supersede" ? 1 : 0);
   });
 
@@ -257,13 +268,13 @@ describe("ShareButton", () => {
           : new Response("{}", { status: 401, headers: { [SITE_SESSION_HINT_HEADER]: "required" } }) },
       ],
     }], { requireMatch: true });
-    render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Share dated scorecard");
+    renderCoin();
+    await shareDated();
     expect(fetchMock).toHaveBeenCalledTimes(outcome === "unauthorized" ? 1 : 2);
     expect(session.waitForSiteSession).toHaveBeenCalledTimes(outcome === "unauthorized" ? 0 : 1);
     expect(session.invalidateSiteSession).toHaveBeenCalledTimes(outcome === "unauthorized" ? 0 : outcome === "success" ? 1 : 2);
     expect(writeText).toHaveBeenCalledTimes(outcome === "success" ? 1 : 0);
-    if (outcome !== "success") expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
+    if (outcome !== "success") expectCreationError();
   });
 
   it("retains manual-copy and PNG access when the clipboard is blocked", async () => {
@@ -271,7 +282,7 @@ describe("ShareButton", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) } });
     mockEdition(links);
     render(<ShareButton stablecoinId="safety-scores" />);
-    await select("Share dated scorecard");
+    await shareDated();
     expect(screen.getByRole("textbox", { name: "Share link" })).toHaveProperty("value", links.url);
     expect(screen.getByRole("alert").textContent).toContain("Scorecard created");
     expect(screen.getByRole("link", { name: "Download dated PNG" })).toBeTruthy();
@@ -282,15 +293,15 @@ describe("ShareButton", () => {
     const writeText = mockCopy();
     mockFetch([{ match: "/_site-data/scorecard", respond: () => pending.promise }], { requireMatch: true });
     const view = render(<ShareButton stablecoinId="safety-scores" />);
-    await select("Share dated scorecard");
+    await shareDated();
     await act(async () => {
       if (action === "unmount") view.unmount();
-      else fireEvent.click(screen.getByRole("button", { name: "Cancel sharing" }));
+      else fireEvent.click(button("Cancel sharing"));
     });
     await act(async () => { pending.resolve(Response.json(retainedLinks("c"))); });
     expect(trackEvent).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
+    expectNoScorecard();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -298,11 +309,11 @@ describe("ShareButton", () => {
     const writeText = mockCopy();
     mockFetch([{ match: "/_site-data/scorecard", status: 503, body: { error: "held" } }], { requireMatch: true });
     render(<ShareButton stablecoinId="safety-scores" />);
-    await select("Share dated scorecard");
+    await shareDated();
     expect(writeText).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
+    expectCreationError();
     expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "dated_scorecard", outcome: "error", surface: "safety-scores" });
-    expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
+    expectNoScorecard();
   });
 
   it.each(["missing", "external", "legacy"])("rejects %s preview metadata without fetching a numeric fallback", async (kind) => {
@@ -310,7 +321,7 @@ describe("ShareButton", () => {
     if (kind === "missing") image.remove();
     else image.content = kind === "external" ? "https://example.com/og/v2/image.png" : "https://pharos.watch/og-stablecoin.png";
     const fetchMock = mockFetch([], { requireMatch: true });
-    render(<ShareButton stablecoinId="usdc-circle" />);
+    renderCoin();
     await select("Download PNG");
     expect(fetchMock).not.toHaveBeenCalled();
     expect(clickSpy).not.toHaveBeenCalled();
@@ -330,22 +341,22 @@ describe("ShareButton", () => {
       }),
     } });
     mockFetch([{ match: "/og/v2/", respond: () => new Response("png") }], { requireMatch: true });
-    const view = render(<ShareButton stablecoinId="usdc-circle" />);
+    const view = renderCoin();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy as image" }));
+      fireEvent.click(button("Copy as image"));
       await writingStarted.promise;
     });
     await act(async () => {
       if (action === "unmount") view.unmount();
       else {
-        fireEvent.click(screen.getByRole("button", { name: "Cancel sharing" }));
-        if (action === "supersede") fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+        fireEvent.click(button("Cancel sharing"));
+        if (action === "supersede") fireEvent.click(button("Copy link"));
       }
     });
     await act(async () => { pendingWrite.reject(new Error("Late clipboard rejection")); });
     expect(screen.queryByRole("alert")).toBeNull();
     if (action === "supersede") {
-      expect(screen.getByRole("button", { name: "Copied!" })).toHaveProperty("disabled", false);
+      expect(button("Copied!")).toHaveProperty("disabled", false);
       expect(trackEvent).toHaveBeenCalledExactlyOnceWith("social_share", { action: "copy_link", outcome: "success", surface: "stablecoin" });
     } else expect(trackEvent).not.toHaveBeenCalled();
   });
@@ -359,11 +370,11 @@ describe("ShareButton", () => {
     if (fault === "credentials") imageUrl = imageUrl.replace("https://", "https://user@");
     const writeText = mockCopy();
     mockEdition({ url, imageUrl });
-    render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Share dated scorecard");
+    renderCoin();
+    await shareDated();
     expect(writeText).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
+    expectNoScorecard();
+    expectCreationError();
   });
 
   it.each([
@@ -371,7 +382,7 @@ describe("ShareButton", () => {
     ["HTML", '<a href="https://pharos.watch/stablecoin/usdc-circle/"><img src="https://api.pharos.watch/api/badge/usdc-circle.svg" alt="USDC Safety Score on Pharos" /></a>'],
   ])("copies live Safety Score badge %s and handles clipboard failure", async (format, expected) => {
     const writeText = mockCopy();
-    render(<ShareButton stablecoinId="usdc-circle" />);
+    renderCoin();
     await select(`Copy live badge (${format})`);
     expect(writeText).toHaveBeenCalledWith(expected);
     expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "copy_badge", outcome: "success", surface: "stablecoin" });
@@ -384,7 +395,7 @@ describe("ShareButton", () => {
   });
 
   it.each([
-    { label: "unrated coin", props: { stablecoinId: "usdc-circle", datedScorecard: false } },
+    { label: "unrated coin", props: { stablecoinId: "usdc-circle", coinSymbol: "USDC", datedScorecard: false } },
     { label: "safety-scores overview", props: { stablecoinId: "safety-scores", datedScorecard: true } },
     { label: "generic route", props: {} },
   ])("omits the live badge copy item for $label", ({ props }) => {

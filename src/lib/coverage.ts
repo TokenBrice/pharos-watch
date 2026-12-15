@@ -55,8 +55,9 @@ export { COVERAGE_FEATURES };
  */
 export type CoverageCoinMeta = Pick<
   StablecoinMeta,
-  "id" | "name" | "symbol" | "flags" | "reserves" | "collateralQuality" | "mica"
+  "id" | "name" | "symbol" | "flags" | "reserves" | "collateralQuality"
 > & {
+  mica?: Parameters<typeof modules.mica.resolve>[0];
   listingClass?: ListingClass;
   genius?: GeniusClientProfile;
   liveReservesConfig?: StablecoinMeta["liveReservesConfig"];
