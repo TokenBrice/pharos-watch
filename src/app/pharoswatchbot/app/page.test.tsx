@@ -594,6 +594,27 @@ describe("PharosWatchBotMiniAppPage", () => {
     expect(calls(m3)).toBe(2);
   });
 
+  it.each(["initial", "refresh", "edit", "preview", "context"])("ends invalid launch on %s without retry or controls", async (p) => {
+    const bad = fail(401, { error: "Invalid Telegram Mini App session", code: "validation-error" }), open = vi.fn();
+    const m = p === "context" ? ctxFetch(mutableState({}), () => bad) : p === "initial" ? seq(bad) : seq(ok(ranked()), bad);
+    renderMiniApp({ fetchImpl: m, startParam: p === "preview" ? undefined : C_USDC, launch: { openTelegramLink: open } });
+    if (p === "preview") { await findH(H_ON); tap(L_ADD); click(chk(C_USDT)); tap(L_ADD1); }
+    else if (p === "edit" || p === "refresh") { await findH("USDC"); if (p === "edit") click(sw(L_USDC_S)); else hideFor(600_001); }
+    await findT("Telegram couldn't confirm this window. Close and reopen it from PharosWatchBot.");
+    noBtn("Try again"); noBtn(L_ADD1); expect(screen.queryByRole("switch")).toBeNull();
+    hideFor(600_001); await flush();
+    expect(calls(m)).toBe(p === "initial" ? 1 : 2);
+    tap("Reopen Mini App");
+    openWith(open, p === "preview" ? "startapp=setup" : `startapp=${C_USDC}`);
+  });
+
+  it("keeps editing available after a 400 validation error", async () => {
+    const m = await renderReady({ startParam: C_USDC, fetchImpl: seq(ok(ranked()), fail(400, { code: "validation-error" })) });
+    click(sw(L_USDC_S));
+    await findT("That change wasn't accepted. Nothing was saved.");
+    disabled(sw(L_USDC_S), false); noBtn(L_REOPEN); expect(calls(m)).toBe(2);
+  });
+
   it("keeps last-known state read-only through a refresh failure until retry", async () => {
     const state = ranked(), m = seq(ok(state), fail(503, { error: "offline", code: "internal" }), ok(state));
     await renderReady({ fetchImpl: m, startParam: C_USDC });

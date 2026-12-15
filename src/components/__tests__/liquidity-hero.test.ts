@@ -10,6 +10,7 @@ import { formatCurrency } from "@shared/lib/format";
 import { DEX_GLOBAL_KEY } from "@shared/types/dex-liquidity";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
 
+vi.mock("recharts", () => { throw new Error("The SVG hero must not load Recharts"); });
 vi.mock("next/image", () => ({
   default: (props: ImgHTMLAttributes<HTMLImageElement>) => createElement("img", { ...props, alt: props.alt ?? "" }),
 }));
@@ -53,22 +54,23 @@ const TAIL_GLOBAL = makeDexLiquidityData({
   concentrationHhi: 0.31,
 });
 
+function renderHero(stats: Partial<LiquidityStatsData> = {}, globalRow: typeof TAIL_GLOBAL | null = TAIL_GLOBAL) {
+  return render(createElement(LiquidityHero, {
+    stats: makeStats(stats),
+    liquidityMap: globalRow ? { [DEX_GLOBAL_KEY]: globalRow } : {},
+  }));
+}
+
 describe("LiquidityHero", () => {
   it("shows an unusable 7d aggregate as a placeholder instead of NaN", () => {
-    render(createElement(LiquidityHero, {
-      stats: makeStats({ agg7dChange: Number.NaN }),
-      liquidityMap: { [DEX_GLOBAL_KEY]: TAIL_GLOBAL },
-    }));
+    renderHero({ agg7dChange: Number.NaN });
     const label = screen.getByText("7d change, assets with 7d history");
     expect(label.parentElement?.textContent).toContain("—");
     expect(label.parentElement?.textContent).not.toMatch(/NaN/);
   });
 
   it.each([NaN, Infinity, -Infinity, -0.01, 1.01])("keeps invalid HHI %s unscored in map and fallback readouts", (concentrationHhi) => {
-    render(createElement(LiquidityHero, {
-      stats: makeStats(),
-      liquidityMap: { [DEX_GLOBAL_KEY]: { ...TAIL_GLOBAL, concentrationHhi } },
-    }));
+    renderHero({}, { ...TAIL_GLOBAL, concentrationHhi });
     const throat = screen.getByTestId("exit-throat");
     const fallback = screen.getByTestId("exit-route-fallback-crowding");
     expect(throat.getAttribute("data-crowding-band")).toBe("unknown");
@@ -79,10 +81,7 @@ describe("LiquidityHero", () => {
   });
 
   it("renders the beam, the unframed exit route map and the ledger in one hero", () => {
-    const { container } = render(createElement(LiquidityHero, {
-      stats: makeStats(),
-      liquidityMap: { [DEX_GLOBAL_KEY]: TAIL_GLOBAL },
-    }));
+    const { container } = renderHero();
 
     const hero = screen.getByRole("group", { name: "Secondary exit depth" });
     expect(within(hero).getByText(formatCurrency(10_000))).toBeTruthy();
@@ -93,17 +92,14 @@ describe("LiquidityHero", () => {
     const gradientId = instrument.querySelector("linearGradient")?.getAttribute("id");
     expect(gradientId).toMatch(/^exit-route-channel-fill-.+/);
     expect(instrument.querySelector(".exit-route-instrument__channel")?.getAttribute("fill")).toBe(`url(#${gradientId})`);
-    // The fallback lists keep the protocol crowding the hidden scene carries on phones.
-    expect(screen.getByTestId("exit-route-fallback-crowding").textContent).toContain("0.31");
-    expect(screen.getByTestId("exit-route-fallback-crowding").textContent).toContain("Protocol crowding");
-    expect(screen.getByTestId("exit-route-fallback-crowding").textContent).toContain("Medium crowding");
     expect(screen.getByTestId("protocol-door-curve").getAttribute("data-share-pct")).toBe("30.00");
     expect(screen.getByTestId("protocol-door-_other-routes")).toBeTruthy();
     expect(screen.getByTestId("chain-lane-ethereum").getAttribute("data-share-pct")).toBe("60.00");
     expect(screen.getByTestId("exit-throat").getAttribute("data-crowding-band")).toBe("visible");
     // At rest the throat is selected: nothing is dimmed and the readout does not repeat the beam.
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Exit throat");
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).not.toContain(formatCurrency(10_000));
+    const panel = screen.getByTestId("selected-exit-route-panel");
+    expect(panel.textContent).toContain("Exit throat");
+    expect(panel.textContent).not.toContain(formatCurrency(10_000));
     expect(screen.getByLabelText(`Curve protocol door, ${formatCurrency(3_000)}, 30.0% of DEX TVL`)).toBeTruthy();
     expect(container.querySelector('image[href="/dexes/curve.png"]')).toBeTruthy();
     expect(screen.getByTestId("chain-lane-ethereum").querySelector("image")?.getAttribute("href"))
@@ -113,13 +109,12 @@ describe("LiquidityHero", () => {
 
     // The throat carries the protocol crowding, not a second copy of the beam.
     const throat = screen.getByTestId("exit-throat");
-    expect(throat.textContent).toContain("0.31");
-    expect(throat.textContent).toContain("Protocol crowding");
-    expect(throat.textContent).toContain("Medium crowding");
+    for (const item of [throat, screen.getByTestId("exit-route-fallback-crowding")]) {
+      for (const label of ["0.31", "Protocol crowding", "Medium crowding"]) expect(item.textContent).toContain(label);
+    }
     expect(throat.getAttribute("aria-label")).toContain("protocol crowding 0.31");
     expect(throat.textContent).not.toContain(formatCurrency(10_000));
-    expect(screen.getByTestId("selected-exit-route-panel").textContent)
-      .toContain("Protocol crowding: Visible route concentration");
+    expect(panel.textContent).toContain("Protocol crowding: Visible route concentration");
 
     const ledger = screen.getByTestId("exit-route-ledger");
     expect(within(ledger).getByText("Venue mix")).toBeTruthy();
@@ -130,10 +125,7 @@ describe("LiquidityHero", () => {
   });
 
   it("updates the selected route readout from chain and throat interactions", () => {
-    render(createElement(LiquidityHero, {
-      stats: makeStats(),
-      liquidityMap: { [DEX_GLOBAL_KEY]: { ...TAIL_GLOBAL, chainTvl: { ethereum: 8_000, base: 2_000 } } },
-    }));
+    renderHero({}, { ...TAIL_GLOBAL, chainTvl: { ethereum: 8_000, base: 2_000 } });
 
     const panel = screen.getByTestId("selected-exit-route-panel");
     expect(screen.getByText(/visible minimum at 0% to full width at 75%/)).toBeTruthy();
@@ -152,17 +144,14 @@ describe("LiquidityHero", () => {
   });
 
   it("shows a dash and no map when global depth is unavailable, a numeric zero otherwise", () => {
-    const { unmount } = render(createElement(LiquidityHero, {
-      stats: makeStats({ totalTvl: null, totalTvlUnavailableReason: "global-row-missing", totalVol: null }),
-      liquidityMap: {},
-    }));
+    const { unmount } = renderHero({ totalTvl: null, totalTvlUnavailableReason: "global-row-missing", totalVol: null }, null);
     const hero = screen.getByRole("group", { name: "Secondary exit depth" });
     expect(hero.querySelector('p.pharos-hero-kpi, p[class*="text-[2.1rem]"]')?.textContent).toBe("—");
     expect(screen.queryByTestId("exit-route-instrument")).toBeNull();
     expect(screen.getByText(/Exit routes are unavailable/)).toBeTruthy();
     unmount();
 
-    render(createElement(LiquidityHero, { stats: makeStats({ totalTvl: 0 }), liquidityMap: {} }));
+    renderHero({ totalTvl: 0 }, null);
     expect(screen.getByText(formatCurrency(0))).toBeTruthy();
   });
 
@@ -176,17 +165,14 @@ describe("LiquidityHero", () => {
       "24h",
       { asOfSec, maxObservationAgeSec: 72 * 3600 },
     );
-    render(createElement(LiquidityHero, {
-      stats: makeStats({ totalVol: null, totalVolAvailability: availability }),
-      liquidityMap: {},
-    }));
+    renderHero({ totalVol: null, totalVolAvailability: availability }, null);
 
     expect(screen.getByText(`≥ ${formatCurrency(1_980_000_000)}`)).toBeTruthy();
     expect(screen.getByText("Partial lower bound: pools holding 84% of TVL")).toBeTruthy();
   });
 
   it("labels the 7d change with its basis and keeps the arrow neutral", () => {
-    render(createElement(LiquidityHero, { stats: makeStats({ agg7dChange: -2.4 }), liquidityMap: {} }));
+    renderHero({ agg7dChange: -2.4 }, null);
     const row = screen.getByText("7d change, assets with 7d history").parentElement as HTMLElement;
     expect(row.textContent).toContain("↓2.4%");
     expect(row.innerHTML).not.toMatch(/text-(red|green|emerald)/);
@@ -218,15 +204,12 @@ describe("LiquidityHero", () => {
   });
 
   it("falls back to labeled per-coin median depth/MCap when aggregate cohorts diverge", () => {
-    render(createElement(LiquidityHero, {
-      stats: makeStats({
-        withLiquidity: 4,
-        aggDepthToMcapRatio: null,
-        medianDepthToMcapRatio: 0.024,
-        aggDepthToMcapObservedCount: 3,
-      }),
-      liquidityMap: { [DEX_GLOBAL_KEY]: TAIL_GLOBAL },
-    }));
+    renderHero({
+      withLiquidity: 4,
+      aggDepthToMcapRatio: null,
+      medianDepthToMcapRatio: 0.024,
+      aggDepthToMcapObservedCount: 3,
+    });
 
     const row = screen.getByText("Median depth / MCap").parentElement as HTMLElement;
     expect(row.textContent).toContain("2.4%");

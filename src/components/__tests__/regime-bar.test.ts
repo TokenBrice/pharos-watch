@@ -12,7 +12,7 @@ import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 afterEach(cleanup);
 
 const useStabilityIndexMock = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/api-hooks", () => ({ useStabilityIndex: useStabilityIndexMock }));
+vi.mock("@/hooks/use-shell-queries", () => ({ useStabilityIndex: useStabilityIndexMock }));
 vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => true }));
 const usePathnameMock = vi.hoisted(() => vi.fn(() => "/depeg/"));
 vi.mock("next/navigation", () => ({ usePathname: usePathnameMock }));

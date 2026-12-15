@@ -155,6 +155,10 @@ describe("doc-ownership registry integrity", () => {
     ["pricing-pipeline", ["worker/src/lib/stablecoin-publication-coverage.ts"], [
       { path: "docs/process/pricing-pipeline-appendix.md", anchor: "active-price-coverage-health" },
     ]],
+    ["pricing-pipeline", ["docs/process/supply-snapshot-appendix.md"], [
+      { path: "docs/supply-snapshot.md", anchor: "coverage-decisions" },
+      { path: "docs/architecture.md", anchor: "adr-8" },
+    ]],
     ["about-page", ["LICENSE", "src/lib/about-principles-content.ts"], []],
   ] as const)("routes %s sources to their selected owner sections", (id, files, docs) => {
     const owner = mappings.find((mapping) => mapping.id === id);
@@ -262,7 +266,7 @@ describe("doc-ownership registry integrity", () => {
       }
     }
   });
-  it.each(["live-reserves", "dex-liquidity", "worker-infrastructure", "report-cards", "pricing-pipeline"])(
+  it.each(["live-reserves", "dex-liquidity", "worker-infrastructure", "report-cards", "pricing-pipeline", "supply-snapshot"])(
     "reports the current %s contract against its advisory 40KB budget with a navigable appendix",
     (name) => {
       const contract = readRepo(`docs/${name}.md`), appendixPath = `docs/process/${name}-appendix.md`, appendix = readRepo(appendixPath);

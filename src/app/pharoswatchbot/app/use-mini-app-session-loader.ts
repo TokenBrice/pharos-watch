@@ -22,7 +22,7 @@ type UseMiniAppSessionLoaderArgs = {
   applyConfirmedSnapshot: (snapshot: TelegramMiniAppClientSnapshot, readEpoch?: number) => boolean;
   setStatus: Dispatch<SetStateAction<MiniAppSessionStatusValue>>;
   setSessionMessage: Dispatch<SetStateAction<string | null>>;
-  setSessionAuthExpired: Dispatch<SetStateAction<boolean>>;
+  onSessionAuthExpired: (error: MiniAppRequestError) => void;
   setUpdateRequired: Dispatch<SetStateAction<boolean>>;
 };
 
@@ -35,7 +35,7 @@ export function useMiniAppSessionLoader({
   applyConfirmedSnapshot,
   setStatus,
   setSessionMessage,
-  setSessionAuthExpired,
+  onSessionAuthExpired,
   setUpdateRequired,
 }: UseMiniAppSessionLoaderArgs) {
   return useCallback(async (nextInitData: string) => {
@@ -61,7 +61,7 @@ export function useMiniAppSessionLoader({
         setSessionMessage(null);
         return;
       }
-      if (err instanceof MiniAppRequestError && err.code === "stale-auth") setSessionAuthExpired(true);
+      if (err instanceof MiniAppRequestError && err.status === 401) onSessionAuthExpired(err);
       setStatus(stateRef.current ? "stale" : "error");
       setSessionMessage(miniAppErrorMessage(err, "session"));
     }
@@ -69,7 +69,7 @@ export function useMiniAppSessionLoader({
     applyConfirmedSnapshot,
     beginSnapshotEpoch,
     isCurrentSnapshotEpoch,
-    setSessionAuthExpired,
+    onSessionAuthExpired,
     setSessionMessage,
     setStatus,
     setUpdateRequired,

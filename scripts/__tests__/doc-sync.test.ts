@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runDocContractsCli } from "../maintenance/generate-doc-contracts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
+import { read } from "../lib/doc-sync/shared";
 import { runDocSyncChecks } from "../lib/doc-sync/checks";
 import { LANE_FRESHNESS_REVIEW_NOTES } from "../lib/lane-freshness-review";
 import { renderLaneFreshnessMatrix, replaceLaneFreshnessMatrix } from "../maintenance/generate-lane-freshness-matrix";
@@ -23,14 +24,13 @@ import {
 } from "@shared/lib/isolate-local-state-registry";
 import { renderOperatorOriginAccessEnvBlock } from "@shared/lib/env-contract";
 
-const ROOT = resolve(import.meta.dirname, "../..");
 const RUNTIME_DOC = "docs/worker-infrastructure.md";
 const ISOLATE_DOC = "docs/process/worker-infrastructure-appendix.md";
-const runtimeDoc = readFileSync(resolve(ROOT, RUNTIME_DOC), "utf8");
-const publicToml = readFileSync(resolve(ROOT, "worker/wrangler.toml"), "utf8");
+const runtimeDoc = read(RUNTIME_DOC);
+const publicToml = read("worker/wrangler.toml");
 
 function checkWithOverrides(overrides: Record<string, string>) {
-  return runDocSyncChecks((file) => overrides[file] ?? readFileSync(resolve(ROOT, file), "utf8"));
+  return runDocSyncChecks((file) => overrides[file] ?? read(file));
 }
 
 describe("doc-sync Worker runtime documentation", () => {
@@ -38,10 +38,17 @@ describe("doc-sync Worker runtime documentation", () => {
     expect(checkWithOverrides({})).toEqual([]);
   });
 
-  it("rejects reuse of the availability floor for mint/burn sync freshness", () => {
+  it("rejects mint/burn floor reuse and mismatched owners", () => {
     const file = "docs/status-dashboard.md";
-    expect(checkWithOverrides({ [file]: readFileSync(resolve(ROOT, file), "utf8") + "the same floor described under Availability status above" }))
-      .toEqual([expect.objectContaining({ file, label: "mint/burn floor reuse" })]);
+    const doc = read(file);
+    const drift = doc
+      .replace("/api/mint-burn-flows", "/api/other")
+      .replace("computeMintBurnSyncFreshnessStatus", "other") + "the same floor described under Availability status above";
+    expect(checkWithOverrides({ [file]: drift }).map(({ file, label }) => [file, label])).toEqual([
+      [file, "status-mint-burn-public-freshness owner"],
+      [file, "status-mint-burn-sync-window owner"],
+      [file, "mint/burn floor reuse"],
+    ]);
   });
 
   it.each([
@@ -92,7 +99,7 @@ describe("doc-sync Worker runtime documentation", () => {
 
 describe("doc-sync lane freshness matrix", () => {
   const MATRIX = "docs/process/lane-freshness-matrix.md";
-  const matrix = readFileSync(resolve(ROOT, MATRIX), "utf8");
+  const matrix = read(MATRIX);
 
   it("generates source-owned rows with complete review notes", () => {
     const block = renderLaneFreshnessMatrix();
@@ -112,11 +119,12 @@ describe("doc-sync lane freshness matrix", () => {
   });
 
   it("rejects missing sign-off boundaries and owning prose", () => {
+    expect(checkWithOverrides({ [MATRIX]: matrix.replace("Draft for owner sign-off.", "Draft awaiting owner sign-off") })).toEqual([]);
     const matrixDrift = matrix
       .replace("**Draft for owner sign-off.**", "")
       .replace("## Sign-off boundary", "## Notes");
     expect(checkWithOverrides({ [MATRIX]: matrixDrift })).toEqual([
-      { file: MATRIX, label: "draft sign-off boundary", expected: "**Draft for owner sign-off.**", found: null },
+      { file: MATRIX, label: "draft sign-off boundary", expected: "Draft / owner sign-off", found: null },
       { file: MATRIX, label: "sign-off boundary heading", expected: "## Sign-off boundary", found: null },
     ]);
     expect(checkWithOverrides({ [MATRIX]: matrix.replace(LANE_FRESHNESS_REVIEW_NOTES["compute-safety-score-v9"], "wrong recovery cadence") }))
@@ -124,7 +132,7 @@ describe("doc-sync lane freshness matrix", () => {
 
     const flowMap = "docs/data-flow-map.md";
     expect(checkWithOverrides({
-      [flowMap]: readFileSync(resolve(ROOT, flowMap), "utf8").replace(DOC_CONTRACT_BLOCKS.find(({ id }) => id === "flow-safety-consumer-budget")!.value, ""),
+      [flowMap]: read(flowMap).replace(DOC_CONTRACT_BLOCKS.find(({ id }) => id === "flow-safety-consumer-budget")!.value, ""),
     })).toEqual([
       expect.objectContaining({ file: flowMap, label: "generated doc contract flow-safety-consumer-budget" }),
     ]);
@@ -133,29 +141,39 @@ describe("doc-sync lane freshness matrix", () => {
 
 describe("doc-sync report-cards evidence log (#1683)", () => {
   const FILE = "docs/process/report-cards-evidence-log.md";
-  const log = readFileSync(resolve(ROOT, FILE), "utf8");
+  const log = read(FILE);
 
-  it("rejects dropped prerequisites, weakened requirements, a swapped link target and an inverted historical claim", () => {
+  const citation = "[STON.fi Ethena staking page](https://ethena.ston.fi/)";
+  const labels = (text: string) => checkWithOverrides({ [FILE]: text }).map(({ file, label }) => {
+    expect(file).toBe(FILE);
+    return label;
+  });
+
+  it("accepts edited prose, link labels, list citations and Markdown emphasis", () => {
+    expect(labels(log.replace("The review applied", "Reviewers applied")
+      .replace(citation, `- **[Ethena on TON](https://ethena.ston.fi/)**`).replace("| blocked |", "| **blocked** |"))).toEqual([]);
+  });
+
+  it("rejects missing or weakened decisions, a swapped citation and inverted reason", () => {
     const drift = log
-      .replace("any extension must first prove that each added leg draws on the escrow being debited", "no extension must first prove that each added leg draws on the escrow being debited")
-      .replace("— and reconcile pending bridge messages and cross-read timing against the pinned reads; the unmatched row remains", "— or reconcile pending bridge messages and cross-read timing against the pinned reads; the unmatched row remains")
-      .replace("Blocker: the accepted supply partition behind an accepted generation", "Blocker: the join diagnostics")
-      .replace("reconcile the accepted supply partition's positive-share rows after any admitted provider-row exclusions", "join diagnostics may stand in for the accepted partition")
-      .replace("Aptos attribution stays blocked until a pinned peer setting or a bridging transfer proves the escrow binding", "Aptos attribution may join the residual without escrow proof")
-      .replace("does not prove the adapter ever paired with Tempo or that the Tempo token's only mint path is the adapter escrow", "proves the adapter pairing and the Tempo token's mint path")
-      .replace("[STON.fi Ethena staking page](https://ethena.ston.fi/)", "[STON.fi Ethena staking page](https://example.com/) (`[STON.fi Ethena staking page](https://ethena.ston.fi/)`)")
-      .replace("on reUSD, sUSN and nOPAL and no bridge-supply reason on sUSDe", "on reUSD, sUSN, nOPAL and sUSDe");
-    const failures = checkWithOverrides({ [FILE]: drift });
-    for (const label of [
-      "issue-1683 susn-extension-escrow-proof",
-      "issue-1683 susn-extension-timing-reconcile",
-      "issue-1683 nopal-accepted-partition-blocker",
-      "issue-1683 nopal-partition-reconciliation",
-      "issue-1683 susde-aptos-attribution-blocked",
-      "issue-1683 susde-tempo-peer-one-way",
-      "issue-1683 susde-ton-citation-link",
-      "issue-1683 historical reason-code claim",
-    ]) expect(failures).toContainEqual(expect.objectContaining({ file: FILE, label }));
+      .replace(/^\| sUSDe \| Aptos escrow binding.*\n/m, "")
+      .replace(/\| (blocked|one-way|required|reconcile all|explanatory only|absent from both) \|/g, "| optional |")
+      .replace(citation, `[STON.fi](https://example.com/) (\`${citation}\`)`)
+      .replace("reason | none", "reason | `nonmaterial-bridge-supply-unmatched`");
+    expect(labels(drift).sort()).toEqual([
+      "susde-aptos-escrow-binding", "susde-aptos-attribution-blocked", "susde-tempo-peer-one-way",
+      "susn-extension-escrow-proof", "susn-extension-timing-reconcile",
+      "nopal-accepted-partition-blocker", "nopal-partition-reconciliation", "nopal-diagnostics-subordinate",
+      "nopal-subthreshold-residual-both-lists", "susde-ton-citation-link", "historical reason-code claim",
+    ].map((label) => `issue-1683 ${label}`).sort());
+  });
+
+  it("rejects ambiguous, misplaced or mislabeled evidence", () => {
+    expect(labels("")).toEqual(["issue-1683 evidence section"]);
+    expect(labels(log + log)).toEqual(["issue-1683 evidence section"]);
+    expect(labels(log.replace(/^\| sUSDe \| Aptos attribution.*$/m, "$&\n$&"))).toEqual(["issue-1683 susde-aptos-attribution-blocked"]);
+    expect(labels(log.replace(citation, "") + "\n" + citation)).toEqual(["issue-1683 susde-ton-citation-link"]);
+    expect(labels(log.replace("| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |")).length).toBeGreaterThanOrEqual(9);
   });
 });
 
@@ -163,11 +181,11 @@ describe("doc-sync methodology owner sentences", () => {
   it("rejects a methodology page owner doc that drops the shared rule", () => {
     const pricing = "docs/pricing-pipeline.md";
     const depeg = "docs/depeg-detection.md";
-    const pricingDrift = readFileSync(resolve(ROOT, pricing), "utf8").replace(
+    const pricingDrift = read(pricing).replace(
       DOC_CONTRACT_BLOCKS.find(({ id }) => id === "pricing-aggregate-dex-suppression")!.value,
       "",
     );
-    const depegDrift = readFileSync(resolve(ROOT, depeg), "utf8").replace(
+    const depegDrift = read(depeg).replace(
       DOC_CONTRACT_BLOCKS.find(({ id }) => id === "depeg-confirm-required-direction")!.value,
       "",
     );
@@ -198,12 +216,12 @@ describe("doc-sync isolate-local state documentation", () => {
 
 describe("generated documentation contract blocks", () => {
   const documents: ReadonlyMap<string, string> = new Map(
-    [...new Set(DOC_CONTRACT_BLOCKS.map((block) => block.file))].map((file) => [file, readFileSync(resolve(ROOT, file), "utf8")]),
+    [...new Set(DOC_CONTRACT_BLOCKS.map((block) => block.file))].map((file) => [file, read(file)]),
   );
 
   it.each(DOC_CONTRACT_BLOCKS)("detects drift in $id", (block) => {
     const drift = findDocContractDrift((file) => {
-      const document = documents.get(file) ?? readFileSync(resolve(ROOT, file), "utf8");
+      const document = documents.get(file) ?? read(file);
       return file === block.file
         ? document.replace(renderDocContractBlock(block), `${docContractStartMarker(block.id)}drift${docContractEndMarker(block.id)}`)
         : document;
@@ -229,7 +247,7 @@ describe("generated documentation contract blocks", () => {
         .toEqual([...new Set(regions.map(({ file }) => file))].sort());
       for (const file of new Set([...regions.map((region) => region.file), "worker/wrangler.toml"])) {
         mkdirSync(dirname(resolve(root, file)), { recursive: true });
-        writeFileSync(resolve(root, file), readFileSync(resolve(ROOT, file)));
+        writeFileSync(resolve(root, file), read(file));
       }
       const [first, second] = regions;
       const path = resolve(root, first.file);
@@ -253,7 +271,7 @@ describe("generated documentation contract blocks", () => {
   it("rejects duplicate markers even when the first block is current", () => {
     const block = DOC_CONTRACT_BLOCKS[0];
     for (const extra of [renderDocContractBlock(block), docContractStartMarker(block.id), docContractEndMarker(block.id)]) {
-      const drift = findDocContractDrift((file) => (documents.get(file) ?? readFileSync(resolve(ROOT, file), "utf8")) + (file === block.file ? extra : ""));
+      const drift = findDocContractDrift((file) => (documents.get(file) ?? read(file)) + (file === block.file ? extra : ""));
       expect(drift.map((entry) => entry.id)).toContain(block.id);
     }
   });

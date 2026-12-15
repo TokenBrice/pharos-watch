@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCachedSafetyPublication, useSafetyScoreClock } from "@/hooks/use-safety-score-freshness";
 import { useSafetyGrades } from "@/hooks/api-hooks";
-import { checkDonorWallet, isWalletAddress, resolveDonorWalletGrades } from "@/lib/donor-wallet-check";
+import { checkDonorWallet, isWalletAddress, resolveDonorWalletGrades, type WalletDonation } from "@/lib/donor-wallet-check";
 import { formatAddress, formatDecimal } from "@shared/lib/format";
-import type { Donation } from "@shared/lib/funding/schema";
 import { DONOR_API_KEY_MIN_USD } from "@shared/lib/ops-limits";
 import { ApiDisclosure } from "./api-disclosure";
 
@@ -36,7 +35,7 @@ export function DonorWalletCheck({
   chainNames,
   ledgerDate,
 }: {
-  donations: readonly Donation[];
+  donations: readonly WalletDonation[];
   chainNames: Readonly<Record<string, string>>;
   ledgerDate: string;
 }) {

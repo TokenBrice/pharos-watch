@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Search, SunMoon } from "lucide-react";
 import { PharosLogo } from "@/components/pharos-logo";
-import { useHomepageSnapshot } from "@/hooks/api-hooks";
+import { useHomepageSnapshot } from "@/hooks/use-shell-queries";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { RegimeBarToggle } from "@/components/psi-beacon/regime-bar";
 import { ThemeControls } from "@/components/theme-controls";

@@ -106,18 +106,19 @@ const UNDO_TOKEN_TTL_SEC = 60;
 const UNDO_FINGERPRINT_PATTERN = /^undo-v1-([0-9]+)-([0-9a-f]{64})$/;
 const encoder = new TextEncoder();
 
-function resolveUndoSigningKeys(options: Pick<ApplyTelegramMiniAppMutationOptions, "botToken" | "botTokenPrevious">): string[] {
+function resolveUndoBotTokens(options: Pick<ApplyTelegramMiniAppMutationOptions, "botToken" | "botTokenPrevious">): string[] {
   const primary = options.botToken?.trim();
   const previous = options.botTokenPrevious?.trim();
   if (!primary) return [];
   return previous && previous !== primary ? [primary, previous] : [primary];
 }
 
-async function hmacSha256Hex(secretKey: string, payload: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secretKey),
-    { name: "HMAC", hash: "SHA-256" },
+async function undoMac(botToken: string, payload: string): Promise<string> {
+  const material = await crypto.subtle.importKey("raw", encoder.encode(botToken), "HKDF", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: encoder.encode("pharos:telegram-mini-app:undo-v1") },
+    material,
+    { name: "HMAC", hash: "SHA-256", length: 256 },
     false,
     ["sign"],
   );
@@ -212,11 +213,11 @@ async function signBulkUndoFingerprint(input: {
 }): Promise<string> {
   const expiresAt = input.nowSec + UNDO_TOKEN_TTL_SEC;
   const payload = buildBulkUndoPayload({ ...input, expiresAt });
-  const [signingKey] = resolveUndoSigningKeys(input.options);
-  if (!signingKey) {
+  const [botToken] = resolveUndoBotTokens(input.options);
+  if (!botToken) {
     throw new Error("Telegram Mini App undo token signing requires a configured bot token");
   }
-  const mac = await hmacSha256Hex(signingKey, payload);
+  const mac = await undoMac(botToken, payload);
   return `undo-v1-${expiresAt}-${mac}`;
 }
 
@@ -235,12 +236,12 @@ async function verifyBulkUndoFingerprint(input: {
   if (!match) return false;
   const expiresAt = Number(match[1]);
   const providedMac = match[2]!;
-  if (!Number.isSafeInteger(expiresAt) || expiresAt < input.nowSec) return false;
-  const candidateKeys = resolveUndoSigningKeys(input.options);
-  if (candidateKeys.length === 0) return false;
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= input.nowSec) return false;
+  const candidateTokens = resolveUndoBotTokens(input.options);
+  if (candidateTokens.length === 0) return false;
   const payload = buildBulkUndoPayload({ ...input, expiresAt });
-  for (const candidateKey of candidateKeys) {
-    const expectedMac = await hmacSha256Hex(candidateKey, payload);
+  for (const candidateToken of candidateTokens) {
+    const expectedMac = await undoMac(candidateToken, payload);
     if (await timingSafeCompare(expectedMac, providedMac)) {
       return true;
     }

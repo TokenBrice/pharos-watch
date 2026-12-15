@@ -17,16 +17,22 @@ let fetchSpy: ReturnType<typeof mockFetch>;
 let telegramOutcomes: Response[];
 const openSqlite: Array<import("node:sqlite").DatabaseSync> = [];
 
-function latestDb() {
+function latestDb(...chatIds: string[]) {
   const fixture = createLatestSchemaSqlite();
   openSqlite.push(fixture.sqlite);
+  for (const id of chatIds) {
+    fixture.sqlite.prepare("INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES (?, 1, 1)").run(id);
+  }
   return fixture;
 }
 
-function request(body: unknown, idempotencyKey?: string) {
+const liveNotice = { messageHtml: "<b>Maintenance</b>", scope: "all", dryRun: false, canaryChatId: "10" };
+
+function broadcast(db: D1Database, body: object, telegramBotToken?: string, idempotencyKey?: string) {
   const headers: Record<string, string> = { "X-Pharos-Admin": "1" };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
-  return makeJsonRequest("https://ops-api.pharos.watch/api/admin-telegram-broadcast", body, { headers });
+  const request = makeJsonRequest("https://ops-api.pharos.watch/api/admin-telegram-broadcast", body, { headers });
+  return handleAdminTelegramBroadcast({ db, request, trustedAdmin: true, telegramBotToken });
 }
 
 function capacityRow(active: number) {
@@ -67,38 +73,26 @@ afterEach(() => {
 });
 
 describe("handleAdminTelegramBroadcast canary gate", () => {
-  it("rejects stray raw < before targeting", async () => {
-    const db = mockD1([{ match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } }]);
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "loss < 1%", scope: "all", dryRun: true }),
-      trustedAdmin: true,
-    });
-    expect(await readJsonResponse(response, 422)).toMatchObject({ error: expect.stringContaining("Raw <") });
-    expect(db.getHistory().some((entry) => entry.sql.includes("FROM telegram_subscribers"))).toBe(false);
-  });
-
   it.each([
+    ["loss < 1%", "Raw <"],
     ["<div>unsupported</div>", "Unsupported Telegram HTML tag"],
     ["<b>bad &copy;</b>", "Malformed or unsupported HTML entity"],
     ["<b>unclosed", "Unclosed Telegram HTML tag"],
+    ['<a href="http://pharos.watch">link</a>', "https: or tg:"],
+    ["<a href='javascript:alert(1)'>link</a>", "https: or tg:"],
+    ['<a href="//pharos.watch">link</a>', "https: or tg:"],
+    ['<a href="data:text/plain,hello">link</a>', "https: or tg:"],
+    ['<a href="javascript&#58;alert(1)">link</a>', "https: or tg:"],
   ])("rejects invalid preflight markup %s", async (messageHtml, error) => {
     const db = mockD1([{ match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } }]);
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml, scope: "all", dryRun: true }),
-      trustedAdmin: true,
-    });
+    const response = await broadcast(db, { messageHtml, scope: "all", dryRun: true });
     expect(await readJsonResponse(response, 422)).toMatchObject({ error: expect.stringContaining(error) });
+    expect(db.getHistory().some((entry) => entry.sql.includes("FROM telegram_subscribers"))).toBe(false);
   });
 
   it("rejects an unsplittable HTML body as a validation failure without a side effect", async () => {
     const { sqlite, db } = latestDb();
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "<b>\n</b>", scope: "all", dryRun: true }, "broadcast-empty-0001"),
-      trustedAdmin: true,
-    });
+    const response = await broadcast(db, { messageHtml: "<b>\n</b>", scope: "all", dryRun: true }, undefined, "broadcast-empty-0001");
     expect(await readJsonResponse(response, 422)).toMatchObject({ reason: "message-not-splittable" });
     expect(sqlite.prepare(
       "SELECT COUNT(*) AS n FROM admin_idempotency_keys WHERE response_status = -2",
@@ -109,56 +103,40 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
     const { sqlite, db } = latestDb();
     sqlite.prepare(
       `INSERT INTO telegram_subscribers (chat_id, global_alert_dews, created_at, last_active_at)
-       VALUES ('10', 1, 1, 1), ('20', 0, 1, 1), ('30', 0, 1, 1)`,
+       VALUES ('123410', 1, 1, 1), ('123420', 0, 1, 1), ('123430', 0, 1, 1)`,
     ).run();
     sqlite.prepare(
       `INSERT INTO telegram_preset_subscriptions (chat_id, preset_id, alert_dews, created_at, updated_at)
-       VALUES ('20', 'usd-top25', 1, 1, 1)`,
+       VALUES ('123420', 'usd-top25', 1, 1, 1)`,
     ).run();
-    const global = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "ok", scope: "global-subscribers", dryRun: true }),
-      trustedAdmin: true,
-    });
-    const deliverable = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "ok", scope: "deliverable-watchers", dryRun: true }),
-      trustedAdmin: true,
-    });
-    expect(await global.json()).toMatchObject({ targetChatCount: 1, sample: ["10"] });
-    expect(await deliverable.json()).toMatchObject({ targetChatCount: 2, sample: ["10", "20"] });
+    const global = await broadcast(db, { messageHtml: "ok", scope: "global-subscribers", dryRun: true });
+    const deliverable = await broadcast(db, { messageHtml: "ok", scope: "deliverable-watchers", dryRun: true });
+    expect(await global.json()).toMatchObject({ targetChatCount: 1, sample: ["private:***410"] });
+    expect(await deliverable.json()).toMatchObject({ targetChatCount: 2, sample: ["private:***410", "private:***420"] });
   });
   it.each(TELEGRAM_ALERT_TYPES)("includes %s direct and global follows without inactive watchers", async (family) => {
     const { sqlite, db } = latestDb();
     sqlite.prepare(`INSERT INTO telegram_subscribers (chat_id, global_alert_${family}, created_at, last_active_at)
-      VALUES ('10', 1, 1, 1), ('20', 0, 1, 1), ('30', 0, 1, 1)`).run();
+      VALUES ('123410', 1, 1, 1), ('123420', 0, 1, 1), ('123430', 0, 1, 1)`).run();
     sqlite.prepare(`INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_${family})
-      VALUES ('20', 'usdc-circle', 1), ('30', 'usdc-circle', 0)`).run();
+      VALUES ('123420', 'usdc-circle', 1), ('123430', 'usdc-circle', 0)`).run();
     for (const scope of ["global-subscribers", "deliverable-watchers"] as const) {
-      const response = await handleAdminTelegramBroadcast({
-        db, request: request({ messageHtml: "ok", scope, dryRun: true }), trustedAdmin: true,
-      });
+      const response = await broadcast(db, { messageHtml: "ok", scope, dryRun: true });
       expect(await readJsonResponse(response, 200)).toMatchObject(scope === "global-subscribers"
-        ? { targetChatCount: 1, sample: ["10"] }
-        : { targetChatCount: 2, sample: ["10", "20"] });
+        ? { targetChatCount: 1, sample: ["private:***410"] }
+        : { targetChatCount: 2, sample: ["private:***410", "private:***420"] });
     }
   });
 
 
   it("dry-run reports the mandatory private canary and material TTL reserve", async () => {
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('10', 1, 1), ('20', 1, 1)",
-    ).run();
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "<b>Maintenance</b>", scope: "all", dryRun: true, canaryChatId: "10" }),
-      trustedAdmin: true,
-    });
+    const { db } = latestDb("123410", "-123420");
+    const response = await broadcast(db, { messageHtml: '<a href="tg://resolve?domain=PharosWatchBot">Maintenance</a>', scope: "all", dryRun: true, canaryChatId: "123410" });
     expect(await readJsonResponse(response, 200)).toMatchObject({
       targetChatCount: 2,
       targetMessageCount: 1,
-      canary: { requiredForLive: true, chatId: "10", wouldSendChunkCount: 1 },
+      sample: ["group:***420", "private:***410"],
+      canary: { requiredForLive: true, chatId: "private:***410", wouldSendChunkCount: 1 },
       deliveryEstimate: { hasMaterialTtlReserve: true, minimumTtlReserveSec: 900 },
     });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -166,11 +144,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
 
   it("ignores a non-boolean legacy acknowledgeBacklogRisk field", async () => {
     const { db } = latestDb();
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "ok", scope: "all", dryRun: true, acknowledgeBacklogRisk: "legacy" }),
-      trustedAdmin: true,
-    });
+    const response = await broadcast(db, { messageHtml: "ok", scope: "all", dryRun: true, acknowledgeBacklogRisk: "legacy" });
     expect(await readJsonResponse(response, 200)).toMatchObject({ targetChatCount: 0, htmlPreflight: "ok" });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -181,18 +155,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
       capacityRow(10_801),
       { match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } },
     ]);
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({
-        messageHtml: "<b>Maintenance</b>",
-        scope: "all",
-        dryRun: false,
-        canaryChatId: "10",
-        acknowledgeBacklogRisk: true,
-      }),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
+    const response = await broadcast(db, { ...liveNotice, acknowledgeBacklogRisk: true }, "token");
     expect(await readJsonResponse(response, 409)).toMatchObject({
       deliveryEstimate: { hasMaterialTtlReserve: false },
     });
@@ -208,12 +171,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
       capacityRow(0),
       { match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } },
     ]);
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "<b>Maintenance</b>", scope: "all", dryRun: false, canaryChatId: "10" }),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
+    const response = await broadcast(db, liveNotice, "token");
     // 29,999 rows drain in 17 runs (1,800/run) after the first-run wait (fan-out needs 13): 90 min > 45 min TTL.
     expect(await readJsonResponse(response, 409)).toMatchObject({
       deliveryEstimate: { fanoutRuns: 13, estimatedDrainTimeSec: 5_400, hasMaterialTtlReserve: false },
@@ -227,74 +185,41 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
       error_code: 400,
       description: "Bad Request: can't parse entities",
     }), { status: 400 })];
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('20', 1, 1)",
-    ).run();
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "<b>Maintenance</b>", scope: "all", dryRun: false, canaryChatId: "10" }),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
+    const { sqlite, db } = latestDb("20");
+    const response = await broadcast(db, liveNotice, "token");
     expect(await readJsonResponse(response, 422)).toMatchObject({ fleetEnqueued: 0, errorClass: "formatting_error" });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM telegram_jobs").get()).toMatchObject({ n: 0 });
   });
 
   it("requires both a private canary and bot token for live fanout", async () => {
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('20', 1, 1)",
-    ).run();
-    const missingCanary = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "ok", scope: "all", dryRun: false }),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
-    const missingToken = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "ok", scope: "all", dryRun: false, canaryChatId: "10" }),
-      trustedAdmin: true,
-    });
+    const { db } = latestDb("20");
+    const missingCanary = await broadcast(db, { messageHtml: "ok", scope: "all", dryRun: false }, "token");
+    const missingToken = await broadcast(db, { messageHtml: "ok", scope: "all", dryRun: false, canaryChatId: "10" });
     expect(missingCanary.status).toBe(400);
     expect(missingToken.status).toBe(500);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("honors the Telegram API circuit before canary send", async () => {
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('20', 1, 1)",
-    ).run();
+    const { db } = latestDb("20");
     vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "ok", scope: "all", dryRun: false, canaryChatId: "10" }),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
+    const response = await broadcast(db, { messageHtml: "ok", scope: "all", dryRun: false, canaryChatId: "10" }, "token");
     expect(await readJsonResponse(response, 409)).toMatchObject({ reason: "transport-outage" });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("sends the exact silent canary before enqueuing the remaining fleet", async () => {
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('10', 1, 1), ('20', 1, 1), ('30', 1, 1)",
-    ).run();
-    const response = await handleAdminTelegramBroadcast({
-      db,
-      request: request({ messageHtml: "<b>Maintenance</b>", scope: "all", dryRun: false, canaryChatId: "10" }),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
+    const { sqlite, db } = latestDb("10", "20", "30");
+    const response = await broadcast(db, liveNotice, "token");
     expect(await readJsonResponse(response, 200)).toMatchObject({
       enqueued: 2,
-      canary: { chatId: "10", chunksSent: 1 },
+      canary: { chatId: "private:***", chunksSent: 1 },
     });
     const sent = JSON.parse((fetchSpy.mock.calls[0]?.[1] as RequestInit).body as string);
     expect(sent).toMatchObject({ chat_id: "10", text: "<b>Maintenance</b>", disable_notification: true });
+    expect(sqlite.prepare(
+      "SELECT json_extract(details_json, '$.canaryChatId') AS canary FROM admin_action_audit WHERE action = 'admin-telegram-broadcast'",
+    ).all()).toEqual([{ canary: "private:***" }]);
     // One durable job; the dispatcher fans it out (the canary chat is excluded).
     expect(sqlite.prepare("SELECT kind, state FROM telegram_jobs").all()).toEqual([{ kind: "broadcast", state: "planning" }]);
     await fanOutPlanningTelegramJobs(db, Math.floor(Date.now() / 1000));
@@ -308,10 +233,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
   });
 
   it("canaries independently valid long multiline HTML before queueing identical versioned fleet chunks", async () => {
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('20', 1, 1)",
-    ).run();
+    const { sqlite, db } = latestDb("20");
     const open = '<blockquote expandable><u><a href="https://pharos.watch/?a=1&amp;b=2">';
     const close = "</a></u></blockquote>";
     const line = "Maintenance &amp; recovery \u{1F680}\n\n";
@@ -333,10 +255,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
       canaryChunks.push(sent.text);
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
-    const response = await handleAdminTelegramBroadcast({
-      db, request: request({ messageHtml, scope: "all", dryRun: false, canaryChatId: "10" }),
-      trustedAdmin: true, telegramBotToken: "token",
-    });
+    const response = await broadcast(db, { messageHtml, scope: "all", dryRun: false, canaryChatId: "10" }, "token");
     expect(await readJsonResponse(response, 200)).toMatchObject({
       enqueued: canaryChunks.length, canary: { chunksSent: canaryChunks.length },
     });
@@ -352,23 +271,9 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
   });
 
   it("replays an idempotent live response without a second canary or duplicate fanout", async () => {
-    const { sqlite, db } = latestDb();
-    sqlite.prepare(
-      "INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at) VALUES ('20', 1, 1)",
-    ).run();
-    const body = { messageHtml: "<b>Maintenance</b>", scope: "all", dryRun: false, canaryChatId: "10" };
-    const first = await handleAdminTelegramBroadcast({
-      db,
-      request: request(body, "broadcast-replay-0001"),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
-    const second = await handleAdminTelegramBroadcast({
-      db,
-      request: request(body, "broadcast-replay-0001"),
-      trustedAdmin: true,
-      telegramBotToken: "token",
-    });
+    const { sqlite, db } = latestDb("20");
+    const first = await broadcast(db, liveNotice, "token", "broadcast-replay-0001");
+    const second = await broadcast(db, liveNotice, "token", "broadcast-replay-0001");
     expect(first.status).toBe(200);
     expect(second.headers.get("X-Idempotent-Replay")).toBe("true");
     expect(fetchSpy).toHaveBeenCalledTimes(1);

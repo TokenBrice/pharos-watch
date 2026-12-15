@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAX_RUNTIME_MS, MAX_PACED_QUOTE_RUNTIME_MS } from "../sync";
 import { buildDexMeasuredExecutionProfile, createDexMeasuredExecutionRpcBudget } from "../profiles";
 import { materializeEvmQuotePoint } from "../evm-quote-plan";
@@ -456,13 +456,14 @@ describe("measured execution overflow admission", () => {
       adapterProfileId: "pancakeswap-v3-quoter-v2",
       protocol: "pancakeswap",
     });
-    const admission = admitTargetsWithinBudget([priority, tail], {
+    const options = {
       cursor: "coin-priority",
       maxEstimatedRpcRequests: 11,
       priorityTargetIds: new Set([priority.targetId]),
       priorityMaxEstimatedRpcRequests: 20,
-    });
-
+    };
+    const admission = admitTargetsWithinBudget([priority, tail], options);
+    expect(estimateAdmissionRotationCycles([priority, tail], options, admission)).toBeNull();
     expect([...admission.priorityAdmitted]).toEqual([priority.targetId]);
     expect([...admission.admitted]).toEqual([priority.targetId]);
     expect([...admission.deferred]).toEqual([tail.targetId]);
@@ -592,6 +593,22 @@ describe("measured execution overflow admission", () => {
     ).toBe(3);
   });
 
+  it("reuses cycle 1 admission and skips rescanning priority membership", () => {
+    const ts = [target("coin-a", 100_000), target("coin-b", 100_000), target("coin-c", 100_000)];
+    const ids = new Set<string>(), has = vi.spyOn(ids, "has");
+    const opts = { cursor: "coin-b", maxEstimatedRpcRequests: 11, priorityTargetIds: ids };
+    const first = admitTargetsWithinBudget(ts, opts);
+    const one = has.mock.calls.length;
+    expect(one).toBe(ts.length);
+    has.mockClear();
+    const exp = estimateAdmissionRotationCycles(ts, opts);
+    expect(exp).toBe(3);
+    const full = has.mock.calls.length;
+    has.mockClear();
+    expect(estimateAdmissionRotationCycles(ts, opts, first)).toBe(exp);
+    expect(has).toHaveBeenCalledTimes(full - one);
+  });
+
   it("packs later cohorts while resuming at the first deferred cohort", () => {
     const targets = [
       target("coin-a", 10_000_000),
@@ -641,6 +658,7 @@ describe("measured execution overflow admission", () => {
       { maxEstimatedRpcRequests: 11 },
     );
     expect(admissionRotationCycles).toBe(1);
+    expect(estimateAdmissionRotationCycles(targets, { maxEstimatedRpcRequests: 11 }, admission)).toBe(1);
     expect(resolveMeasuredExecutionCronStatus({
       attemptedFailureCount: 0,
       deferredCount: admission.deferred.size - admission.oversized.size,

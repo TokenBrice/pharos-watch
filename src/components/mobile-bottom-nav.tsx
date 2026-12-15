@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
-import { useHomepageSnapshot } from "@/hooks/api-hooks";
+import { useHomepageSnapshot } from "@/hooks/use-shell-queries";
 import { trackEvent } from "@/lib/analytics";
 import { QUICK_NAV_ITEMS, isNavItemActive } from "@/lib/nav-config";
 import { openNavDrawer, useNavDrawerOpen } from "@/lib/nav-drawer";

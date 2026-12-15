@@ -2,14 +2,8 @@ import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { withPublicApiAcceptMarker } from "@/lib/api-request-policy";
 import { isRecord } from "@shared/lib/type-guards";
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
-import {
-  ApiDependencyMetaSchema,
-  ApiMetaEnvelopeSchema,
-  ApiMetaWarningOnlySchema,
-  SAFETY_SCORE_PUBLICATION_AGE_REASON,
-  type ApiDependencyMeta,
-  type ApiMetaEnvelope,
-} from "@pharos/contracts/api-meta";
+import type { ApiMetaEnvelope, SAFETY_SCORE_PUBLICATION_AGE_REASON } from "@pharos/contracts/api-meta";
+import { ApiMetaLightSchema, warningOnlyMeta } from "@/lib/api-meta-light";
 import type { StablecoinReservesResponse } from "@shared/types/live-reserves";
 import type { SupplyHistoryPoint, SupplyObservationProvenance } from "@shared/types/supply";
 import type { SafetyGrade } from "@shared/types/report-card-grade";
@@ -215,16 +209,8 @@ function getBodyWarning(data: unknown): string | null {
   return typeof warning === "string" && warning.trim().length > 0 ? warning : null;
 }
 
-function normalizeApiDependencyMeta(value: unknown): ApiDependencyMeta | null {
-  if (!isRecord(value)) return null;
-  const parsed = ApiDependencyMetaSchema.safeParse({
-    ...value,
-    updatedAt: typeof value.updatedAt === "number" || value.updatedAt === null ? value.updatedAt : undefined,
-    ageSeconds: typeof value.ageSeconds === "number" || value.ageSeconds === null ? value.ageSeconds : undefined,
-    reason: typeof value.reason === "string" || value.reason === null ? value.reason : undefined,
-  });
-  return parsed.success ? parsed.data : null;
-}
+// Keep the wire literal checked against the contract without loading its schemas.
+const PUBLICATION_AGE_REASON: typeof SAFETY_SCORE_PUBLICATION_AGE_REASON = "safety-score-publication-age";
 
 const FRESHNESS_META_STATUS_VALUES = new Set(["fresh", "degraded", "stale", "unknown"]);
 
@@ -236,25 +222,6 @@ function looksLikeFreshnessMetaEnvelope(value: unknown): boolean {
     || "freshBudgetSec" in value
     || "degradedBudgetSec" in value
     || (typeof value.status === "string" && FRESHNESS_META_STATUS_VALUES.has(value.status));
-}
-
-function normalizeApiMeta(value: unknown): ApiMeta | null {
-  if (!isRecord(value)) return null;
-
-  const dependencies: Record<string, ApiDependencyMeta> = {};
-  if (isRecord(value.dependencies)) {
-    for (const [key, raw] of Object.entries(value.dependencies)) {
-      const dependency = normalizeApiDependencyMeta(raw);
-      if (dependency) dependencies[key] = dependency;
-    }
-  }
-
-  const parsed = ApiMetaEnvelopeSchema.safeParse({
-    ...value,
-    warning: typeof value.warning === "string" || value.warning === null ? value.warning : undefined,
-    dependencies: Object.keys(dependencies).length > 0 ? dependencies : undefined,
-  });
-  return parsed.success ? parsed.data : null;
 }
 
 async function buildFetchError(path: string, res: Response): Promise<ApiFetchError> {
@@ -407,10 +374,10 @@ export async function apiFetchWithMeta<T>(
   let data = json;
   if (json && typeof json === "object" && !Array.isArray(json) && "_meta" in json) {
     const record = json as Record<string, unknown>;
-    const normalizedMeta = normalizeApiMeta(record._meta);
-    if (normalizedMeta) {
+    const normalizedMeta = ApiMetaLightSchema.safeParse(record._meta);
+    if (normalizedMeta.success) {
       const { _meta, ...rest } = record;
-      meta = normalizedMeta;
+      meta = normalizedMeta.data;
       data = rest;
     } else if (looksLikeFreshnessMetaEnvelope(record._meta)) {
       const { _meta, ...rest } = record;
@@ -432,7 +399,7 @@ export async function apiFetchWithMeta<T>(
   // A Safety Score consumer fail-close (1h) is not reader staleness: with a known clock it floors
   // `degraded`, and reader health ages the publication against its own band (ADR-42).
   const headerStatus = freshnessHeader === "stale"
-    && freshnessReason === SAFETY_SCORE_PUBLICATION_AGE_REASON
+    && freshnessReason === PUBLICATION_AGE_REASON
     ? "degraded"
     : freshnessHeader === "stale" || freshnessHeader === "degraded" ? freshnessHeader : "fresh";
   const unknownClockMeta = (fallbackReason?: string): ApiMeta => ({
@@ -471,23 +438,14 @@ export async function apiFetchWithMeta<T>(
 
   const warningHeader = res.headers.get("Warning");
   if (warningHeader) {
-    if (meta) {
-      meta =
-        meta.updatedAt !== undefined && meta.ageSeconds !== undefined
-          ? { ...meta, warning: warningHeader }
-          : ApiMetaWarningOnlySchema.parse({ status: "degraded", warning: warningHeader });
-    } else {
-      // Preserve warning context without inventing freshness timestamps.
-      meta = ApiMetaWarningOnlySchema.parse({
-        status: "degraded",
-        warning: warningHeader,
-      });
-    }
+    meta = meta?.updatedAt !== undefined && meta.ageSeconds !== undefined
+      ? { ...meta, warning: warningHeader }
+      : warningOnlyMeta(warningHeader);
   }
   if (bodyWarning && !meta?.warning) {
     meta = meta
       ? { ...meta, warning: bodyWarning }
-      : ApiMetaWarningOnlySchema.parse({ status: "degraded", warning: bodyWarning });
+      : warningOnlyMeta(bodyWarning);
   }
   // A known-clock verdict keeps no reason in the body envelope, so the header is its only
   // machine-readable cause: keep it, never a receipt clock or a sibling lane's reason (R4).

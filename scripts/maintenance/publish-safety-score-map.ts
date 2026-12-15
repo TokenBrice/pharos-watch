@@ -13,7 +13,6 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import sharp from "sharp";
 import {
   SAFETY_MAP_ALT_KEY,
   SAFETY_MAP_LATEST_KEY,
@@ -24,7 +23,7 @@ import {
   SAFETY_MAP_TEASER_MOBILE_KEY,
   SAFETY_MAP_TEASER_MOBILE_WIDTH,
   safetyMapArchiveKey,
-} from "@shared/lib/safety-map-artifacts";
+} from "../../shared/lib/safety-map-artifacts.ts";
 import { parseStrictCliArgs, assertCliUsage, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { runShellCommand, type CommandImplementation } from "../lib/command-runner.mts";
 
@@ -117,11 +116,13 @@ function requireObject(value: unknown, message: string): Record<string, unknown>
 }
 
 export class WranglerSafetyMapKvAdapter implements SafetyMapKvAdapter {
-  constructor(
-    private readonly namespaceId: string,
-    private readonly wranglerPath = resolve("node_modules/.bin/wrangler"),
-  ) {
+  private readonly namespaceId: string;
+  private readonly wranglerPath: string;
+
+  constructor(namespaceId: string, wranglerPath = resolve("node_modules/.bin/wrangler")) {
     if (!namespaceId.trim()) throw new Error("KV_NAMESPACE_ID is required");
+    this.namespaceId = namespaceId;
+    this.wranglerPath = wranglerPath;
   }
 
   private async run(args: string[]): Promise<Buffer> {
@@ -165,6 +166,47 @@ export class WranglerSafetyMapKvAdapter implements SafetyMapKvAdapter {
   }
 }
 
+type PlanReader = Pick<SafetyMapKvAdapter, "list" | "get">;
+
+// CI plans before npm ci. Keep the listing as the namespace probe: a
+// missing value after a successful listing must never authorize a write.
+export function createSafetyMapPlanReader(env: Readonly<Record<string, string | undefined>>, fetchImpl = fetch): PlanReader {
+  const { CLOUDFLARE_ACCOUNT_ID: account, KV_NAMESPACE_ID: namespace } = env;
+  const token = env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!account || !namespace || !token || !/^[a-f0-9]{32}$/i.test(account) || !/^[a-f0-9]{32}$/i.test(namespace)) {
+    throw new Error("Safety Map planning requires a valid Cloudflare account, KV namespace and token.");
+  }
+  const base = `https://api.cloudflare.com/client/v4/accounts/${account}/storage/kv/namespaces/${namespace}`;
+  async function read(path: string): Promise<unknown> {
+    const response = await fetchImpl(base + path, {
+      headers: { Authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`Safety Map KV read failed (HTTP ${response.status}).`);
+    }
+    return response.json();
+  }
+  return {
+    async list(prefix) {
+      const page = requireObject(await read(`/keys?prefix=${encodeURIComponent(prefix)}`), "Unreadable KV listing");
+      const info = requireObject(page.result_info, "Missing KV listing metadata");
+      if (page.success !== true || !Array.isArray(page.result) || info.cursor || (info.count != null && info.count !== page.result.length)) {
+        throw new Error("Incomplete or unreadable KV listing");
+      }
+      return page.result.map((item: unknown) => {
+        const { name } = requireObject(item, "Invalid KV key");
+        if (typeof name !== "string" || !name.startsWith(prefix)) throw new Error("Unexpected KV key");
+        return name;
+      });
+    },
+    async get(key) {
+      const manifest = requireObject(await read(`/values/${encodeURIComponent(key)}`), "Invalid KV manifest");
+      return Buffer.from(JSON.stringify(manifest));
+    },
+  };
+}
+
 function readState(path: string): SafetyMapPublishState {
   return requireObject(JSON.parse(readFileSync(path, "utf8")), `Invalid publication state at ${path}`) as unknown as SafetyMapPublishState;
 }
@@ -195,7 +237,7 @@ export async function planSafetyMapPublication({
   nowSec = Math.floor(Date.now() / 1000),
   statePath,
 }: {
-  adapter: SafetyMapKvAdapter;
+  adapter: PlanReader;
   dryRun?: boolean;
   eventName: string;
   mode: SafetyMapPlanMode;
@@ -349,6 +391,7 @@ export async function renderSafetyMapPublication({
   }
   // The site teasers are derivatives of this exact render, never a separate
   // data fetch or a checked-in snapshot with a different publication clock.
+  const { default: sharp } = await import("sharp");
   const latestPngPath = join(outDir, "latest.png");
   await sharp(latestPngPath)
     .resize(800, 450)
@@ -478,7 +521,8 @@ export async function runSafetyMapPublicationCli(argv: readonly string[], io: Pu
   if (phase === "plan") {
     const mode = values.mode;
     assertCliUsage(mode === "force" || mode === "ensure", "plan requires --mode=force or --mode=ensure");
-    await planSafetyMapPublication({ adapter: defaultAdapter(), dryRun: values["dry-run"] === true, eventName: typeof values["event-name"] === "string" ? values["event-name"] : process.env.GITHUB_EVENT_NAME ?? "workflow_dispatch", mode, io, statePath });
+    const adapter = process.env.GITHUB_ACTIONS === "true" ? createSafetyMapPlanReader(process.env) : defaultAdapter();
+    await planSafetyMapPublication({ adapter, dryRun: values["dry-run"] === true, eventName: typeof values["event-name"] === "string" ? values["event-name"] : process.env.GITHUB_EVENT_NAME ?? "workflow_dispatch", mode, io, statePath });
   } else if (phase === "render") {
     await renderSafetyMapPublication({ io, outDir, planToken, statePath });
   } else if (phase === "publish") {

@@ -64,7 +64,7 @@ export function HomeMarketStateLine({ nowMs }: { nowMs?: number }): React.JSX.El
       aria-label="Market state right now"
       className="flex min-h-12 flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground sm:min-h-0"
     >
-      <Link href="/stability-index/" className={ITEM_CLASS}>
+      <Link href="/stability-index/" prefetch={false} className={ITEM_CLASS}>
         <span>PSI</span>
         {psi ? (
           <>
@@ -76,7 +76,7 @@ export function HomeMarketStateLine({ nowMs }: { nowMs?: number }): React.JSX.El
         )}
       </Link>
       <span aria-hidden="true">·</span>
-      <Link href="/depeg/" className={ITEM_CLASS}>
+      <Link href="/depeg/" prefetch={false} className={ITEM_CLASS}>
         {activeDepegCount !== null ? (
           <>
             <span className="pharos-numeric font-medium text-foreground">{activeDepegCount}</span>

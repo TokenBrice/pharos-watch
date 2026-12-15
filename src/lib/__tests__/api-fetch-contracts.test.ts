@@ -11,7 +11,7 @@ import {
   apiRequest, apiFetch, apiFetchWithMeta as fetchMeta, ApiFetchError,
   buildRequestUrl, fetchStablecoinReserves as fetchReserves, resolveApiBase, SchemaValidationError,
 } from "../api";
-import { SAFETY_SCORE_PUBLICATION_AGE_REASON } from "@pharos/contracts/api-meta";
+import { ApiMetaEnvelopeSchema, SAFETY_SCORE_PUBLICATION_AGE_REASON } from "@pharos/contracts/api-meta";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 import { deriveDataHealth, isPublicWarning } from "../data-health";
@@ -69,10 +69,22 @@ describe("api contract validation policy", () => {
     expect([full.data, full.meta]).toEqual([{ summary: null, coins: [] }, _meta]);
 
     const price = { updatedAt: null, ageSeconds: null, status: "unavailable", reason: null };
-    mockJsonOnce({ _meta: { ...M200, dependencies: { bad: { status: "offline", ageSeconds: 50 }, price } }, ok: true });
+    mockJsonOnce({ _meta: { ...M200, dependencies: { bad: { status: "offline", ageSeconds: 50 }, invalid: { ...price, generationId: 1 }, price } }, ok: true });
     expect((await fetchMeta("/api/chains", OK, undefined, "warn")).meta).toEqual({ ...M200, dependencies: { price } });
 
-    for (const bad of [{ status: "fresh", ageSeconds: 18000 }, { assessedAt: 220, freshBudgetSec: 1800, degradedBudgetSec: 3600, status: "bad" }]) {
+    for (const raw of [
+      { ...M200, reason: "ignored", ageSeconds: null, extra: 1 },
+      { status: "degraded", warning: "late", assessedAt: -1 },
+      { status: "unknown", updatedAt: null, ageSeconds: null, reason: "missing" },
+    ]) {
+      mockJsonOnce({ _meta: raw, ok: true });
+      expect((await fetchMeta("/api/chains", OK)).meta).toEqual(ApiMetaEnvelopeSchema.parse(raw));
+    }
+    for (const bad of [
+      { status: "fresh", ageSeconds: 18000 }, { assessedAt: 220, freshBudgetSec: 1800, degradedBudgetSec: 3600, status: "bad" },
+      { ...M200, freshBudgetSec: -1 }, { ...M200, degradedBudgetSec: null }, { ...M200, assessedAt: "0" },
+    ]) {
+      expect(ApiMetaEnvelopeSchema.safeParse(bad).success).toBe(false);
       mockJsonOnce({ _meta: bad, ok: true });
       const badMeta = await fetchMeta("/api/chains", OK);
       expect(badMeta.meta).toMatchObject({ status: "unknown", updatedAt: null, ageSeconds: null, reason: "invalid-freshness-meta" });

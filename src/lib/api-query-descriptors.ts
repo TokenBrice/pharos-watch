@@ -56,6 +56,7 @@ import {
   defineParameterizedApiQuery,
   defineParameterizedStaticApiQuery,
 } from "@/lib/api-query-contract";
+import { HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR } from "@/lib/api-query-domains/homepage-snapshot";
 import { STABILITY_INDEX_QUERY_DESCRIPTOR } from "@/lib/api-query-domains/stability-light";
 import {
   STABILITY_INDEX_DETAIL_QUERY_DESCRIPTOR,
@@ -174,11 +175,7 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
     "meta",
     createLazySchema<StablecoinListResponse>(async () => (await import("@shared/types/supply")).StablecoinListResponseSchema),
   ),
-  homepageSnapshot: defineApiQuery(
-    { queryKey: ["homepage-snapshot"] as const, path: API_PATHS.homepageSnapshot(), producerIntervalMs: CRON_15MIN },
-    "plain",
-    createLazySchema(async () => (await import("@shared/types/homepage")).HomepageSnapshotSchema),
-  ),
+  homepageSnapshot: HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR,
   homepageHistory: defineApiQuery(
     { queryKey: ["homepage-history"] as const, path: API_PATHS.homepageHistory(), producerIntervalMs: CRON_CHARTS },
     "plain",

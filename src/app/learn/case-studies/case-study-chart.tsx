@@ -1,26 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { useSupplyHistory } from "@/hooks/use-stablecoins";
-import { PegDeviationChart } from "@/components/chart-primitives/peg-deviation-chart";
 import { ChartSkeleton } from "@/components/chart-skeleton";
-import { QueryErrorNotice } from "@/components/query-error-notice";
 import type {
   CaseStudyDataWidget,
   CaseStudyEventWindow,
 } from "@shared/types/editorial-content";
-import { getCaseStudyChartDays } from "@/lib/case-study-event-window";
 import { formatCrisisWindowsLabel } from "./case-study-format";
 
-/**
- * Live Pharos peg-deviation chart embedded in a case study. Hydrates
- * client-side via `useSupplyHistory` (fine under static export). Only rendered
- * for data-rich coins where a real series exists; historical pre-collection
- * events omit `dataWidgets`. Event annotation overlays are retired.
- */
-export function CaseStudyChart({
+// Split from a client boundary so archival articles never load the live chart.
+const CaseStudyChart = dynamic(() => import("./case-study-plot").then((mod) => mod.CaseStudyChart), {
+  loading: () => <ChartSkeleton className="absolute inset-0" />,
+});
+
+export function CaseStudyFigure({
   widget,
   eventWindows,
   coinSymbol,
@@ -33,12 +29,6 @@ export function CaseStudyChart({
   coinName?: string;
   coinLogoSrc?: string | null;
 }) {
-  const { data, error, isLoading } = useSupplyHistory(
-    widget.coinId,
-    getCaseStudyChartDays(eventWindows),
-  );
-  const hasData = data.some((point) => point.price != null && point.price > 0);
-  const pending = isLoading && !hasData;
   const windowSummary = formatCrisisWindowsLabel(eventWindows);
 
   return (
@@ -80,19 +70,10 @@ export function CaseStudyChart({
         ) : null}
       </div>
       <div className="p-3 sm:p-4">
-        {error && !hasData ? (
-          <QueryErrorNotice error={error} hasData={hasData} />
-        ) : pending ? (
-          <ChartSkeleton />
-        ) : hasData || !error ? (
-          <div className="pharos-chart-stage rounded-lg p-0">
-            <PegDeviationChart
-              data={data}
-              pegCurrency="USD"
-              embedded
-            />
-          </div>
-        ) : null}
+        {/* Reserve the plot and its wrapping range controls through chunk and data loading. */}
+        <div className="relative min-h-[424px] sm:min-h-[478px]">
+          <CaseStudyChart coinId={widget.coinId} eventWindows={eventWindows} />
+        </div>
       </div>
       <figcaption className="border-t border-border/40 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:px-6">
         {widget.caption}

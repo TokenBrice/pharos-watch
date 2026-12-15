@@ -16,12 +16,13 @@ import {
   type CoverageMatrixFilterKey,
   type CoverageMatrixSortKey,
 } from "@/components/coverage/coverage-matrix-controls";
+import type { CoveragePageData } from "@/lib/coverage-matrix-model";
 import { useCoveragePageModel } from "@/hooks/use-coverage-page-model";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useUrlState } from "@/hooks/use-url-state";
 
-export default function CoveragePageClient() {
-  const model = useCoveragePageModel();
+export default function CoveragePageClient(data: CoveragePageData) {
+  const model = useCoveragePageModel(data);
   const prefersReducedMotion = usePrefersReducedMotion();
   const { state: matrixUrlState, patchState: patchMatrixUrlState } = useUrlState(COVERAGE_MATRIX_URL_SCHEMA);
   const deferredSearch = useDeferredValue(model.search);

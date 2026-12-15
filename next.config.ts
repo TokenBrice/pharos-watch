@@ -179,7 +179,43 @@ const baseConfig: NextConfig = {
       if (splitChunks && typeof splitChunks === "object") {
         splitChunks.cacheGroups = {
           ...(splitChunks.cacheGroups ?? {}),
-          // Reuse the data and Lucide runtime that webpack otherwise emits in many route chunks.
+          // Reuse the shared runtime, query registry, data, and Lucide runtime that webpack otherwise duplicates across route chunks.
+          pharosSharedRuntime: {
+            test: /[\\/](?:src[\\/]lib[\\/](?:api|api-meta-light|api-url|request)|shared[\\/]lib[\\/](?:api-freshness|api-endpoints[\\/]paths|format|data-surface-descriptors))\.ts$/,
+            name: "pharos-shared-runtime",
+            chunks: "all",
+            minChunks: 2,
+            priority: 35,
+            enforce: true,
+            reuseExistingChunk: true,
+          },
+          pharosApiQueries: {
+            test: /[\\/]src[\\/](?:hooks[\\/]api-hooks|lib[\\/](?:api-query-descriptors|stablecoin-live-summary-query))\.ts$/,
+            name: "pharos-api-queries",
+            chunks: "all",
+            minChunks: 2,
+            priority: 35,
+            enforce: true,
+            reuseExistingChunk: true,
+          },
+          radixDialog: {
+            test: /[\\/]node_modules[\\/]@radix-ui[\\/]react-dialog[\\/]/,
+            name: "radix-dialog",
+            chunks: "all",
+            minChunks: 2,
+            priority: 35,
+            enforce: true,
+            reuseExistingChunk: true,
+          },
+          radixPopover: {
+            test: /[\\/]node_modules[\\/]@radix-ui[\\/]react-popover[\\/]/,
+            name: "radix-popover",
+            chunks: "all",
+            minChunks: 2,
+            priority: 35,
+            enforce: true,
+            reuseExistingChunk: true,
+          },
           pharosLogoData: {
             test: /[\\/](?:logos|logo-variants\.generated)\.json$/,
             name: "logo-data",

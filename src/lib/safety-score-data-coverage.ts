@@ -3,31 +3,13 @@ import type {
   V9PublicationHoldReason,
 } from "@shared/types/report-cards-v9";
 import type { V9EvidenceResponsibility } from "@shared/types/safety-score-v9-fact-primitives";
-import {
-  V9_OPEN_EVIDENCE_MIXED_OWNER,
-  V9OpenEvidenceSchema,
-  type V9OpenEvidence,
-  type V9OpenQuestionBucket,
-} from "@shared/types/safety-score-v9-open-evidence";
+import type { V9OpenEvidence, V9OpenQuestionBucket } from "@shared/types/safety-score-v9-open-evidence";
+import type { SchemaLike } from "@shared/lib/schema-like";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { formatProseList, formatShortDate } from "@shared/lib/format";
 import { ECONOMIC_CONTROL_SHORT_LABEL } from "@shared/lib/classification";
 import { formatV9ReasonCodeLabel } from "./safety-score-reason-code-labels";
 import { SAFETY_SCORE_V9_RESPONSIBILITY_LABELS } from "./safety-score-v9-labels";
-
-/**
- * Documentation-reason labels are policy-owned (`semantic.evidence.documentation`
- * `reasons[].publicLabel`) so the classification and its public wording ship
- * together. The block is absent on a T1 tree and on a pre-T2 policy, so the
- * lookup stays nullable and the inventory degrades visibly instead of dropping
- * rows.
- */
-const DOCUMENTATION_REASON_LABELS: Readonly<Record<string, string>> | null = (() => {
-  const block = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.documentation;
-  if (!block) return null;
-  return Object.fromEntries(block.reasons.map((entry) => [entry.reason, entry.publicLabel]));
-})();
 
 /**
  * Reader-facing owner of a gap. `measured-adverse` is excluded from the module:
@@ -76,13 +58,12 @@ const GAP_OWNER_BY_RESPONSIBILITY = new Map<string, { label: string; detail: str
 
 /** Multi-owner remainder of the headline bucket; it is not a responsibility. */
 const MIXED_OWNER = {
-  responsibility: V9_OPEN_EVIDENCE_MIXED_OWNER,
   label: "Several owners",
   detail: "The inputs behind this question have different owners, so no single cause applies.",
 } as const;
 
 export interface DataCoverageGapOwner {
-  responsibility: V9EvidenceResponsibility | typeof V9_OPEN_EVIDENCE_MIXED_OWNER;
+  responsibility: V9OpenEvidence["owners"][number]["responsibility"];
   label: string;
   detail: string;
   /** Headline questions owned here; the owner rows partition the open bucket. */
@@ -229,7 +210,7 @@ function buildOwners(evidence: V9OpenEvidence): DataCoverageGapOwner[] {
   return evidence.owners
     .filter((owner) => owner.questions > 0)
     .map((owner) => {
-      const descriptor = owner.responsibility === V9_OPEN_EVIDENCE_MIXED_OWNER
+      const descriptor = owner.responsibility === "mixed"
         ? MIXED_OWNER
         : GAP_OWNER_BY_RESPONSIBILITY.get(owner.responsibility);
       return {
@@ -248,7 +229,7 @@ function buildOwners(evidence: V9OpenEvidence): DataCoverageGapOwner[] {
     );
 }
 
-function buildReasons(evidence: V9OpenEvidence): DataCoverageReasonGap[] {
+function buildReasons(evidence: V9OpenEvidence, documentationLabels: Readonly<Record<string, string>>): DataCoverageReasonGap[] {
   const rows: DataCoverageReasonGap[] = [
     ...evidence.reasons.map((row) => ({
       code: row.code,
@@ -264,7 +245,7 @@ function buildReasons(evidence: V9OpenEvidence): DataCoverageReasonGap[] {
       return {
         code: row.reason,
         bucket: "documentation" as const,
-        label: DOCUMENTATION_REASON_LABELS?.[row.reason]
+        label: documentationLabels[row.reason]
           ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}`,
         questions: null,
         count: row.datums,
@@ -319,6 +300,8 @@ export function describeIssuerReview(
 
 export function buildDataCoverageModel(
   response: ReportCardsV9CurrentResponse | null | undefined,
+  documentationLabels: Readonly<Record<string, string>>,
+  evidenceSchema: SchemaLike<V9OpenEvidence> | null,
 ): DataCoverageModel | null {
   if (!response) return null;
 
@@ -349,7 +332,7 @@ export function buildDataCoverageModel(
   // never zero (R1).
   const parsedEvidence = response.openEvidence === null
     ? null
-    : V9OpenEvidenceSchema.safeParse(response.openEvidence);
+    : evidenceSchema?.safeParse(response.openEvidence);
   const openEvidenceBlock = parsedEvidence?.success ? parsedEvidence.data : null;
   const openEvidence = openEvidenceBlock ? buildOpenEvidence(openEvidenceBlock) : null;
 
@@ -366,7 +349,7 @@ export function buildDataCoverageModel(
     criticalGapCount,
     openEvidence,
     gapOwners: openEvidenceBlock ? buildOwners(openEvidenceBlock) : [],
-    reasons: openEvidenceBlock ? buildReasons(openEvidenceBlock) : [],
+    reasons: openEvidenceBlock ? buildReasons(openEvidenceBlock, documentationLabels) : [],
     hold:
       response.publicationHealth.status === "held"
         ? {

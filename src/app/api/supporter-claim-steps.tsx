@@ -5,7 +5,7 @@ import type { DonorKeyQualifyingCoin } from "@/lib/donor-key-qualifying-coins";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { formatIsoDate, formatProseList } from "@shared/lib/format";
 import { DONOR_KEY_QUALIFYING_STABLECOINS, type DonorKeyGradeStatus } from "@shared/lib/funding/donor-eligibility";
-import type { Donation } from "@shared/lib/funding/schema";
+import type { WalletDonation } from "@/lib/donor-wallet-check";
 import {
   DONOR_API_KEY_DAYS_PER_MIN_USD,
   DONOR_API_KEY_MIN_USD,
@@ -74,7 +74,7 @@ export function SupporterClaimSteps({
 }: {
   coins: readonly DonorKeyQualifyingCoin[];
   gradesAsOf: string;
-  donations: readonly Donation[];
+  donations: readonly WalletDonation[];
   chainNames: Readonly<Record<string, string>>;
   ledgerReconciledDate: string;
 }) {

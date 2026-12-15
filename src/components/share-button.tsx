@@ -13,13 +13,12 @@ import {
 import { copyText } from "@/lib/clipboard";
 import { triggerBlobDownload } from "@/lib/exports/download";
 import { RequestFailure, RequestSequence, isRequestCancellation, requestBlob, requestResponse } from "@/lib/request";
-import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { dossierOgFallbackPath } from "@shared/lib/social-preview-asset";
-import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { SocialScorecardCreatedSchema, type SocialScorecardCreated } from "@shared/types/social-scorecard";
+import type { SocialScorecardCreated } from "@shared/types/social-scorecard";
 import { trackEvent } from "@/lib/analytics";
 import { getSiteSessionGate, SITE_SESSION_CHECK_ENABLED } from "@/lib/site-session-gate";
 import { SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-constants";
@@ -30,6 +29,7 @@ interface ShareButtonProps {
   label?: string;
   compactAtDesktop?: boolean;
   stablecoinId?: string;
+  coinSymbol?: string;
   /** False when the subject has no published grade to date, such as a not-rated coin. */
   datedScorecard?: boolean;
   depegBriefingUrl?: string;
@@ -49,6 +49,8 @@ async function fetchOgBlob(signal: AbortSignal, stablecoinId?: string): Promise<
 }
 
 async function createDatedScorecard(stablecoinId: string, signal: AbortSignal): Promise<SocialScorecardCreated> {
+  const { SocialScorecardCreatedSchema } = await import("@shared/types/social-scorecard");
+  signal.throwIfAborted();
   // Defer the session client's registration side effect until its rollout is
   // enabled, matching apiRequest's existing lazy session-gate boundary.
   const session = process.env.NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK === "true"
@@ -106,13 +108,13 @@ function buildLiveBadge(stablecoinId: string, symbol: string, format: "Markdown"
   return `[![${alt.replace(/[\\\[\]]/g, "\\$&")}](${badgeUrl})](${pageUrl})`;
 }
 
-export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = false, datedScorecard = true, depegBriefingUrl }: ShareButtonProps) {
+export function ShareButton({ stablecoinId, coinSymbol, label = "Share", compactAtDesktop = false, datedScorecard = true, depegBriefingUrl }: ShareButtonProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [datedShare, setDatedShare] = useState<SocialScorecardCreated | null>(null);
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const surface = stablecoinId === "safety-scores" ? "safety-scores" : stablecoinId ? "stablecoin" : "route";
-  const badgeSymbol = stablecoinId && datedScorecard ? CLIENT_TRACKED_META_BY_ID.get(stablecoinId)?.symbol : undefined;
+  const badgeSymbol = stablecoinId && datedScorecard ? coinSymbol : undefined;
   const [canCopyImage] = useState(
     () =>
       typeof window !== "undefined" &&

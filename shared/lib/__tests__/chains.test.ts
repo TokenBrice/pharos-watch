@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { CG_CHAIN_MAP, GT_CHAIN_MAP, getActiveChainIds, getChainResilienceTier } from "@shared/lib/chains";
 import { normalizeDeploymentAddress, parseContractTuple } from "@shared/lib/deployment-resolver";
+import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import { buildExplorerUrl } from "@shared/lib/explorer";
+import { onchainSupplyProbeFamily } from "@shared/lib/onchain-supply-probe";
 import { CHAIN_META, normalizeChainId, resolveChainId } from "../../types/chain-identity";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
@@ -159,5 +161,17 @@ describe("tracked contract chain coverage", () => {
     ));
 
     expect(issues).toEqual([]);
+  });
+});
+
+describe("Zilliqa Scilla deployment boundaries", () => {
+  it("resolves captured supply labels without dispatching hex-shaped Scilla tokens to EVM readers", () => {
+    const chain = resolveChainId("Zilliqa")!;
+    expect(chain).toBe("zilliqa");
+    for (const address of ["zil1zu72vac254htqpg3mtywdcfm84l3dfd9qzww8t", "0x173ca6770aa56eb00511dac8e6e13b3d7f16a5a5"]) {
+      expect(onchainSupplyProbeFamily({ chain, address, decimals: 6 })).toBeNull();
+      expect(getDexDiscoveryProviders(chain, address)).toEqual([]);
+      expect(buildExplorerUrl({ chainKey: chain, entityType: "contract", value: address })).toBe(`https://viewblock.io/zilliqa/address/${address}`);
+    }
   });
 });

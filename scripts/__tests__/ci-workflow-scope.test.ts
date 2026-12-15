@@ -250,15 +250,14 @@ describe("CI workflow scope", () => {
     const steps = map.jobs.plan.steps as WorkflowStep[];
     expect(steps.filter((step) => step.uses?.startsWith("actions/checkout@"))).toHaveLength(1);
     expect(steps.some((step) => step.uses?.startsWith("actions/download-artifact@"))).toBe(false);
-    const setups = steps.filter((step) => step.uses === workspaceAction);
-    expect(setups).toHaveLength(2);
-    expect(setups[0].if).toBeUndefined();
-    expect(setups[0].with).toMatchObject({ "browser-cache": "false", "bootstrap-generated": "false", "install-playwright-firefox": "false" });
-    expect(setups[1].if).toBe("${{ steps.plan.outputs.should_render == 'true' }}");
-    expect(setups[1].with).toMatchObject({ "install-deps": "false", "browser-cache": "true", "install-playwright-firefox": "true" });
-    expect(steps.indexOf(setups[1])).toBeGreaterThan(steps.findIndex((step) => step.id === "plan"));
+    const setup = actionStep(steps, workspaceAction)!;
+    expect(steps.filter((s) => s.uses === workspaceAction)).toHaveLength(1);
+    expect(setup.if).toBe("${{ steps.plan.outputs.should_render == 'true' }}");
+    expect(setup.with).toEqual({ "setup-node": "false", "browser-cache": "true", "install-playwright-firefox": "true" });
+    expect(steps.indexOf(setup)).toBeGreaterThan(steps.findIndex((s) => s.id === "plan"));
+    expect(stepById(steps, "plan")?.run).toContain("node --experimental-strip-types");
     for (const name of [
-      "Bootstrap render inputs", "Verify render credentials", "Render and validate publication files",
+      "Verify render credentials", "Render and validate publication files",
       "Upload the rendered map", "Publish in commit-marker order and verify readback",
     ]) expect(namedStep(steps, name)?.if).toBe("${{ steps.plan.outputs.should_render == 'true' }}");
     for (const phase of ["render", "publish"]) {
@@ -268,6 +267,7 @@ describe("CI workflow scope", () => {
     }
     const summaries = steps.filter((step) => step.run?.includes("publish-safety-score-map.ts summary"));
     expect(summaries).toHaveLength(1);
+    expect(summaries[0].run).toContain("node --experimental-strip-types");
     expect(summaries[0].if).toBe("${{ always() && steps.plan.outcome == 'success' }}");
     expect(steps.filter((step) => step.uses?.startsWith("actions/upload-artifact@"))).toHaveLength(1);
     expect(actionStep(steps, "actions/upload-artifact@")?.with?.path).toContain("${{ env.MAP_OUT_DIR }}/latest.webp");
@@ -758,17 +758,21 @@ describe("CI workflow scope", () => {
     expect(red.env?.TEST_PLAN_PARITY_RESULT).toBe("${{ needs.test-plan-parity.result }}");
   });
 
-  it("keeps a nightly shuffled isolated run of the classified worker-shared files", () => {
-    const nightly = nightlyWorkflow() as Workflow;
-    const job = nightly.jobs["worker-shared-stability"];
-    expect([job.needs, job["timeout-minutes"]]).toEqual([undefined, 30]);
-    expect(job.steps?.filter((step) => step.run).map((step) => step.run)).toEqual([
-      "npm test -- --project worker-shared --sequence.shuffle --sequence.seed=${{ github.run_id }}",
-      "npm test -- --project worker-shared --isolate",
-    ]);
-    const red = nightly.jobs["nightly-red"];
-    expect(red.needs).toContain("worker-shared-stability");
-    expect(red.env?.WORKER_SHARED_STABILITY_RESULT).toBe("${{ needs.worker-shared-stability.result }}");
+  it("shards only the isolated worker-shared control and reports both results", () => {
+    const { jobs } = nightlyWorkflow() as Workflow;
+    const red = jobs["nightly-red"];
+    for (const [id, args] of [
+      ["worker-shared-stability", "--sequence.shuffle --sequence.seed=${{ github.run_id }}"],
+      ["worker-shared-isolated", "--isolate --shard=${{ matrix.shard }}/4"],
+    ]) {
+      const job = jobs[id];
+      expect([job.needs, job["timeout-minutes"]]).toEqual([undefined, 30]);
+      expect(job.steps?.flatMap((s) => s.run ?? [])).toEqual([`npm test -- --project worker-shared ${args}`]);
+      expect(red.needs).toContain(id);
+      expect(red.env?.[id.toUpperCase().replaceAll("-", "_") + "_RESULT"]).toBe(`\${{ needs.${id}.result }}`);
+    }
+    expect(jobs["worker-shared-stability"].strategy).toBeUndefined();
+    expect(jobs["worker-shared-isolated"].strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
   });
 
   it("loads the weekly dependency gate from the audit library", () => {
@@ -878,7 +882,7 @@ describe("CI workflow scope", () => {
       RUN_URL: "https://example.test/run/1", FULL_STATIC_RESULT: "success", FULL_TESTS_RESULT: "success",
       SAFETY_MAP_RENDER_RESULT: "success", V9_RESOURCE_RESULT: "success", V9_MONOTONICITY_RESULT: "success", LIGHTHOUSE_RESULT: "success",
       WEB_VITALS_RESULT: "skipped", TEST_TIMINGS_RESULT: "success", TEST_PLAN_PARITY_RESULT: "success",
-      WORKER_SHARED_STABILITY_RESULT: "success",
+      WORKER_SHARED_STABILITY_RESULT: "success", WORKER_SHARED_ISOLATED_RESULT: "success",
     };
     const run = (overrides: Partial<NodeJS.ProcessEnv>): string => {
       writeFileSync(log, "");
@@ -887,6 +891,7 @@ describe("CI workflow scope", () => {
       return readFileSync(log, "utf8");
     };
     try {
+      expect(run({ WORKER_SHARED_ISOLATED_RESULT: "failure" })).toContain("issue create");
       const red = run({ FULL_TESTS_RESULT: "failure" });
       expect(red).toContain("issue create --title Nightly validation is red");
       expect(red).not.toContain("issue close");
@@ -1169,7 +1174,8 @@ describe("Cloudflare deployment credential scope", () => {
     expect(steps.filter((s) => s.env?.GH_TOKEN !== undefined).map((s) => s.id)).toEqual(["open-issue", "issue"]);
     expect(steps.filter((s) => s.env?.PHAROS_API_KEY !== undefined).map((s) => s.id)).toEqual(["stablecoins"]);
     expect(stepById(steps, "evaluate")?.env).toBeUndefined();
-    expect(steps.some((s) => s.run === "npm ci --ignore-scripts")).toBe(true);
+    expect(JSON.stringify(steps)).not.toMatch(/npm ci|setup-workspace|--import tsx/);
+    for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("--import ./scripts/lib/first-execution-imports.mjs");
   });
 
   it("separates Pages build secrets and confines preview S3 credentials to the execution publisher", () => {

@@ -20,7 +20,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   apiFetchWithMeta: apiFetchWithMetaMock,
 }));
 
-import { useHealth, useStabilityIndex, useTelegramPulse } from "../api-hooks";
+import { useHealth, useHomepageSnapshot, useStabilityIndex, useTelegramPulse } from "../api-hooks";
 import { usePublicEndpointProbes } from "../use-endpoint-probes";
 import { supplyHistoryQueryOptions } from "../use-stablecoins";
 import { mintBurnFlowsCoinQueryOptions } from "../use-mint-burn-flows";
@@ -50,6 +50,7 @@ describe("query polling policy", () => {
   });
 
   it.each([
+    { name: "homepage", useHook: useHomepageSnapshot, descriptor: FRONTEND_API_QUERY_DESCRIPTORS.homepageSnapshot, retry: 2 },
     { name: "health", useHook: useHealth, descriptor: FRONTEND_API_QUERY_DESCRIPTORS.health, retry: 1 },
     {
       name: "stability index",

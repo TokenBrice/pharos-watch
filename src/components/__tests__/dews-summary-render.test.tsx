@@ -11,6 +11,7 @@ const { useStablecoinsMock, useStressSignalsMock } = vi.hoisted(() => ({
   useStablecoinsMock: vi.fn(),
   useStressSignalsMock: vi.fn(),
 }));
+vi.mock("recharts", () => { throw new Error("The SVG hero must not load Recharts"); });
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));

@@ -1,4 +1,3 @@
-import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { buildSupplyObservationProvenance, classifySupplyAmountCoverage } from "@shared/lib/supply-provenance";
@@ -41,12 +40,27 @@ import {
 import { buildV9DependencyCoverageFacts } from "@/lib/dependency-coverage-facts";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
 
-// Compliance evidence lives outside the compact client list, in the same
-// generated projection consumed by /compliance/.
-const COMPLIANCE_BY_ID = new Map(
-  (complianceAsset as Pick<CoverageCoinMeta, "id" | "mica" | "genius">[])
-    .map((entry) => [entry.id, entry] as const),
-);
+type CoverageMica = NonNullable<CoverageCoinMeta["mica"]>;
+type ComplianceFields = readonly [
+  status: CoverageMica["status"] | null,
+  tokenType: NonNullable<CoverageMica["tokenType"]> | null,
+  authority: string | null,
+  authorization: NonNullable<CoverageCoinMeta["genius"]>["authorizationStatus"] | null,
+];
+
+export interface CoveragePageData {
+  complianceById: Readonly<Record<string, ComplianceFields>>;
+  documentationLabels: Readonly<Record<string, string>>;
+}
+
+function complianceFields(fields: ComplianceFields | undefined): Pick<CoverageCoinMeta, "mica" | "genius"> {
+  if (!fields) return {};
+  const [status, tokenType, authority, authorizationStatus] = fields;
+  return {
+    mica: status ? { status, tokenType: tokenType ?? undefined, competentAuthority: authority ?? undefined } : undefined,
+    genius: authorizationStatus ? { authorizationStatus } : undefined,
+  };
+}
 
 /**
  * Features whose whole cell becomes "Data n/a" when their query is missing, and
@@ -87,6 +101,7 @@ interface CoverageMatrixQueryResource<TData> {
 }
 
 export interface CoverageMatrixModelInput {
+  complianceById: CoveragePageData["complianceById"];
   stablecoins: CoverageMatrixQueryResource<StablecoinListResponse>;
   pegSummary: CoverageMatrixQueryResource<PegSummaryResponse>;
   dexLiquidity: CoverageMatrixQueryResource<DexLiquidityMap>;
@@ -190,7 +205,7 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
       && unpublishedFlowLegs.length > 0
       && unpublishedFlowLegs.every((leg) => leg.status === "disabled");
     return buildCoverageRow({
-      coin: { ...coin, ...COMPLIANCE_BY_ID.get(coin.id) },
+      coin: { ...coin, ...complianceFields(input.complianceById[coin.id]) },
       marketCapUsd: mcap ?? 0,
       marketCapAvailable: mcap != null,
       hasPegCoverage: pegIds.has(coin.id),

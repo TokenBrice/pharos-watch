@@ -36,7 +36,7 @@ Use policy (owner decisions 2026-11-21): supporter keys are personal use, meanin
 
 ### Wallet check
 
-`DonorWalletCheck` is advisory and lazy: it reads committed ledger plus live free `GET /api/safety-grades` only after first check. It never signs or posts a claim. Injected provider access occurs only on user action; missing provider/rejection is recoverable. `resolveDonorWalletGrades` invalidates retained grades on failed refresh, and a held publication means no grades.
+The build validates the full [funding ledger](./funding-page.md#data-model) and passes one row per receipt to `DonorWalletCheck`. Each row carries only the sender, chain, token address, asset symbol, kind, receipt USD and a ledger ordinal for display. Matching stays local. The advisory check requests live free `GET /api/safety-grades` only after the first check. It never signs or posts a claim. Injected provider access occurs only on user action; missing provider/rejection is recoverable. `resolveDonorWalletGrades` invalidates retained grades on failed refresh, and a held publication means no grades.
 
 `checkDonorWallet` uses canonical eligibility helpers: eligible is inclusive threshold; short requires current grades and proof that unavailable rows could not reach it; unconfirmed covers loading/failure/hold or potentially qualifying unknown rows, never a false shortfall. No donations means none in the dated committed ledger, not no later transfer. Announce results in a pre-mounted polite status region and always state the claim checks again when signing.
 

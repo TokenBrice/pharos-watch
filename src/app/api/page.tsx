@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { getCurrentDonorKeyQualifyingCoins } from "@/lib/donor-key-qualifying-coins";
+import { projectWalletDonation } from "@/lib/donor-wallet-check";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import donationsData from "@shared/data/funding/donations.json";
@@ -84,7 +85,7 @@ export default async function ApiPage() {
             <SupporterClaimSteps
               coins={coins}
               gradesAsOf={asOfDate}
-              donations={ledger.donations}
+              donations={ledger.donations.map(projectWalletDonation)}
               chainNames={chainNames}
               ledgerReconciledDate={LEDGER_RECONCILED_DATE}
             />

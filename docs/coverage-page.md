@@ -11,7 +11,7 @@ The base is `CLIENT_ACTIVE_STABLECOINS`. Static classification is joined to cano
 - DEX, redemption, yield and mint/burn resolvers use their respective published snapshots. Yield means current ranking inclusion, not theoretical eligibility. Mature flow windows may be proved by completed scan span even when event retention empties.
   Mint/burn `lagging` is an operator-only sync advisory: public coverage presents it as **Tracked**, which proves the published 24-hour scan window without claiming full 30-day history. The API status remains unchanged; `/status` owns the Lagging chip.
 - Reviewed freeze status owns exposure; event-tracker membership only upgrades directly freezable assets to Live. All reviewed exposure states count as assessed, including No, not just direct controls.
-- Generated compliance sidecar projection owns MiCA/GENIUS assessments. Reviewed Unknown/out-of-scope/noncompliant states count as assessed; absent metadata is Not Assessed and implies no legal verdict.
+- The build projects only MiCA status, token type, authority and GENIUS authorization status by ID from the generated compliance sidecar. Reviewed Unknown/out-of-scope/noncompliant states count as assessed; absent metadata is Not Assessed and implies no legal verdict.
 - Supply weights come from `/api/stablecoins` with `getCirculatingRawOrNull()`. Missing assets/buckets are unavailable, never a valid zero. Labels derive from shared classification.
 
 ### Dependency Map Coverage
@@ -42,6 +42,8 @@ Source-depth tiles/filters share observed `sourceCount` with row detail. Market-
 Score-input coverage calls the complete mixed-status cohort assets assessed, not assets scored. Its expanded breakdown separately reconciles rated (including partial), not-rated and pipeline-gap counts; held-publication context still takes precedence.
 
 ### Open-evidence counting
+
+The build passes documentation reason labels from the validated policy. The client loads the canonical validator only for a present open-evidence block and withholds counts until validation succeeds.
 
 The score-input headline is not re-derived from card summaries: `openEvidence` from the published report-card response is the only source, computed once by `shared/lib/safety-score-v9/open-questions.ts` in the publication build, and `src/lib/safety-score-data-coverage.ts` only formats it. Questions count once at their root asset, not once per card, and the three published buckets — Open questions, Not disclosed by issuers, Documentation gaps, with labels owned by `shared/lib/classification.ts` — partition every question under documentation > issuer > open precedence, so they sum to the published question total. The owner rail partitions the open bucket only (`Σ owners.questions = totals.open`; `mixed` is the multi-owner remainder), each reason row carries its server-assigned bucket, and `totals.obligations` stays the per-card evidence-obligation total with `documentation.datums` shown as an "of which documentation" split. Measured-adverse (cause D) facts open no question and are excluded from that obligation total.
 

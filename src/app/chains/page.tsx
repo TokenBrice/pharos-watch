@@ -54,6 +54,7 @@ function ChainDirectory({ entries }: { entries: readonly ChainDirectoryEntry[] }
             <li key={entry.id} className="break-inside-avoid">
               <Link
                 href={entry.href}
+                prefetch={false}
                 className="pharos-focus-ring flex min-h-8 items-center justify-between gap-2 rounded-sm py-1 text-sm text-foreground underline-offset-4 hover:underline"
               >
                 <span className="min-w-0 truncate">{entry.name}</span>

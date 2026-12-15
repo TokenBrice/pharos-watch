@@ -683,7 +683,7 @@ export function HeroIdentityHeader({
                 <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
               </IntentLink>
             ) : null}
-            <ShareButton stablecoinId={header.coinId} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
+            <ShareButton stablecoinId={header.coinId} coinSymbol={coin.symbol} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
             <button
               type="button"
               className={iconActionClass}
@@ -696,7 +696,7 @@ export function HeroIdentityHeader({
           </div>
         </div>
         {opsStatusSlot || updatedAtMs > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <div className="flex min-h-6 items-center gap-2 sm:flex-wrap lg:min-h-0 lg:justify-end">
             {opsStatusSlot}
             <HeroUpdatedStamp updatedAtMs={updatedAtMs} dailySnapshot={dailySnapshot} className="lg:text-right" />
           </div>

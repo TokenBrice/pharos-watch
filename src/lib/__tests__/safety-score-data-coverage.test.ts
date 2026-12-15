@@ -4,21 +4,28 @@ import type { V9EvidenceResponsibility } from "@shared/types/safety-score-v9-fac
 import type { V9PublicationHoldReason } from "@shared/types/report-cards-v9";
 import { COVERAGE_GAP_OWNER_SWATCH_CLASSES } from "@shared/lib/classification";
 import { V9_PUBLIC_EVIDENCE_RESPONSIBILITIES } from "@shared/types/safety-score-v9-vocabulary";
-import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
+import { makeReportCardsV9Response as report, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import {
   buildDataCoverageModel,
   describeDataCoverageHoldCauses,
   describeIssuerReview,
   V9_PUBLICATION_HOLD_REASON_LIMIT,
 } from "@/lib/safety-score-data-coverage";
+import { V9OpenEvidenceSchema } from "@shared/types/safety-score-v9-open-evidence";
+import { coveragePageData } from "@/app/coverage/coverage-data";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { SAFETY_SCORE_V9_RESPONSIBILITY_LABELS } from "@/lib/safety-score-v9-labels";
 
 const REVIEWED_AT_SEC = Date.parse("2026-10-03T00:00:00Z") / 1000;
 const EARLIER_REVIEWED_AT_SEC = Date.parse("2026-09-28T00:00:00Z") / 1000;
+const coverage = (response: Parameters<typeof buildDataCoverageModel>[0]) =>
+  buildDataCoverageModel(response, coveragePageData.documentationLabels, V9OpenEvidenceSchema);
 const NO_SCORING_PATH_LABEL = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.documentation!.reasons.find(
   (entry) => entry.reason === "no-scoring-path",
 )!.publicLabel;
+
+const firstCard = () => makeV9Card({ id: "aaa-one" });
+const noIssuer = { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null };
 
 function makeOpenEvidence(overrides: Partial<V9OpenEvidence> = {}): V9OpenEvidence {
   return {
@@ -58,12 +65,13 @@ function withGaps(
     reasonCodes: string[];
   }>,
 ): SafetyScoreV9CurrentCard {
-  const currentSummaries = card.scoreTrace.evidenceResponsibility.summaries.some(
+  const { summaries: existing } = card.scoreTrace.evidenceResponsibility;
+  const currentSummaries = existing.some(
     (summary) => summary.responsibility === "published-evidence-expired",
   )
-    ? card.scoreTrace.evidenceResponsibility.summaries
+    ? existing
     : [
-        ...card.scoreTrace.evidenceResponsibility.summaries,
+        ...existing,
         {
           responsibility: "published-evidence-expired" as const,
           factCount: 0,
@@ -97,15 +105,15 @@ describe("buildDataCoverageModel", () => {
       "published-evidence-expired": ["This was published, but our copy is out of date", "Freshness is separate from cause: an expired copy does not prove issuer non-disclosure."],
     };
     for (const [responsibility, [label, detail]] of Object.entries(expected)) {
-      const response = makeReportCardsV9Response({
+      const response = report({
         openEvidence: makeOpenEvidence({
           totals: { questions: 1, open: 1, issuer: 0, documentation: 0, obligations: 1 },
           owners: [{ responsibility: responsibility as V9EvidenceResponsibility, questions: 1, obligations: 1 }],
           reasons: [],
-          issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+          issuer: noIssuer,
         }),
       });
-      expect(buildDataCoverageModel(response)!.gapOwners).toEqual([
+      expect(coverage(response)!.gapOwners).toEqual([
         expect.objectContaining({ responsibility, label, detail }),
       ]);
       expect(label).toBe(SAFETY_SCORE_V9_RESPONSIBILITY_LABELS[responsibility]);
@@ -113,18 +121,19 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("returns null without a response", () => {
-    expect(buildDataCoverageModel(null)).toBeNull();
-    expect(buildDataCoverageModel(undefined)).toBeNull();
+    expect(coverage(null)).toBeNull();
+    expect(coverage(undefined)).toBeNull();
   });
 
   it("copies the three server-computed buckets instead of re-deriving them", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
       openEvidence: makeOpenEvidence(),
     });
 
-    const model = buildDataCoverageModel(response)!;
+    const model = coverage(response)!;
 
+    expect(buildDataCoverageModel(response, {}, null)?.openEvidence).toBeNull();
     expect(model.openEvidence).toEqual({
       semantics: "open-question-v1",
       questions: 5,
@@ -154,13 +163,13 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("renders unavailable, never zero, when the payload predates open evidence", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
     });
     expect(response.openEvidence).toBeNull();
     expect(response.openEvidenceUnavailableReason).toBe("publication-predates-open-evidence");
 
-    const model = buildDataCoverageModel(response)!;
+    const model = coverage(response)!;
 
     expect(model.openEvidence).toBeNull();
     expect(model.gapOwners).toEqual([]);
@@ -171,17 +180,17 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("labels unresearched responsibility Unresolved and explains inconclusive research", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
       openEvidence: makeOpenEvidence({
         totals: { questions: 1, open: 1, issuer: 0, documentation: 0, obligations: 1 },
         owners: [{ responsibility: "unresearched", questions: 1, obligations: 1 }],
         reasons: [{ code: "unresolved-control-identity", bucket: "open", questions: 1, obligations: 1 }],
-        issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+        issuer: noIssuer,
       }),
     });
 
-    expect(buildDataCoverageModel(response)!.gapOwners).toContainEqual(expect.objectContaining({
+    expect(coverage(response)!.gapOwners).toContainEqual(expect.objectContaining({
       responsibility: "unresearched",
       label: "Unresolved",
       detail: "No admissible evidence settles this input yet: it is unresearched or was researched without a conclusive source. This is not a claim of issuer silence.",
@@ -190,8 +199,8 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("partitions the headline open bucket by owner and names the mixed remainder", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
       openEvidence: makeOpenEvidence({
         totals: { questions: 6, open: 6, issuer: 0, documentation: 0, obligations: 12 },
         owners: [
@@ -199,11 +208,11 @@ describe("buildDataCoverageModel", () => {
           { responsibility: "mixed", questions: 2, obligations: 4 },
         ],
         reasons: [{ code: "missing-runtime-route-evidence", bucket: "open", questions: 6, obligations: 12 }],
-        issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+        issuer: noIssuer,
       }),
     });
 
-    const model = buildDataCoverageModel(response)!;
+    const model = coverage(response)!;
 
     expect(model.gapOwners.map((owner) => [owner.responsibility, owner.questions])).toEqual([
       ["producer-failed", 4],
@@ -216,8 +225,8 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("maps the Pharos-owned classes to their existing reader labels", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
       openEvidence: makeOpenEvidence({
         totals: { questions: 5, open: 5, issuer: 0, documentation: 0, obligations: 9 },
         owners: ([
@@ -228,12 +237,12 @@ describe("buildDataCoverageModel", () => {
           V9_PUBLIC_EVIDENCE_RESPONSIBILITIES.indexOf(left.responsibility) -
           V9_PUBLIC_EVIDENCE_RESPONSIBILITIES.indexOf(right.responsibility)),
         reasons: [],
-        issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+        issuer: noIssuer,
       }),
     });
 
     const labels = Object.fromEntries(
-      buildDataCoverageModel(response)!.gapOwners.map((owner) => [owner.responsibility, owner.label]),
+      coverage(response)!.gapOwners.map((owner) => [owner.responsibility, owner.label]),
     );
 
     expect(labels).toEqual({
@@ -263,12 +272,12 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("labels reasons in plain English and groups them by server bucket", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
       openEvidence: makeOpenEvidence(),
     });
 
-    const reasons = buildDataCoverageModel(response)!.reasons;
+    const reasons = coverage(response)!.reasons;
 
     expect(reasons.map((reason) => reason.label)).toEqual([
       "Controlling entity not identified",
@@ -279,8 +288,8 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("inventories documentation reasons in datums, after the question buckets", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" })],
+    const response = report({
+      cards: [firstCard()],
       openEvidence: makeOpenEvidence({
         totals: { questions: 4, open: 3, issuer: 0, documentation: 1, obligations: 265 },
         documentation: {
@@ -299,11 +308,11 @@ describe("buildDataCoverageModel", () => {
             documentationObligationsCarried: 256,
           },
         ],
-        issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+        issuer: noIssuer,
       }),
     });
 
-    const model = buildDataCoverageModel(response)!;
+    const model = coverage(response)!;
 
     expect(model.reasons.at(-1)).toEqual({
       code: "no-scoring-path",
@@ -317,9 +326,9 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("keeps a critical obligation count separate from the reason inventory", () => {
-    const response = makeReportCardsV9Response({
+    const response = report({
       cards: [
-        withGaps(makeV9Card({ id: "aaa-one" }), [
+        withGaps(firstCard(), [
           {
             responsibility: "unresearched",
             factCount: 2,
@@ -333,19 +342,19 @@ describe("buildDataCoverageModel", () => {
       }),
     });
 
-    const model = buildDataCoverageModel(response)!;
+    const model = coverage(response)!;
 
     expect(model.criticalGapCount).toBe(1);
     expect(model.reasons.map((reason) => reason.code)).toEqual(["unresolved-control-identity"]);
   });
 
   it("reconciles completeness and evaluated inputs across cards", () => {
-    const response = makeReportCardsV9Response({
-      cards: [makeV9Card({ id: "aaa-one" }), makeV9Card({ id: "bbb-two" })],
+    const response = report({
+      cards: [firstCard(), makeV9Card({ id: "bbb-two" })],
       openEvidence: makeOpenEvidence(),
     });
 
-    const model = buildDataCoverageModel(response)!;
+    const model = coverage(response)!;
 
     expect(model.assetCount).toBe(2);
     expect(model.ratedCount).toBe(2);
@@ -388,14 +397,14 @@ describe("buildDataCoverageModel", () => {
         },
       ],
     );
-    const model = buildDataCoverageModel(
-      makeReportCardsV9Response({
+    const model = coverage(
+      report({
         cards: [notRated],
         openEvidence: makeOpenEvidence({
           totals: { questions: 0, open: 0, issuer: 0, documentation: 0, obligations: 7 },
           owners: [],
           reasons: [],
-          issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+          issuer: noIssuer,
         }),
       }),
     )!;
@@ -408,7 +417,7 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("reports no hold when the publication is current", () => {
-    expect(buildDataCoverageModel(makeReportCardsV9Response())!.hold).toBeNull();
+    expect(coverage(report())!.hold).toBeNull();
   });
 });
 

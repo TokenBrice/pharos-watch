@@ -17,8 +17,17 @@ import type { SafetyGradesResponse } from "@shared/types/report-cards-v9";
  */
 export type DonorWalletVerdict = "eligible" | "short" | "unconfirmed" | "no-donations";
 
+// The validated static ledger has one row per transfer. Its ordinal stays
+// unique even when several transfers share a transaction hash.
+export function projectWalletDonation(donation: Donation, key: number) {
+  const { chain, token_address, from_address, kind, asset_symbol, usd_at_receipt } = donation;
+  return { key, chain, token_address, from_address, kind, asset_symbol, usd_at_receipt };
+}
+
+export type WalletDonation = ReturnType<typeof projectWalletDonation>;
+
 export interface DonorWalletCheckRow {
-  readonly key: string;
+  readonly key: number;
   readonly chain: Donation["chain"];
   readonly asset: string;
   readonly usd: number;
@@ -112,12 +121,12 @@ function reachesThreshold(usd: number): boolean {
  */
 export function checkDonorWallet(
   address: string,
-  donations: readonly Donation[],
+  donations: readonly WalletDonation[],
   gradesById: ReadonlyMap<string, ReportCardGrade> | null,
 ): DonorWalletCheck {
   const summary = summarizeDonorKeyEligibility(address, donations, gradesById ?? new Map());
   const rows = summary.rows.map(({ status, stablecoin, grade, donation }) => ({
-    key: `${donation.chain}:${donation.tx_hash}`,
+    key: donation.key,
     chain: donation.chain,
     asset: stablecoin?.label ?? donation.asset_symbol,
     usd: donation.usd_at_receipt,

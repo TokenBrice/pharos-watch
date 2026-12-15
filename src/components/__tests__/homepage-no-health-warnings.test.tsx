@@ -40,6 +40,7 @@ const hooks = vi.hoisted(() => ({
   usePegSummary: vi.fn(), useReportCardsV9Table: vi.fn(), useStabilityIndex: vi.fn(),
   useStablecoins: vi.fn(), useTelegramPulse: vi.fn(), useYieldRankingsSummary: vi.fn(),
 }));
+vi.mock("@/hooks/use-shell-queries", () => hooks);
 vi.mock("@/hooks/api-hooks", () => ({
   useDexLiquidityTable: hooks.useDexLiquidityTable, useDigestPromo: hooks.useDigestPromo,
   useHomepageHistory: hooks.useHomepageHistory, useHomepageSnapshot: hooks.useHomepageSnapshot,

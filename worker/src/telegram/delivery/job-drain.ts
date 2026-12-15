@@ -267,7 +267,7 @@ function settleStatement(db: D1Database, settlement: Settlement, nowSec: number,
     `UPDATE telegram_deliveries
         SET state = ?,
             attempts = attempts + ?,
-            next_attempt_at = COALESCE(?, next_attempt_at),
+            next_attempt_at = MAX(next_attempt_at, COALESCE(?, next_attempt_at)),
             claim_owner = NULL,
             claim_expires_at = NULL,
             done_at = ?,
@@ -661,7 +661,26 @@ export async function drainTelegramDeliveries(
                 const until = settleNow + Math.max(1, ...rateLimited.map((wave) => wave.retryAfterSec ?? 1));
                 globalStop = until;
                 result.globalBackoffUntil = until;
-                await setTelegramGlobalBackoff(db, until);
+                if (!await setTelegramGlobalBackoff(db, until)) {
+                  logTelegramEvent({
+                    level: "warn",
+                    message: "Global Telegram backoff write failed, deferring queued deliveries",
+                    action: "global-backoff-fallback",
+                    retryAfterSec: until - settleNow,
+                  });
+                  // Include our unsent tails. Settlement and abort release must
+                  // keep this floor even when a predecessor has a shorter delay.
+                  await executeAtomicBatch(db, [
+                    db.prepare(
+                      `UPDATE telegram_deliveries SET next_attempt_at = ?1
+                        WHERE state IN ('pending', 'retry') AND next_attempt_at < ?1 AND expires_at > ?2`,
+                    ).bind(until, settleNow),
+                    db.prepare(
+                      `UPDATE telegram_deliveries SET next_attempt_at = ?1
+                        WHERE state = 'sending' AND claim_owner = ?3 AND next_attempt_at < ?1 AND expires_at > ?2`,
+                    ).bind(until, settleNow, owner),
+                  ]);
+                }
               }
             },
           },
@@ -686,9 +705,10 @@ export async function drainTelegramDeliveries(
         // already settled, or claimed by another owner, untouched; attempted
         // rows stay `sending` and the sweep records them as `unknown`.
         const releaseNow = now();
+        const releaseFloor = Math.max(releaseNow, globalStop ?? releaseNow);
         await persistSettlements(db, claimed
           .filter((row) => !attemptedIds.has(row.id))
-          .map((row) => ({ row, attempted: false, state: "retry" as const, nextAttemptAt: releaseNow, reason: "drain_aborted" })),
+          .map((row) => ({ row, attempted: false, state: "retry" as const, nextAttemptAt: releaseFloor, reason: "drain_aborted" })),
         releaseNow, owner).catch(() => undefined);
         throw error;
       }

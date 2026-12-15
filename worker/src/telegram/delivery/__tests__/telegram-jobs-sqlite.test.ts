@@ -364,6 +364,31 @@ describe("telegram delivery v2 queue", () => {
     expect((await drain(db, { now: NOW + 3 })).stoppedReason).toBe("global-backoff");
   });
 
+  it("defers queued rows and claimed tails via partial indexes when the global flood write fails", async () => {
+    const { sqlite, db } = setup();
+    addSubscribers(sqlite, ["1", "2", "3", "4"]);
+    await enqueueTelegramJob(db, job("broadcast:flood", [notice("1"), notice("1", "tail", { seq: 1 }), notice("2"), notice("3"), notice("4")]));
+    sqlite.prepare("UPDATE telegram_deliveries SET next_attempt_at = ? WHERE chat_id = '4'").run(NOW + 90);
+    const { statements, prepare } = captureSql(sqlite), warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await drain(faulty(db, { prepare: /INSERT INTO cache/ }), { maxRows: 3, sendMessage: async (c) => rateLimited(c === "1" ? 10 : 60) });
+    expect(res.globalBackoffUntil).toBe(NOW + 60);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("global-backoff-fallback"));
+    const plans = statements.filter((s) => s.includes("SET next_attempt_at = ?1"))
+      .map((s) => (prepare(`EXPLAIN QUERY PLAN ${s}`).all() as Array<{ detail: string }>).map((r) => r.detail).join("\n"));
+    expect(plans).toHaveLength(2);
+    expect(plans.join("\n")).toContain("idx_telegram_deliveries_due");
+    expect(plans.join("\n")).toContain("idx_telegram_deliveries_sending");
+    expect(plans.some((p) => /^SCAN telegram_deliveries$/m.test(p))).toBe(false);
+    expect(rows(sqlite).map((r) => [r.attempts, r.next_attempt_at])).toEqual([[1, NOW + 60], [0, NOW + 60], [1, NOW + 60], [0, NOW + 60], [0, NOW + 90]]);
+    const send = vi.fn(async () => ok);
+    expect((await drain(db, { now: NOW + 59, sendMessage: send })).claimed).toBe(0);
+    expect(send).not.toHaveBeenCalled();
+    expect((await drain(db, { now: NOW + 60, sendMessage: send })).sent).toBe(4);
+    await enqueueTelegramJob(db, job("broadcast:abort", [notice("1"), notice("1", "tail", { seq: 1 }), notice("2")], NOW + 100));
+    await expect(drain(faulty(db, { prepare: /INSERT INTO cache/, batchCalls: [3] }), { now: NOW + 100, sendMessage: async () => rateLimited(60) })).rejects.toThrow(/batch/);
+    expect(qGet(sqlite, "SELECT next_attempt_at FROM telegram_deliveries WHERE job_id = 'broadcast:abort' AND seq = 1")).toEqual({ next_attempt_at: NOW + 160 });
+  });
+
   it("fails closed without sending when the global backoff gate cannot be read", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");

@@ -406,8 +406,14 @@ describe("HeroSupplyMetric, fourth figure, verdict, notices, and muted readings"
       const placed = placeCoinNotices(notices, { nowSec: clock.nowMs / 1000 });
       const jump = (nowMs: number | null) => toHtml(<ScopedDeadlineLink notices={placed.rest} nowMs={nowMs} />);
       has(jump(clock.nowMs), 'href="#holder-notices"', "Abstract only", "Dec 15, 2026");
-      expect(jump(null)).toBe("");
-      expect(jump(Date.parse("2027-01-13"))).toBe("");
+      const neutral = jump(null);
+      has(neutral, 'href="#holder-notices"', "Chain-specific notices", "min-h-11", "xl:hidden");
+      lacks(neutral, "Deadline", "text-state-warn", "Abstract", "Noble");
+      expect(jump(Date.parse("2026-11-14"))).toBe(neutral);
+      has(jump(Date.parse("2026-12-15T23:59:59Z")), "Abstract only", "today", "min-h-11");
+      has(jump(Date.parse("2026-12-16")), "Noble only", "in 27 days");
+      expect(jump(Date.parse("2027-01-13"))).toBe(neutral);
+      expect(toHtml(<ScopedDeadlineLink notices={[notices[2], notices[5]]} nowMs={null} />)).toBe("");
       expect([placed.critical, placed.paused, placed.rest].map((g) => g.map((x) => x.title))).toEqual([
         [], ["Deposits paused", "Withdrawals paused"], ["Early cutoff", "Late cutoff", "Standing caveat", "Info caveat", "Exploit repaid"],
       ]);

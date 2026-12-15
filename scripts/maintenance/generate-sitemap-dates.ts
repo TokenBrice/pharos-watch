@@ -73,23 +73,76 @@ interface GitDateIndex {
 
 let gitDateIndex: GitDateIndex | undefined;
 
-function git(args: readonly string[]): string {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+function git(args: readonly string[], input?: string): string {
+  return execFileSync("git", args, { cwd: REPO_ROOT, input, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
 }
+
+// cat-file --batch alone still lazy-fetches each absent blob separately.
+// Use the same no-ref, no-tag fetch as Git's promisor client, once per set.
+function fetchMissingBlobs(ids: Set<string>): void {
+  if (!ids.size) return;
+  const checks = git(["--no-lazy-fetch", "cat-file", "--batch-check=%(objectname)"], [...ids].join("\n") + "\n");
+  const missing = checks.split("\n").filter((line) => line.endsWith(" missing")).map((line) => line.split(" ")[0]);
+  if (missing.length) {
+    git(["-c", "fetch.negotiationAlgorithm=noop", "fetch", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"],
+      missing.join("\n") + "\n");
+  }
+}
+
+/**
+ * Read tree changes without touching file contents. Git's normal --name-only
+ * scan still owns rename semantics (including edits during a move), but only
+ * commits with both adds and deletes can require a similarity comparison.
+ */
+function prefetchHistoryBlobs(): void {
+  const raw = git(["log", ...SKIP_UNCHANGED_COMMITS, "--raw", "--no-renames", "--no-abbrev", "--format=%H", "--", ...GIT_DATE_SCAN_PATHS]);
+  const ids = new Set<string>();
+  for (const commit of raw.split(/^[a-f0-9]+$/m)) {
+    const adds = new Set<string>();
+    const deletes = new Set<string>();
+    for (const line of commit.split("\n")) {
+      if (!line.startsWith(":")) continue;
+      const [, , before, after, status, path] = line.split(/[ \t]/);
+      if (path === FAILURE_SCENARIOS_PATH && status !== "D") ids.add(after);
+      if (status === "A") adds.add(after);
+      if (status === "D") deletes.add(before);
+    }
+    if (adds.size && deletes.size) {
+      for (const id of adds) ids.add(id);
+      for (const id of deletes) ids.add(id);
+    }
+  }
+  fetchMissingBlobs(ids);
+}
+
+const FAILURE_SCENARIO_CAT_FILE_BATCH_SIZE = 16;
 
 /** Every committed revision of the scenario file, newest first. */
 function loadFailureScenarioRevisions(): FailureScenarioRevision[] {
-  return git(["log", ...SKIP_UNCHANGED_COMMITS, "--format=%H %aI", "--", FAILURE_SCENARIOS_PATH])
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      const [sha, date] = line.split(" ");
-      const scenarios: unknown = JSON.parse(git(["show", `${sha}:${FAILURE_SCENARIOS_PATH}`]));
+  const revisions = git(["log", ...SKIP_UNCHANGED_COMMITS, "--format=%H %aI", "--", FAILURE_SCENARIOS_PATH])
+    .trim().split("\n").filter(Boolean).map((line) => line.split(" "));
+  if (!revisions.length) return [];
+  const loaded: FailureScenarioRevision[] = [];
+  // A literal NUL cannot appear in JSON. Chunk revisions to keep cat-file
+  // stdout well within maxBuffer as scenario history grows.
+  for (let offset = 0; offset < revisions.length; offset += FAILURE_SCENARIO_CAT_FILE_BATCH_SIZE) {
+    const batch = revisions.slice(offset, offset + FAILURE_SCENARIO_CAT_FILE_BATCH_SIZE);
+    const specs = batch.map(([sha]) => `${sha}:${FAILURE_SCENARIOS_PATH}\0`).join("");
+    const records = git(["cat-file", "--batch=%(objecttype)", "-Z"], specs).split("\0");
+    if (records.pop() !== "" || records.length !== 2 * batch.length) {
+      throw new Error("[sitemap-dates] Incomplete scenario history.");
+    }
+    for (let index = 0; index < batch.length; index++) {
+      const [sha, date] = batch[index];
+      if (records[2 * index] !== "blob") throw new Error(`[sitemap-dates] Missing ${FAILURE_SCENARIOS_PATH} at ${sha}.`);
+      const scenarios: unknown = JSON.parse(records[2 * index + 1]);
       if (!isRecord(scenarios)) {
         throw new Error(`[sitemap-dates] ${FAILURE_SCENARIOS_PATH} at ${sha} is not an object keyed by coin ID.`);
       }
-      return { date: date!, scenarios };
-    });
+      loaded.push({ date, scenarios });
+    }
+  }
+  return loaded;
 }
 
 /**
@@ -207,9 +260,16 @@ function addStablecoinDetailDates(
 function lastScenarioLifecycleChange(
   entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
   scenarioDates: Readonly<Record<string, string>>,
+  partial: boolean,
 ): string[] {
   const coinFiles = entries.filter((entry) => Object.hasOwn(scenarioDates, entry.id)).map((entry) => entry.file);
   if (coinFiles.length === 0) return [];
+  if (partial) {
+    // -G compares both sides of each edit, including parents of skipped commits.
+    const raw = git(["log", "--raw", "--no-renames", "--no-abbrev", "--format=", "--", ...coinFiles]);
+    const ids = raw.split("\n").filter((line) => line.startsWith(":")).flatMap((line) => line.split(" ").slice(2, 4));
+    fetchMissingBlobs(new Set(ids.filter((id) => !/^0+$/.test(id))));
+  }
   const date = git(lifecycleChangeLogArgs(coinFiles)).trim();
   return date ? [date] : [];
 }
@@ -402,6 +462,8 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   const activeCoins = coins.filter(isActiveStablecoinMeta);
   const preLaunchCoins = coins.filter(isPreLaunchStablecoinMeta);
 
+  const partial = git(["config", "--default=false", "--type=bool", "--get", "remote.origin.promisor"]).trim() === "true";
+  if (partial) prefetchHistoryBlobs();
   const scenarioDates = collectFailureScenarioPublicationDates(loadFailureScenarioRevisions());
 
   const dates: Record<string, string> = {};
@@ -428,7 +490,7 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   dates["/learn/scenarios/"] = latestIso(
     getLastModified(join(APP_DIR, "learn/scenarios/page.tsx")),
     getLastModified(join(REPO_ROOT, FAILURE_SCENARIOS_PATH)),
-    ...lastScenarioLifecycleChange(entries, scenarioDates),
+    ...lastScenarioLifecycleChange(entries, scenarioDates, partial),
   );
 
   addFailureScenarioDossierDates(dates, scenarioDates);

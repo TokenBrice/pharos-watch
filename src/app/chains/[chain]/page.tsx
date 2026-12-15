@@ -247,6 +247,7 @@ function ChainDeploymentAnchors({
             <li key={deployment.id} className="min-w-0">
               <Link
                 href={deployment.href}
+                prefetch={false}
                 title={`${deployment.pegLabel} / ${deployment.backingLabel} / ${deployment.governanceLabel}`}
                 className="pharos-focus-ring flex min-w-0 items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent"
               >

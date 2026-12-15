@@ -773,13 +773,8 @@ export function admitTargetsWithinBudget(
 
 export function estimateAdmissionRotationCycles(
   targets: readonly DexMeasuredExecutionTarget[],
-  options: {
-    cursor?: string | null;
-    maxEstimatedRpcRequests?: number;
-    refinementRounds?: number;
-    priorityTargetIds?: ReadonlySet<string>;
-    priorityMaxEstimatedRpcRequests?: number;
-  } = {},
+  options: Parameters<typeof admitTargetsWithinBudget>[1] = {},
+  firstAdmission?: ReturnType<typeof admitTargetsWithinBudget>,
 ): number | null {
   if (targets.length === 0) return 0;
   const uncovered = new Set(targets.map((target) => target.targetId));
@@ -791,10 +786,9 @@ export function estimateAdmissionRotationCycles(
     const cursorKey = cursor ?? "<start>";
     if (seenCursors.has(cursorKey)) return null;
     seenCursors.add(cursorKey);
-    const admission = admitTargetsWithinBudget(targets, {
-      ...options,
-      cursor,
-    });
+    const admission = cycle === 1 && firstAdmission
+      ? firstAdmission
+      : admitTargetsWithinBudget(targets, { ...options, cursor });
     for (const targetId of admission.oversized) uncovered.delete(targetId);
     for (const targetId of admission.admitted) uncovered.delete(targetId);
     if (uncovered.size === 0) return cycle;

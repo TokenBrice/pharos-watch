@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
-import { useSvgId } from "@/components/chart-primitives/axes";
+import { useSvgId } from "@/components/chart-primitives/svg-id";
 import { formatCurrency, formatPercent } from "@shared/lib/format";
 import { getHhiBand } from "@shared/lib/classification";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";

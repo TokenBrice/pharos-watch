@@ -518,10 +518,6 @@ function mutationSuccessAnnouncement(
   }
 }
 
-function isStaleAuthError(err: unknown): boolean {
-  return err instanceof MiniAppRequestError && err.status === 401 && err.code === "stale-auth";
-}
-
 function staleAuthIntent(operation: TelegramMiniAppOperation, state: TelegramMiniAppState | null): string {
   if (operation.kind === "forget-me") return "Data deletion was not run.";
   return `Not saved: ${mutationSuccessAnnouncement(operation, state)}`;
@@ -566,8 +562,8 @@ export interface UseMiniAppMutationsArgs {
   mutationsAllowed: boolean;
   /** Signed private-session reads remain available through Telegram's 24h window. */
   signedReadsAllowed: boolean;
-  /** A signed read hit `stale-auth`: the 24h session window is over and no signed request can succeed. */
-  onSessionAuthExpired: () => void;
+  /** Invalid launch or expired signed read. No further signed request can succeed. */
+  onSessionAuthExpired: (error: MiniAppRequestError) => void;
   /** Trigger a read-only session refresh (used after `409 stale-bulk-preview` drift, never replays writes). */
   onRefreshSession?: () => void;
   /** Enter terminal update-required state when a `409` version mismatch already ran its one-shot reload. */
@@ -1161,8 +1157,14 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           const retryAfterSec = err.retryAfterSec ?? 1;
           setMutationRetryAfterSec((current) => Math.max(current, retryAfterSec));
           setAnnouncement(`Pharos edit limit reached. Settings are disabled for ${retryAfterSec} ${retryAfterSec === 1 ? "second" : "seconds"}.`);
-        } else if (isStaleAuthError(err)) {
-          recordStaleAuthIntent(currentOp);
+        } else if (err instanceof MiniAppRequestError && err.status === 401) {
+          if (err.code === "stale-auth") {
+            recordStaleAuthIntent(currentOp);
+          } else {
+            terminalRef.current = true;
+            clearUndo();
+            onSessionAuthExpiredRef.current(err);
+          }
         } else if (err instanceof MiniAppRequestError && err.code === "stale-bulk-preview") {
           showNotice("error", miniAppErrorMessage(err, "mutation"));
           shouldAutoRefresh = true;
@@ -1297,7 +1299,8 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
         const retryAfterSec = err.retryAfterSec ?? 1;
         setMutationRetryAfterSec((current) => Math.max(current, retryAfterSec));
         setAnnouncement(`Pharos edit limit reached. Settings are disabled for ${retryAfterSec} ${retryAfterSec === 1 ? "second" : "seconds"}.`);
-      } else if (isStaleAuthError(err)) {
+      } else if (err instanceof MiniAppRequestError && err.status === 401) {
+        if (err.code !== "stale-auth") terminalRef.current = true;
         setStaleAuth((current) => {
           if (current) return current;
           staleAuthIdRef.current += 1;
@@ -1305,7 +1308,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           staleAuthRef.current = next;
           return next;
         });
-        onSessionAuthExpiredRef.current();
+        onSessionAuthExpiredRef.current(err);
       } else if (err instanceof MiniAppRequestError && err.code === "stale-bulk-preview") {
         showNotice("error", miniAppErrorMessage(err, "mutation"));
         shouldAutoRefresh = true;

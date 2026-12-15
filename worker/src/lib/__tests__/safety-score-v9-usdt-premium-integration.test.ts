@@ -3,7 +3,7 @@ import {
   evaluateValidatedV9FactSet,
 } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   createReportCardsFixedInput,
@@ -300,19 +300,26 @@ function replay() {
 }
 
 describe("V9 common-mode publication", () => {
-  it("does not warn or mark ordinary diagnostic and pillar-only signals as incomplete", () => {
+  let publication: ReturnType<typeof replay>;
+  let warnings: unknown[][];
+
+  beforeAll(() => {
     const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const { report } = replay();
-      expect(report.commonModeGroups!.filter((group) => group.pricedEffectsIncomplete)).toEqual([]);
-      expect(warning).not.toHaveBeenCalled();
+      publication = replay();
+      warnings = [...warning.mock.calls];
     } finally {
       warning.mockRestore();
     }
   });
 
+  it("does not warn or mark ordinary diagnostic and pillar-only signals as incomplete", () => {
+    expect(publication.report.commonModeGroups!.filter((group) => group.pricedEffectsIncomplete)).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
   it("publishes the evaluator's group membership and retains the already-priced effects", () => {
-    const { pipeline, report } = replay();
+    const { pipeline, report } = publication;
     expect(report.commonModeGroups?.map(({ id, memberAssetIds }) => ({ id, memberAssetIds }))).toEqual(
       pipeline.evaluatedSet.dependencyPlan.commonModeGroups.map((group) => ({
         id: `${group.failureDomain.kind}:${group.failureDomain.key}`,
@@ -337,7 +344,7 @@ describe("V9 common-mode publication", () => {
   });
 
   it("preserves exact priced-effect references across interned and resolved public cards", () => {
-    const { pipeline, report } = replay();
+    const { pipeline, report } = publication;
     const results = pipeline.evaluatedSet.assets.map((asset) => ({ ...asset, policy: V9_CANDIDATE_POLICY_V1 }));
     const expected = projectSafetyScoreV9CommonModeGroups(
       pipeline.evaluatedSet.dependencyPlan.commonModeGroups, results,
@@ -351,7 +358,7 @@ describe("V9 common-mode publication", () => {
 
 
   it("parses the real candidate to public mapper path with typed wrapper provenance", () => {
-    const { pipeline, report } = replay();
+    const { pipeline, report } = publication;
     const serial = report.dependencyGraph.edges.find((edge) => edge.to === "susdt-spark" && edge.kind === "serial")!;
     expect(serial).toMatchObject({ dependencyType: "wrapper", wrapperForm: "native-staked", provenance: expect.any(Object) });
     expect(ReportCardsV9CurrentResponseSchema.parse(report).cards).toEqual(pipeline.candidate.cards.map(projectKeyedExitBreakdown).map((card) => resolveV9PublicWitnessTexts(card)));
@@ -366,7 +373,7 @@ describe("V9 common-mode publication", () => {
   });
 
   it("rejects retired report families instead of interpreting absent census fields as current", () => {
-    const { report } = replay();
+    const { report } = publication;
     const legacy = { ...report };
     delete legacy.commonModeGroups;
     expect(ReportCardsV9CurrentResponseSchema.safeParse({ ...legacy, schemaVersion: 5 }).success).toBe(false);

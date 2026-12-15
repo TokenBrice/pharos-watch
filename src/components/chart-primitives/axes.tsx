@@ -1,21 +1,13 @@
 "use client";
 
-import { useId, useMemo, type ComponentProps } from "react";
+import { useMemo, type ComponentProps } from "react";
 import { CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { useChartCrosshairMounted } from "@/components/chart-primitives/sync";
 import { logTicks, niceTicks, niceTicksForValues, type NiceTicksOptions, type TickKind } from "@/lib/chart-ticks";
 import { CHART_AXIS_TICK, CHART_GRID_DASH, CHART_GRID_STROKE, MONO_Y_AXIS_WIDTH, RECHARTS_TOOLTIP_STYLES } from "@/lib/chart-theme";
 import { formatChartDate } from "@shared/lib/format";
 
-/**
- * Returns a stable, SVG-safe id built from React's `useId()` with the given
- * prefix. Strips any characters that are illegal in SVG `id`/`url(#...)`
- * references so the value can be used for gradients, clip paths, etc.
- */
-export function useSvgId(prefix: string): string {
-  const rawId = useId();
-  return `${prefix}-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-}
+export { useSvgId } from "./svg-id";
 
 export interface ChartMargin {
   top: number;

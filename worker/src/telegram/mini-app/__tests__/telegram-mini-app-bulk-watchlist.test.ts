@@ -1,3 +1,6 @@
+import { createHash, createHmac, hkdfSync } from "node:crypto";
+import { TELEGRAM_MINI_APP_CONTRACT_VERSION } from "@shared/lib/telegram-mini-app-contract";
+import { packWatchlistDirectState } from "../watchlist-state";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import type { SqliteD1Options } from "@shared/test-utils/sqlite-d1";
@@ -196,6 +199,26 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
       alert_dews_override: 1, alert_depeg_override: 1, alert_safety_override: 1,
       dews_min_band: null, safety_mode: null, depeg_worsening_bps_step: null,
     });
+  });
+
+  it("requires the contextual undo key even for an otherwise valid bot-token MAC", async () => {
+    const { db, sqlite } = setup();
+    sqlite.exec("DELETE FROM telegram_subscriptions WHERE stablecoin_id = 'dai-makerdao'");
+    const opts = { ...UNDO_OPTS, nowSec: NOW };
+    const undo = await applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, opts);
+    if (!undo) throw new Error("Expected undo");
+    const r = undo.restoreDirectRows[0]!;
+    const p = JSON.stringify([
+      "telegram-mini-app-undo-v1", AUTH.userId, AUTH.userId, TELEGRAM_MINI_APP_CONTRACT_VERSION,
+      undo.expectedPreferenceGeneration, NOW + 60, createHash("sha256").update("[]").digest("hex"),
+      [[packWatchlistDirectState(r), r.snoozeUntilTs]], [],
+    ]);
+    const key = hkdfSync("sha256", opts.botToken, "", "pharos:telegram-mini-app:undo-v1", 32);
+    const mac = (k: string | ArrayBuffer) => `undo-v1-${NOW + 60}-${createHmac("sha256", k).update(p).digest("hex")}`;
+    expect(undo.expectedFingerprint).toBe(mac(key));
+    await expect(applyTelegramMiniAppMutation(db, AUTH, { kind: "undo-bulk-watchlist", ...undo, expectedFingerprint: mac(opts.botToken) }, opts))
+      .rejects.toMatchObject({ code: "stale-bulk-preview" });
+    await applyTelegramMiniAppMutation(db, AUTH, { kind: "undo-bulk-watchlist", ...undo }, { ...opts, nowSec: NOW + 59 });
   });
 
   it("allows exact direct undo of a snooze-only row", async () => {
@@ -429,6 +452,7 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
 
     const rejected: Array<[object, { botToken?: string; nowSec: number }, string]> = [
       [{ ...applied.undo, expectedFingerprint: "preview-v1-12-deadbeef" }, { botToken: "bot-v1", nowSec: NOW }, "stale-bulk-preview"],
+      [applied.undo, { botToken: "bot-v1", nowSec: NOW + 60 }, "stale-bulk-preview"],
       [applied.undo, { botToken: "bot-v1", nowSec: NOW + 61 }, "stale-bulk-preview"],
       [applied.undo, { botToken: "bot-v2", nowSec: NOW }, "stale-bulk-preview"],
       [applied.undo, { nowSec: NOW }, "stale-bulk-preview"],
