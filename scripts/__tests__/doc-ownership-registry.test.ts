@@ -266,7 +266,7 @@ describe("doc-ownership registry integrity", () => {
       }
     }
   });
-  it.each(["live-reserves", "dex-liquidity", "worker-infrastructure", "report-cards", "pricing-pipeline"])(
+  it.each(["live-reserves", "dex-liquidity", "worker-infrastructure", "report-cards", "pricing-pipeline", "supply-snapshot"])(
     "reports the current %s contract against its advisory 40KB budget with a navigable appendix",
     (name) => {
       const contract = readRepo(`docs/${name}.md`), appendixPath = `docs/process/${name}-appendix.md`, appendix = readRepo(appendixPath);

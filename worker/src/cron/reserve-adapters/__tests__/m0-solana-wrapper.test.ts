@@ -371,18 +371,11 @@ describe("fetchKavaCdpReserves", () => {
   it("shares the attempt deadline across module reads and never starts a late archive fallback", async () => {
     const principalUrl = `${LCD_ORIGIN}/kava/cdp/v1beta1/totalPrincipal`;
     const network = installAdapterNetwork(kavaNetwork({
-      [TOTAL_COLLATERAL_URL]: async () => {
-        await new Promise((resolve) => setTimeout(resolve, 750));
-        return TOTAL_COLLATERAL;
-      },
-      [principalUrl]: (request: Request) => new Promise((_, reject) => {
-        request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
-      }),
+      [TOTAL_COLLATERAL_URL]: async () => { await new Promise((r) => setTimeout(r, 750)); return TOTAL_COLLATERAL; },
+      [principalUrl]: (req: Request) => new Promise((_, rej) => req.signal.addEventListener("abort", () => rej(req.signal.reason), { once: true })),
     }));
     await expect(runAdapterWithFakeTimers(() => runAdapter("kava-cdp", makeCoin(), {
-      network,
-      ctx: { attemptDeadlineMs: Date.now() + 1_000 },
-      nowSec: BLOCK_TIME_SEC,
+      network, ctx: { attemptDeadlineMs: Date.now() + 1_000 }, nowSec: BLOCK_TIME_SEC,
     }))).rejects.toThrow("kava-cdp LCD deadline exceeded");
     expect(network.requests.map(({ url }) => url)).toEqual([TOTAL_COLLATERAL_URL, principalUrl]);
   });

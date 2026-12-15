@@ -37,10 +37,18 @@ const DISPOSITIONS: ReadonlyArray<readonly [label: string, asset: string, eviden
   ["nopal-subthreshold-residual-both-lists", "nOPAL", "Subthreshold residual in unmatchedRowIdentities and unprovenRouteJoins", "absent from both"],
 ];
 
+const TABLE_HEADER = ["Asset", "Evidence", "Disposition"];
+
 function nodeText(node: RootContent): string {
   if (node.type === "delete") return "";
   if ("children" in node) return node.children.map(nodeText).join("");
   return node.type === "text" || node.type === "inlineCode" ? node.value : "";
+}
+
+function hasCitationLink(node: RootContent): boolean {
+  if (node.type === "delete" || node.type === "inlineCode" || node.type === "code") return false;
+  if (node.type === "link") return node.url === TON_URL && nodeText(node).trim() !== "";
+  return "children" in node && node.children.some(hasCitationLink);
 }
 
 function parseEvidenceLog(source: string) {
@@ -49,18 +57,24 @@ function parseEvidenceLog(source: string) {
   let cited = false;
   function inspect(root: Root): void {
     let inSection = false;
+    let inTableSection = false;
     let inSusde = false;
     for (const node of root.children) {
       if (node.type === "heading" && node.depth <= 2) {
         inSection = node.depth === 2 && nodeText(node) === SECTION;
+        inTableSection = inSection;
         if (inSection) sections++;
         inSusde = false;
       } else if (inSection && node.type === "heading" && node.depth === 3) {
+        inTableSection = false;
         inSusde = /^sUSDe\b/.test(nodeText(node));
-      } else if (inSection && node.type === "table" && node.children[0].children.length === 3) {
-        for (const row of node.children.slice(1)) rows.push(row.children.map(nodeText));
-      } else if (inSusde && node.type === "paragraph") {
-        cited ||= node.children.some((child) => child.type === "link" && child.url === TON_URL && nodeText(child).trim() !== "");
+      } else if (inTableSection && node.type === "table") {
+        const header = node.children[0]?.children.map((cell) => nodeText(cell).trim()) ?? [];
+        if (header.length === TABLE_HEADER.length && header.every((cell, index) => cell === TABLE_HEADER[index])) {
+          for (const row of node.children.slice(1)) rows.push(row.children.map(nodeText));
+        }
+      } else if (inSusde) {
+        cited ||= hasCitationLink(node);
       }
     }
   }

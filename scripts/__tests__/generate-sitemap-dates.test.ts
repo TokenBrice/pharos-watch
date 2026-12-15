@@ -38,7 +38,7 @@ vi.mock("node:child_process", async (importOriginal) => {
           ":1 1 0 a A\tnew\n:1 1 b 0 D\told\n:1 1 a c M\tdata/failure-scenarios.json";
       }
       if (args[0] === "--no-lazy-fetch") return options!.input!.replace(/\n/g, " missing\n");
-      if (args[0] === "fetch") {
+      if (args[0] === "-c" && args[1] === "fetch.negotiationAlgorithm=noop" && args[2] === "fetch") {
         generator.fetches.push(options!.input!);
         return "";
       }

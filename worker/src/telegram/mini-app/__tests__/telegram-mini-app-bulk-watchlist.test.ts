@@ -204,23 +204,21 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
   it("requires the contextual undo key even for an otherwise valid bot-token MAC", async () => {
     const { db, sqlite } = setup();
     sqlite.exec("DELETE FROM telegram_subscriptions WHERE stablecoin_id = 'dai-makerdao'");
-    const options = { ...UNDO_OPTS, nowSec: NOW };
-    const undo = await applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, options);
-    if (!undo) throw new Error("Expected signed undo");
-    const row = undo.restoreDirectRows[0]!;
-    const payload = JSON.stringify([
+    const opts = { ...UNDO_OPTS, nowSec: NOW };
+    const undo = await applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, opts);
+    if (!undo) throw new Error("Expected undo");
+    const r = undo.restoreDirectRows[0]!;
+    const p = JSON.stringify([
       "telegram-mini-app-undo-v1", AUTH.userId, AUTH.userId, TELEGRAM_MINI_APP_CONTRACT_VERSION,
       undo.expectedPreferenceGeneration, NOW + 60, createHash("sha256").update("[]").digest("hex"),
-      [[packWatchlistDirectState(row), row.snoozeUntilTs]], [],
+      [[packWatchlistDirectState(r), r.snoozeUntilTs]], [],
     ]);
-    const key = hkdfSync("sha256", options.botToken, "", "pharos:telegram-mini-app:undo-v1", 32);
-    const fingerprint = (secret: string | ArrayBuffer) =>
-      `undo-v1-${NOW + 60}-${createHmac("sha256", secret).update(payload).digest("hex")}`;
-    expect(undo.expectedFingerprint).toBe(fingerprint(key));
-    await expect(applyTelegramMiniAppMutation(db, AUTH, {
-      kind: "undo-bulk-watchlist", ...undo, expectedFingerprint: fingerprint(options.botToken),
-    }, options)).rejects.toMatchObject({ code: "stale-bulk-preview" });
-    await applyTelegramMiniAppMutation(db, AUTH, { kind: "undo-bulk-watchlist", ...undo }, { ...options, nowSec: NOW + 59 });
+    const key = hkdfSync("sha256", opts.botToken, "", "pharos:telegram-mini-app:undo-v1", 32);
+    const mac = (k: string | ArrayBuffer) => `undo-v1-${NOW + 60}-${createHmac("sha256", k).update(p).digest("hex")}`;
+    expect(undo.expectedFingerprint).toBe(mac(key));
+    await expect(applyTelegramMiniAppMutation(db, AUTH, { kind: "undo-bulk-watchlist", ...undo, expectedFingerprint: mac(opts.botToken) }, opts))
+      .rejects.toMatchObject({ code: "stale-bulk-preview" });
+    await applyTelegramMiniAppMutation(db, AUTH, { kind: "undo-bulk-watchlist", ...undo }, { ...opts, nowSec: NOW + 59 });
   });
 
   it("allows exact direct undo of a snooze-only row", async () => {

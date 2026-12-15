@@ -171,7 +171,8 @@ type PlanReader = Pick<SafetyMapKvAdapter, "list" | "get">;
 // CI plans before npm ci. Keep the listing as the namespace probe: a
 // missing value after a successful listing must never authorize a write.
 export function createSafetyMapPlanReader(env: Readonly<Record<string, string | undefined>>, fetchImpl = fetch): PlanReader {
-  const { CLOUDFLARE_ACCOUNT_ID: account, KV_NAMESPACE_ID: namespace, CLOUDFLARE_API_TOKEN: token } = env;
+  const { CLOUDFLARE_ACCOUNT_ID: account, KV_NAMESPACE_ID: namespace } = env;
+  const token = env.CLOUDFLARE_API_TOKEN?.trim();
   if (!account || !namespace || !token || !/^[a-f0-9]{32}$/i.test(account) || !/^[a-f0-9]{32}$/i.test(namespace)) {
     throw new Error("Safety Map planning requires a valid Cloudflare account, KV namespace and token.");
   }

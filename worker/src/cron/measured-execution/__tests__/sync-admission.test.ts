@@ -593,21 +593,20 @@ describe("measured execution overflow admission", () => {
     ).toBe(3);
   });
 
-  it("reuses the first admission and only scans priority membership for remaining cycles", () => {
-    const targets = [target("coin-a", 100_000), target("coin-b", 100_000), target("coin-c", 100_000)];
-    const priorityTargetIds = new Set<string>();
-    const has = vi.spyOn(priorityTargetIds, "has");
-    const options = { cursor: "coin-b", maxEstimatedRpcRequests: 11, priorityTargetIds };
-    const first = admitTargetsWithinBudget(targets, options);
-    const onePass = has.mock.calls.length;
-    expect(onePass).toBe(targets.length);
+  it("reuses cycle 1 admission and skips rescanning priority membership", () => {
+    const ts = [target("coin-a", 100_000), target("coin-b", 100_000), target("coin-c", 100_000)];
+    const ids = new Set<string>(), has = vi.spyOn(ids, "has");
+    const opts = { cursor: "coin-b", maxEstimatedRpcRequests: 11, priorityTargetIds: ids };
+    const first = admitTargetsWithinBudget(ts, opts);
+    const one = has.mock.calls.length;
+    expect(one).toBe(ts.length);
     has.mockClear();
-    const expected = estimateAdmissionRotationCycles(targets, options);
-    expect(expected).toBe(3);
-    const fullScan = has.mock.calls.length;
+    const exp = estimateAdmissionRotationCycles(ts, opts);
+    expect(exp).toBe(3);
+    const full = has.mock.calls.length;
     has.mockClear();
-    expect(estimateAdmissionRotationCycles(targets, options, first)).toBe(expected);
-    expect(has).toHaveBeenCalledTimes(fullScan - onePass);
+    expect(estimateAdmissionRotationCycles(ts, opts, first)).toBe(exp);
+    expect(has).toHaveBeenCalledTimes(full - one);
   });
 
   it("packs later cohorts while resuming at the first deferred cohort", () => {

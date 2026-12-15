@@ -84,7 +84,7 @@ function fetchMissingBlobs(ids: Set<string>): void {
   const checks = git(["--no-lazy-fetch", "cat-file", "--batch-check=%(objectname)"], [...ids].join("\n") + "\n");
   const missing = checks.split("\n").filter((line) => line.endsWith(" missing")).map((line) => line.split(" ")[0]);
   if (missing.length) {
-    git(["fetch", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"],
+    git(["-c", "fetch.negotiationAlgorithm=noop", "fetch", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin"],
       missing.join("\n") + "\n");
   }
 }
@@ -115,26 +115,34 @@ function prefetchHistoryBlobs(): void {
   fetchMissingBlobs(ids);
 }
 
+const FAILURE_SCENARIO_CAT_FILE_BATCH_SIZE = 16;
+
 /** Every committed revision of the scenario file, newest first. */
 function loadFailureScenarioRevisions(): FailureScenarioRevision[] {
   const revisions = git(["log", ...SKIP_UNCHANGED_COMMITS, "--format=%H %aI", "--", FAILURE_SCENARIOS_PATH])
     .trim().split("\n").filter(Boolean).map((line) => line.split(" "));
   if (!revisions.length) return [];
-  // A literal NUL cannot appear in JSON. Require a complete blob for every
-  // requested revision, including when Git reports a missing path on stdout.
-  const specs = revisions.map(([sha]) => `${sha}:${FAILURE_SCENARIOS_PATH}\0`).join("");
-  const records = git(["cat-file", "--batch=%(objecttype)", "-Z"], specs).split("\0");
-  if (records.pop() !== "" || records.length !== 2 * revisions.length) {
-    throw new Error("[sitemap-dates] Incomplete scenario history.");
-  }
-  return revisions.map(([sha, date], index) => {
-    if (records[2 * index] !== "blob") throw new Error(`[sitemap-dates] Missing ${FAILURE_SCENARIOS_PATH} at ${sha}.`);
-    const scenarios: unknown = JSON.parse(records[2 * index + 1]);
-    if (!isRecord(scenarios)) {
-      throw new Error(`[sitemap-dates] ${FAILURE_SCENARIOS_PATH} at ${sha} is not an object keyed by coin ID.`);
+  const loaded: FailureScenarioRevision[] = [];
+  // A literal NUL cannot appear in JSON. Chunk revisions to keep cat-file
+  // stdout well within maxBuffer as scenario history grows.
+  for (let offset = 0; offset < revisions.length; offset += FAILURE_SCENARIO_CAT_FILE_BATCH_SIZE) {
+    const batch = revisions.slice(offset, offset + FAILURE_SCENARIO_CAT_FILE_BATCH_SIZE);
+    const specs = batch.map(([sha]) => `${sha}:${FAILURE_SCENARIOS_PATH}\0`).join("");
+    const records = git(["cat-file", "--batch=%(objecttype)", "-Z"], specs).split("\0");
+    if (records.pop() !== "" || records.length !== 2 * batch.length) {
+      throw new Error("[sitemap-dates] Incomplete scenario history.");
     }
-    return { date, scenarios };
-  });
+    for (let index = 0; index < batch.length; index++) {
+      const [sha, date] = batch[index];
+      if (records[2 * index] !== "blob") throw new Error(`[sitemap-dates] Missing ${FAILURE_SCENARIOS_PATH} at ${sha}.`);
+      const scenarios: unknown = JSON.parse(records[2 * index + 1]);
+      if (!isRecord(scenarios)) {
+        throw new Error(`[sitemap-dates] ${FAILURE_SCENARIOS_PATH} at ${sha} is not an object keyed by coin ID.`);
+      }
+      loaded.push({ date, scenarios });
+    }
+  }
+  return loaded;
 }
 
 /**

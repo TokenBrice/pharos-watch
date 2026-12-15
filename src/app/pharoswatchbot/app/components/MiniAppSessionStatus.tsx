@@ -106,7 +106,9 @@ export function MiniAppSessionStatus({
       {onStaleAuthRelaunch || canClose || showStaleBotFallback ? (
         <div className="mt-2 -ml-3 flex flex-wrap">
           {onStaleAuthRelaunch ? (
-            <button type="button" onClick={onStaleAuthRelaunch} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>Reopen to edit</button>
+            <button type="button" onClick={onStaleAuthRelaunch} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>
+              {staleAuth.invalidLaunch ? "Reopen Mini App" : "Reopen to edit"}
+            </button>
           ) : null}
           {canClose ? (
             <button type="button" onClick={onClose} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>Close</button>

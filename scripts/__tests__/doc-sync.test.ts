@@ -41,9 +41,13 @@ describe("doc-sync Worker runtime documentation", () => {
   it("rejects mint/burn floor reuse and mismatched owners", () => {
     const file = "docs/status-dashboard.md";
     const doc = read(file);
-    const drift = doc.replace("computeMintBurnSyncFreshnessStatus", "other") + "the same floor described under Availability status above";
+    const drift = doc
+      .replace("/api/mint-burn-flows", "/api/other")
+      .replace("computeMintBurnSyncFreshnessStatus", "other") + "the same floor described under Availability status above";
     expect(checkWithOverrides({ [file]: drift }).map(({ file, label }) => [file, label])).toEqual([
-      [file, "status-mint-burn-sync-window owner"], [file, "mint/burn floor reuse"],
+      [file, "status-mint-burn-public-freshness owner"],
+      [file, "status-mint-burn-sync-window owner"],
+      [file, "mint/burn floor reuse"],
     ]);
   });
 
@@ -145,9 +149,9 @@ describe("doc-sync report-cards evidence log (#1683)", () => {
     return label;
   });
 
-  it("accepts edited prose, link labels and Markdown emphasis", () => {
+  it("accepts edited prose, link labels, list citations and Markdown emphasis", () => {
     expect(labels(log.replace("The review applied", "Reviewers applied")
-      .replace("STON.fi Ethena staking page", "Ethena on TON").replace("| blocked |", "| **blocked** |"))).toEqual([]);
+      .replace(citation, `- **[Ethena on TON](https://ethena.ston.fi/)**`).replace("| blocked |", "| **blocked** |"))).toEqual([]);
   });
 
   it("rejects missing or weakened decisions, a swapped citation and inverted reason", () => {
@@ -164,11 +168,12 @@ describe("doc-sync report-cards evidence log (#1683)", () => {
     ].map((label) => `issue-1683 ${label}`).sort());
   });
 
-  it("rejects ambiguous or misplaced evidence", () => {
+  it("rejects ambiguous, misplaced or mislabeled evidence", () => {
     expect(labels("")).toEqual(["issue-1683 evidence section"]);
     expect(labels(log + log)).toEqual(["issue-1683 evidence section"]);
     expect(labels(log.replace(/^\| sUSDe \| Aptos attribution.*$/m, "$&\n$&"))).toEqual(["issue-1683 susde-aptos-attribution-blocked"]);
     expect(labels(log.replace(citation, "") + "\n" + citation)).toEqual(["issue-1683 susde-ton-citation-link"]);
+    expect(labels(log.replace("| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |")).length).toBeGreaterThanOrEqual(9);
   });
 });
 

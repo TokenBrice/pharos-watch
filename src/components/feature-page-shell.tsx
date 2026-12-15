@@ -108,6 +108,7 @@ export function FeaturePageShell({
               {methodology.label ?? "Methodology"} {methodology.version}.{" "}
               <Link
                 href={methodology.changelogPath}
+                prefetch={false}
                 className="pharos-focus-ring whitespace-nowrap rounded-sm underline underline-offset-4 hover:text-foreground"
               >
                 Version history{"\u00a0\u2192"}
@@ -181,6 +182,7 @@ function InstrumentHeader({
             {methodology.label ?? "Methodology"} {methodology.version} &middot;{" "}
             <Link
               href={methodology.changelogPath}
+              prefetch={false}
               className="pharos-focus-ring whitespace-nowrap rounded-sm underline underline-offset-4 hover:text-foreground"
             >
               Version history{"\u00a0\u2192"}

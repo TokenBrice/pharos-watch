@@ -670,11 +670,16 @@ export async function drainTelegramDeliveries(
                   });
                   // Include our unsent tails. Settlement and abort release must
                   // keep this floor even when a predecessor has a shorter delay.
-                  await db.prepare(
-                    `UPDATE telegram_deliveries SET next_attempt_at = ?1
-                      WHERE next_attempt_at < ?1 AND expires_at > ?2
-                        AND (state IN ('pending', 'retry') OR (state = 'sending' AND claim_owner = ?3))`,
-                  ).bind(until, settleNow, owner).run();
+                  await executeAtomicBatch(db, [
+                    db.prepare(
+                      `UPDATE telegram_deliveries SET next_attempt_at = ?1
+                        WHERE state IN ('pending', 'retry') AND next_attempt_at < ?1 AND expires_at > ?2`,
+                    ).bind(until, settleNow),
+                    db.prepare(
+                      `UPDATE telegram_deliveries SET next_attempt_at = ?1
+                        WHERE state = 'sending' AND claim_owner = ?3 AND next_attempt_at < ?1 AND expires_at > ?2`,
+                    ).bind(until, settleNow, owner),
+                  ]);
                 }
               }
             },
@@ -700,9 +705,10 @@ export async function drainTelegramDeliveries(
         // already settled, or claimed by another owner, untouched; attempted
         // rows stay `sending` and the sweep records them as `unknown`.
         const releaseNow = now();
+        const releaseFloor = Math.max(releaseNow, globalStop ?? releaseNow);
         await persistSettlements(db, claimed
           .filter((row) => !attemptedIds.has(row.id))
-          .map((row) => ({ row, attempted: false, state: "retry" as const, nextAttemptAt: releaseNow, reason: "drain_aborted" })),
+          .map((row) => ({ row, attempted: false, state: "retry" as const, nextAttemptAt: releaseFloor, reason: "drain_aborted" })),
         releaseNow, owner).catch(() => undefined);
         throw error;
       }

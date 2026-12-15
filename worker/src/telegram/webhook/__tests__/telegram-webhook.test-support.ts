@@ -121,29 +121,20 @@ function makeCallbackRequest(
   );
 }
 
-export function deliverUpdate(db: D1Database, request: Request) {
-  return handleTelegramWebhook(db, request, "test-secret", "bot-token");
-}
+export const deliverUpdate = (db: D1Database, req: Request) =>
+  handleTelegramWebhook(db, req, "test-secret", "bot-token");
 
-export function deliverMessage(
-  db: D1Database,
-  chatId: number,
-  text: string,
-  options?: Parameters<typeof makeWebhookRequest>[3],
-) {
-  return deliverUpdate(db, makeWebhookRequest(chatId, text, "test-secret", options));
-}
+export const deliverMessage = (db: D1Database, chatId: number, text: string, opts?: Parameters<typeof makeWebhookRequest>[3]) =>
+  deliverUpdate(db, makeWebhookRequest(chatId, text, "test-secret", opts));
 
-export function deliverCallback(db: D1Database, ...args: Parameters<typeof makeCallbackRequest>) {
-  return deliverUpdate(db, makeCallbackRequest(...args));
-}
+export const deliverCallback = (db: D1Database, ...args: Parameters<typeof makeCallbackRequest>) =>
+  deliverUpdate(db, makeCallbackRequest(...args));
 
-export function expectOnlyUpdateFence(db: MockD1Database) {
+export const expectOnlyUpdateFence = (db: MockD1Database) =>
   expect(db.getHistory().map(({ sql }) => sql.trim())).toEqual([
     expect.stringMatching(/^INSERT INTO telegram_processed_updates/),
     expect.stringMatching(/^UPDATE telegram_processed_updates/),
   ]);
-}
 
 function sentMessageBody(callIndex = 0): { text: string; reply_markup?: unknown } {
   const call = fetchSpy.mock.calls[callIndex];

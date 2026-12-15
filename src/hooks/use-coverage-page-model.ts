@@ -30,17 +30,24 @@ export function useCoveragePageModel({ complianceById, documentationLabels }: Co
     [stablecoins, pegSummary, dexLiquidity, redemptionBackstops, yieldRankings, mintBurnFlows, reportCards],
   );
   const matrix = useMemo(() => buildCoverageMatrixModel({ ...resources, complianceById }), [resources, complianceById]);
-  // Only this reader validates the optional evidence block. Never publish its
-  // counts while the validator is unavailable or when admission fails.
-  const needsEvidence = matrix.safetyScoreResponse?.openEvidence != null;
+  // Only this reader validates the optional evidence block. Prefetch its schema
+  // off the eager bundle and never publish counts while unavailable or invalid.
   const [evidenceSchema, setEvidenceSchema] = useState<Parameters<typeof buildDataCoverageModel>[2]>(null);
   useEffect(() => {
-    if (!needsEvidence || evidenceSchema) return;
+    if (evidenceSchema) return;
+    let active = true;
     void import("@shared/types/safety-score-v9-open-evidence").then(
-      ({ V9OpenEvidenceSchema }) => setEvidenceSchema(V9OpenEvidenceSchema),
-      () => setEvidenceSchema(null),
+      ({ V9OpenEvidenceSchema }) => {
+        if (active) setEvidenceSchema(V9OpenEvidenceSchema);
+      },
+      () => {
+        if (active) setEvidenceSchema(null);
+      },
     );
-  }, [needsEvidence, evidenceSchema]);
+    return () => {
+      active = false;
+    };
+  }, [evidenceSchema, matrix.safetyScoreResponse]);
   const safetyScoreDataCoverage = useMemo(
     () => buildDataCoverageModel(matrix.safetyScoreResponse, documentationLabels, evidenceSchema),
     [matrix.safetyScoreResponse, documentationLabels, evidenceSchema],

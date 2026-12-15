@@ -72,6 +72,7 @@ function HomepageStaticProfileDirectory(): React.JSX.Element {
           >
             <Link
               href={buildStablecoinUrl(coin.id)}
+              prefetch={false}
               className="pharos-focus-ring flex min-h-14 min-w-0 flex-col justify-center px-3 py-2 transition-colors hover:bg-muted/40"
             >
               <span className="truncate text-sm font-medium text-foreground">{coin.symbol}</span>

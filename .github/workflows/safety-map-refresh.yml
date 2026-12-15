@@ -77,7 +77,7 @@ jobs:
           KV_NAMESPACE_ID: ${{ vars.SAFETY_MAP_KV_NAMESPACE_ID }}
           PLAN_MODE: ${{ github.event_name == 'schedule' && 'ensure' || inputs.mode }}
         run: >-
-          node --experimental-strip-types scripts/maintenance/publish-safety-score-map.ts plan
+          node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/maintenance/publish-safety-score-map.ts plan
           --event-name="${{ github.event_name }}"
           --mode="${PLAN_MODE}"
           --out-dir="${MAP_OUT_DIR}"
@@ -144,6 +144,6 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: >-
-          node --experimental-strip-types scripts/maintenance/publish-safety-score-map.ts summary
+          node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/maintenance/publish-safety-score-map.ts summary
           --job-status="${JOB_STATUS}"
           --out-dir="${MAP_OUT_DIR}"

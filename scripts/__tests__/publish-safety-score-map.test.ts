@@ -136,6 +136,7 @@ describe("Safety Map publication CLI", () => {
     const read = vi.fn<typeof fetch>(async (url, init) => {
       expect(init?.method ?? "GET").toBe("GET");
       expect(init?.redirect).toBe("error");
+      expect((init?.headers as Record<string, string>)?.Authorization).toBe("Bearer test");
       if (url === base + "/keys?prefix=" + encodeURIComponent(key)) {
         return Response.json({ success: true, result: [{ name: key }], result_info: { count: 1 } });
       }
@@ -158,6 +159,8 @@ describe("Safety Map publication CLI", () => {
     expect((await plan("ensure", true, "schedule")).alreadyPublished).toBe(false);
     read.mockResolvedValueOnce(Response.json({ success: false, result: [], result_info: {} }));
     await expect(plan("force")).rejects.toThrow(/listing/);
+    read.mockResolvedValueOnce(new Response("secret-err", { status: 500 }));
+    await expect(plan("force")).rejects.toThrow(/^Safety Map KV read failed \(HTTP 500\)\.$/);
   });
 
   it("renders directly from canonical inputs and builds the KV manifest", async () => {
