@@ -5,6 +5,7 @@ import {
   type CriticalOwnership,
 } from "./critical-ownership.mts";
 import { CRITICAL_FILES, CRITICAL_OWNERSHIP, criticalCoverageFilesForChanges, selectChangedCriticalSources } from "./critical-coverage.mjs";
+import { partitionTestFiles } from "./pr-test-plan.mts";
 
 export const GLOBAL_INVARIANT_TEST_FILES: string[] = [
   "src/lib/__tests__/reserve-coinid-validation.test.ts",
@@ -74,6 +75,14 @@ export const ALWAYS_RUN_TEST_FILES: string[] = [
 
 export const CRITICAL_TEST_FILES: string[] = collectOwningTests(CRITICAL_FILES, CRITICAL_OWNERSHIP);
 
+export function criticalCoverageShards(tests: readonly string[] = CRITICAL_TEST_FILES) {
+  return partitionTestFiles(tests, 4).map((files, index) => ({
+    id: String(index + 1),
+    files,
+    report: `.tmp/critical-coverage/shard-${index + 1}.json`,
+  }));
+}
+
 export interface CriticalCoverageBuildOptions {
   changedFiles?: readonly string[];
   criticalFiles?: readonly string[];
@@ -82,6 +91,7 @@ export interface CriticalCoverageBuildOptions {
   baseRef?: string;
   /** Vitest file-worker cap; defaults to the CI-calibrated 4. */
   maxWorkers?: number;
+  shard?: string;
 }
 
 function selectCriticalCoverageFiles(options: CriticalCoverageBuildOptions): string[] {
@@ -133,10 +143,19 @@ export function buildCriticalCoverageArgs(
   const ownerTests = collectOwningTests(options.criticalFiles ?? CRITICAL_FILES, ownership);
   assertExecutableTestFiles(ownerTests, { exists: options.exists });
   if (ownerTests.length === 0) throw new Error("Empty critical coverage test selection");
+  const args = ["run", ...buildCriticalCoverageOptions(selectedSources, options.maxWorkers)];
+  if (options.shard === undefined) return [...args, ...ownerTests, ...extraArgs];
+
+  const shard = criticalCoverageShards(ownerTests).find(({ id }) => id === options.shard);
+  if (!shard?.files.length) throw new Error(`Invalid or empty critical coverage shard: ${options.shard}`);
+  // The JSON test reporter includes the V8 provider's full Istanbul map.
+  // Keep every source in scope for indirect hits across owner boundaries.
   return [
-    "run",
-    ...buildCriticalCoverageOptions(selectedSources, options.maxWorkers),
-    ...ownerTests,
-    ...extraArgs,
+    ...args,
+    "--reporter=default", "--reporter=json",
+    ...(process.env.GITHUB_ACTIONS === "true" ? ["--reporter=github-actions"] : []),
+    `--outputFile.json=${shard.report}`,
+    "--coverage.reporter=json-summary", `--coverage.reportsDirectory=.tmp/critical-summary-${shard.id}`,
+    ...shard.files,
   ];
 }

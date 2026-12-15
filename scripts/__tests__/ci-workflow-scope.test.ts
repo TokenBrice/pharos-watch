@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { criticalCoverageShards } from "../lib/critical-test-files.mts";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
@@ -132,16 +133,25 @@ describe("CI workflow scope", () => {
   });
 
   it("bootstraps full history before the blocking weekly critical coverage", () => {
-    const weekly = weeklyWorkflow() as Workflow;
-    const coverage = Object.values(weekly.jobs).find((job) => job.steps?.some((step) => step.run === "npm run coverage:critical"))!;
-    const steps = coverage.steps!;
-    expect(coverage.env?.CRITICAL_COVERAGE_RATCHET_ALL).toBe("1");
-    expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
-    const setup = steps.findIndex((step) => step.uses === workspaceAction);
-    const run = steps.findIndex((step) => step.run === "npm run coverage:critical");
-    expect(setup).toBeGreaterThan(-1);
-    expect(run).toBeGreaterThan(setup);
-    expect(steps[setup].with?.["bootstrap-history"]).toBe("true");
+    const { jobs } = weeklyWorkflow() as Workflow;
+    const shards = jobs["critical-coverage"], merge = jobs["all-critical-ratchet"];
+    expect(shards.strategy).toEqual({ "fail-fast": false, matrix: { shard: criticalCoverageShards().map(({ id }) => Number(id)) } });
+    expect(merge.needs).toBe("critical-coverage");
+    expect(jobs["weekly-red"].env?.CRITICAL_COVERAGE_RESULT).toBe("${{ needs.critical-coverage.result }}");
+    expect(jobs["weekly-red"].steps?.[0].run).toContain('critical-coverage:${CRITICAL_COVERAGE_RESULT}');
+    for (const job of [shards, merge]) {
+      const steps = job.steps!;
+      expect(job.env?.CRITICAL_COVERAGE_RATCHET_ALL).toBe("1");
+      expect(job.env?.CRITICAL_COVERAGE_SHARD).toBe(job === merge ? "merge" : "${{ matrix.shard }}");
+      expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
+      const setup = actionIndex(steps, workspaceAction);
+      const run = steps.findIndex((step) => step.run === "npm run coverage:critical");
+      expect(setup).toBeGreaterThan(-1);
+      expect(run).toBeGreaterThan(setup);
+      expect(steps[setup].with?.["bootstrap-history"]).toBe("true");
+      if (job === merge) expect(steps[run - 1].with?.pattern).toBe("critical-coverage-*");
+      else expect(steps[run + 1].with?.["if-no-files-found"]).toBe("error");
+    }
   });
 
   it("installs each nightly Node 24 lane independently", () => {

@@ -1,6 +1,6 @@
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { BaseCoverageProvider } from "vitest/coverage";
@@ -18,9 +18,23 @@ import {
   WORKER_SHARED_TEST_FILES,
 } from "../lib/critical-ownership.mts";
 import installCriticalCoverageFilter from "../lib/critical-coverage-filter.mts";
-import { buildCriticalCoverageArgs } from "../lib/critical-test-files.mts";
+import { readCriticalCoverageMaps } from "../lib/critical-coverage-shards.mts";
+import { buildCriticalCoverageArgs, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
 
 const temporaryDirectories: string[] = [];
+
+function fixture() {
+  const cwd = mkdtempSync(join(tmpdir(), "pharos-ownership-"));
+  temporaryDirectories.push(cwd);
+  return cwd;
+}
+
+function targetFixture() {
+  const cwd = fixture();
+  mkdirSync(join(cwd, "src"));
+  writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;\n");
+  return cwd;
+}
 
 afterEach(() => {
   for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true });
@@ -28,10 +42,7 @@ afterEach(() => {
 
 describe("critical ownership derivation", () => {
   it("does not enroll mock-only references as executable ownership", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-ownership-"));
-    temporaryDirectories.push(cwd);
-    mkdirSync(join(cwd, "src"), { recursive: true });
-    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;\n");
+    const cwd = targetFixture();
     writeFileSync(join(cwd, "src/first.test.ts"), 'import { target } from "./target";\nvoid target;\n');
     writeFileSync(join(cwd, "src/second.test.ts"), 'vi.mock("./target");\n');
 
@@ -56,19 +67,14 @@ describe("critical ownership derivation", () => {
     ["an unmocked replacement", `${fullReplacement}\nvi.unmock("./target.ts");`, true],
     ["a dynamic actual import", `${fullReplacement}\nvi.importActual(targetPath);`, true],
   ] as const)("accounts for %s per resolved source", (_, code, ownsTarget) => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-mock-"));
-    temporaryDirectories.push(cwd);
-    mkdirSync(join(cwd, "src"));
-    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;");
+    const cwd = targetFixture();
     writeFileSync(join(cwd, "src/owner.test.ts"), `${code}\nimport { target } from "./target";`);
     expect(deriveCriticalOwnership({ cwd }).has("src/target.ts")).toBe(ownsTarget);
   });
 
   it("keeps ownership when an imported support module loads the real module via vi.importActual", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-support-actual-"));
-    temporaryDirectories.push(cwd);
-    mkdirSync(join(cwd, "src/test-helpers"), { recursive: true });
-    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;");
+    const cwd = targetFixture();
+    mkdirSync(join(cwd, "src/test-helpers"));
     writeFileSync(join(cwd, "src/test-helpers/loader.ts"), 'export const load = () => vi.importActual("../target");');
     writeFileSync(
       join(cwd, "src/owner.test.ts"),
@@ -78,10 +84,7 @@ describe("critical ownership derivation", () => {
   });
 
   it("maps quoted dynamic imports without treating expressions as paths", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-ownership-dynamic-"));
-    temporaryDirectories.push(cwd);
-    mkdirSync(join(cwd, "src"), { recursive: true });
-    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;\n");
+    const cwd = targetFixture();
     writeFileSync(
       join(cwd, "src/dynamic.test.ts"),
       'const loaded = await import("./target");\nvoid loaded;\n',
@@ -96,10 +99,7 @@ describe("critical ownership derivation", () => {
   });
 
   it("ignores comments, string contents, type-only imports and computed imports", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-syntax-"));
-    temporaryDirectories.push(cwd);
-    mkdirSync(join(cwd, "src"), { recursive: true });
-    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;\n");
+    const cwd = targetFixture();
     writeFileSync(join(cwd, "src/syntax.test.ts"), [
       '// import "./target";',
       '/* import("./target") */',
@@ -137,8 +137,7 @@ describe("critical ownership derivation", () => {
   });
 
   it("derives reverse owners through workspace exports using only injected filesystem data", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-workspace-"));
-    temporaryDirectories.push(cwd);
+    const cwd = fixture();
     const files: Record<string, string> = {
       [join(cwd, "package.json")]: JSON.stringify({ workspaces: ["shared/local"] }),
       [join(cwd, "shared/local/package.json")]: JSON.stringify({
@@ -173,8 +172,7 @@ describe("critical ownership derivation", () => {
   });
 
   it("does not hide an unknown workspace export in injected ownership analysis", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-private-"));
-    temporaryDirectories.push(cwd);
+    const cwd = fixture();
     const files: Record<string, string> = {
       [join(cwd, "package.json")]: JSON.stringify({ workspaces: ["shared/local"] }),
       [join(cwd, "shared/local/package.json")]: JSON.stringify({
@@ -262,81 +260,78 @@ describe("worker-shared eligibility", () => {
     for (const source of stateless) expect(hasModuleScopeMutableState(source), source).toBe(false);
   });
 
+  const adapters = "worker/src/cron/reserve-adapters/__tests__";
+  const lib = "worker/src/lib/__tests__";
+  function suiteWriter(cwd: string, dir: string) {
+    mkdirSync(join(cwd, dir), { recursive: true });
+    return (file: string, code: string) => writeFileSync(join(cwd, dir, file), code);
+  }
+
   it("keeps importers of stateful support modules isolated until a reset hook is wired", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-worker-shared-support-"));
-    temporaryDirectories.push(cwd);
-    const tests = join(cwd, "worker/src/cron/reserve-adapters/__tests__");
-    mkdirSync(tests, { recursive: true });
-    writeFileSync(join(tests, "stateful.test-support.ts"), "let activeNetwork;\nexport function install() { activeNetwork = 1; }\n");
-    writeFileSync(join(tests, "clean.test-support.ts"), "export const label = 'clean';\n");
-    writeFileSync(join(tests, "imports-state.test.ts"), 'import { install } from "./stateful.test-support";\ninstall();\n');
-    writeFileSync(join(tests, "imports-clean.test.ts"), 'import { label } from "./clean.test-support";\nvoid label;\n');
-    writeFileSync(join(tests, "imports-unresolvable.test.ts"), 'import { helper } from "./missing.test-support";\nvoid helper;\n');
+    const cwd = fixture();
+    const write = suiteWriter(cwd, adapters);
+    write("stateful.test-support.ts", "let activeNetwork;\nexport function install() { activeNetwork = 1; }\n");
+    write("clean.test-support.ts", "export const label = 'clean';\n");
+    write("imports-state.test.ts", 'import { install } from "./stateful.test-support";\ninstall();\n');
+    write("imports-clean.test.ts", 'import { label } from "./clean.test-support";\nvoid label;\n');
+    write("imports-unresolvable.test.ts", 'import { helper } from "./missing.test-support";\nvoid helper;\n');
 
     expect(collectWorkerSharedTestFiles(cwd)).toEqual([
-      "worker/src/cron/reserve-adapters/__tests__/imports-clean.test.ts",
+      `${adapters}/imports-clean.test.ts`,
     ]);
   });
 
   it("accepts stateful support state only when the shared setup runs its reset hook", () => {
     const build = (setupCallsHook: boolean) => {
-      const cwd = mkdtempSync(join(tmpdir(), "pharos-worker-shared-hook-"));
-      temporaryDirectories.push(cwd);
-      const tests = join(cwd, "worker/src/cron/reserve-adapters/__tests__");
-      mkdirSync(tests, { recursive: true });
+      const cwd = fixture();
+      const write = suiteWriter(cwd, adapters);
       mkdirSync(join(cwd, "worker/src/test-helpers"), { recursive: true });
-      writeFileSync(
-        join(tests, "erc4626-single-asset.test-support.ts"),
+      write("erc4626-single-asset.test-support.ts",
         "let activeNetwork;\nexport function install() { activeNetwork = 1; }\nexport function resetErc4626NetworkForTests(): void { activeNetwork = undefined; }\n",
       );
-      writeFileSync(join(tests, "imports-state.test.ts"), 'import { install } from "./erc4626-single-asset.test-support";\ninstall();\n');
+      write("imports-state.test.ts", 'import { install } from "./erc4626-single-asset.test-support";\ninstall();\n');
       writeFileSync(
         join(cwd, "worker/src/test-helpers/setup-shared-isolation.ts"),
         setupCallsHook ? "resetErc4626NetworkForTests();\n" : "// no reset\n",
       );
       return collectWorkerSharedTestFiles(cwd);
     };
-    expect(build(true)).toEqual(["worker/src/cron/reserve-adapters/__tests__/imports-state.test.ts"]);
+    expect(build(true)).toEqual([`${adapters}/imports-state.test.ts`]);
     expect(build(false)).toEqual([]);
   });
 
   it("keeps importers of mock-registering or env-writing support modules isolated", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-worker-shared-mocks-"));
-    temporaryDirectories.push(cwd);
-    const tests = join(cwd, "worker/src/lib/__tests__");
-    mkdirSync(tests, { recursive: true });
-    writeFileSync(join(tests, "registry-mock.test-support.ts"), 'vi.mock("@shared/lib/stablecoins/registry", () => ({}));\n');
-    writeFileSync(join(tests, "env-writing.test-support.ts"), 'process.env.PHAROS_FIXTURE = "1";\n');
-    writeFileSync(join(tests, "plain.test-support.ts"), "export const label = 'plain';\n");
-    writeFileSync(join(tests, "imports-mock.test.ts"), 'import { label } from "./registry-mock.test-support";\nvoid label;\n');
-    writeFileSync(join(tests, "imports-env.test.ts"), 'import { label } from "./env-writing.test-support";\nvoid label;\n');
-    writeFileSync(join(tests, "imports-plain.test.ts"), 'import { label } from "./plain.test-support";\nvoid label;\n');
+    const cwd = fixture();
+    const write = suiteWriter(cwd, lib);
+    write("registry-mock.test-support.ts", 'vi.mock("@shared/lib/stablecoins/registry", () => ({}));\n');
+    write("env-writing.test-support.ts", 'process.env.PHAROS_FIXTURE = "1";\n');
+    write("plain.test-support.ts", "export const label = 'plain';\n");
+    write("imports-mock.test.ts", 'import { label } from "./registry-mock.test-support";\nvoid label;\n');
+    write("imports-env.test.ts", 'import { label } from "./env-writing.test-support";\nvoid label;\n');
+    write("imports-plain.test.ts", 'import { label } from "./plain.test-support";\nvoid label;\n');
 
     expect(collectWorkerSharedTestFiles(cwd)).toEqual([
-      "worker/src/lib/__tests__/imports-plain.test.ts",
+      `${lib}/imports-plain.test.ts`,
     ]);
   });
 
   it("classifies only __tests__ files under the worker/src/{cron,lib} tranche", () => {
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-worker-shared-"));
-    temporaryDirectories.push(cwd);
-    const cronTests = join(cwd, "worker/src/cron/reserve-adapters/__tests__");
-    mkdirSync(cronTests, { recursive: true });
-    writeFileSync(join(cronTests, "clean.test.ts"), 'import { it } from "vitest";\nit("x", () => {});\n');
-    writeFileSync(join(cronTests, "mocked.test.ts"), 'vi.mock("./adapter");\n');
-    writeFileSync(join(cronTests, "harness.test-support.ts"), "export const harness = true;\n");
-    const libTests = join(cwd, "worker/src/lib/__tests__");
-    mkdirSync(libTests, { recursive: true });
-    writeFileSync(join(libTests, "clean.test.ts"), 'import { it } from "vitest";\nit("x", () => {});\n');
-    writeFileSync(join(libTests, "clean.nightly.test.ts"), 'import { it } from "vitest";\nit("x", () => {});\n');
+    const cwd = fixture();
+    const clean = 'import { it } from "vitest";\nit("x", () => {});\n';
+    const cronTests = suiteWriter(cwd, adapters);
+    cronTests("clean.test.ts", clean);
+    cronTests("mocked.test.ts", 'vi.mock("./adapter");\n');
+    cronTests("harness.test-support.ts", "export const harness = true;\n");
+    const libTests = suiteWriter(cwd, lib);
+    libTests("clean.test.ts", clean);
+    libTests("clean.nightly.test.ts", clean);
     for (const outside of ["worker/src/other", "worker/src/handlers", "worker/src/routes"]) {
-      mkdirSync(join(cwd, outside, "__tests__"), { recursive: true });
-      writeFileSync(join(cwd, outside, "__tests__/clean.test.ts"), 'import { it } from "vitest";\n');
+      suiteWriter(cwd, `${outside}/__tests__`)("clean.test.ts", 'import { it } from "vitest";\n');
     }
 
     expect(collectWorkerSharedTestFiles(cwd)).toEqual([
-      "worker/src/cron/reserve-adapters/__tests__/clean.test.ts",
-      "worker/src/lib/__tests__/clean.test.ts",
+      `${adapters}/clean.test.ts`,
+      `${lib}/clean.test.ts`,
     ]);
   });
 
@@ -352,9 +347,9 @@ describe("worker-shared eligibility", () => {
 
 describe("critical execution contracts", () => {
   it("rejects missing, non-test and multiply-owned mandatory files", () => {
-    expect(() => assertExecutableTestFiles(["src/missing.test.ts"], { exists: () => false })).toThrow("src/missing.test.ts");
-    expect(() => assertExecutableTestFiles(["src/source.ts"], { exists: () => true })).toThrow("src/source.ts");
-    expect(() => assertExecutableTestFiles(["tests/browser/page.spec.ts"], { exists: () => true })).toThrow("tests/browser/page.spec.ts");
+    for (const file of ["src/missing.test.ts", "src/source.ts", "tests/browser/page.spec.ts"]) {
+      expect(() => assertExecutableTestFiles([file], { exists: () => !file.includes("missing") })).toThrow(file);
+    }
     const project = { name: "duplicate", include: ["src/**/*.test.ts"], exclude: [] };
     expect(() => assertExecutableTestFiles(["src/owner.test.ts"], { exists: () => true, projects: [project, project] })).toThrow("found 2");
   });
@@ -363,6 +358,28 @@ describe("critical execution contracts", () => {
     const options = { criticalFiles: ["src/source.ts"], ownership: new Map() };
     expect(() => buildCriticalCoverageArgs([], options)).toThrow(/Empty/);
     expect(() => buildCriticalCoverageArgs([], { criticalFiles: [] })).toThrow(/Empty/);
+  });
+
+  it("shards every owner once with the full measurement scope", () => {
+    const args = ["1", "2", "3", "4"].map((shard) => buildCriticalCoverageArgs([], { shard }));
+    const files = args.map((row) => row.filter((arg) => !arg.startsWith("-")).slice(1));
+    expect(files.flat().sort()).toEqual(CRITICAL_TEST_FILES);
+    expect(files[0].length - files[3].length).toBeLessThanOrEqual(1);
+    const includes = (row: string[]) => row.filter((arg) => arg.startsWith("--coverage.include="));
+    const all = includes(buildCriticalCoverageArgs());
+    for (const row of args) expect(includes(row)).toEqual(all);
+    expect(() => buildCriticalCoverageArgs([], { shard: "5" })).toThrow();
+  });
+
+  it("requires each shard's successful suites and source map", () => {
+    const files = ["shard-1", "shard-2", "shard-3", "shard-4"];
+    const path = resolve("source");
+    const read = (patch = {}) => readCriticalCoverageMaps(files, ["source"], (report) => {
+      const name = resolve(basename(report, ".json"));
+      return JSON.stringify({ success: true, coverageMap: { [path]: { path } }, testResults: [{ name, status: "passed" }], ...patch });
+    });
+    expect(read()).toHaveLength(4);
+    for (const patch of [{ success: false }, { coverageMap: {} }, { testResults: [] }]) expect(() => read(patch)).toThrow();
   });
 
   it("retains all critical owners while narrowing measured sources", () => {
@@ -374,8 +391,7 @@ describe("critical execution contracts", () => {
 
   it.each([["kept.ts", ["kept.ts"]], ["././kept.ts", ["kept.ts", "registry.json"]]])("persists enrolled sources' V8 results (%s)", async (include, kept) => {
     installCriticalCoverageFilter();
-    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-coverage-"));
-    temporaryDirectories.push(cwd);
+    const cwd = fixture();
     const provider = Object.assign(new BaseCoverageProvider(), { roots: [cwd], coverageFilesDirectory: cwd, options: { include: [include], exclude: [], allowExternal: false } });
     const script = (file: string) => ({ url: pathToFileURL(join(cwd, file)).href, functions: [{ ranges: [{ startOffset: 0, endOffset: 9, count: 2 }] }] });
     provider.onAfterSuiteRun({ coverage: { result: [script("kept.ts"), script("registry.json")] }, testFiles: ["a.test.ts"], environment: "ssr" } as never);
