@@ -240,6 +240,9 @@ describe("CI workflow scope", () => {
     expect(job.permissions).toEqual({ "security-events": "write" });
     expect(job.steps[0].with["persist-credentials"]).toBe(false);
     for (const step of job.steps) expect(step.uses).toMatch(/@[a-f0-9]{40}$/);
+    const cq = parseYaml(readRepoFile(".github/codeql/codeql-config.yml"));
+    expect(cq.queries).toEqual([{ uses: "security-extended" }]);
+    expect(cq["query-filters"]).toEqual(["js/file-system-race", "js/http-to-file-access", "js/file-access-to-http"].map((id) => ({ exclude: { id } })));
     expect(workflow.on).toEqual({
       pull_request: { paths: [
         ...["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"].map((ext) => `**/*.${ext}`),

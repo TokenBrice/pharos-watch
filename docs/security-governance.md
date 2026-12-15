@@ -30,7 +30,7 @@ Cloudflare Access gates grant creation. A valid single-use code is required for 
 
 | Check | When it runs | Catches |
 |---|---|---|
-| [CodeQL](../.github/workflows/codeql.yml) | JS/TS and related configuration PRs, Mondays and manual dispatch | JavaScript and TypeScript security findings under the [analysis config](../.github/codeql/codeql-config.yml) |
+| [CodeQL](../.github/workflows/codeql.yml) | JS/TS and related configuration PRs, Mondays and manual dispatch | JavaScript and TypeScript `security-extended` findings under the [analysis config](../.github/codeql/codeql-config.yml) |
 | `check:phishing-signatures` | Pages artifact validation after build | inline scripts that combine history changes with credentials, parse fragments, use token-shaped window globals or match the `try{location.hash…replaceState}` pattern, plus the chunk checks below |
 | ESLint `no-restricted-syntax` (layout files) | every `npm run lint` | `<Script strategy="beforeInteractive">` and inline `<script>` JSX in any `src/app/**/layout.{ts,tsx}` |
 | `check:safe-browsing` | monthly GitHub scheduled workflow + manual dispatch | Google threat matches across public hubs, coin details, docs, the Mini App, PharosVille and the public API |
