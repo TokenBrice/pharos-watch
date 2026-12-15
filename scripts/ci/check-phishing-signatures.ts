@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Scan inline scripts and emitted Next.js chunks in the static Pages artifact. */
+/** Scan inline scripts and emitted JavaScript assets in the static Pages artifact. */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -174,24 +174,27 @@ function main(): void {
   }
 
   const pages = [...walkOutFiles(OUT_DIR, (name) => name.endsWith(".html"))];
-  // walkOutFiles skips _next during HTML traversal.
-  const chunksDir = path.join(OUT_DIR, "_next/static/chunks");
-  const chunks = fs.existsSync(chunksDir) ? [...walkOutFiles(chunksDir, (name) => name.endsWith(".js"))] : [];
+  // walkOutFiles skips _next during top-level traversal, so scan root/public scripts and _next/static separately.
+  const nextStaticDir = path.join(OUT_DIR, "_next/static");
+  const scripts = [
+    ...walkOutFiles(OUT_DIR, (name) => name.endsWith(".js")),
+    ...(fs.existsSync(nextStaticDir) ? walkOutFiles(nextStaticDir, (name) => name.endsWith(".js")) : []),
+  ];
   const violations: Array<{ file: string; findings: PhishingFinding[] }> = [];
-  for (const file of [...pages, ...chunks]) {
+  for (const file of [...pages, ...scripts]) {
     const findings = scanFile(file);
     if (findings.length === 0) continue;
     violations.push({ file: relPath(file), findings });
   }
 
   if (violations.length === 0) {
-    console.log(`OK: HTML pages scanned: ${pages.length}, JS chunks scanned: ${chunks.length}. No phishing-kit signatures.`);
+    console.log(`OK: HTML pages scanned: ${pages.length}, JS files scanned: ${scripts.length}. No phishing-kit signatures.`);
     return;
   }
 
   console.error("");
   for (const { file, findings } of violations) {
-    const kind = file.endsWith(".js") ? "JS chunk" : "Inline-script";
+    const kind = file.endsWith(".js") ? "JS asset" : "Inline-script";
     console.error(`✗ ${kind} phishing-kit signatures detected: ${file}`);
     for (const finding of findings) {
       console.error(`    [${finding.severity}] ${finding.signature} (script #${finding.scriptIndex})`);

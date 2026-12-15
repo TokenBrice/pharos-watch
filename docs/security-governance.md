@@ -35,7 +35,7 @@ Cloudflare Access gates grant creation. A valid single-use code is required for 
 | ESLint `no-restricted-syntax` (layout files) | every `npm run lint` | `<Script strategy="beforeInteractive">` and inline `<script>` JSX in any `src/app/**/layout.{ts,tsx}` |
 | `check:safe-browsing` | monthly GitHub scheduled workflow + manual dispatch | Google threat matches across public hubs, coin details, docs, the Mini App, PharosVille and the public API |
 
-The [artifact scanner](../scripts/ci/check-phishing-signatures.ts) also inspects emitted JavaScript under `out/_next/static/chunks/`. It flags token-shaped window globals, fragment parsing near credential lookups and wallet transaction requests near token approval signatures. Ordinary navigation, Telegram launch parameters and wallet sign-in can share a bundle. The broader inline heuristics would flag unrelated modules together.
+The [artifact scanner](../scripts/ci/check-phishing-signatures.ts) also inspects emitted JavaScript across `out/` (root/public scripts and `out/_next/static/`). It flags token-shaped window globals, fragment parsing near credential lookups and wallet transaction requests near token approval signatures. Ordinary navigation, Telegram launch parameters and wallet sign-in can share a bundle. The broader inline heuristics would flag unrelated modules together.
 
 Safe Browsing response admission is fail-closed: only Google's documented `{}` clean response or a schema-validated `matches` envelope is accepted. Error envelopes and unknown top-level fields are API failures even with HTTP 200, never clean verdicts. Threat matches remain a non-clean result; HTTP and deadline failures remain API failures.
 

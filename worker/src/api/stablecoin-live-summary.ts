@@ -8,6 +8,7 @@ import { buildFreshnessMeta } from "../lib/api-freshness";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { errorResponse, jsonResponse } from "../lib/api-response";
 import { resolveStablecoinDetail } from "./stablecoin-detail";
+import { detailResponse } from "./stablecoin-detail/price";
 
 /** The detail display contract without provider history or research passthrough fields. */
 export async function handleStablecoinLiveSummary(
@@ -20,6 +21,7 @@ export async function handleStablecoinLiveSummary(
   // Do not replace this with the differently scoped stablecoin-summary list projection.
   const response = await resolveStablecoinDetail(db, id, ctx, coingeckoApiKey);
   if (response instanceof Response) return response;
+  if (response.status < 200 || response.status >= 300) return detailResponse(response);
   if (response.detail === undefined) {
     return errorResponse(502, "Invalid stablecoin detail JSON", { noStore: true });
   }

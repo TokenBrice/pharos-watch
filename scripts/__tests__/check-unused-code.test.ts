@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { scanForUnusedCode } from "../ci/check-unused-code";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { findThreats } from "../ci/check-safe-browsing";
@@ -183,12 +183,16 @@ describe("check-unused-code production reachability", () => {
 
 const checker = resolve(process.cwd(), "scripts/ci/check-phishing-signatures.ts");
 
-function runPhishingChecker(html: string, chunk?: string) {
+function runPhishingChecker(html: string, chunk?: string, relScript = "_next/static/chunks/app/page.js") {
   const cwd = mkdtempSync(resolve(tmpdir(), "pharos-phishing-signatures-"));
-  const chunks = resolve(cwd, "out/_next/static/chunks/app");
-  mkdirSync(chunks, { recursive: true });
-  if (chunk) writeFileSync(join(chunks, "page.js"), chunk);
-  writeFileSync(resolve(cwd, "out/index.html"), html);
+  const outDir = resolve(cwd, "out");
+  mkdirSync(outDir, { recursive: true });
+  if (chunk) {
+    const target = resolve(outDir, relScript);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, chunk);
+  }
+  writeFileSync(resolve(outDir, "index.html"), html);
   try {
     return execFileSync(process.execPath, [checker], {
       cwd,
@@ -216,16 +220,16 @@ describe("check-phishing-signatures", () => {
   });
 
   it.each([
-    ['window.__PHAROS_TOKEN__ = value', "token-shaped-window-global"],
-    ['new URLSearchParams(location.hash.slice(1)).get("access_token")', "hash-credential-read"],
-    ['wallet.request({method:"eth_sendTransaction",params:[{data:"0xa22cb465"}]})', "wallet-approval-request"],
-  ])("blocks %s in nested chunks", (chunk, signature) => {
-    expect(() => runPhishingChecker("", chunk)).toThrow(signature);
+    ['window.__PHAROS_TOKEN__ = value', "token-shaped-window-global", "_next/static/chunks/app/page.js"],
+    ['new URLSearchParams(location.hash.slice(1)).get("access_token")', "hash-credential-read", "portfolio-bootstrap.js"],
+    ['wallet.request({method:"eth_sendTransaction",params:[{data:"0xa22cb465"}]})', "wallet-approval-request", "_next/static/build/_buildManifest.js"],
+  ])("blocks %s in emitted JS (%s)", (chunk, signature, relScript) => {
+    expect(() => runPhishingChecker("", chunk, relScript)).toThrow(signature);
   });
 
   it("allows routing, Telegram init data and normal wallet sign-in", () => {
     expect(runPhishingChecker("", 'new URLSearchParams(window.location.hash).get("tgWebAppData");history.replaceState({key:1},"");wallet.request({method:"personal_sign"})'))
-      .toContain("JS chunks scanned: 1");
+      .toContain("JS files scanned: 1");
   });
 
   it.each([

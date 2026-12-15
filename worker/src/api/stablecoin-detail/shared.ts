@@ -166,10 +166,6 @@ export function createFreshCacheHitHeaders(ageSeconds: number, updatedAt: number
   return headers;
 }
 
-export function createFreshCacheHitResponse(cachedValue: string, ageSeconds: number, updatedAt: number): Response {
-  return new Response(cachedValue, { headers: createFreshCacheHitHeaders(ageSeconds, updatedAt) });
-}
-
 export function buildFallbackDetailFromTokens(
   tokens: DetailTokens,
   observedAt: number | null,
@@ -192,10 +188,6 @@ export function buildFallbackDetailFromTokens(
     Warning: '110 - "Stablecoin detail history is retained fallback data"',
   });
   return { detail: { ...body, tokens, _meta: meta }, headers };
-}
-
-export function createStaleCacheHitResponse(cachedValue: string, ageSeconds: number, updatedAt: number): Response {
-  return new Response(cachedValue, { headers: createStaleCacheHitHeaders(ageSeconds, updatedAt) });
 }
 
 export function createStaleCacheHitHeaders(ageSeconds: number, updatedAt: number): Headers {

@@ -291,7 +291,7 @@ export const handleStabilityIndex = async (db: D1Database, url: URL): Promise<Re
     computedAt,
     generatedAt: now,
     ...mergePsiArchive(archive, aggregateCurrent, {
-      daysInBand: aggregateHistory.length
+      daysInBand: archive || aggregateHistory.length
         ? getPsiBandStreak(aggregateHistory, computedAt, getDisplayedPsi(aggregateCurrent).band)
         : 0,
       eventScores: getPsiEventScores(buildPsiChartData(aggregateHistory, aggregateCurrent)),
