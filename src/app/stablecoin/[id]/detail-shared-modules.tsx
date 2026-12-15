@@ -12,7 +12,7 @@ import {
   type BridgingDeploymentsForm,
 } from "@/components/stablecoin-detail/bridging-card";
 import { hasMintAuthorityModuleData } from "@/components/stablecoin-detail/mint-authority-section";
-import { hasRedemptionRouteModule, isEntryRoute } from "@/components/stablecoin-detail/redemption-backstop-card";
+import { hasRedemptionRouteModule, isEntryRoute } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { formatReserveSnapshotLabel } from "@/components/stablecoin-detail/reserve-presentation";
 import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
 import { buildControlPostureView, type ControlPostureView } from "@/lib/control-posture";

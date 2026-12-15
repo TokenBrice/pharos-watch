@@ -189,6 +189,16 @@ const baseConfig: NextConfig = {
             enforce: true,
             reuseExistingChunk: true,
           },
+          // These small modules otherwise get copied into many lazy detail and
+          // table chunks. Let webpack group by consumers to avoid eager imports.
+          pharosDetailShared: {
+            test: /[\\/](?:src[\\/]components[\\/]table[\\/].+\.tsx?|shared[\\/]types[\\/](?:peg|depeg-event-projection|reference-admission|fx-reference|price|mint-burn|safety-score-v9-public-(?:causes|evidence-facts|witness-texts))\.ts)$/,
+            chunks: "all",
+            minChunks: 2,
+            priority: 35,
+            enforce: true,
+            reuseExistingChunk: true,
+          },
           pharosApiQueries: {
             test: /[\\/]src[\\/](?:hooks[\\/]api-hooks|lib[\\/](?:api-query-descriptors|stablecoin-live-summary-query))\.ts$/,
             name: "pharos-api-queries",

@@ -1,15 +1,15 @@
 import { ReportCardsV9BrowserResponseSchema, type ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
 import { ReportCardsV9TableResponseSchema, type ReportCardsV9TableResponse, type ReportCardsV9TableCard } from "@shared/types/report-cards-v9-projections";
 import { projectV9TableCard } from "@shared/lib/report-cards-v9-projections";
-import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
+import { readV9CardMintComponent, V9_PILLAR_KEYS } from "@/lib/safety-score-v9-card-readers";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
-import type { SafetyScoreV9Card, SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
+import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import type { ReportCardGrade as V9Grade } from "@shared/types/report-card-grade";
-import type { V9QualityPillar } from "@shared/types/safety-score-v9-quality-pillars";
 import { getV9GradeRiskBucket, type V9GradeRiskBucket } from "@shared/lib/safety-grade-buckets";
 import type { PublishedMintComponent } from "@/lib/mint-authority-display";
-import type { SafetyScoreV9IssuanceSummary } from "@shared/types/safety-score-v9-public-breakdowns";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
+
+export { readV9CardMintComponent, readV9PricedUnknown, type V9PricedUnknownSource } from "@/lib/safety-score-v9-card-readers";
 
 export type V9ConsumerResponse = ReportCardsV9CurrentResponse;
 export type V9ConsumerCard = SafetyScoreV9CurrentCard;
@@ -24,8 +24,6 @@ export function hasCompleteV9RadarPillars(card: Pick<ReportCardsV9TableCard, "ra
     && Number.isFinite(card.pillars.control.score);
 }
 
-export const V9_PILLAR_KEYS: readonly V9QualityPillar[] = ["backing", "exit", "control"];
-
 /**
  * A rated card can be drawn on the pillar radar with its measured pillars
  * only; a missing pillar stays an "Unknown" axis, never an imputed point.
@@ -33,28 +31,6 @@ export const V9_PILLAR_KEYS: readonly V9QualityPillar[] = ["backing", "exit", "c
 export function hasPlottableV9RadarPillars(card: Pick<ReportCardsV9TableCard, "ratingStatus" | "pillars">): boolean {
   return card.ratingStatus === "rated"
     && V9_PILLAR_KEYS.filter((key) => Number.isFinite(card.pillars[key].score)).length >= 2;
-}
-
-/** The score's assumption for a pillar it could not measure: cause and priced score. */
-export interface V9PricedUnknown {
-  cause: "C" | "U";
-  score: number;
-}
-
-/** Table cards project the assumption onto the pillar; full cards keep it in the score trace. */
-export interface V9PricedUnknownSource {
-  pillars: Record<V9QualityPillar, { score: number | null; pricedUnknown?: V9PricedUnknown }>;
-  scoreTrace?: {
-    aggregation: { pricedUnknownPillars?: readonly { pillar: V9QualityPillar; cause: "C" | "U"; score: number }[] } | null;
-  };
-}
-
-export function readV9PricedUnknown(card: V9PricedUnknownSource, pillar: V9QualityPillar): V9PricedUnknown | null {
-  if (card.scoreTrace !== undefined) {
-    const priced = card.scoreTrace.aggregation?.pricedUnknownPillars?.find((item) => item.pillar === pillar);
-    return priced === undefined ? null : { cause: priced.cause, score: priced.score };
-  }
-  return card.pillars[pillar].pricedUnknown ?? null;
 }
 
 export type V9ConsumerUnavailableReason =
@@ -145,19 +121,6 @@ export interface V9SafetyTableRow {
    * component projects as a not-rated mint cell rather than failing the row.
    */
   mint: PublishedMintComponent | null;
-}
-
-/** Read the mint component off a card's control breakdown, null-safe. */
-export function readV9CardMintComponent(card: SafetyScoreV9Card | ReportCardsV9TableCard): PublishedMintComponent | null {
-  if ("mint" in card) return card.mint;
-  const breakdowns = "breakdowns" in card ? card.breakdowns : null;
-  const component = findV9NativeMintComponent(breakdowns?.control?.components);
-  return component && component.score !== null ? { score: component.score, posture: component.posture } : null;
-}
-
-/** Diagnostics remain readable when the mint score is NR; absence grants no process evidence. */
-export function readV9CardIssuanceSummary(card: SafetyScoreV9Card): SafetyScoreV9IssuanceSummary | null {
-  return card.breakdowns?.control.issuanceSummary ?? null;
 }
 
 export function buildV9SafetyTableRows(

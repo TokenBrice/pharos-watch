@@ -32,7 +32,7 @@ import type { ChainEnvironmentEvidence, ChainHealthFactors } from "@shared/types
 import { SAFETY_SCORE_V9_RESPONSIBILITY_LABELS } from "@/lib/safety-score-v9-labels";
 import type { V9EvidenceCause } from "@shared/types/safety-score-v9-causes";
 import { describeExitCapacity, describeExitConversion, describeExitPayout, describePartialEvidence, formatPartialEvidenceGap, formatPricedUnknown } from "@/lib/safety-score-reason-labels";
-import { readV9PricedUnknown } from "@/lib/safety-score-v9-consumers";
+import { readV9PricedUnknown } from "@/lib/safety-score-v9-card-readers";
 
 export interface ShowYourWorkRow {
   label: string;

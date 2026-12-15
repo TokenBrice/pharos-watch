@@ -4,7 +4,7 @@ import type { V9QualityPillar } from "@shared/types/safety-score-v9";
 import type { V9LocalAuthorityExposure } from "@shared/types/safety-score-v9-public";
 import { normalizeChain, prettifyProtocol } from "@/lib/dex-display-constants";
 import { describeFailureDomain } from "@/lib/failure-domain-labels";
-import { readV9PricedUnknown, V9_PILLAR_KEYS, type V9PricedUnknown } from "@/lib/safety-score-v9-consumers";
+import { readV9PricedUnknown, V9_PILLAR_KEYS, type V9PricedUnknown } from "@/lib/safety-score-v9-card-readers";
 
 export function formatLocalAuthorityShare(share: number): string {
   const percent = share * 100;

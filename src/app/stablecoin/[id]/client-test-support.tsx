@@ -30,7 +30,7 @@ export const createHeroCardMock = () => ({
   ),
 });
 
-export const createContagionSnapshotMock = () => ({
+const createContagionSnapshotMock = () => ({
   ContagionSnapshot: ({ variantRelationshipCard }: { variantRelationshipCard?: ReactNode }) => (
     <div data-testid="contagion-snapshot-mock">{variantRelationshipCard}</div>
   ),
@@ -49,30 +49,23 @@ function HistoryTabsProbe({ depegHistoryPreview, isNavToken, liveGrade, currentl
   );
 }
 
-/** Stubs every lazily-loaded detail section by export name (the Safety Score card
- *  renders for real), so section wiring is asserted without coupling to
- *  `dynamic()` call order or loader source text. The card is imported when the
- *  factory runs, after this module and the test's other mocks are initialized. */
+// Probe by export name, independent of dynamic import order.
 export const createDetailLazySectionsMock = async () => {
   const { StablecoinSafetyScoreV9Card } = await import("@/components/stablecoin-detail/stablecoin-safety-score-v9-card");
-  const placeholders = Object.fromEntries(
-    [
-      "FeedbackModal",
-      "McapChart",
-      "MarketDataSection",
-      "YieldDetailSection",
-      "DexLiquidityCard",
-      "DistributionSection",
-      "StablecoinDepegResolverCard",
-    ].map((name) => [name, DetailSectionPlaceholder]),
-  );
-
+  const { RedemptionRouteSection } = await import("@/components/stablecoin-detail/redemption-backstop-card");
+  const placeholders = [
+    "FeedbackModal", "McapChart", "MarketDataSection", "YieldDetailSection", "DexLiquidityCard",
+    "DistributionSection", "StablecoinDepegResolverCard",
+  ];
   return {
-    ...placeholders,
+    ...Object.fromEntries(placeholders.map((name) => [name, DetailSectionPlaceholder])),
+    ...createContagionSnapshotMock(),
+    RedemptionRouteSection: (p: ComponentProps<typeof RedemptionRouteSection>) => p.entry
+      ? <section id="redemption" data-testid="redemption-route-section" data-freshness-updated-at={p.freshness?.dataUpdatedAt}>{p.entry.stablecoinId}</section>
+      : <RedemptionRouteSection {...p} />,
     HistoryTabs: (props: ComponentProps<typeof HistoryTabsProbe>) => props.depegHistoryPreview
       ? <HistoryTabsProbe {...props} />
       : <LazySection minHeight={390}><HistoryTabsProbe {...props} /></LazySection>,
-    // Wiring probe: the Mechanism card owns `#mechanism-review` when it receives a review.
     PegStabilityCard: ({
       mechanismReview,
       resolvedMechanismArchetype,
@@ -115,7 +108,6 @@ export const createDetailLazySectionsMock = async () => {
         </button>
       </section>
     ),
-    // The real card, so its pillar "Evidence" links reflect the boards the page mounts.
     StablecoinSafetyScoreV9Card: (props: StablecoinSafetyScoreV9CardProps) => (
       <div data-testid="report-card">
         <StablecoinSafetyScoreV9Card {...props} />

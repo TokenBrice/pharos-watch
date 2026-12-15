@@ -7,7 +7,7 @@ import {
   buildMintAuthorityDetailViewModel,
 } from "@/lib/stablecoin-detail-mint-authority-view-model";
 import { buildStablecoinDetailHeroViewModel } from "@/lib/stablecoin-detail-hero-view-model";
-import { readV9CardMintComponent, readV9CardIssuanceSummary } from "@/lib/safety-score-v9-consumers";
+import { readV9CardMintComponent, readV9CardIssuanceSummary } from "@/lib/safety-score-v9-card-readers";
 import {
   buildDetailFeatureSnapshot,
   buildDetailMarketSnapshot,

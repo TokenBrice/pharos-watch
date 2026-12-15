@@ -2,8 +2,6 @@
 
 import { Fragment, useMemo, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { ArrowRight } from "lucide-react";
-import { IntentLink } from "@/components/intent-link";
 import { useReportCardsV9Detail } from "@/hooks/api-hooks";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { logosById } from "@/lib/logos";
@@ -13,13 +11,7 @@ import { CollateralUsageSection, ListedDependencyIdsContext, type PublishedColla
 import { buildDetailDependencyContext, hasDependencyContextRows } from "./dependency-context-model";
 import { DependencySummary, OutsideGraphList, ScoredRoleList, UpstreamList } from "./dependency-context-details";
 import { ModuleDisclosure } from "./module-disclosure";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
-import {
-  DETAIL_MODULE_BODY_CLASS,
-  DETAIL_MODULE_HEADER_CLASS,
-  DETAIL_MODULE_SHELL_CLASS,
-  DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+import { DependencyContextShell } from "./dependency-context-shell";
 import { QueryStateNotice } from "@/components/query-error-notice";
 
 interface ContagionSnapshotProps {
@@ -139,74 +131,62 @@ export function ContagionSnapshot({
   const [primary, ...rest] = blocks;
 
   return (
-    <section className={DETAIL_MODULE_SHELL_CLASS}>
-      <div className={DETAIL_MODULE_HEADER_CLASS}>
-        <StablecoinModuleTitle className={DETAIL_MODULE_TITLE_CLASS}>Dependency context</StablecoinModuleTitle>
-        <IntentLink
-          href={`/dependency-map/?focus=${encodeURIComponent(stablecoinId)}`}
-          className="pharos-focus-ring inline-flex min-h-11 items-center gap-1 rounded-sm text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-        >
-          Open in Dependency Map
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-        </IntentLink>
-      </div>
-      <div className={`${DETAIL_MODULE_BODY_CLASS} space-y-5`}>
-        {sourceUnavailable ? (
-          <QueryStateNotice
-            label="Dependency graph data"
-            onRetry={() => {
-              void reportCardsQuery.refetch();
-              void stablecoinsQuery.refetch();
-            }}
-          />
-        ) : null}
-        {detailCard ? (
-          <DependencySummary
-            symbol={symbol}
-            context={dependencyContext}
-            usage={collateralUsageEntries}
-            marketCapAsOf={marketCapAsOf}
-          />
-        ) : null}
-        {primary ? (
-          // Flex, not a 3fr/2fr grid: when the variants card renders nothing
-          // (every variant already ranks in Used by), the empty side column
-          // drops out and the list takes the full width.
-          <ListedDependencyIdsContext.Provider value={listedIds}>
-            <div className="flex flex-col gap-x-10 gap-y-6 lg:flex-row">
-              <div className="min-w-0 lg:flex-3">{primary}</div>
-              {rest.length > 0 ? <div className="min-w-0 space-y-6 empty:hidden lg:flex-2">{rest}</div> : null}
-            </div>
-          </ListedDependencyIdsContext.Provider>
-        ) : null}
-        {/* The pan/zoom canvas fights page scroll on touch, so phones get the
-            Dependency Map link in the header instead of an inline graph. */}
-        {hasContagion ? (
-          <div className="hidden border-t border-border/40 pt-1 sm:block">
-            <ModuleDisclosure
-              label="Dependency graph"
-              count={edges.length}
-              deferredChildren={
-                <div className="min-w-0 pt-2">
-                  <ContagionGraph
-                    cards={cards}
-                    dependencyEdges={rc?.dependencyGraph.edges ?? []}
-                    mcapMap={mcapMap}
-                    logos={logos}
-                    focusCoinId={stablecoinId}
-                    minimalChrome
-                    maxNodes={DETAIL_NODE_LIMIT}
-                  />
-                </div>
-              }
-            >
-              <p className="pb-2 text-xs text-muted-foreground">
-                {symbol}&apos;s direct links, drawn with pan and zoom. The Dependency Map shows the wider network.
-              </p>
-            </ModuleDisclosure>
+    <DependencyContextShell stablecoinId={stablecoinId}>
+      {sourceUnavailable ? (
+        <QueryStateNotice
+          label="Dependency graph data"
+          onRetry={() => {
+            void reportCardsQuery.refetch();
+            void stablecoinsQuery.refetch();
+          }}
+        />
+      ) : null}
+      {detailCard ? (
+        <DependencySummary
+          symbol={symbol}
+          context={dependencyContext}
+          usage={collateralUsageEntries}
+          marketCapAsOf={marketCapAsOf}
+        />
+      ) : null}
+      {primary ? (
+        // Flex, not a 3fr/2fr grid: when the variants card renders nothing
+        // (every variant already ranks in Used by), the empty side column
+        // drops out and the list takes the full width.
+        <ListedDependencyIdsContext.Provider value={listedIds}>
+          <div className="flex flex-col gap-x-10 gap-y-6 lg:flex-row">
+            <div className="min-w-0 lg:flex-3">{primary}</div>
+            {rest.length > 0 ? <div className="min-w-0 space-y-6 empty:hidden lg:flex-2">{rest}</div> : null}
           </div>
-        ) : null}
-      </div>
-    </section>
+        </ListedDependencyIdsContext.Provider>
+      ) : null}
+      {/* The pan/zoom canvas fights page scroll on touch, so phones get the
+          Dependency Map link in the header instead of an inline graph. */}
+      {hasContagion ? (
+        <div className="hidden border-t border-border/40 pt-1 sm:block">
+          <ModuleDisclosure
+            label="Dependency graph"
+            count={edges.length}
+            deferredChildren={
+              <div className="min-w-0 pt-2">
+                <ContagionGraph
+                  cards={cards}
+                  dependencyEdges={rc?.dependencyGraph.edges ?? []}
+                  mcapMap={mcapMap}
+                  logos={logos}
+                  focusCoinId={stablecoinId}
+                  minimalChrome
+                  maxNodes={DETAIL_NODE_LIMIT}
+                />
+              </div>
+            }
+          >
+            <p className="pb-2 text-xs text-muted-foreground">
+              {symbol}&apos;s direct links, drawn with pan and zoom. The Dependency Map shows the wider network.
+            </p>
+          </ModuleDisclosure>
+        </div>
+      ) : null}
+    </DependencyContextShell>
   );
 }

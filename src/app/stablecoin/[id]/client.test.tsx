@@ -5,7 +5,7 @@ import { useCallback, useRef, useState, type ComponentProps, type ReactElement, 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-  createContagionSnapshotMock, createDepegEventsMock, createDetailLazySectionsMock,
+  createDepegEventsMock, createDetailLazySectionsMock,
   createHeroCardMock, createLogosMock, createNextLinkMock, createNoopComponentMock,
   createStablecoinLogoMock, createViewModelMock, makeFrozenViewModel as mkFrozen, makeReadyViewModel as mkReady,
 } from "./client-test-support";
@@ -19,8 +19,8 @@ import failureScenarios from "@data/failure-scenarios.json";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 
-const { lazyVP, nearVP, scrollspyMock, useNearMock, useVmMock } = vi.hoisted(() => ({
-  lazyVP: [] as boolean[], nearVP: [] as boolean[], scrollspyMock: vi.fn(), useNearMock: vi.fn(), useVmMock: vi.fn(),
+const { nearVP, scrollspyMock, useNearMock, useVmMock } = vi.hoisted(() => ({
+  nearVP: [] as boolean[], scrollspyMock: vi.fn(), useNearMock: vi.fn(), useVmMock: vi.fn(),
 }));
 
 vi.mock("./detail-lazy-sections", async () => createDetailLazySectionsMock());
@@ -34,10 +34,6 @@ vi.mock("@/components/query-error-notice", () => createNoopComponentMock("QueryE
 vi.mock("@/components/longform-scrollspy-nav", () => ({ LongformScrollspyNav: (p: { className?: string }) => { scrollspyMock(p); return <nav data-testid="scrollspy" className={p.className} />; } }));
 vi.mock("@/components/stablecoin-detail/hero-card", () => createHeroCardMock());
 vi.mock("@/components/stablecoin-detail/price-transparency-card", () => ({ PriceTransparencyCard: () => <div data-testid="price-transparency-card" /> }));
-vi.mock("@/components/stablecoin-detail/redemption-backstop-card", async (origImport) => {
-  const o = await origImport<typeof import("@/components/stablecoin-detail/redemption-backstop-card")>();
-  return { ...o, RedemptionRouteSection: (p: Parameters<typeof o.RedemptionRouteSection>[0]) => p.entry ? <section data-testid="redemption-route-section" data-freshness-updated-at={p.freshness?.dataUpdatedAt}>{p.entry.stablecoinId}</section> : <o.RedemptionRouteSection {...p} /> };
-});
 vi.mock("@/hooks/use-blacklist-events", () => ({ useBlacklistSummary: () => ({ data: undefined, dataUpdatedAt: 0 }), useBlacklistEventsPage: () => ({ data: { events: [], total: 0 }, isLoading: false, isError: false }) }));
 vi.mock("@/components/ai-summary/ai-summary", async (origImport) => {
   const a = await origImport<typeof import("@/components/ai-summary/ai-summary")>(), { hasAvailableAiSummaryClaims } = await import("@shared/lib/ai-summary-claims");
@@ -45,7 +41,6 @@ vi.mock("@/components/ai-summary/ai-summary", async (origImport) => {
 });
 vi.mock("@/components/coin-notice", async (origImport) => ({ ...(await origImport<typeof import("@/components/coin-notice")>()), NoticeStack: ({ notices }: { notices: readonly { title: string }[] }) => notices.length > 0 ? <div data-testid="notice-stack">{notices.map((n) => n.title).join(" | ")}</div> : null }));
 vi.mock("@/components/tape/tape-for-coin-teaser", () => createNoopComponentMock("TapeForCoinTeaser"));
-vi.mock("@/components/stablecoin-detail/contagion-snapshot", () => createContagionSnapshotMock());
 
 const qClients: QueryClient[] = [];
 function render(ui: ReactElement) {
@@ -56,7 +51,7 @@ function render(ui: ReactElement) {
 }
 
 afterEach(() => { for (const c of qClients) c.clear(); qClients.length = 0; });
-beforeEach(() => { lazyVP.length = 0; nearVP.length = 0; useNearMock.mockReset().mockImplementation((m?: string) => ({ ref: () => {}, near: useRef((m === "600px" ? nearVP : lazyVP).shift() ?? true).current })); });
+beforeEach(() => { nearVP.length = 0; useNearMock.mockReset().mockImplementation((m?: string) => ({ ref: () => {}, near: useRef(m !== "600px" || (nearVP.shift() ?? true)).current })); });
 
 const coinOf = (id: string) => TRACKED_META_BY_ID.get(id)!;
 const USDS = coinOf("usds-sky"), ID = USDS.id;
@@ -70,6 +65,7 @@ const mount = (coin = USDS, extra: ExtraProps = {}) => renderDetail(coin, extra)
 const mockReady = (ov: Parameters<typeof mkReady>[0] = {}) => useVmMock.mockReturnValue(mkReady(ov));
 const mockCard = (reportCard: ReturnType<typeof v9>, ov: Parameters<typeof mkReady>[0] = {}) => mockReady({ reportCard, reportCardsResponse: v9Res({ cards: [reportCard] }), ...ov });
 const mockFrozen = (coin = USDS, ov: Record<string, unknown> = {}) => { const f = mkFrozen(coin); useVmMock.mockReturnValue({ ...f, ...ov }); return f; };
+const mockDistant = () => useNearMock.mockReturnValue({ ref: () => {}, near: false });
 const mockLoading = () => useVmMock.mockReturnValue({ status: "loading", handleRetryAll: vi.fn() });
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const q = (c: ParentNode, s: string) => c.querySelector(s);
@@ -87,6 +83,7 @@ const hasTid = (...ids: string[]) => { for (const id of ids) expect(tid(id)).toB
 const lacks = (c: ParentNode, ...parts: string[]) => { for (const p of parts) expect(c.textContent).not.toContain(p); };
 const role = (r: string, name: string | RegExp) => screen.getByRole(r, { name });
 const qRole = (r: string, name: string | RegExp) => screen.queryByRole(r, { name });
+const RED_TID = "redemption-route-section";
 const L_EXP = "Explore cards", L_RETRY_RED = "Retry redemption", RED = "#redemption";
 const usdsRed = (score: number | null) => ({ stablecoinId: ID, score, routeFamily: "offchain-issuer" });
 const LIVE_COL = { reserves: [{ name: "Vault collateral", pct: 100, risk: "low" }], estimated: false, mode: "live", liveAt: 1_780_000_000, metadata: { collateralizationRatio: 1.24 } };
@@ -102,14 +99,19 @@ describe("StablecoinDetailClient", () => {
   beforeEach(() => { useVmMock.mockReset(); mockReady(); scrollspyMock.mockClear(); });
 
   it("keeps the retained History preview through loading and list-error, then hands it to the ready dossier", () => {
-    const el = () => detailEl(USDS, { depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
+    const scenario = (failureScenarios as FailureScenariosById)[ID]!;
+    const el = () => detailEl(USDS, { failureScenario: { scenario, isDraft: false }, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
     mockLoading();
     const { container: c, rerender } = render(el());
     const check = (outside = false) => {
       expect([screen.getAllByTestId("depeg-history-preview").length, qa(c, "#depeg-history").length]).toEqual([1, 1]);
+      expect(qa(c, `a[href="/learn/scenarios/${ID}/"]`)).toHaveLength(1);
+      expect(qa(c, "#how-it-breaks")).toHaveLength(1);
       if (outside) expect(q(c, "#depeg-history")?.closest("[data-lazy-section]")).toBeNull();
     };
     check(true);
+    expect(c.textContent).toContain(USDS.oneLiner);
+    for (const id of ["overview", "risk", "reserves"]) expect(qa(c, `#${id}`)).toHaveLength(1);
     useVmMock.mockReturnValue({ status: "list-error", listError: new Error("offline"), handleRetryAll: vi.fn() });
     rerender(el());
     check();
@@ -136,7 +138,7 @@ describe("StablecoinDetailClient", () => {
   );
 
   it("keeps the History shell outside the viewport gate with preview, and lazy without preview", () => {
-    useNearMock.mockImplementation(() => ({ ref: () => {}, near: false }));
+    mockDistant();
     const { container: c, unmount } = renderDetail(USDS, { depegHistoryPreview: PREVIEW });
     hasTid("depeg-history-preview");
     expect([q(c, "#depeg-history")?.closest("[data-lazy-section]"), qa(c, "[data-lazy-section]").length > 0]).toEqual([null, true]);
@@ -197,7 +199,7 @@ describe("StablecoinDetailClient", () => {
   );
 
   it("prerenders Explore next without a viewport gate, in ready and loading dossier, and drops loading CTA when ready", () => {
-    useNearMock.mockImplementation(() => ({ ref: () => {}, near: false }));
+    mockDistant();
     const el = () => detailEl(USDS, { heading: "Sky Dollar (USDS)", exploreNextContent: EXPLORE }), cdp = "Learn how CDP stablecoins work";
     mockLoading();
     const { container: c, rerender } = render(el());
@@ -242,22 +244,27 @@ describe("StablecoinDetailClient", () => {
     let near = false;
     useNearMock.mockImplementation((m?: string) => ({ ref: () => {}, near: m === "600px" || near }));
     const glo = coinOf("usdglo-glo");
-    mockReady({ coin: glo, id: glo.id });
+    mockReady({ coin: glo, id: glo.id, redemptionBackstop: { ...usdsRed(79), stablecoinId: glo.id } });
     const el = () => detailEl(glo, { exploreNextContent: EXPLORE }), { container: c, rerender } = render(el());
     for (const id of ["liquidity", "chart", "distribution", "dex-liquidity", "history", "coin-timeline", "explore", "explore-next", "explore-next-heading"]) expect(qa(c, `#${id}`)).toHaveLength(1);
     const dex = q(c, "#dex-liquidity")!;
     expect(dex.className).toContain("--pharos-scrollspy-offset");
     expect(q(dex, "[data-lazy-section]")).toBeTruthy();
     expect(screen.getAllByTestId("price-transparency-card")).toHaveLength(1);
+    noTid("contagion-snapshot-mock", RED_TID);
+    expect(qa(c, RED)).toHaveLength(1);
+    expect(q(c, 'a[href="/dependency-map/?focus=usdglo-glo"]')).toBeTruthy();
     near = true;
     rerender(el());
+    hasTid("contagion-snapshot-mock", RED_TID);
+    expect(qa(c, RED)).toHaveLength(1);
     expect(q(c, "#dex-liquidity")).toBe(dex);
     expect([Boolean(screen.getByText(L_EXP)), qa(c, "#explore-next").length, qa(c, "#explore-next-heading").length]).toEqual([true, 1, 1]);
   });
 
   it("keeps a cold #flows jump reachable while the membership query and card are gated", async () => {
     const gho = coinOf("gho-aave"), original = HTMLElement.prototype.scrollIntoView;
-    useNearMock.mockImplementation(() => ({ ref: () => {}, near: false }));
+    mockDistant();
     mockReady({ coin: gho, id: gho.id });
     history.replaceState(null, "", "#flows");
     const scroll = HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -317,9 +324,9 @@ describe("StablecoinDetailClient", () => {
 
   it("reserves the paired score column only while a saved grade awaits its card, never for coins without one", () => {
     const coin = { ...coinOf("usdt-tether"), reserves: [{ name: "T-Bills", pct: 100, risk: "very-low" as const }], reserveQualitySummary: undefined, reserveLookThrough: undefined };
-    const staticCoin = buildStablecoinStaticMeta(coin), card = v9({ id: coin.id });
+    const card = v9({ id: coin.id });
     const grid = (el: HTMLElement) => q(el, "#report-card")!.parentElement!, slot = (el: HTMLElement) => q(el, "#report-card [data-score-card-placeholder]");
-    const renderS = (vm: Record<string, unknown>, rr?: (ui: ReactElement) => void) => { useVmMock.mockReturnValue(vm); const ui = <StablecoinDetailClient id={coin.id} coin={coin} summary={null} staticCoin={staticCoin} />; return rr ? (rr(ui), null) : render(ui); };
+    const renderS = (vm: Record<string, unknown>, rr?: (ui: ReactElement) => void) => { useVmMock.mockReturnValue(vm); const ui = detailEl(coin); return rr ? (rr(ui), null) : render(ui); };
 
     const { container: c, rerender } = renderS(mkReady({ coin, gradeRead: "pending", hero: { savedGrade: { grade: "C", score: 54, asOfMs: 1_780_000_000_000 }, signalRailItems: [] } }))!;
     expect([grid(c).className.includes("lg:grid-cols-2"), slot(c) !== null]).toEqual([true, true]);
@@ -387,11 +394,12 @@ describe("StablecoinDetailClient", () => {
   it("preserves a retained redemption route and hands the footer its own health lane", () => {
     const lane = { preset: "redemptionBackstops" as const, dataUpdatedAt: 1_700_000_000_000, error: null, hasData: true, meta: null };
     mockReady({ redemptionBackstop: usdsRed(79), featureStates: redFeature("retained", new Error("offline"), 1), staleQueries: [{ preset: "reportCards", dataUpdatedAt: 1, error: null, hasData: true, meta: null }, lane] });
-    const c = mount(), sec = tid("redemption-route-section");
+    const c = mount(), sec = tid(RED_TID);
     expect([sec.textContent, sec.getAttribute("data-freshness-updated-at"), idxLink(c, RED)?.textContent?.includes("79"), qRole("button", L_RETRY_RED)]).toEqual([ID, String(lane.dataUpdatedAt), true, null]);
   });
 
   it("keeps reviewed no-holder evidence authoritative before the live read settles", () => {
+    mockDistant();
     const coin = coinOf("frax-frax");
     mockReady({ id: coin.id, coin, featureStates: redFeature("deferred") });
     const c = mount(coin);
