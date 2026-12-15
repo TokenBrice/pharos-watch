@@ -74,12 +74,45 @@ jobs:
           GITLEAKS_FULL_HISTORY: "1"
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-gitleaks.ts --range
 
-  all-critical-ratchet:
+  critical-coverage:
     runs-on: ${{ vars.CI_VALIDATE_RUNNER != '' && vars.CI_VALIDATE_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     permissions:
       contents: read
     env:
+      CRITICAL_COVERAGE_RATCHET_ALL: "1"
+      CRITICAL_COVERAGE_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          bootstrap-history: "true"
+          node-modules-cache: "true"
+      - run: npm run coverage:critical
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: critical-coverage-${{ matrix.shard }}
+          path: .tmp/critical-coverage/shard-${{ matrix.shard }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  all-critical-ratchet:
+    needs: critical-coverage
+    runs-on: ${{ vars.CI_VALIDATE_RUNNER != '' && vars.CI_VALIDATE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      CRITICAL_COVERAGE_SHARD: merge
       CRITICAL_COVERAGE_RATCHET_ALL: "1"
       CRITICAL_COVERAGE_THRESHOLD: "40"
     steps:
@@ -91,6 +124,11 @@ jobs:
         with:
           bootstrap-history: "true"
           node-modules-cache: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: critical-coverage-*
+          path: .tmp/critical-coverage
+          merge-multiple: true
       - run: npm run coverage:critical
 
   node26-proof:
@@ -452,7 +490,7 @@ jobs:
     name: Weekly red issue
     # Blocking weekly leaves only: the advisory node26-proof and the ci-report
     # telemetry job (which must keep no dependents) are deliberately absent.
-    needs: [audit, html-fixture-age, gitleaks, all-critical-ratchet, compare-account-state, dependency-coverage]
+    needs: [audit, html-fixture-age, gitleaks, critical-coverage, all-critical-ratchet, compare-account-state, dependency-coverage]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     # Overlapping scheduled and manual runs reconcile one at a time, so they
     # cannot race to open duplicate trackers.
@@ -473,6 +511,7 @@ jobs:
       AUDIT_RESULT: ${{ needs.audit.result }}
       HTML_FIXTURE_AGE_RESULT: ${{ needs.html-fixture-age.result }}
       GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+      CRITICAL_COVERAGE_RESULT: ${{ needs.critical-coverage.result }}
       ALL_CRITICAL_RATCHET_RESULT: ${{ needs.all-critical-ratchet.result }}
       COMPARE_ACCOUNT_STATE_RESULT: ${{ needs.compare-account-state.result }}
       DEPENDENCY_COVERAGE_RESULT: ${{ needs.dependency-coverage.result }}
@@ -488,6 +527,7 @@ jobs:
             "audit:${AUDIT_RESULT}" \
             "html-fixture-age:${HTML_FIXTURE_AGE_RESULT}" \
             "gitleaks:${GITLEAKS_RESULT}" \
+            "critical-coverage:${CRITICAL_COVERAGE_RESULT}" \
             "all-critical-ratchet:${ALL_CRITICAL_RATCHET_RESULT}" \
             "compare-account-state:${COMPARE_ACCOUNT_STATE_RESULT}" \
             "dependency-coverage:${DEPENDENCY_COVERAGE_RESULT}"; do
