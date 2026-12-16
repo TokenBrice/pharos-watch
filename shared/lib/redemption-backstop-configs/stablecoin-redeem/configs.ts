@@ -209,7 +209,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRef("Forest Road deployed controller and reserve addresses", "https://forestroadvault.com/docs/addresses", ["route", "access"]),
       sourceRef("Forest Road compliance and governance gates", "https://forestroadvault.com/docs/roles-and-governance", ["route", "access"]),
       sourceRef("Forest Road exact par-controller implementation (reviewed 2026-12-07)", "https://etherscan.io/address/0x101AdfC1a6fA8C5DFccd76DB9F67541CF3f92E4D#code", ["route", "access", "capacity", "fees", "settlement"]),
-      sourceRef("Forest Road exact USDC reserve implementation (reviewed 2026-12-07)", "https://sourcify.dev/server/v2/contract/1/0xbe6b31d967de5e89e14d03a8a3270a38d01ed5f3", ["route", "capacity", "settlement"]),
+      sourceRef("Forest Road exact USDC reserve implementation (reviewed 2026-12-16)", "https://sourcify.dev/server/v2/contract/1/0x7bcc2b5fcedc174e1e91cc4157f7e1b453841477", ["route", "capacity", "settlement"]),
     ],
     notes: [
       "Only KYC-verified, nonblocked Ethereum holders use controller 0x50ac018eb6400f247ffe0fa7f1d4e0e900cdb47c and reserve 0x8317736611b542ddb4a820fe344b621a904bdd48. This is not an any-holder route; sUSDfr's separate 21-day queue and minimum do not apply.",
