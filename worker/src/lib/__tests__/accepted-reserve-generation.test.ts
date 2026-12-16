@@ -391,9 +391,12 @@ describe("producer-owned accepted reserve generations", () => {
 const accountable = "primary:http-json: Accountable ";
 const http = "primary:http-html: HTTP 403 for https://www.fidelitydigitalassets.com/stablecoin?timestamp=changed";
 // Independent fixtures: the stored primary-endpoint 403s the StraitsX reviews acknowledge (#2353).
-const reviewedHttp = Object.fromEntries(["xsgd", "xusd"].map((product) => [
-  `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
-]));
+const reviewedHttp: Record<string, string> = {
+  ...Object.fromEntries(["xsgd", "xusd"].map((product) => [
+    `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
+  ])),
+  "reusd-re-protocol": "primary:http-html: HTTP 429 for https://app.re.xyz/metrics",
+};
 // The Worker-side Cloudflare block of the xgld dashboard answers HTTP 200 with a JSON `err` envelope (#2353).
 const reviewedXgld = `${accountable}dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)`;
 function state(r = review, overrides: Partial<State> = {}): State {
@@ -424,17 +427,20 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("pins the #2353 cohort and keeps each reviewed failure bound to its own endpoint", async () => {
-    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
-    const { activeById, expiredIds, invalidIds } = resolveReviews(xgld.reviewedAt, RESERVE_FEED_REVIEWS);
-    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]]);
+    const [xsgd, xusd, xgld, reusd] = RESERVE_FEED_REVIEWS;
+    const { activeById, expiredIds, invalidIds } = resolveReviews(reusd.reviewedAt, RESERVE_FEED_REVIEWS);
+    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol"]]);
     expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes, r.expiresAt])).toEqual([
       ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
       ["xusd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
       ["xgld-unitas", "accountable", null, "schema-shape", [], xgld.reviewedAt + 14 * 86400],
+      ["reusd-re-protocol", "re-metrics", "http-429", "upstream-http", [], reusd.reviewedAt + 14 * 86400],
     ]);
     expect(resolveReviews(xsgd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx"]);
     expect(resolveReviews(xgld.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]);
-    expect(resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS).invalidIds).toEqual(["xgld-unitas"]);
+    expect(resolveReviews(reusd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol"]);
+    expect(resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS).invalidIds).toEqual(["xgld-unitas", "reusd-re-protocol"]);
+    await check(state(reusd, { lastError: reviewedHttp["reusd-re-protocol"].replace("429", "403") }), reusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);
