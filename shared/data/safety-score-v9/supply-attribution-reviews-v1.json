@@ -727,9 +727,9 @@
     },
     {
       "assetId": "susdat-saturn",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P2CcipPlans; L4b #2325 X Layer re-author 2026-11-27). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), bsc@139718956 (2026-12-16T17:10:48Z, 0x172c96a3...), monad@131354262 (2026-12-16T17:10:49Z, 0x5add7c77...), xlayer@78670575 (2026-12-16T16:46:51Z, 0xa374201c...); all 26 CCIP lanes, 25 pool/ramp runtime hashes, 4 active 2.0.0 pools' getSupportedChains()/getRemotePools() reciprocal bindings across ETH/BSC/Monad/X Layer, 3 retired 1.6.1 pools (empty current remotes), lockbox runtime hash, exact 0-wei supply conservation, and no new deployments verified unchanged.",
-      "reviewedAtSec": 1797441049,
-      "expiresAtSec": 1800033049,
+      "reviewer": "Claude (L4b #2325 X Layer re-author; original review P2CcipPlans)",
+      "reviewedAtSec": 1795823844,
+      "expiresAtSec": 1798415844,
       "evidenceUrls": [
         "https://docs.chain.link/ccip/directory/mainnet/token/sUSDat",
         "https://github.com/smartcontractkit/documentation/blob/6228ab91d110e062332cb38609bac8174d39781f/src/config/data/ccip/v1_2_0/mainnet/tokens.json",
@@ -1802,9 +1802,9 @@
     },
     {
       "assetId": "sdola-inverse-finance",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P2CcipPlans; prior renewals 2026-10-27 and 2026-11-23). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), base@71248467 (2026-12-16T16:54:29Z, 0xc5018971...), optimism@160920429 (2026-12-16T16:47:15Z, 0xe8306e42...), arbitrum@533899093 (2026-12-16T16:53:51Z, 0xc45b26e9...), berachain@30213241 (2026-12-16T17:13:18Z, 0x86166359...); 5 deployments, 1 LockRelease escrow, 42 CCIP lanes, 52 ramp and 5 pool runtime hashes, registries, routers, peerBindingPins, 84/84 historical peer reads (retired pools empty as documented), exact 0-wei supply conservation, and no new deployments verified unchanged.",
-      "reviewedAtSec": 1797441198,
-      "expiresAtSec": 1800033198,
+      "reviewer": "Pharos supply-plan renewal 2026-11-23 (original review P2CcipPlans; prior D02 renewal 2026-10-27). Re-verified at pinned finalized blocks: ethereum@26480819 (2026-11-23T22:27:35.000Z), base@61412196 (2026-11-23T22:26:54.000Z), optimism@159936710 (2026-11-23T22:16:37.000Z), arbitrum@526938480 (2026-11-23T22:26:47.000Z), berachain@29229472 (2026-11-23T22:41:00.000Z); all 5 pool and 52 ramp runtime hashes, TokenAdminRegistry pool binding, empty getSupportedChains across all 5 retired pools, all 5 canonical peerBindingPin headers, 5-router onRamp/offRamp inventories (vs 2026-10-24..27), and exact 0-wei lock-mint conservation (escrow 21234567891234939 raw = Base+OP+Arb+Bera) unchanged.",
+      "reviewedAtSec": 1795473660,
+      "expiresAtSec": 1798065660,
       "evidenceUrls": [
         "https://etherscan.io/address/0x05eee76f456c51be0459ec1c0a78bf177b2c877c",
         "https://github.com/smartcontractkit/chainlink-ccip/blob/d0e9ff9e116e3fb60b61d00d41aae7e98886ffe6/chains/evm/contracts/Router.sol",
@@ -3316,9 +3316,9 @@
     },
     {
       "assetId": "xgld-unitas",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P4OftCohortPlans runtime and complete peer census). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), bsc@139718956 (2026-12-16T17:10:48Z, 0x172c96a3...), base@71248467 (2026-12-16T16:54:29Z, 0xc5018971...), mantle@104654844 (2026-12-16T16:53:20Z, 0x8b12fff5...); 0 PeerSet events, exact 0-wei supply conservation and no new deployments since the prior review.",
-      "reviewedAtSec": 1797441048,
-      "expiresAtSec": 1800033048,
+      "reviewer": "Pharos #945 Wave B renewal 2026-11-22 (original review P4OftCohortPlans runtime and complete peer census). Re-verified at pinned finalized blocks: ethereum@26471665 (2026-11-22T15:50:47.000Z), bsc@135108436 (2026-11-22T16:08:28.000Z), base@60861112 (2026-11-22T15:49:58.000Z), mantle@103615924 (2026-11-22T15:42:40.000Z); runtime-code hashes (877e88dc..., endpoints cd64da8a.../2eba2050.../a84ad07a.../00067076...), decimals/sharedDecimals/conversion rate, all 12 reciprocal peer bindings unchanged, and 0 PeerSet logs since 2026-10-29.",
+      "reviewedAtSec": 1795363708,
+      "expiresAtSec": 1797955708,
       "evidenceUrls": [
         "https://docs.unitas.so/overview/xgld.md",
         "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=all",
@@ -3516,9 +3516,9 @@
     },
     {
       "assetId": "srusd-reservoir",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P4OftCohortPlans; prior renewals 2026-10-27 and 2026-11-23). Re-verified at pinned finalized blocks: ethereum@26644245 (2026-12-16T17:01:11Z, 0x5de8c5eb...), berachain@30213261 (2026-12-16T17:13:58Z, 0xce9772f2...); 0 PeerSet events, exact 0-wei supply conservation and no new deployments since the prior review.",
-      "reviewedAtSec": 1797441238,
-      "expiresAtSec": 1800033238,
+      "reviewer": "Pharos supply-plan renewal 2026-11-23 (original review P4OftCohortPlans; prior D02 renewal 2026-10-27). Re-verified at pinned finalized blocks: ethereum@26480819 (2026-11-23T22:27:35.000Z), berachain@29229472 (2026-11-23T22:41:00.000Z); adapter (c2c704a4...), OFT (6d5f03dd...) and endpoint runtime hashes (no delegated opcodes), token/endpoint/eid/decimals/sharedDecimals/conversionRate, both reciprocal peer bindings, nonces (686/686, 770/770), 0 Ethereum PeerSet logs (26280000..26480819), unchanged Berachain owner EOA nonce 4 (27900000..29229472), and exact 0-wei lock-mint conservation (6446.493124 srUSD) unchanged.",
+      "reviewedAtSec": 1795473660,
+      "expiresAtSec": 1798065660,
       "evidenceUrls": [
         "https://metadata.layerzero-api.com/v1/metadata/experiment/ofts/list?symbols=srUSD",
         "https://docs.reservoir.xyz",
@@ -3634,9 +3634,9 @@
     },
     {
       "assetId": "witry-brix",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P4OftCohortPlans runtime and complete peer census). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), megaeth@34642097 (2026-12-16T16:38:28Z, 0xec401fb4...), robinhood@139650116 (2026-12-16T16:53:58Z, 0x71a8952c...); 0 PeerSet events, exact 0-wei supply conservation and no new deployments since the prior review.",
-      "reviewedAtSec": 1797440087,
-      "expiresAtSec": 1800032087,
+      "reviewer": "Pharos #945 Wave B renewal 2026-11-22 (original review P4OftCohortPlans runtime and complete peer census). Re-verified at pinned finalized blocks: ethereum@26471665 (2026-11-22T15:50:47.000Z), megaeth@32564657 (2026-11-22T15:34:28.000Z), robinhood@120733239 (2026-11-22T15:50:15.000Z); vault, adapter (99a33572...) and endpoint runtime hashes, decimals/sharedDecimals/conversion rate, all 6 reciprocal peer bindings unchanged, 0 PeerSet logs since 2026-10-29, and exact 0-wei lock-mint conservation.",
+      "reviewedAtSec": 1795363708,
+      "expiresAtSec": 1797955708,
       "evidenceUrls": [
         "https://docs.brix.money/resources/contracts",
         "https://eth.blockscout.com/api/v2/smart-contracts/0x698b7518711bde4832fdc19f5262df705c713006",
