@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type * as NodeFs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -205,6 +205,17 @@ describe("parseDataMigrationManifestRows", () => {
       }
     },
   );
+
+  it("accepts a header-only table after a squash but rejects missing tables, malformed and stale rows", () => {
+    const head = "## Reviewed Data Migrations\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n| --- | --- |\n";
+    expect(parseDataMigrationManifestRows(`${head}\n## Known Anomalies\n`)).toEqual([]);
+    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\nNone.\n")).toThrow("has no review table");
+    expect(() => parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c |\n`))
+      .toThrow("has a malformed row: | 0244 |");
+    const stale = parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c | r | b |\n`);
+    expect(() => validateDataMigrationManifestRows(stale, [baselineSql], new Map()))
+      .toThrow("reviewed data-migration row has no active migration file: 0244_cleanup.sql");
+  });
 });
 
 it("enforces one PSI row per computed_at on fresh migration replay", () => {
@@ -569,11 +580,13 @@ describe("seeded data-migration replay", () => {
   // Nightly tier: PR coverage retained by the tiny-fixture annotation/DML cases
   // in this file and `npm run check:migrations` (the same validateWorkerMigrations
   // on worker-changing PRs).
-  it("replays every seeded data migration, including grandfathered 0236, against the repository fixtures", { tags: ["nightly"], timeout: 60_000 }, async () => {
+  it("replays every active reviewed data migration against the repository fixtures", { tags: ["nightly"], timeout: 60_000 }, async () => {
     // Replays every migration against its row fixtures; the budget covers the
     // replay, not assertions, and stays above the default under shard load.
     const result = await validateWorkerMigrations();
-    expect(result.dataMigrationFixtureCheckedCount).toBeGreaterThanOrEqual(1);
+    expect(result.dataMigrationFixtureCheckedCount).toBe(
+      parseDataMigrationManifestRows(readFileSync("worker/migrations/MANIFEST.md", "utf8")).length,
+    );
   });
 });
 

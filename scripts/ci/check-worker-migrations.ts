@@ -189,19 +189,33 @@ export function parseDataMigrationManifestRows(manifestText: string): DataMigrat
     sectionStart,
     nextHeadingIndex === -1 ? manifestText.length : nextHeadingIndex,
   );
-  const rows = [...sectionText.matchAll(
-    /^\|[ \t]*(\d{4})[ \t]*\|[ \t]*`([^`]+\.sql)`[ \t]*\|([^|\r\n]*)\|([^|\r\n]*)\|([^|\r\n]*)\|([^|\r\n]*)\|[ \t]*$/gm,
-  )].map(([, sequence, filename, predicate, oldWorkerCompatibility, rollbackBookmark, expectedRowBounds]) => ({
-    sequence,
-    filename,
-    predicate: predicate.trim(),
-    oldWorkerCompatibility: oldWorkerCompatibility.trim(),
-    rollbackBookmark: rollbackBookmark.trim(),
-    expectedRowBounds: expectedRowBounds.trim(),
-  }));
+  const tableLines = sectionText.split(/\r?\n/).filter((line) => line.trimStart().startsWith("|"));
+  const isHeader = (line: string) => /^\|\s*Sequence\s*\|\s*Filename\s*\|/i.test(line.trim());
+  const isSeparator = (line: string) => /^\|[\s:|-]+\|$/.test(line.trim());
+  const rows: DataMigrationManifestRow[] = [];
+  for (const line of tableLines.filter((candidate) => !isHeader(candidate) && !isSeparator(candidate))) {
+    const match = line.match(
+      /^\|[ \t]*(\d{4})[ \t]*\|[ \t]*`([^`]+\.sql)`[ \t]*\|([^|\r\n]*)\|([^|\r\n]*)\|([^|\r\n]*)\|([^|\r\n]*)\|[ \t]*$/,
+    );
+    // A malformed review row must fail loudly instead of making the section silently empty.
+    if (!match) {
+      throw new Error(`worker/migrations/MANIFEST.md section "${sectionHeading}" has a malformed row: ${line.trim()}`);
+    }
+    const [, sequence, filename, predicate, oldWorkerCompatibility, rollbackBookmark, expectedRowBounds] = match;
+    rows.push({
+      sequence,
+      filename,
+      predicate: predicate.trim(),
+      oldWorkerCompatibility: oldWorkerCompatibility.trim(),
+      rollbackBookmark: rollbackBookmark.trim(),
+      expectedRowBounds: expectedRowBounds.trim(),
+    });
+  }
 
-  if (rows.length === 0) {
-    throw new Error(`worker/migrations/MANIFEST.md section "${sectionHeading}" has no migration rows.`);
+  // After a squash absorbs every reviewed DML file, a well-formed table with only its
+  // header is valid; active DML without a row still fails validateRolloutSafetyAnnotation.
+  if (rows.length === 0 && !tableLines.some(isHeader)) {
+    throw new Error(`worker/migrations/MANIFEST.md section "${sectionHeading}" has no review table.`);
   }
   return rows;
 }
