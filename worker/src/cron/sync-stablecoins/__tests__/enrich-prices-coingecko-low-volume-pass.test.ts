@@ -113,6 +113,8 @@ describe("runCoingeckoLowVolumePass", () => {
     ["brlv-crown", "crown-brlv", 0.200255, 1_791_806_930, 1_791_885_552, "peggedREAL", { symbol: "BRLV", supplyRestored: true, supplySource: "coingecko-fallback", supplyObservedAt: 1_791_806_930, circulating: { peggedREAL: 73_888_563 } }, { peggedREAL: 0.2006 }, true],
     ["nxusd-nereus", "nxusd", 1.0218116165811697, 1_791_761_973, 1_791_787_489, "peggedUSD", { supplySource: "defillama", circulating: { peggedUSD: 123 } }, undefined, true],
     ["usdh-hermetica", "hermetica-usdh", 0.9997925123055649, 1_791_780_809, 1_791_787_489, "peggedUSD", { supplySource: "defillama", circulating: { peggedUSD: 123 } }, undefined, true],
+    ["usdx-hex-trust", "hex-trust-usdx", 0.998376, 1_797_132_600, 1_797_460_500, "peggedUSD", { supplySource: "defillama", circulating: { peggedUSD: 123 } }, undefined, true],
+    ["frnt-wyoming", "frontier-stable-token", 0.999097, 1_797_390_120, 1_797_460_500, "peggedUSD", { supplySource: "defillama", circulating: { peggedUSD: 123 } }, undefined, true],
   ] as const)("recovers reviewed %s without upgrading supply/clock, then expires", async (id, geckoId, price, observedAt, nowSec, pegType, fields, fxRates, responseJson) => {
     const actual = await vi.importActual<{ fetchCoingeckoSimplePrices: typeof fetchCoingeckoSimplePrices }>("../../../lib/coingecko-simple-price");
     vi.mocked(fetchCoingeckoSimplePrices).mockImplementation(actual.fetchCoingeckoSimplePrices);
