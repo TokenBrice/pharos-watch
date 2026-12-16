@@ -1,4 +1,4 @@
--- Active fresh-database baseline, accepted 2026-12-20 (#2408).
+-- Active fresh-database baseline (#2408).
 -- Consolidates historical migrations 0001 through 0328 (0250 was never assigned).
 -- Omits objects already removed by completed destructive cleanup operations;
 -- see MANIFEST.md. Existing databases retain their applied-migration ledger and

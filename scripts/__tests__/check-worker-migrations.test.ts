@@ -206,10 +206,15 @@ describe("parseDataMigrationManifestRows", () => {
     },
   );
 
-  it("accepts a header-only table after a squash but rejects missing tables, malformed and stale rows", () => {
-    const head = "## Reviewed Data Migrations\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n| --- | --- |\n";
+  it("accepts a 6-column header-only table after a squash but rejects invalid tables, malformed and stale rows", () => {
+    const head = "## Reviewed Data Migrations\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n| --- | --- | --- | --- | --- | --- |\n";
     expect(parseDataMigrationManifestRows(`${head}\n## Known Anomalies\n`)).toEqual([]);
     expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\nNone.\n")).toThrow("has no review table");
+    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\n| Sequence | Filename |\n")).toThrow("has a malformed row");
+    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n| | | | | | |\n"))
+      .toThrow("has a malformed row");
+    expect(() => parseDataMigrationManifestRows(`${head}0244 | \`0244_cleanup.sql\` | p | c | r | b |\n`))
+      .toThrow("has a malformed row: 0244 |");
     expect(() => parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c |\n`))
       .toThrow("has a malformed row: | 0244 |");
     const stale = parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c | r | b |\n`);

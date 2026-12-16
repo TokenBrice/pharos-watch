@@ -189,9 +189,22 @@ export function parseDataMigrationManifestRows(manifestText: string): DataMigrat
     sectionStart,
     nextHeadingIndex === -1 ? manifestText.length : nextHeadingIndex,
   );
-  const tableLines = sectionText.split(/\r?\n/).filter((line) => line.trimStart().startsWith("|"));
-  const isHeader = (line: string) => /^\|\s*Sequence\s*\|\s*Filename\s*\|/i.test(line.trim());
-  const isSeparator = (line: string) => /^\|[\s:|-]+\|$/.test(line.trim());
+  const rawLines = sectionText.split(/\r?\n/);
+  const tableLines = rawLines.filter((line) => line.trimStart().startsWith("|"));
+  const isHeader = (line: string) =>
+    /^\|[ \t]*Sequence[ \t]*\|[ \t]*Filename[ \t]*\|[^|\r\n]+\|[^|\r\n]+\|[^|\r\n]+\|[^|\r\n]+\|[ \t]*$/i.test(
+      line.trim(),
+    );
+  const isSeparator = (line: string) => /^\|(?:[ \t]*:?-{3,}:?[ \t]*\|){6}[ \t]*$/.test(line.trim());
+  const isMigrationShapedNonPipeLine = (line: string) => {
+    const trimmed = line.trim();
+    return trimmed.length > 0 && !trimmed.startsWith("|") && (/^\d{4}[ \t]*\|/.test(trimmed) || /`[^`]+\.sql`/.test(trimmed));
+  };
+  for (const line of rawLines) {
+    if (isMigrationShapedNonPipeLine(line)) {
+      throw new Error(`worker/migrations/MANIFEST.md section "${sectionHeading}" has a malformed row: ${line.trim()}`);
+    }
+  }
   const rows: DataMigrationManifestRow[] = [];
   for (const line of tableLines.filter((candidate) => !isHeader(candidate) && !isSeparator(candidate))) {
     const match = line.match(
@@ -212,9 +225,12 @@ export function parseDataMigrationManifestRows(manifestText: string): DataMigrat
     });
   }
 
-  // After a squash absorbs every reviewed DML file, a well-formed table with only its
-  // header is valid; active DML without a row still fails validateRolloutSafetyAnnotation.
-  if (rows.length === 0 && !tableLines.some(isHeader)) {
+  // After a squash absorbs every reviewed DML file, a well-formed 6-column table
+  // with header + delimiter is valid; active DML without a row still fails validateRolloutSafetyAnnotation.
+  const headerIndex = tableLines.findIndex(isHeader);
+  const hasEmptyReviewTable =
+    headerIndex >= 0 && tableLines[headerIndex + 1] !== undefined && isSeparator(tableLines[headerIndex + 1]);
+  if (rows.length === 0 && !hasEmptyReviewTable) {
     throw new Error(`worker/migrations/MANIFEST.md section "${sectionHeading}" has no review table.`);
   }
   return rows;
