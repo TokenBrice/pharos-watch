@@ -123,8 +123,8 @@
   ],
   "launchDate": "2026-05-20",
   "listingStatusReview": {
-    "changedAt": "2026-10-25",
-    "reason": "Missing lane: price. On October 26, 2026, DefiLlama returned a quote for the Solana mint without naming its source market, and Jupiter and Dexscreener queries did not identify one. That evidence is not enough to admit the quote (#1663).",
-    "reviewBy": "2026-12-24"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: price. On 2026-12-16 coins.llama.fi returned a response-level fill-default price (0.9997688576) identical to unrelated tokens and DefiLlama list and CoinGecko still omit USDF, so no admissible price path exists (#1663).",
+    "reviewBy": "2027-02-14"
   }
 }

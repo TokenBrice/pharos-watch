@@ -123,8 +123,8 @@
   ],
   "launchDate": "2026-07-01",
   "listingStatusReview": {
-    "changedAt": "2026-11-01",
-    "reason": "Missing lane: price. CoinGecko's euro-exchange-token is a preview listing with null price and market cap and no tickers, DefiLlama does not list EURXT, and coins.llama.fi has no contract quote. Supply is observable on-chain.",
-    "reviewBy": "2026-12-31"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: price. On 2026-12-16 CoinGecko euro-exchange-token remains a preview listing with null price, DefiLlama does not list EURXT, and coins.llama.fi has no contract quote. Supply is observable on-chain.",
+    "reviewBy": "2027-02-14"
   }
 }

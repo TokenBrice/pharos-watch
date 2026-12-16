@@ -2,16 +2,23 @@
   "id": "eur-qivalis",
   "name": "Qivalis Euro",
   "symbol": "EURqi",
-  "oneLiner": "EURqi is a pre-launch MiCA-oriented euro stablecoin from Qivalis, a 37-bank consortium targeting H2 2026 issuance under a Dutch EMI license.",
+  "oneLiner": "EURqi is Qivalis's DNB-authorised MiCA euro stablecoin from 37 European banks, in partner-only Ethereum rollout since Dec 2026 ahead of early 2027 listings.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "EUR",
     "governance": "centralized"
   },
-  "collateral": "Planned 100% reserve backing: at least 40% in bank deposits with the remainder in short-term euro-area sovereign bonds diversified across EU countries, with 24/7 redemption; Qivalis states that no stablecoins or tokens have been issued yet",
-  "pegMechanism": "Pre-launch MiCA-oriented euro stablecoin design: Qivalis describes a regulated 1:1-backed euro token with safeguarded reserves and reliable on-demand access once official issuance begins",
+  "collateral": "Planned 100% reserve backing: at least 40% in bank deposits with the remainder in short-term euro-area sovereign bonds diversified across EU countries, with 24/7 par redemption under Article 49 MiCA. Qivalis began partner-only Ethereum issuance on December 8 2026; reserve composition reports and independent attestations are not yet published.",
+  "pegMechanism": "MiCA electronic-money token (qivalis EUR / EURqi) issued on Ethereum by DNB-authorised EMI Qivalis B.V. Every holder has a statutory claim for par redemption at any time under Article 49 MiCA subject to the EURqi white paper and redemption policy; access during the December 2026 rollout phase is restricted to onboarded B2B partners.",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "defillama",
+  "contracts": [
+    {
+      "chain": "ethereum",
+      "address": "0x19623909eac8e64eeb147283ced945eb23b15c36",
+      "decimals": 6
+    }
+  ],
   "links": [
     {
       "label": "Website",
@@ -20,6 +27,14 @@
     {
       "label": "Twitter",
       "url": "https://x.com/qivaliseu"
+    },
+    {
+      "label": "White paper",
+      "url": "https://qivalis.eu/trust-center/white-paper"
+    },
+    {
+      "label": "Smart contract list",
+      "url": "https://qivalis.eu/trust-center/smart-contract-list"
     }
   ],
   "jurisdiction": {
@@ -31,9 +46,15 @@
   "governanceQuality": "regulated-entity",
   "status": "pre-launch",
   "announcedDate": "2025-09",
-  "expectedLaunchDate": "2026-Q4",
-  "launchPhase": "announced",
-  "launchPhaseDetail": "37-institution consortium across 15 countries (May 20 expansion added 25 new member banks to 12 existing members, including new arrivals ABN AMRO, Intesa Sanpaolo, Rabobank and Nordea; Raiffeisen Bank International was already a member); Fireblocks selected as core infrastructure partner Apr 21; French Finance Minister Lescure publicly endorses project (Apr 17); De Nederlandsche Bank granted Qivalis electronic money institution authorisation, announced October 14 2026; Qivalis says issuance will begin in the coming months once MiCA requirements are met and the token white paper is published; ERC-20F standard with built-in governance/AML/KYC; launching on Ethereum (primary), Polygon, Base with permissioned KYC layer. Qivalis has not itself published a ticker; Pharos uses EURqi, the name ESMA's interim MiCA register gives the white paper Qivalis notified on October 21 2026, and the register's qivalis.eu link to that document returned a 404 error on November 15 2026. No launch date accompanied the authorisation and the H2 2026 target stands; September 8 2026 secondary reports reaffirmed public Ethereum as the issuance chain without a Qivalis press release.",
+  "expectedLaunchDate": "2027-H1",
+  "dateHistory": [
+    {
+      "date": "2026-Q4",
+      "setOn": "2026-12-16"
+    }
+  ],
+  "launchPhase": "beta",
+  "launchPhaseDetail": "37-institution consortium across 15 countries (May 20 expansion added 25 new member banks to 12 existing members, including new arrivals ABN AMRO, Intesa Sanpaolo, Rabobank and Nordea; Raiffeisen Bank International was already a member); Fireblocks selected as core infrastructure partner Apr 21; French Finance Minister Lescure publicly endorses project (Apr 17); De Nederlandsche Bank granted Qivalis electronic money institution authorisation, announced October 14 2026. On December 8 2026, Qivalis published its Article 51 MiCA white paper and began issuing qivalis EUR (EURqi) on Ethereum to selected institutional partners in a controlled phased rollout for end-to-end integration and live issuance/redemption testing. Qivalis's Trust Center smart-contract list binds Ethereum proxy 0x19623909EaC8E64eeB147283Ced945EB23B15C36 (deployed October 27 2026; ERC-20F standard with built-in governance/AML/KYC controls; on-chain read at block 26642319 confirms name \"qivalis EUR\", symbol EURqi, 6 decimals, and 27.9 EURqi total supply). Broader market access and public listings are planned for early 2027, so Pharos holds EURqi in beta rather than launched.",
   "featuredContent": [
     {
       "type": "article",
@@ -63,6 +84,13 @@
       "title": "European banks back Amsterdam-based euro stablecoin project Qivalis",
       "description": "The Qivalis consortium expands to 37 banks across 15 countries as it awaits a Dutch EMI license to launch its MiCA-compliant euro stablecoin in H2 2026.",
       "source": "FXStreet"
+    },
+    {
+      "type": "article",
+      "url": "https://qivalis.eu/press/news/qivalis-begins-phased-rollout-of-its-euro-denominated-e-money-token",
+      "title": "Qivalis begins phased rollout of its euro-denominated e-money token",
+      "description": "Qivalis's December 8 2026 announcement publishing the Article 51 MiCA white paper and beginning partner-only EURqi issuance on Ethereum ahead of early 2027 public listings.",
+      "source": "Qivalis"
     }
   ],
   "milestones": [
@@ -162,6 +190,13 @@
       "title": "ESMA records the EURqi white paper notification",
       "description": "ESMA's interim MiCA register lists a Qivalis B.V. white paper titled EURqi white paper, notified on October 21 2026 with DNB as competent authority. Notification is not white paper approval or evidence of circulation, and Qivalis had not published the document or a ticker by November 15 2026.",
       "sourceUrl": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+    },
+    {
+      "date": "2026-12-08",
+      "type": "milestone",
+      "title": "Qivalis publishes the EURqi MiCA white paper and begins partner-only Ethereum issuance",
+      "description": "Qivalis published its Article 51 MiCA white paper and began issuing qivalis EUR (EURqi) on Ethereum (contract 0x19623909EaC8E64eeB147283Ced945EB23B15C36, deployed October 27 2026) to selected institutional partners for controlled live issuance, redemption and integration testing. Broader market access and public listings are planned for early 2027.",
+      "sourceUrl": "https://qivalis.eu/press/news/qivalis-begins-phased-rollout-of-its-euro-denominated-e-money-token"
     }
   ]
 }

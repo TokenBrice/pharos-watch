@@ -1,0 +1,179 @@
+{
+  "dateRange": {
+    "from": "2026-12-07",
+    "to": "2026-12-13"
+  },
+  "headline": "Stablecoin dossiers now lead with identity and market evidence, and Safety Score advances three releases to 10.63.",
+  "fieldNotes": "Three Safety Score releases tightened how evidence ages: overlapping deployment losses apply once, expired reviews keep independently supported adverse findings, and a rounding difference can no longer turn missing Exit evidence into a zero. Score consumers follow the same rule, with supporter claims and cached grades now gated on accepted publications. Hylo's December 11 exploit added a dated hyUSD warning, and pmUSD entered the cemetery after 219 days below peg.",
+  "summary": [
+    {
+      "label": "Dossier and screener redesign",
+      "tag": "design",
+      "description": "Coin pages lead with identity, exceptions and current market evidence, keep Safety Score qualifiers and grade dates visible, and fit phones. The Screener shows signed readings with removable URL filters.",
+      "href": "/stablecoins/"
+    },
+    {
+      "label": "Incident notices and cemetery",
+      "tag": "coverage",
+      "description": "hyUSD warns of Hylo's December 11 hyloSOL pricing exploit and paused redemptions, LVUSD's shortfall is disclosed, and pmUSD joins the cemetery after 219 days depegged, leaving 366 active assets.",
+      "href": "/stablecoin/hyusd-hylo/"
+    },
+    {
+      "label": "Comparison and editorial briefs",
+      "tag": "feature",
+      "description": "All 53 static comparison pages now carry sourced editorial briefs, 126 rated active AI summaries bind their grade claims to live data, and depeg event briefings grow from 1 to 11.",
+      "href": "/compare/"
+    },
+    {
+      "label": "Safety Score badges",
+      "tag": "design",
+      "description": "Card badges add coin logos, a Pharos lens and the publication date, flat badges meet WCAG AA contrast in light mode, and free-grade API responses explain retained Safety Score letters.",
+      "href": "/api/"
+    },
+    {
+      "label": "Reserves, yield and chains",
+      "tag": "coverage",
+      "description": "Elysium joins with Aero sources and Orbit-bridged USDC. Reserve evidence renews for USDG, XSGD, XUSD, AUSD, AUDM, BRL1, cNGN and seven more, and all 108 yield venue risk reviews refresh to December 7.",
+      "href": "/coverage/"
+    },
+    {
+      "label": "Safety Score 10.63",
+      "tag": "feature",
+      "description": "Three releases, 10.61 to 10.63. Wrapper reserve expiry is monotonic, bridge routes use their own observation clocks, overlapping deployment losses apply once, and rounding cannot zero missing Exit evidence.",
+      "href": "/methodology/scoring-changelog/"
+    },
+    {
+      "label": "Liquidity Score 7.67",
+      "tag": "feature",
+      "description": "Two releases, 7.66 and 7.67. Elysium Aero Slipstream and basic pools join direct sources, and blocked Balancer v3 pools are excluded by original DEX ID before merging, removing $2.48M of replayed TVL.",
+      "href": "/methodology/liquidity-score-changelog/"
+    },
+    {
+      "label": "Redemption Backstop 4.63",
+      "tag": "feature",
+      "description": "Two releases, 4.62 and 4.63. siUSD unstake capacity is read on-chain, a nonempty iUSD queue publishes zero immediate capacity, and iUSD's 15% fallback is removed so unreadable gates publish unavailable.",
+      "href": "/methodology/redemption-backstop-changelog/"
+    },
+    {
+      "label": "Blacklist tracker 4.7",
+      "tag": "feature",
+      "description": "Three releases, 4.68 to 4.7. FreezeWatch adds Ethena sUSDe restricted-staker freezes plus Doma GDLR, SDLR and SilverTimes STT on Ethereum, and validates each log against its scanned contract and block range.",
+      "href": "/methodology/blacklist-tracker-changelog/"
+    },
+    {
+      "label": "Pricing 7.62",
+      "tag": "feature",
+      "description": "An undated DefiLlama list price can be replaced by a registered deployment's contract quote at most 30 minutes old and within 50 bps, carrying its own observation time and fallback confidence.",
+      "href": "/methodology/pricing-pipeline-changelog/"
+    },
+    {
+      "label": "Depeg detection 6.61",
+      "tag": "feature",
+      "description": "Promoted exchange prices keep their original observation time, so repeated or older polls cannot extend a recovery window, confirm a later candidate or renew trusted coverage.",
+      "href": "/methodology/depeg-changelog/"
+    },
+    {
+      "label": "Mint/burn 6.52",
+      "tag": "feature",
+      "description": "An unresolved decode receipt now marks its UTC hour incomplete across scan and writer coverage, and windows spanning the gap keep observed subtotals while withholding an exact net.",
+      "href": "/methodology/mint-burn-flow-changelog/"
+    },
+    {
+      "label": "Yield 8.66",
+      "tag": "feature",
+      "description": "Discovery uses the observed supply denominator only within its 30-minute publication budget. Unusable clocks withhold supply-dependent comparisons, and ranking caches expire when scoring evidence changes.",
+      "href": "/methodology/yield-changelog/"
+    },
+    {
+      "label": "Review fixes and runtime",
+      "tag": "infra",
+      "description": "A December 11 codebase review lands 41 commits. V9 staging writes require ownership fences, D1 overload retries reach scoring and mint/burn, dependency scenarios publish via D1 REST, and Op 2 D1 cleanup ships.",
+      "href": "/status/"
+    }
+  ],
+  "stats": {
+    "totalCommits": 239
+  },
+  "commits": [
+    {
+      "hash": "6fcb2cda",
+      "message": "Reflect majority custodial collateral in hyUSD classification and FreezeWatch"
+    },
+    {
+      "hash": "ecb6ec15",
+      "message": "Release the reviewed Solana hyUSD supply contraction"
+    },
+    {
+      "hash": "9e588e62",
+      "message": "Warn hyUSD holders about the exchange exploit and suspended redemptions"
+    },
+    {
+      "hash": "6e5605e5",
+      "message": "Keep citation-heavy detail exports within the HTML budget"
+    },
+    {
+      "hash": "1d09bdd6",
+      "message": "Enforce paused pool identities before DEX resolution in Liquidity v7.67"
+    },
+    {
+      "hash": "1466ebdd",
+      "message": "Exercise registered supply baseline migration without a competing pair"
+    },
+    {
+      "hash": "9d124613",
+      "message": "Track Doma and SilverTimes blocklist events on Ethereum in FreezeWatch v4.7"
+    },
+    {
+      "hash": "4762f064",
+      "message": "Stage STT Ethereum Mint/Burn with a guarded conservation proof"
+    },
+    {
+      "hash": "44930b56",
+      "message": "Check projected loss scope and signal type in the offline audit"
+    },
+    {
+      "hash": "a44d421c",
+      "message": "Audit six deployment partitions against accepted Safety replays"
+    },
+    {
+      "hash": "d5a26bc8",
+      "message": "Disclose the LVUSD shortfall and refresh dated holder warnings"
+    },
+    {
+      "hash": "3bff3605",
+      "message": "Identify both M mints and preserve uncertain Solana coverage"
+    },
+    {
+      "hash": "306032f0",
+      "message": "Link chain-specific coverage warnings next to supply figures"
+    },
+    {
+      "hash": "9562baa9",
+      "message": "Restore the verified Base contract quote for alUSDb"
+    },
+    {
+      "hash": "d751a976",
+      "message": "Limit Dwellir BSC FreezeWatch scans to 5,000 inclusive blocks"
+    },
+    {
+      "hash": "d60e5518",
+      "message": "Restore Aero state reads on Elysium through a verified public RPC"
+    },
+    {
+      "hash": "278e5ee1",
+      "message": "Restore the unique PSI timestamp index on fresh D1 databases"
+    },
+    {
+      "hash": "07594500",
+      "message": "Apply the USD reconciliation tolerance to empty Exit coverage in Safety v10.63"
+    },
+    {
+      "hash": "001d0936",
+      "message": "Defer secondary depeg sections and preserve their jump targets"
+    },
+    {
+      "hash": "58f18d34",
+      "message": "Format compact comparison tick suffixes consistently"
+    }
+  ]
+}

@@ -68,8 +68,8 @@
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-10-28",
-    "reason": "Missing lane: price. CoinGecko's dotusd preview has null price and market cap; no DefiLlama stablecoin listing was found. Asset Hub issuance is public, but no runtime supply lane is admitted.",
-    "reviewBy": "2026-12-27"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: price. On 2026-12-16 CoinGecko dotusd remains a preview listing with null price and zero circulating supply, and DefiLlama has no listing. Asset Hub issuance is public without an admitted runtime supply lane.",
+    "reviewBy": "2027-02-14"
   }
 }

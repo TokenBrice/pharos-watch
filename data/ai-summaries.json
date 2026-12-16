@@ -3643,11 +3643,11 @@
   },
   "eur-qivalis": {
     "title": "Thirty-seven banks, one euro",
-    "text": "Qivalis is a consortium of 37 banks across 15 countries preparing a euro stablecoin, and De Nederlandsche Bank granted it electronic money institution authorisation in October 2026. Its members include BNP Paribas, ING, UniCredit, BBVA, ABN Amro, Intesa Sanpaolo, Rabobank and Nordea, which makes this the euro banking sector's own bid for a MiCA electronic money token. The planned reserve puts at least 40% in bank deposits and the remainder in short-term euro-area sovereign bonds spread across EU countries, with 24/7 {{term:redemption}}redemption{{/term}} promised. The stated plan is Ethereum first, using the Fireblocks ERC-20F standard with built-in allowlist and denylist controls and a permissioned KYC layer, then Polygon and Base; the September 2026 Ethereum confirmation came through secondary reports rather than a Qivalis press release. The licence clears the regulatory gate, but issuance still waits on the remaining MiCA requirements and a published white paper, and Qivalis has published neither a ticker nor a launch date. Until then, reserves, {{term:custody}}custody{{/term}} and redemption rights remain pre-launch commitments.",
-    "updatedAt": "2026-10-19",
+    "text": "Qivalis is a consortium of 37 European banks across 15 countries, including BNP Paribas, ING, UniCredit, BBVA, ABN AMRO, Intesa Sanpaolo, Rabobank and Nordea. De Nederlandsche Bank authorised Qivalis as an electronic money institution in October 2026, clearing its regulatory gate under MiCA. On December 8, 2026, Qivalis published its Article 51 MiCA white paper and began issuing qivalis EUR (EURqi) on Ethereum to selected institutional partners for end-to-end integration and live operational testing. The planned reserve places at least 40% in bank deposits and the remainder in short-term euro-area sovereign bonds diversified across EU countries, with 24/7 par {{term:redemption}}redemption{{/term}} under Article 49 MiCA. Qivalis builds on Fireblocks's ERC-20F standard with allowlist, denylist and permissioned KYC controls, targeting broader market access and public listings in early 2027. The durable constraint is that issuance remains closed to onboarded B2B partners, and neither reserve {{term:custody}}custody{{/term}} breakdowns nor independent attestations are published yet.",
+    "updatedAt": "2026-12-16",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "model": "gemini-4-neon",
+    "factsAsOf": "2026-12-16"
   },
   "pusd-polaris": {
     "title": "Pre-launch pETH CDP dollar with Earn Pool yield",

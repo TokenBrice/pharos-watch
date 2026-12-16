@@ -16,9 +16,9 @@
   "detailProvider": "commodity",
   "launchDate": "2026-02-10",
   "listingStatusReview": {
-    "changedAt": "2026-10-25",
-    "reason": "Missing lane: supply. tGLD's commodity path needs a fresh CoinGecko market cap, which was 54 hours stale on October 25 2026; CoinGecko and DefiLlama do quote a price.",
-    "reviewBy": "2026-12-24"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: supply freshness. On 2026-12-16 CoinGecko tenbin-gold market cap ($457,909) was 15 days stale (last updated 2026-12-01), failing the commodity supply gate, and coins.llama.fi ($3,651.36) sat 3.7% above CoinGecko ($3,521.38).",
+    "reviewBy": "2027-02-14"
   },
   "geckoId": "tenbin-gold",
   "links": [

@@ -86,8 +86,8 @@
   ],
   "launchDate": "2026-06-18",
   "listingStatusReview": {
-    "changedAt": "2026-11-01",
-    "reason": "Missing lane: price. CoinGecko zelleusd is a preview listing with null price and market cap, DefiLlama does not list ZLUSD, and no DEX pool exists for the Solana mint. Supply is observable on-chain at 137,650 ZLUSD, below the $5M review threshold.",
-    "reviewBy": "2026-12-31"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: price. On 2026-12-16 CoinGecko zelleusd remains a preview listing with null price, null market cap and zero tickers, DefiLlama does not list ZLUSD, and coins.llama.fi has no quote. Solana supply is 147,451.11 ZLUSD at slot 482172462, below the $5M review threshold.",
+    "reviewBy": "2027-02-14"
   }
 }

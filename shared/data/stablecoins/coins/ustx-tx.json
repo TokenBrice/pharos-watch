@@ -30,9 +30,9 @@
   "launchPhase": "launched",
   "launchPhaseDetail": "tx launched USTX on October 20 2026, issued by Brale and backed 1:1 by US dollar reserves; users mint it on the tx chain by depositing USDC from Ethereum, Solana, Base or Polygon. The issuer has published no asset details, but the chain shows USTX, created on October 8 2026, as denom uustx-core1rfxrg75fzuq5hgnnymjgsxj70d9w9cs8xuza7x with 6 decimals, clawback enabled and an issuer-owned extension contract that can pause transfers and blacklist addresses. Supply was 4,833 USTX across 55 holders on November 1 2026. USTX is live, but Pharos tracks it pre-launch because no price listing or redemption terms have been published and the tx chain is not a Pharos-supported chain, so its supply cannot enter runtime data.",
   "listingStatusReview": {
-    "changedAt": "2026-10-30",
-    "reason": "Missing lanes: price and supply. USTX exists on the tx chain as denom uustx-core1rfxrg75fzuq5hgnnymjgsxj70d9w9cs8xuza7x with 6 decimals, but Pharos does not support that chain and neither CoinGecko nor DefiLlama lists it.",
-    "reviewBy": "2026-12-20"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lanes: price and supply. On 2026-12-16 USTX remains absent from CoinGecko and DefiLlama and the tx chain is still unsupported by Pharos; renewed pending a chain-support or listing-scope decision.",
+    "reviewBy": "2027-02-14"
   },
   "milestones": [
     {

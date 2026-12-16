@@ -132,7 +132,7 @@
       "type": "milestone",
       "title": "Polaris docs rename the USDp Earn Vault to the Earn Pool",
       "description": "Commit 1c1b0b9 in the public polaris-docs repository replaced the Earn Vaults page with an Earn Pools page, now live at docs.polaris.finance/architecture/earn-pools. USDp deposited in the Earn Pool absorbs liquidations below the 115% minimum collateral ratio and earns a protocol-defined minimum share of minter interest, paid in USDp, plus pETH liquidation gains. As liquidations occur, a deposit's USDp balance falls while its pETH balance rises, so depositors take on ETH exposure. Deposits are transferable NFTs; auto-compounding vaults are third-party products outside the core protocol.",
-      "sourceUrl": "https://github.com/Polaris-Finance/polaris-docs/commit/1c1b0b9b97c6298f4c38028d47a993de42733c12"
+      "sourceUrl": "https://docs.polaris.finance/architecture/earn-pools"
     },
     {
       "date": "2026-10-26",

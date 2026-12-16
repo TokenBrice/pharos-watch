@@ -169,8 +169,8 @@
   },
   "launchDate": "2026-07-10",
   "listingStatusReview": {
-    "changedAt": "2026-10-25",
-    "reason": "Missing lane: price. No admissible source quotes kUSD: DefiLlama 402 has a null price and CoinGecko does not list it. Supply is observable on Base and on DefiLlama.",
-    "reviewBy": "2026-12-24"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: price and negligible scale. On 2026-12-16 DefiLlama 402 shows price=null and ~$110 circulating supply with no CoinGecko listing; renewed pending a scale or listing-scope decision.",
+    "reviewBy": "2027-02-14"
   }
 }
