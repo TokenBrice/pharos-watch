@@ -673,10 +673,10 @@
         "modulesOrGuardsStatus": "none-detected",
         "executionScope": {
           "controllerDeployment": "solana:8d36iv2YUD8yDChuVZchx1NqE4qkDWCAEgsUEEUqzbB6",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-16",
+          "observedAt": "2026-12-16",
+          "expiresAt": "2027-01-15",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
           "confidence": "partial",
           "sources": [
             {
@@ -688,19 +688,19 @@
               "url": "https://solana.com/docs/programs/deploying"
             },
             {
-              "label": "Pinned Solana slot 472602264 (2026-11-22T16:08:27.000Z, blockhash BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5): controller program 7tXjmbkZ, ProgramData 7u9rE6ES (lastDeploySlot 326714033, ELF SHA-256 3d66128a...), upgradeAuthority 8d36iv2Y (system-owned zero-data non-executable), and SPL mint 34mJztT9 authorities unchanged",
-              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+              "label": "Pinned finalized Solana slot 482282608 (2026-12-16T17:10:21Z, blockhash HeXJogRPrJsapqeGggbze63RfDWbjucVEWW8iGSi7J7c): controller program 7tXjmbkZ, ProgramData 7u9rE6ES (lastDeploySlot 326714033, ELF SHA-256 3d66128a...), upgradeAuthority 8d36iv2Y (system-owned zero-data non-executable), and SPL mint authorities unchanged",
+              "url": "https://explorer.solana.com/block/482282608"
             }
           ],
           "pin": {
-            "position": "472602264",
-            "hash": "BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5",
+            "position": "482282608",
+            "hash": "HeXJogRPrJsapqeGggbze63RfDWbjucVEWW8iGSi7J7c",
             "runtimeIdentity": "system-owned:zero-data:non-executable",
             "signerIdentity": "solana:8d36iv2YUD8yDChuVZchx1NqE4qkDWCAEgsUEEUqzbB6"
           },
           "observedState": {
-            "position": "472602264",
-            "hash": "BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5",
+            "position": "482282608",
+            "hash": "HeXJogRPrJsapqeGggbze63RfDWbjucVEWW8iGSi7J7c",
             "runtimeIdentity": "system-owned:zero-data:non-executable",
             "signerIdentity": "solana:8d36iv2YUD8yDChuVZchx1NqE4qkDWCAEgsUEEUqzbB6"
           },
@@ -749,8 +749,8 @@
             }
           ]
         },
-        "observedAt": "2026-11-22",
-        "observedBlock": 472602264,
+        "observedAt": "2026-12-16",
+        "observedBlock": 482282608,
         "sources": [
           {
             "label": "Solana JSON-RPC (publicnode)",

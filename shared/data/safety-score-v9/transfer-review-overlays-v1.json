@@ -9064,15 +9064,15 @@
       "transferScopeAttestation": {
         "kind": "single-deployment-attribution",
         "version": 1,
-        "reviewedAt": "2026-11-22",
-        "expiresAt": "2026-12-22",
-        "reviewer": "Pharos R-SCOPE-4 renewal 2026-11-22 (#945 Wave B)",
+        "reviewedAt": "2026-12-16",
+        "expiresAt": "2027-01-15",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-12-16 (#945 Wave B)",
         "deploymentKey": "ethereum:0xfc8c624b6080a0a780583799f2a862de936f6e22",
         "exhaustiveLiability": true,
         "sources": [
           {
-            "label": "Reviewed sole exact liability deployment at Ethereum block 26471665 (2026-11-22T15:50:47.000Z; hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68), re-read 2026-11-22: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 499889506949286975164705732 at 18 decimals; share asset 0x8292bb45bf1ee4d140127049757c2e0ff06317ed; runtime code keccak 0x0b10d3ab9979405d0970771ee305d10e8c62ea4afd94a6176a7db3ecd97dfd9a",
-            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            "label": "Reviewed sole exact liability deployment at finalized Ethereum block 26644213 (2026-12-16T16:54:47Z; hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2), re-read 2026-12-16: sendSharesGate, receiveSharesGate and receiveAssetsGate still zero with those setters abdicated; deposit-only sendAssetsGate still zero with setSendAssetsGate not abdicated; share asset and runtime code keccak unchanged from the 2026-11-22 attestation; no other liability deployment",
+            "url": "https://etherscan.io/block/26644213"
           },
           {
             "label": "Blockscout verified VaultV2 source (verified 2026-09-02T01:19:39.917710Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
@@ -11164,15 +11164,15 @@
       "transferScopeAttestation": {
         "kind": "single-deployment-attribution",
         "version": 1,
-        "reviewedAt": "2026-11-22",
-        "expiresAt": "2026-12-22",
-        "reviewer": "Pharos R-SCOPE-4 renewal 2026-11-22 (#945 Wave B)",
+        "reviewedAt": "2026-12-16",
+        "expiresAt": "2027-01-15",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-12-16 (#945 Wave B)",
         "deploymentKey": "ethereum:0x69af64f409c08e9076bf7f3ed9db3a7409717161",
         "exhaustiveLiability": true,
         "sources": [
           {
-            "label": "Reviewed sole exact liability deployment at Ethereum block 26471665 (2026-11-22T15:50:47.000Z; hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68), re-read 2026-11-22: EIP-1967 implementation slot still binds 0x29ed41cb1013a4df63d87b82346b384847db7511; owner()=0xd173e69192b9ff22069aa913ef6e6e94b19f0778, paused()=false, totalSupply raw 3900000000000 at 8 decimals; proxy runtime keccak 0x83a07bf9dad5cf079394093f6515d474baa8c83af5f9a780ee8027340e52c944",
-            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            "label": "Reviewed sole exact liability deployment at finalized Ethereum block 26644213 (2026-12-16T16:54:47Z; hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2), re-read 2026-12-16: EIP-1967 implementation 0x29ed41cb1013a4df63d87b82346b384847db7511, owner, paused state and proxy runtime keccak unchanged from the 2026-11-22 attestation; no other liability deployment",
+            "url": "https://etherscan.io/block/26644213"
           },
           {
             "label": "Sourcify exact runtime match for the reviewed HKGXToken implementation (matchId 9672084, verified 2025-10-28T02:30:27Z); retrieved 2026-10-29",
@@ -11230,15 +11230,15 @@
       "transferScopeAttestation": {
         "kind": "single-deployment-attribution",
         "version": 1,
-        "reviewedAt": "2026-11-22",
-        "expiresAt": "2026-12-22",
-        "reviewer": "Pharos R-SCOPE-4 renewal 2026-11-22 (#945 Wave B)",
+        "reviewedAt": "2026-12-16",
+        "expiresAt": "2027-01-15",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-12-16 (#945 Wave B)",
         "deploymentKey": "solana:5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ",
         "exhaustiveLiability": true,
         "sources": [
           {
-            "label": "Exact-slot Alchemy getAccountInfo of the reviewed sole mint at finalized Solana slot 472602264 (2026-11-22T16:08:27.000Z; blockhash BsXh74skDrSqwzgUUYtMPiRe3vLAp23m53ijJB7791f5): mintAuthority UuicDY26j4dUf5QraXJ99PwPzGwZjRWZmnxcyMhJAgk, freezeAuthority 78gLf8nzh9KpfgHJ3dXN61frauTzdAw5yeBXQbFsVnZi, mint-close UuicDY26j4dUf5QraXJ99PwPzGwZjRWZmnxcyMhJAgk, metadata update UuicDY26j4dUf5QraXJ99PwPzGwZjRWZmnxcyMhJAgk, pausable/freeze/metadata-pointer/transfer-hook authority 78gLf8nzh9KpfgHJ3dXN61frauTzdAw5yeBXQbFsVnZi, permanent delegate 3DkHJVMsC7zLLdBa7SamKpr4r6jC9C8AWQdzzvcYjVdc, fee and interest authority 96h1KDUmgqkn6EsSiYFsNiezhEJeB4jEioKmJRZ6Y849, all unchanged; paused=false, default state initialized, transfer-hook program unset, supply 10,177,042 at 6 decimals",
-            "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            "label": "Exact-slot getAccountInfo of the reviewed sole mint at finalized Solana slot 482282834 (2026-12-16T17:11:10Z; blockhash AS6xrcCsiJnZfMpBGAYjzhBMwdSbMu7A5RXBL6B6ugtb), re-read 2026-12-16: mint, freeze, mint-close, metadata-update, pausable/metadata-pointer/transfer-hook, permanent-delegate and fee/interest authorities unchanged from the 2026-11-22 attestation; paused=false, default state initialized, transfer-hook program unset; no other liability deployment",
+            "url": "https://explorer.solana.com/block/482282834"
           }
         ]
       }

@@ -575,8 +575,8 @@
           "controlRef": "stellar:GBYIQXBKEB655EB3WTRITS6RR5GXEP6SQRBLPREZHNFYKT7WBMTMPR3H",
           "question": "Does the exact Soroban token-owner/PermissionManager-admin account use Dfns, and is its signing key secured by MPC, HSM, hardware wallet or another model? Published relayer-provider statements do not identify this admin key. Provide the wallet/address mapping and effective signing-policy approval boundary; no protective custody model is inferred.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2WSpikoUsd)",
+          "reviewedAt": "2026-12-16",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
           "sources": [
             {
               "label": "Spiko multi-chain transaction-signing infrastructure",
@@ -589,6 +589,10 @@
             {
               "label": "Dfns available key-security models",
               "url": "https://dfns.co/key-management"
+            },
+            {
+              "label": "Pinned Stellar ledger 66029941 (2026-12-16T17:10:21Z, hash c84861eebd85ca6e84e17273fbd968743d0fa9b9a7278d83ec2f7e1bfb0c1a79): admin account still has a single ed25519 signer of weight 1, thresholds 0/0/0 and all flags false; no new Dfns address-mapping disclosure, so the question stays open",
+              "url": "https://horizon.stellar.org/ledgers/66029941"
             }
           ]
         }

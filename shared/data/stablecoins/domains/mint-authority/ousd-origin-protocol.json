@@ -136,16 +136,16 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
           "version": "1.4.1",
-          "observedBlock": 26471665,
+          "observedBlock": 26644213,
           "source": "onchain",
-          "observedAt": "2026-11-22"
+          "observedAt": "2026-12-16"
         },
         "executionScope": {
           "controllerDeployment": "ethereum:0x4ff1b9d9ba8558f5eafcec096318ea0d8b541971",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-16",
+          "observedAt": "2026-12-16",
+          "expiresAt": "2027-01-15",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
           "confidence": "partial",
           "sources": [
             {
@@ -157,8 +157,8 @@
               "url": "https://raw.githubusercontent.com/safe-global/safe-smart-account/v1.4.1/contracts/base/ModuleManager.sol"
             },
             {
-              "label": "Pinned OUSD Vault implementation: governor-or-strategist withdrawal to the Vault only",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x82948060c4b72684bededec342350ab344975145"
+              "label": "Pinned finalized Ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, timelock 172800, 4 active modules and runtime hashes unchanged; module 0x630c1763 remains disabled (since block 26327980)",
+              "url": "https://etherscan.io/block/26644213"
             },
             {
               "label": "Verified Curve bribe module: operator-mutable targets and Safe-funded ETH calls",
@@ -194,16 +194,16 @@
             }
           ],
           "pin": {
-            "position": "26471665",
-            "hash": "0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68",
+            "position": "26644213",
+            "hash": "0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
             "runtimeIdentity": "sha256-rpc-code-text:c7404fa90f9417f24a7f3e1ee736d3f7843f419188a98921fa385dac0e8a693b",
-            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26471665"
+            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26644213"
           },
           "observedState": {
-            "position": "26471665",
-            "hash": "0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68",
+            "position": "26644213",
+            "hash": "0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
             "runtimeIdentity": "sha256-rpc-code-text:c7404fa90f9417f24a7f3e1ee736d3f7843f419188a98921fa385dac0e8a693b",
-            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26471665"
+            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26644213"
           },
           "inventory": "partial",
           "closure": {
@@ -300,8 +300,8 @@
             "url": "https://eth.blockscout.com/address/0x4ff1b9d9ba8558f5eafcec096318ea0d8b541971"
           }
         ],
-        "observedAt": "2026-11-22",
-        "observedBlock": 26471665
+        "observedAt": "2026-12-16",
+        "observedBlock": 26644213
       }
     ],
     "economicCapSemantics": "unbounded",
