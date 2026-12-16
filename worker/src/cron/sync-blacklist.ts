@@ -156,7 +156,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   // Without it, a skipped tail leaves zero-attempt events absent from the
   // queue the repair lane and the operator runbook read.
   try {
-    await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000));
+    await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal);
   } catch (err) {
     logWorkerEventArgs("handler", "warn", "[sync-blacklist] Amount repair queue refresh failed:", err);
   }
@@ -417,6 +417,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     `).all<{ configKey: string; count: number }>(),
     3,
     signal,
+    { waitOutResourceWindow: true },
   );
   const decodeRetryCounts = Object.fromEntries(
     (decodeRetryRows.results ?? []).map((row) => [row.configKey, row.count]),

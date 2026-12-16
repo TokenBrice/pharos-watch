@@ -101,6 +101,8 @@ function changedRows(result: D1Result): number {
   return typeof result.meta?.changes === "number" ? result.meta.changes : 0;
 }
 
+const BLACKLIST_D1_RETRY_OPTIONS = { waitOutResourceWindow: true } as const;
+
 export async function claimBlacklistConfigAttempt(
   db: D1Database,
   state: BlacklistConfigState,
@@ -108,27 +110,18 @@ export async function claimBlacklistConfigAttempt(
   signal?: AbortSignal,
 ): Promise<BlacklistConfigAttempt | null> {
   const configKey = normalizeBlacklistSyncStateKey(state.configKey);
-  await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `/* blacklist-state-bootstrap */
+  const bootstrapStmt = db
+    .prepare(
+      `/* blacklist-state-bootstrap */
        INSERT INTO blacklist_sync_state
          (config_key, last_block, cursor_kind, cursor_value)
        VALUES (?, ?, ?, ?)
        ON CONFLICT(config_key) DO NOTHING`,
-        )
-        .bind(configKey, state.cursorValue, state.cursorKind, state.cursorValue)
-        .run(),
-    3,
-    signal,
-  );
-
-  const result = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `/* blacklist-state-claim */
+    )
+    .bind(configKey, state.cursorValue, state.cursorKind, state.cursorValue);
+  const claimStmt = db
+    .prepare(
+      `/* blacklist-state-claim */
        UPDATE blacklist_sync_state
        SET
          cursor_kind = ?,
@@ -140,14 +133,17 @@ export async function claimBlacklistConfigAttempt(
        WHERE config_key = ?
          AND attempt_generation = ?
          AND MAX(last_block, COALESCE(cursor_value, 0)) = ?`,
-        )
-        .bind(state.cursorKind, attemptedAt, configKey, state.attemptGeneration, state.cursorValue)
-        .run(),
+    )
+    .bind(state.cursorKind, attemptedAt, configKey, state.attemptGeneration, state.cursorValue);
+
+  const [, result] = await runWithOverloadRetry(
+    () => db.batch([bootstrapStmt, claimStmt]),
     3,
     signal,
+    BLACKLIST_D1_RETRY_OPTIONS,
   );
 
-  if (changedRows(result) !== 1) return null;
+  if (!result || changedRows(result) !== 1) return null;
   return {
     configKey,
     cursorKind: state.cursorKind,
@@ -241,6 +237,7 @@ export async function finalizeBlacklistConfigAttempt(
         .run(),
     3,
     signal,
+    BLACKLIST_D1_RETRY_OPTIONS,
   );
 
   return changedRows(result) === 1;
@@ -284,7 +281,7 @@ export async function recordBlacklistConfigSkips(
         ),
     );
   }
-  await batchExecute(db, statements, { signal });
+  await batchExecute(db, statements, { signal, waitOutResourceWindow: true });
 }
 
 export function getOldestBlacklistSuccessAt(states: readonly BlacklistConfigState[]): {

@@ -408,7 +408,7 @@ export async function backfillTronBlacklistAmounts(
 
   // The EVM lane refreshes the queue too, but it is skipped when the Etherscan
   // circuit is open while this lane still runs, so the queue must be refreshed here.
-  await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000));
+  await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal);
 
   const rows = await db
     .prepare(

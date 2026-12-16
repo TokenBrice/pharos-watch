@@ -1,4 +1,5 @@
 import { isRecord } from "@shared/lib/type-guards";
+import { runWithOverloadRetry } from "../d1-overload-retry";
 
 export type BlacklistDecodeFailureReason = "invalid-log-identity" | "invalid-address" | "invalid-direction-bool" | "invalid-address-array";
 
@@ -55,7 +56,12 @@ export async function quarantineBlacklistDecodeFailure(
         (byte) => byte.toString(16).padStart(2, "0")).join("")
       : identity;
     const key = `blacklist:decode-retry:${configKey}:${evidenceId}`;
-    const prior = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(key).first<{ value: string }>();
+    const prior = await runWithOverloadRetry(
+      () => db.prepare("SELECT value FROM cache WHERE key = ?").bind(key).first<{ value: string }>(),
+      3,
+      undefined,
+      { waitOutResourceWindow: true },
+    );
     const parsed: unknown = prior ? JSON.parse(prior.value) : null;
     const state = isRecord(parsed) ? parsed : null;
     if (state?.quarantined === true) return true;
@@ -65,12 +71,17 @@ export async function quarantineBlacklistDecodeFailure(
     // Retain bounded identity/payload evidence indefinitely for repair, without
     // letting a corrupt provider payload exceed D1's row limit and hold the frontier.
     const retained = boundedEvidence(evidence);
-    await db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+    await runWithOverloadRetry(
+      () => db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
-      .bind(key, JSON.stringify({ attempts, observation, quarantined, reason,
-        disposition: quarantined ? "decode-retry-exhausted" : "decode-retry",
-        evidence: retained.fields, evidenceTruncated: retained.truncated }), Math.floor(Date.now() / 1000))
-      .run();
+        .bind(key, JSON.stringify({ attempts, observation, quarantined, reason,
+          disposition: quarantined ? "decode-retry-exhausted" : "decode-retry",
+          evidence: retained.fields, evidenceTruncated: retained.truncated }), Math.floor(Date.now() / 1000))
+        .run(),
+      3,
+      undefined,
+      { waitOutResourceWindow: true },
+    );
     return quarantined;
   } catch {
     // A failed durable write is not permission to consume the malformed log.

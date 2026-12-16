@@ -475,7 +475,7 @@ export async function backfillAmounts(
     return { runtimeBudgetReached: true, attempted: 0, resolved: 0, retried: 0, unrecoverable: 0 };
   }
 
-  await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000));
+  await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal);
 
   const buildAttemptUpdate = (
     row: BlacklistAmountSelectedState & { id: string },
