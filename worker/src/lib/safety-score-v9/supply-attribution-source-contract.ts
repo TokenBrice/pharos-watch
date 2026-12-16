@@ -2,37 +2,30 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { BaseInputGenerationIdSchema, Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { z } from "zod";
-import { sortedRecord } from "@shared/lib/compare";
-import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
-import { ChainPartitionProvenanceSchema } from "@shared/types/supply";
+import type { ChainPartitionProvenance } from "@shared/types/supply";
+import {
+  ChainSplitProvenanceSchema,
+  chainSplitRowsSha256,
+  type ChainSplitProvenance,
+} from "../report-cards-fixed-input-contract";
 import { parseJson } from "../json-parse";
+
+// Compile-time check that ChainSplitProvenance stays aligned with ChainPartitionProvenance without pulling @shared/types/supply into the V9 evaluator closure.
+type AssertEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : never;
+const _assertSplitBasis: AssertEqual<ChainSplitProvenance["basis"], ChainPartitionProvenance["basis"]> = true;
+const _assertSplitAdmission: AssertEqual<ChainSplitProvenance["admission"], ChainPartitionProvenance["admission"]> = true;
+const _assertSplitObservedAt: AssertEqual<ChainSplitProvenance["originalSplitSec"], ChainPartitionProvenance["observedAt"]> = true;
+void _assertSplitBasis;
+void _assertSplitAdmission;
+void _assertSplitObservedAt;
+
+export { ChainSplitProvenanceSchema, chainSplitRowsSha256, type ChainSplitProvenance };
 
 export const SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_SOURCE_CACHE_KEY =
   "safety-score-v9:supply-attribution-source:v1";
 
 /** One input-preparation cycle: every attribution run between two prepares can read the latest input. */
 export const SOURCE_FIXED_INPUT_MAX_AGE_SEC = CRON_INTERVALS["prepare-safety-score-v9-input"];
-
-/**
- * Shadow-only lineage of an on-chain split apportioned onto a source-owned
- * aggregate, retained from the same accepted stablecoins asset packet. It binds
- * the original split read clock and carry state to that packet's generation and
- * exact captured chain rows. No compiler or evaluator reads it.
- */
-export const ChainSplitProvenanceSchema = z.strictObject({
-  basis: ChainPartitionProvenanceSchema.shape.basis,
-  admission: ChainPartitionProvenanceSchema.shape.admission,
-  originalSplitSec: ChainPartitionProvenanceSchema.shape.observedAt,
-  sourceUpdatedAtSec: z.number().int().nonnegative(),
-  chainRowsSha256: Sha256Schema,
-});
-export type ChainSplitProvenance = z.infer<typeof ChainSplitProvenanceSchema>;
-
-/** Exact inventory binding for {@link ChainSplitProvenanceSchema}: the captured current chain rows. */
-export function chainSplitRowsSha256(rows: Readonly<Record<string, { current: number }>>): string {
-  return domainDigest("safety-score-v9.chain-split-rows.v1",
-    sortedRecord(Object.fromEntries(Object.entries(rows).map(([label, row]) => [label, { current: row.current }]))));
-}
 
 const AggregateCirculatingByIdSchema = z.record(
   z.string(),

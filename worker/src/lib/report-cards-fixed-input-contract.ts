@@ -5,6 +5,8 @@ import { RedemptionBackstopMapSchema } from "@shared/types/redemption";
 import { ReserveSliceSchema } from "@shared/types/reserves";
 import { LiveReserveSnapshotProvenanceSchema } from "@shared/lib/safety-score-v9/reserve-provenance";
 import { sortedRecord } from "@shared/lib/compare";
+import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -19,7 +21,27 @@ import {
   projectSafetyScoreV9PegScoreResult,
   SafetyScoreV9PegProvenanceSummarySchema,
 } from "./safety-score-v9/peg-provenance";
-import { ChainSplitProvenanceSchema } from "./safety-score-v9/supply-attribution-source-contract";
+
+/**
+ * Shadow-only lineage of an on-chain split apportioned onto a source-owned
+ * aggregate, retained from the same accepted stablecoins asset packet. It binds
+ * the original split read clock and carry state to that packet's generation and
+ * exact captured chain rows. No compiler or evaluator reads it.
+ */
+export const ChainSplitProvenanceSchema = z.strictObject({
+  basis: z.literal("onchain-share"),
+  admission: z.enum(["entered", "retained", "carried"]),
+  originalSplitSec: z.number().int().positive(),
+  sourceUpdatedAtSec: z.number().int().nonnegative(),
+  chainRowsSha256: Sha256Schema,
+});
+export type ChainSplitProvenance = z.infer<typeof ChainSplitProvenanceSchema>;
+
+/** Exact inventory binding for {@link ChainSplitProvenanceSchema}: the captured current chain rows. */
+export function chainSplitRowsSha256(rows: Readonly<Record<string, { current: number }>>): string {
+  return domainDigest("safety-score-v9.chain-split-rows.v1",
+    sortedRecord(Object.fromEntries(Object.entries(rows).map(([label, row]) => [label, { current: row.current }]))));
+}
 import {
   normalizeReviewedDeploymentAttribution,
   reviewedDeploymentAttributionValidationError,
