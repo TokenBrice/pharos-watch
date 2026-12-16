@@ -19,6 +19,7 @@ import {
   projectSafetyScoreV9PegScoreResult,
   SafetyScoreV9PegProvenanceSummarySchema,
 } from "./safety-score-v9/peg-provenance";
+import { ChainSplitProvenanceSchema } from "./safety-score-v9/supply-attribution-source-contract";
 import {
   normalizeReviewedDeploymentAttribution,
   reviewedDeploymentAttributionValidationError,
@@ -155,6 +156,9 @@ export function createFixedInputPayloadFields<
         }),
       )
       .default({}),
+    // Optional, never defaulted: absent on captures predating the shadow
+    // split-provenance clock, so their base-input identity is unchanged.
+    chainSplitProvenanceById: z.record(z.string(), ChainSplitProvenanceSchema).optional(),
     safetyScoreV9SupplyAttributionById: z
       .record(z.string(), SafetyScoreV9SupplyAttributionSchema)
       .default({}),
@@ -483,6 +487,7 @@ interface CommonNormalizationInput {
   liveReserveProvenanceMap: Record<string, unknown>;
   chainCirculatingById: Record<string, unknown>;
   aggregateCirculatingById: Record<string, unknown>;
+  chainSplitProvenanceById?: Record<string, unknown>;
   safetyScoreV9SupplyAttributionById: Record<string, SafetyScoreV9SupplyAttribution>;
   evidenceJournalById: Record<string, unknown>;
   supplyAttributionJournalById: Record<string, unknown>;
@@ -524,6 +529,9 @@ export function normalizeCommonFixedInputRecords<T extends CommonNormalizationIn
     liveReserveProvenanceMap: sortedInputRecord(input.liveReserveProvenanceMap),
     chainCirculatingById: sortedInputRecord(input.chainCirculatingById),
     aggregateCirculatingById: sortedInputRecord(input.aggregateCirculatingById),
+    ...(input.chainSplitProvenanceById === undefined ? {} : {
+      chainSplitProvenanceById: sortedInputRecord(input.chainSplitProvenanceById),
+    }),
     safetyScoreV9SupplyAttributionById: sortedRecord(
       Object.fromEntries(
         Object.entries(input.safetyScoreV9SupplyAttributionById).map(([assetId, attribution]) => [

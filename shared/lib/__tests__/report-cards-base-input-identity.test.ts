@@ -148,6 +148,9 @@ describe("report-card base-input identity", () => {
     const baseline = deriveReportCardsBaseInputGenerationId(source());
     expect(baseline).toBe("report-cards-input:v1:5ed20a2639a869bb194fb25a8df0799612ada899efc673e0dd7a8e9bbd9359e5");
     expect(deriveReportCardsBaseInputGenerationId({ ...source(), safetyScoreV9DirectionalPeg: undefined })).toBe(baseline);
+    expect(deriveReportCardsBaseInputGenerationId({ ...source(), chainSplitProvenanceById: undefined })).toBe(baseline);
+    const split = projectReportCardsBaseInputIdentityV1({ ...source(), chainSplitProvenanceById: {} }).normalizedSnapshotDigests;
+    expect(split.scoreBearingFreshnessSha256).not.toBe(projectReportCardsBaseInputIdentityV1(source()).normalizedSnapshotDigests.scoreBearingFreshnessSha256);
   });
 
   it("binds the directional peg input as a score-bearing fact only when present", () => {

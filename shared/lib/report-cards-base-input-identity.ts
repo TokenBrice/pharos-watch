@@ -44,6 +44,9 @@ export interface ReportCardsBaseInputSourceV1 {
   // such field. Absent projects as an empty map — the same value the fixed-input
   // schema default supplies — so a pre-field envelope has exactly one identity.
   aggregateCirculatingById?: Readonly<Record<string, unknown>>;
+  // Optional shadow split-provenance clocks. Included only when present, so a
+  // capture predating the field keeps exactly one identity.
+  chainSplitProvenanceById?: Readonly<Record<string, unknown>>;
   dexDeploymentSupplyCoverageById: Readonly<Record<string, unknown>>;
   liquidityStale: boolean;
   redemptionStale: boolean;
@@ -82,6 +85,9 @@ export function projectReportCardsBaseInputIdentityV1(
     redemptionStale: source.redemptionStale,
     inputFreshness: source.inputFreshness,
     liveReserveProvenanceMap: source.liveReserveProvenanceMap,
+    ...(source.chainSplitProvenanceById !== undefined
+      ? { chainSplitProvenanceById: source.chainSplitProvenanceById }
+      : {}),
   });
 
   return ReportCardsBaseInputIdentityV1Schema.parse({

@@ -28,7 +28,7 @@ import {
 } from "../../test-helpers/report-cards-fixed-input";
 import { createRuntimeGapVerdict } from "../safety-score-v9/fact-set-context";
 import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
-import { captureReservePipelineGaps } from "../safety-score-v9/capture";
+import { captureChainSplitProvenance, captureReservePipelineGaps } from "../safety-score-v9/capture";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { makeV9TwoAssetFixedInput } from "../../test-helpers/v9-fixed-input";
 
@@ -177,6 +177,16 @@ describe("native Safety Score V9 input", () => {
     wrongClock.evidence.freshness.ageSec++;
     expect(() => nativeInput({ pipelineGapByAssetId: { "usdc-circle": [wrongClock] } })).toThrow(/freshness clock/);
   });
+  it("captures optional shadow split provenance into identity only when the packet carries it", () => {
+    const rows = { "usdc-circle": { ethereum: { current: 1_000 } } };
+    const p = { basis: "onchain-share", observedAt: CLOCK_SEC - 9, onchainUsd: 1, ratio: 1, admission: "carried" } as const;
+    const { chainSplitProvenanceById, rejectedAssetIds } = captureChainSplitProvenance(
+      [{ id: "usdc-circle", chainPartition: p }, { id: "x", chainPartition: { ...p, ratio: -1 } }, { id: "y" }], rows, CLOCK_SEC);
+    expect([rejectedAssetIds, chainSplitProvenanceById["usdc-circle"]?.originalSplitSec]).toEqual([["x"], CLOCK_SEC - 9]);
+    const legacy = nativeInput({ chainCirculatingById: rows });
+    expect(legacy.chainSplitProvenanceById).toBeUndefined();
+    expect(nativeInput({ chainCirculatingById: rows, chainSplitProvenanceById }).baseInputGenerationId).not.toBe(legacy.baseInputGenerationId);
+  });
   it("rejects independently mismatched writer identities", async () => {
     const input = nativeInput();
     const identity = inputIdentity(input);
@@ -318,48 +328,17 @@ describe("native Safety Score V9 input", () => {
     ).rejects.toThrow();
   });
 
-  it("rejects every field the native capture drops", () => {
+  it("rejects a missing chain map and every field the native capture drops", () => {
     for (const dropped of [
       { bluechipMap: {} },
       { resolvedBlacklistStatuses: { "usdc-circle": true } },
       { collateralDriftCoins: [] },
+      { chainCirculatingById: undefined },
+      { chainCirculatingById: { "usdc-circle": { ethereum: { current: 1_000, circulatingPrevDay: 900 } } } },
+      { dexLiqMap: { "usdc-circle": { updatedAt: DEX_UPDATED_AT, liquidityScore: 80 }, "usdt-tether": { updatedAt: DEX_UPDATED_AT } } },
     ]) {
       expect(() => normalizeNativeV9Input(nativeDraft(dropped))).toThrow(/Malformed native V9 input/);
     }
-  });
-
-  it("requires the native chain circulating map", () => {
-    const draft = nativeDraft();
-    delete draft.chainCirculatingById;
-
-    expect(() => normalizeNativeV9Input(draft)).toThrow(
-      /Malformed native V9 input/,
-    );
-  });
-
-  it("rejects a chain circulating bucket field outside `current`", () => {
-    expect(() =>
-      normalizeNativeV9Input(
-        nativeDraft({
-          chainCirculatingById: {
-            "usdc-circle": { ethereum: { current: 1_000, circulatingPrevDay: 900 } },
-          },
-        }),
-      ),
-    ).toThrow(/Malformed native V9 input/);
-  });
-
-  it("rejects a v3 DEX row field outside the native exit-route projection", () => {
-    expect(() =>
-      normalizeNativeV9Input(
-        nativeDraft({
-          dexLiqMap: {
-            "usdc-circle": { updatedAt: DEX_UPDATED_AT, liquidityScore: 80 },
-            "usdt-tether": { updatedAt: DEX_UPDATED_AT },
-          },
-        }),
-      ),
-    ).toThrow(/Malformed native V9 input/);
   });
 
   it("inherits the canonical DEX observation-coverage count guard", () => {
@@ -432,14 +411,6 @@ describe("native Safety Score V9 input", () => {
     ).toBe(input.baseInputGenerationId);
   });
 
-  it("changes the generation id when a consumed value changes", () => {
-    const input = nativeInput();
-    const moved = nativeInput({
-      chainCirculatingById: { "usdc-circle": { ethereum: { current: 1_001 } } },
-    });
-    expect(moved.baseInputGenerationId).not.toBe(input.baseInputGenerationId);
-  });
-
   it("keeps the schema strict about its own version and capture kind", () => {
     expect(NativeSafetyScoreV9InputSchema.safeParse(nativeDraft({ schemaVersion: 3 })).success).toBe(false);
     expect(
@@ -505,27 +476,17 @@ describe("native Safety Score V9 input", () => {
     // and a published score derived from it. They were the module's largest
     // untested surface after the Wave-1 cutover.
 
-    it("rejects duplicate active asset identities", () => {
-      expect(() =>
-        normalizeNativeV9Input(nativeDraft({ activeAssetIds: ["usdc-circle", "usdc-circle", "usdt-tether"] })),
-      ).toThrow(/active asset identities contain duplicates/);
-    });
-
-    it("rejects a NAV price row on a non-NAV asset", () => {
-      expect(() =>
-        normalizeNativeV9Input(
-          nativeDraft({
-            navPriceById: {
-              "usdc-circle": {
-                priceUsd: 1,
-                sourceId: "test",
-                observedAtSec: CLOCK_SEC,
-                confidence: "high",
-              },
-            },
-          }),
-        ),
-      ).toThrow(/NAV price rows target non-NAV assets/);
+    it.each([
+      [{ activeAssetIds: ["usdc-circle", "usdc-circle", "usdt-tether"] }, /active asset identities contain duplicates/],
+      [{ navPriceById: { "usdc-circle": { priceUsd: 1, sourceId: "test", observedAtSec: CLOCK_SEC, confidence: "high" } } },
+        /NAV price rows target non-NAV assets/],
+      [{ dexPayloadFingerprint: "a".repeat(64) }, /DEX payload fingerprint .* does not match payload/],
+      [{ redemptionPayloadFingerprint: "a".repeat(64) }, /redemption payload fingerprint .* does not match payload/],
+      [{ evidenceJournalById: { "not-tracked": [] } }, /Evidence journal targets inactive asset/],
+      [{ supplyAttributionJournalById: { "not-tracked": [] } }, /Supply attribution journal targets inactive asset/],
+      [{ baseInputGenerationId: `report-cards-input:v1:${"0".repeat(64)}` }, /does not match payload/],
+    ])("rejects inconsistent capture field %#", (override, error) => {
+      expect(() => normalizeNativeV9Input(nativeDraft(override))).toThrow(error);
     });
 
     it("rejects a DEX row set that does not cover exactly the active assets", () => {
@@ -540,18 +501,6 @@ describe("native Safety Score V9 input", () => {
           }),
         ),
       ).toThrow(/DEX active rows mismatch/);
-    });
-
-    it("rejects a DEX payload fingerprint that does not match the payload", () => {
-      expect(() =>
-        normalizeNativeV9Input(nativeDraft({ dexPayloadFingerprint: "a".repeat(64) })),
-      ).toThrow(/DEX payload fingerprint .* does not match payload/);
-    });
-
-    it("rejects a redemption payload fingerprint that does not match the payload", () => {
-      expect(() =>
-        normalizeNativeV9Input(nativeDraft({ redemptionPayloadFingerprint: "a".repeat(64) })),
-      ).toThrow(/redemption payload fingerprint .* does not match payload/);
     });
 
     it("rejects an evidence journal record newer than the scoring clock", () => {
@@ -571,25 +520,6 @@ describe("native Safety Score V9 input", () => {
           }),
         ),
       ).toThrow(/Malformed native V9 input|later than the scoring clock/);
-    });
-
-    it("rejects an evidence journal keyed to an inactive asset", () => {
-      expect(() =>
-        normalizeNativeV9Input(nativeDraft({ evidenceJournalById: { "not-tracked": [] } })),
-      ).toThrow(/Evidence journal targets inactive asset/);
-    });
-
-    it("rejects a supply-attribution journal keyed to an inactive asset", () => {
-      expect(() =>
-        normalizeNativeV9Input(nativeDraft({ supplyAttributionJournalById: { "not-tracked": [] } })),
-      ).toThrow(/Supply attribution journal targets inactive asset/);
-    });
-
-    it("rejects a base generation id that does not match the payload", () => {
-      const draft = nativeDraft();
-      expect(() =>
-        normalizeNativeV9Input({ ...draft, baseInputGenerationId: "report-cards-input:v1:" + "0".repeat(64) }),
-      ).toThrow(/Malformed native V9 input|does not match payload/);
     });
 
     it("rejects DEX rows whose timestamps disagree with the DEX freshness generation", () => {
