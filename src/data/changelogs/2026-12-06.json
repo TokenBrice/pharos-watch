@@ -21,7 +21,7 @@
     {
       "label": "Catalog and live reserves",
       "tag": "coverage",
-      "description": "Alchemix alUSDb on Base joins at 367 active assets, and the alchemix-myt adapter (112 total) tracks V3 MYT vaults. Paxos Oct 30 reports, Mento Celo pinning, USDz, thUSD, bnbUSD, JupUSD and USDGO reserves also refresh.",
+      "description": "Alchemix alUSDb on Base joins at 367 active assets and the alchemix-myt adapter (112 total) tracks V3 MYT vaults. A Sunday wave renews 30 reserve compositions and resolves 19 of 24 unresolved bridge routes.",
       "href": "/coverage/"
     },
     {
@@ -37,9 +37,9 @@
       "href": "/methodology/scoring-changelog/"
     },
     {
-      "label": "Liquidity Score 7.62",
+      "label": "Liquidity Score 7.65",
       "tag": "feature",
-      "description": "Four releases, 7.59 to 7.62. Balancer's offline API retires, paused v3 vaults leave exit liquidity, CoinGecko refreshes require trade clocks, closed-session marks self-verify, and malformed Curve or Horizon rows isolate.",
+      "description": "Seven releases, 7.59 to 7.65. Balancer's offline API retires, paused v3 vaults leave exit liquidity, closed-session marks use their stage clock, and 156 duplicate Uniswap v3 pools (~$483M) dedupe by fee tier.",
       "href": "/methodology/liquidity-score-changelog/"
     },
     {
@@ -85,9 +85,9 @@
       "href": "/methodology/blacklist-tracker-changelog/"
     },
     {
-      "label": "Mint/burn 6.50",
+      "label": "Mint/burn 6.51",
       "tag": "feature",
-      "description": "Two releases, 6.49 and 6.50. Per-coin flow responses withhold whole-coin netFlowUsd while an established leg is missing, and logs undecodable across three scans write a durable quarantine receipt so ingestion advances.",
+      "description": "Three releases, 6.49 to 6.51. Flow responses withhold whole-coin netFlowUsd while a leg is missing, undecodable logs write a quarantine receipt, and never-admitted legs get a rotating catch-up turn.",
       "href": "/methodology/mint-burn-flow-changelog/"
     },
     {
@@ -98,93 +98,93 @@
     {
       "label": "Worker capacity and runtime",
       "tag": "infra",
-      "description": "V9 Queue mode clears its 7-day soak and drill, lifting caps to 640 catalog and 450 active. The public Worker adds the slim runtime registry, atomic DEX cutover, migration 0327, append ledgers and offline UI smoke.",
+      "description": "V9 Queue clears its 7-day soak, lifting caps to 640 catalog and 450 active. Migration 0327 and atomic DEX cutover land, Worker JSON reads schema-validate, and future-skewed clocks fail closed.",
       "href": "/status/"
     }
   ],
   "stats": {
-    "totalCommits": 272
+    "totalCommits": 340
   },
   "commits": [
     {
-      "hash": "77e0a79d",
-      "message": "fix(lint,v9): satisfy typed ESLint in jupusd/charts and finalize v9 manifest"
+      "hash": "e152ec62",
+      "message": "fix(worker): validate consumed editorial candidate and signal record fields in weekly recap row guard"
     },
     {
-      "hash": "851d71b6",
-      "message": "chore(liquidity,v9): add trade-clocked price-refresh to v7.62 changelog and refresh manifest"
+      "hash": "c674c437",
+      "message": "fix(worker): address PR-3A-1 R2 Seat 1 findings on capability fallback and weekly-recap array entries"
     },
     {
-      "hash": "0fe1a489",
-      "message": "fix(reserves): add bnbUSD USDT stable reserve and disclose WBNB pool bad debt"
+      "hash": "3ec4896d",
+      "message": "fix(worker): address all PR-3A-1 R1 Council findings across digest, sentinel, context, recap, and V9 storage"
     },
     {
-      "hash": "85095458",
-      "message": "fix(reserves): parse USDGO issuer assets[] cross-check schema"
+      "hash": "899b2d4d",
+      "message": "fix(worker): validate twelve G4 JSON.parse assertions across scheduled handlers and V9 publication storage"
     },
     {
-      "hash": "20e34d47",
-      "message": "fix(dex-liquidity): clock hourly contributor price refresh by CoinGecko trades"
+      "hash": "072db040",
+      "message": "refactor(worker): drain g4 JSON.parse assertion packet W3A-F3-P7"
     },
     {
-      "hash": "ccf018e4",
-      "message": "fix(reserves): date JupUSD reserves from parity-checked snapshots (D11 revisit)"
+      "hash": "cc029a53",
+      "message": "refactor(worker): drain nine G4 JSON.parse assertions across blacklist, depeg and mint-burn readers (W3A-F3-P6)"
     },
     {
-      "hash": "59312ceb",
-      "message": "fix(redemption): park sfrxUSD backstop as unquantified under owner decision D8"
+      "hash": "8047422b",
+      "message": "refactor(worker): drain g4 JSON.parse concrete-assertion sites (W3A-F3-P5)"
     },
     {
-      "hash": "30ebe17e",
-      "message": "fix(charts): quarantine non-USD chart bucket drift per bucket (R8)"
+      "hash": "9a7c3440",
+      "message": "refactor(cron): drain eight G4 JSON.parse assertions across tbill sources and reserve adapters (W3A-F3-P4)"
     },
     {
-      "hash": "5845a8b2",
-      "message": "fix(dex-liquidity): retire Balancer API and block paused Balancer v3 venues (v7.62)"
+      "hash": "bf80f769",
+      "message": "refactor(worker): validate ten G4 JSON.parse assertions across dex-liquidity, yield and cron-metadata (W3A-F3-P3)"
     },
     {
-      "hash": "1e7a9fb5",
-      "message": "fix(ci): drop unused evaluation-context export and tighten test helper types"
+      "hash": "e65d32c5",
+      "message": "refactor(worker): schema-admit 15 JSON.parse assertions across digest, ledger and stability-index readers (W3A-F3-P2)"
     },
     {
-      "hash": "c660ab0b",
-      "message": "fix(dex-discovery,depeg): fix CG census-collapse attribution, neutral DexScreener 1015, and pmUSD blind ack"
+      "hash": "1297ff33",
+      "message": "refactor(worker): replace JSON.parse casts with validated json-parse reads (W3A-F3-P1)"
     },
     {
-      "hash": "027ae11c",
-      "message": "fix(reserves,redemption): fix DOLA perimeter, cEUR FX closure, xGLD headers, and assurance manifests"
+      "hash": "5e6f57ea",
+      "message": "fix(bridge-risk): address all PR-2B-BRDG R1 Council findings and refresh detached incident reviews"
     },
     {
-      "hash": "6af9f3a1",
-      "message": "fix(d1,status): bound dex-liquidity history per coin and harden D1 overload retries"
+      "hash": "5ef09475",
+      "message": "curate(bridge-risk): refresh Wave 2B W2B-BRDG-EXTRA risk reviews"
     },
     {
-      "hash": "ae019fdc",
-      "message": "fix(charts,supply): re-baseline peggedCAD/supply drift and fix UTY & baseline bugs"
+      "hash": "c3b22513",
+      "message": "data(bridge): pin W2B-BRDG-CTRL-B Frax frxUSD and sfrxUSD controls"
     },
     {
-      "hash": "38983ef8",
-      "message": "fix(detail): suppress grade extremes and streak when malformedRows > 0"
+      "hash": "db346c34",
+      "message": "data(risk-review): refresh W2B-BRDG-CTRL-A bridge routes and controls (sUSDe, USDai, cNGN)"
     },
     {
-      "hash": "0a157fdd",
-      "message": "refactor(detail): read grade history from one v2 call, drop v1 client lane"
+      "hash": "6bb0b623",
+      "message": "chore(data): curate W2B-BRDG-UNRES-2 bridge routes and controls"
     },
     {
-      "hash": "750b37e8",
-      "message": "fix(guards): use AST comment ranges for inline escapes, anchor G2/G3 patterns, and recognize freshness budget _meta"
+      "hash": "9e95e200",
+      "message": "data(bridge-risk): resolve 19 of 24 unresolved routes on pinned reads (W2B-BRDG-UNRES-1)"
     },
     {
-      "hash": "78fc4728",
-      "message": "fix(ci): harden Worker ES2022 typecheck, Wrangler/cron/migration/freeze checks, and static guards"
+      "hash": "dc5c54a2",
+      "message": "data(xaut-tether): wire LayerZero providerKeys on XAUt0 routes with pinned OFT reads"
     },
     {
-      "hash": "0779e0ae",
-      "message": "fix(worker): bound concurrent fetches, V9 archive overlap, and sub-hourly CPU ceiling"
+      "hash": "66637602",
+      "message": "fix(reserves): preserve V9 gap/bound-fact pins on brlv/idrt/usdh and align sUSDai rationale"
     },
     {
-      "hash": "67b575d6",
-      "message": "fix(runtime): harden status holds, peg comparison, Uni V3 clocks, and freshness metadata"
+      "hash": "53634384",
+      "message": "fix(reserves): address all PR-2B-RESV Pre-Ship Review Council findings"
     }
   ]
 }
