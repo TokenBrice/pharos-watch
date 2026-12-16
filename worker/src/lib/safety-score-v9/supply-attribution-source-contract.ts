@@ -2,7 +2,24 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { BaseInputGenerationIdSchema, Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { z } from "zod";
+import type { ChainPartitionProvenance } from "@shared/types/supply";
+import {
+  ChainSplitProvenanceSchema,
+  chainSplitRowsSha256,
+  type ChainSplitProvenance,
+} from "../report-cards-fixed-input-contract";
 import { parseJson } from "../json-parse";
+
+// Compile-time check that ChainSplitProvenance stays aligned with ChainPartitionProvenance without pulling @shared/types/supply into the V9 evaluator closure.
+type AssertEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : never;
+const _assertSplitBasis: AssertEqual<ChainSplitProvenance["basis"], ChainPartitionProvenance["basis"]> = true;
+const _assertSplitAdmission: AssertEqual<ChainSplitProvenance["admission"], ChainPartitionProvenance["admission"]> = true;
+const _assertSplitObservedAt: AssertEqual<ChainSplitProvenance["originalSplitSec"], ChainPartitionProvenance["observedAt"]> = true;
+void _assertSplitBasis;
+void _assertSplitAdmission;
+void _assertSplitObservedAt;
+
+export { chainSplitRowsSha256, type ChainSplitProvenance };
 
 export const SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_SOURCE_CACHE_KEY =
   "safety-score-v9:supply-attribution-source:v1";
@@ -64,6 +81,8 @@ export const SafetyScoreV9SupplyAttributionSourceSchema = z
     activeAssetIds: z.array(z.string().min(1)),
     aggregateCirculatingById: AggregateCirculatingByIdSchema,
     chainCirculatingById: ChainCirculatingByIdSchema,
+    // Shadow-only original split lineage; absent on sources whose input carried none.
+    chainSplitProvenanceById: z.record(z.string(), ChainSplitProvenanceSchema).optional(),
     navPriceById: NavPriceByIdSchema.default({}),
     censusProjection: DeploymentSupplyCensusProjectionSchema.optional(),
   })
@@ -81,7 +100,7 @@ export type SafetyScoreV9SupplyAttributionInput = Pick<
   | "activeAssetIds"
   | "aggregateCirculatingById"
   | "chainCirculatingById"
-> & Partial<Pick<SafetyScoreV9SupplyAttributionSource, "navPriceById">>;
+> & Partial<Pick<SafetyScoreV9SupplyAttributionSource, "navPriceById" | "chainSplitProvenanceById">>;
 
 /** The census input surface: the whole active population, never the attribution allowlist. */
 export interface SafetyScoreV9DeploymentSupplyCensusSourceView {

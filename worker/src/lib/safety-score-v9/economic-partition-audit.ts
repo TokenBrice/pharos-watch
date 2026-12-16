@@ -14,6 +14,7 @@ import { resolveChainId } from "@shared/types/chain-identity";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID, type V9StructuralSignal } from "@shared/types/safety-score-v9";
 import type { SafetyScoreV9CandidatePipelineResult } from "./candidate";
+import { chainSplitRowsSha256 } from "./supply-attribution-source-contract";
 import { bridgeRouteObservationState } from "./extension-shared";
 import {
   buildReviewedEconomicDeploymentInventory, hasCompleteEligibleProviderSupply,
@@ -74,7 +75,28 @@ function providerProjectionGap(
   return exposures(signals) === exposures(expectedSignals) ? null : "signal-projection";
 }
 
-/** Offline only. Legacy captures cannot prove the original split clock, even on a perfect projection. */
+/**
+ * The original split clock counts only when its provenance binds this capture's
+ * stablecoins generation and exact chain rows. Absent provenance reports
+ * `missing-split-clock`; present but unbound provenance reports
+ * `unbound-split-provenance`. Neither falls back to the aggregate clock.
+ */
+function splitClockGap(fixedInput: Replay["fixedInput"], assetId: string) {
+  const provenance = fixedInput.chainSplitProvenanceById?.[assetId] ?? null;
+  const bound = provenance !== null && provenance.sourceUpdatedAtSec === fixedInput.updatedAt &&
+    provenance.chainRowsSha256 === chainSplitRowsSha256(fixedInput.chainCirculatingById[assetId] ?? {});
+  const gap = economicProviderClockGap(fixedInput.clockSec, fixedInput.aggregateCirculatingById[assetId]?.observedAtSec ?? null,
+    bound ? provenance.originalSplitSec : null);
+  return {
+    splitProvenance: provenance && {
+      admission: provenance.admission, originalSplitSec: provenance.originalSplitSec,
+      sourceUpdatedAtSec: provenance.sourceUpdatedAtSec, bound,
+    },
+    clockGap: gap === "missing-split-clock" && provenance ? "unbound-split-provenance" : gap,
+  };
+}
+
+/** Offline only. Captures without bound split provenance cannot prove the original split clock, even on a perfect projection. */
 export function auditEconomicProviderPartitions(
   replay: Replay,
   registry = { fingerprint: computeReportCardsRegistryFingerprint(), activeStablecoins: ACTIVE_STABLECOINS },
@@ -106,7 +128,7 @@ export function auditEconomicProviderPartitions(
   const assets = Object.entries(ECONOMIC_PARTITION_V1.inventoryByAsset).map(([assetId, digest]) => ({
     assetId,
     projectionGap: providerProjectionGap(replay, assetId, digest, registry.activeStablecoins, expectedSignals.get(assetId) ?? []),
-    clockGap: economicProviderClockGap(fixedInput.clockSec, fixedInput.aggregateCirculatingById[assetId]?.observedAtSec, null),
+    ...splitClockGap(fixedInput, assetId),
   }));
   return {
     ledgerDigest, evaluationBuildDigest: evaluatedSet.evaluationBuildDigest, policyDigest: evaluatedSet.policyDigest,

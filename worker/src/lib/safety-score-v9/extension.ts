@@ -120,6 +120,37 @@ function expiredReviewedReserveCeilingMarker(
   }
 }
 
+/**
+ * v10.64: when the current review admits nothing and withdrew an expired
+ * whole-book composition (`reserveReview.withdrawnComposition`), that book keeps
+ * pricing the v10.48 ceiling exactly as if it were still authored, so
+ * withdrawing expired evidence into unclassified coverage can only lower the
+ * reserve component; the fallback gap keeps its own reason and cause. Undefined
+ * unless the withdrawn book is itself rejected for age alone; admitted reserve
+ * evidence ends the carry.
+ */
+function withdrawnReviewedReserveCeilingMarker(
+  meta: V9ExtensionRegistryMeta,
+  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
+  reserveBoundContext: Parameters<typeof buildSafetyScoreV9ReserveBoundFacts>[2],
+  dependencies: NonNullable<ExtensionAsset["dependencies"]>,
+): ExtensionAsset["expiredReviewedReserveComposition"] {
+  const withdrawn = meta.reserveReview?.withdrawnComposition;
+  if (!withdrawn) return undefined;
+  const withdrawnMeta: V9ExtensionRegistryMeta = { ...meta, reserves: withdrawn.reserves, reserveReview: withdrawn.reserveReview };
+  let rejection: V9ReserveCompositionAdmission | undefined;
+  try {
+    resolveReviewedReserveAdmission({ meta: withdrawnMeta, clockSec: fixedInput.clockSec, fixedInput, liveReserveRows: [],
+      onRejected: (diagnostic) => { rejection = diagnostic; } });
+  } catch {
+    return undefined;
+  }
+  const marker = rejection?.age && rejection.reasons.length === 1 && rejection.reasons[0] === "beyond-age-budget"
+    ? expiredReviewedReserveCeilingMarker(withdrawnMeta, fixedInput, [], rejection.age, reserveBoundContext, dependencies)
+    : undefined;
+  return marker && { ...marker, withdrawn: true };
+}
+
 export interface BuildSafetyScoreV9BaselineExtensionOptions {
   metaById?: ReadonlyMap<string, V9ExtensionRegistryMeta>;
   registryFingerprint?: string;
@@ -402,7 +433,9 @@ export function createSafetyScoreV9BaselineExtensionSource(
         const expiredReviewedReserveComposition = reserveRejection?.age &&
           reserveRejection.reasons.length === 1 && reserveRejection.reasons[0] === "beyond-age-budget"
           ? expiredReviewedReserveCeilingMarker(meta, fixedInput, liveReserves, reserveRejection.age, reserveBoundContext, dependencies)
-          : undefined;
+          : reserveRows.length === 0
+            ? withdrawnReviewedReserveCeilingMarker(meta, fixedInput, reserveBoundContext, dependencies)
+            : undefined;
         const reviewEvidence = new ReviewEvidenceBuilder(assetId, clockSec, sha256HexFromUtf8Chunks);
         admissionPath = "reserveScopeAdmissions";
         const scopedReserveAdmission = buildSafetyScoreV10ScopedReserveAdmissions(meta, fixedInput);

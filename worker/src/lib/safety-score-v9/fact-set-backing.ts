@@ -694,7 +694,9 @@ export function buildReserves(context: AssetBuildContext): {
     const expiredCeiling = context.asset.expiredReviewedReserveComposition === undefined
       ? undefined
       : compileExpiredReviewedAdmittedReserveScore(context, context.asset.expiredReviewedReserveComposition);
-    const expiredReviewedComposition = expiredCeiling !== undefined;
+    // v10.64: a withdrawn book's ceiling binds without renaming the gap.
+    const expiredReviewedComposition = expiredCeiling !== undefined &&
+      context.asset.expiredReviewedReserveComposition?.withdrawn !== true;
     const reserveStatus = missingLocalFact(context, {
         componentKey: "reserve-composition",
         reasonCode: expiredReviewedComposition ? "expired-reviewed-reserve-composition" : "missing-reserve-composition",

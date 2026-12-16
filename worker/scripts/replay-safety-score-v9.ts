@@ -127,6 +127,7 @@ Options:
                                   cause resolver; absent exact proofs stay U, never inferred A/B.
   --output <path>                 Canonical V9 replay JSON (required)
   --audit-economic-partitions     Also print the six-asset provider diagnostic to stdout (accepted captures only).
+                                  Split clocks come only from bound captured split provenance.
   --published-at <time>           Fixed ISO timestamp or Unix seconds (required)
   --extension <path>              Optional reviewed V9 fact-extension JSON
   --registry-ref <git-sha>         Verified capture-time registry from a trusted local Git commit.

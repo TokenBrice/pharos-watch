@@ -5,6 +5,8 @@ import { RedemptionBackstopMapSchema } from "@shared/types/redemption";
 import { ReserveSliceSchema } from "@shared/types/reserves";
 import { LiveReserveSnapshotProvenanceSchema } from "@shared/lib/safety-score-v9/reserve-provenance";
 import { sortedRecord } from "@shared/lib/compare";
+import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -19,6 +21,27 @@ import {
   projectSafetyScoreV9PegScoreResult,
   SafetyScoreV9PegProvenanceSummarySchema,
 } from "./safety-score-v9/peg-provenance";
+
+/**
+ * Shadow-only lineage of an on-chain split apportioned onto a source-owned
+ * aggregate, retained from the same accepted stablecoins asset packet. It binds
+ * the original split read clock and carry state to that packet's generation and
+ * exact captured chain rows. No compiler or evaluator reads it.
+ */
+export const ChainSplitProvenanceSchema = z.strictObject({
+  basis: z.literal("onchain-share"),
+  admission: z.enum(["entered", "retained", "carried"]),
+  originalSplitSec: z.number().int().positive(),
+  sourceUpdatedAtSec: z.number().int().nonnegative(),
+  chainRowsSha256: Sha256Schema,
+});
+export type ChainSplitProvenance = z.infer<typeof ChainSplitProvenanceSchema>;
+
+/** Exact inventory binding for {@link ChainSplitProvenanceSchema}: the captured current chain rows. */
+export function chainSplitRowsSha256(rows: Readonly<Record<string, { current: number }>>): string {
+  return domainDigest("safety-score-v9.chain-split-rows.v1",
+    sortedRecord(Object.fromEntries(Object.entries(rows).map(([label, row]) => [label, { current: row.current }]))));
+}
 import {
   normalizeReviewedDeploymentAttribution,
   reviewedDeploymentAttributionValidationError,
@@ -155,6 +178,9 @@ export function createFixedInputPayloadFields<
         }),
       )
       .default({}),
+    // Optional, never defaulted: absent on captures predating the shadow
+    // split-provenance clock, so their base-input identity is unchanged.
+    chainSplitProvenanceById: z.record(z.string(), ChainSplitProvenanceSchema).optional(),
     safetyScoreV9SupplyAttributionById: z
       .record(z.string(), SafetyScoreV9SupplyAttributionSchema)
       .default({}),
@@ -483,6 +509,7 @@ interface CommonNormalizationInput {
   liveReserveProvenanceMap: Record<string, unknown>;
   chainCirculatingById: Record<string, unknown>;
   aggregateCirculatingById: Record<string, unknown>;
+  chainSplitProvenanceById?: Record<string, unknown>;
   safetyScoreV9SupplyAttributionById: Record<string, SafetyScoreV9SupplyAttribution>;
   evidenceJournalById: Record<string, unknown>;
   supplyAttributionJournalById: Record<string, unknown>;
@@ -524,6 +551,9 @@ export function normalizeCommonFixedInputRecords<T extends CommonNormalizationIn
     liveReserveProvenanceMap: sortedInputRecord(input.liveReserveProvenanceMap),
     chainCirculatingById: sortedInputRecord(input.chainCirculatingById),
     aggregateCirculatingById: sortedInputRecord(input.aggregateCirculatingById),
+    ...(input.chainSplitProvenanceById === undefined ? {} : {
+      chainSplitProvenanceById: sortedInputRecord(input.chainSplitProvenanceById),
+    }),
     safetyScoreV9SupplyAttributionById: sortedRecord(
       Object.fromEntries(
         Object.entries(input.safetyScoreV9SupplyAttributionById).map(([assetId, attribution]) => [

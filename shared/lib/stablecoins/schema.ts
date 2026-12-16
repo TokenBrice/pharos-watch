@@ -415,35 +415,45 @@ export const StablecoinMetaAssetSchema = StablecoinMetaAssetRawSchema.superRefin
       `"live-adapter", liveReservesConfig is present, and both dates have separate verified composition ` +
       `and known report evidence, or the review carries a verified regulator compositionFiling. Curated-only compositions must describe the report's period.`);
     }
-    const reviewedReserveIndices = new Set<number>();
-    let unresolvedDispositionPct = 0;
-    for (let index = 0; index < (meta.reserveReview?.nonLinkDispositions ?? []).length; index += 1) {
-      const disposition = meta.reserveReview!.nonLinkDispositions![index];
-      const reserve = meta.reserves?.[disposition.reserveIndex];
-      if (reviewedReserveIndices.has(disposition.reserveIndex)) {
-        issue(ctx, ["reserveReview", "nonLinkDispositions", index, "reserveIndex"], `duplicate reserve review disposition for index ${disposition.reserveIndex}`);
+    const validateNonLinkDispositions = (
+      pathPrefix: readonly (string | number)[],
+      reserves: typeof meta.reserves,
+      review: Pick<NonNullable<typeof meta.reserveReview>, "nonLinkDispositions" | "knownUnknownExposurePct">,
+    ) => {
+      const reviewedReserveIndices = new Set<number>();
+      let unresolvedDispositionPct = 0;
+      for (let index = 0; index < (review.nonLinkDispositions ?? []).length; index += 1) {
+        const disposition = review.nonLinkDispositions![index];
+        const reserve = reserves?.[disposition.reserveIndex];
+        if (reviewedReserveIndices.has(disposition.reserveIndex)) {
+          issue(ctx, [...pathPrefix, "nonLinkDispositions", index, "reserveIndex"], `duplicate reserve review disposition for index ${disposition.reserveIndex}`);
+        }
+        reviewedReserveIndices.add(disposition.reserveIndex);
+        if (reserve == null || reserve.name !== disposition.reserveName) {
+          issue(ctx, [...pathPrefix, "nonLinkDispositions", index, "reserveName"], "reserve review disposition must match the current reserve index and name");
+        } else if (reserve.coinId != null) {
+          issue(ctx, [...pathPrefix, "nonLinkDispositions", index], "non-link dispositions cannot target an already linked reserve slice");
+        } else if (Math.abs(reserve.pct - disposition.pct) > RESERVE_REVIEW_PCT_TOLERANCE) {
+          issue(ctx, [...pathPrefix, "nonLinkDispositions", index, "pct"], "reserve review disposition pct must match the current reserve slice");
+        }
+        if (UNRESOLVED_RESERVE_DISPOSITIONS.has(disposition.disposition)) {
+          unresolvedDispositionPct += disposition.pct;
+        }
+        for (let candidateIndex = 0; candidateIndex < (disposition.candidateCoinIds ?? []).length; candidateIndex += 1) {
+          if (isCanonicalStablecoinId(disposition.candidateCoinIds![candidateIndex])) continue;
+          issue(ctx, [...pathPrefix, "nonLinkDispositions", index, "candidateCoinIds", candidateIndex], "reserve review candidateCoinIds must be canonical");
+        }
       }
-      reviewedReserveIndices.add(disposition.reserveIndex);
-      if (reserve == null || reserve.name !== disposition.reserveName) {
-        issue(ctx, ["reserveReview", "nonLinkDispositions", index, "reserveName"], "reserve review disposition must match the current reserve index and name");
-      } else if (reserve.coinId != null) {
-        issue(ctx, ["reserveReview", "nonLinkDispositions", index], "non-link dispositions cannot target an already linked reserve slice");
-      } else if (Math.abs(reserve.pct - disposition.pct) > RESERVE_REVIEW_PCT_TOLERANCE) {
-        issue(ctx, ["reserveReview", "nonLinkDispositions", index, "pct"], "reserve review disposition pct must match the current reserve slice");
+      if (Math.abs(review.knownUnknownExposurePct - unresolvedDispositionPct) > RESERVE_REVIEW_PCT_TOLERANCE) {
+        issue(ctx, [...pathPrefix, "knownUnknownExposurePct"], "reserveReview knownUnknownExposurePct must equal the total pct of unresolved dispositions");
       }
-      if (UNRESOLVED_RESERVE_DISPOSITIONS.has(disposition.disposition)) {
-        unresolvedDispositionPct += disposition.pct;
+    };
+    if (meta.reserveReview != null) {
+      validateNonLinkDispositions(["reserveReview"], meta.reserves, meta.reserveReview);
+      const withdrawn = meta.reserveReview.withdrawnComposition;
+      if (withdrawn != null) {
+        validateNonLinkDispositions(["reserveReview", "withdrawnComposition", "reserveReview"], withdrawn.reserves, withdrawn.reserveReview);
       }
-      for (let candidateIndex = 0; candidateIndex < (disposition.candidateCoinIds ?? []).length; candidateIndex += 1) {
-        if (isCanonicalStablecoinId(disposition.candidateCoinIds![candidateIndex])) continue;
-        issue(ctx, ["reserveReview", "nonLinkDispositions", index, "candidateCoinIds", candidateIndex], "reserve review candidateCoinIds must be canonical");
-      }
-    }
-    if (
-      meta.reserveReview != null &&
-      Math.abs(meta.reserveReview.knownUnknownExposurePct - unresolvedDispositionPct) > RESERVE_REVIEW_PCT_TOLERANCE
-    ) {
-      issue(ctx, ["reserveReview", "knownUnknownExposurePct"], "reserveReview knownUnknownExposurePct must equal the total pct of unresolved dispositions");
     }
 
   },

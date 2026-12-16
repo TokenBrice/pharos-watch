@@ -306,7 +306,7 @@ const usddDataPlatformParamsSchema = z.object({
 
 const forestRoadReserveManagerParamsSchema = z.object({
   managerAddress: z.literal("0x8317736611b542ddb4a820fe344b621a904bdd48"),
-  managerImplementation: z.literal("0xbe6b31d967de5e89e14d03a8a3270a38d01ed5f3"),
+  managerImplementation: z.literal("0x7bcc2b5fcedc174e1e91cc4157f7e1b453841477"),
   usdcAddress: z.literal("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"),
   tokenAddress: z.literal("0xcc07e7c4e5e35affd47b351e420a22c667d7f83d"),
   rpcUrl: AbsoluteUrlSchema.refine((url) => url.startsWith("https://"), "HTTPS RPC URL required").optional(),

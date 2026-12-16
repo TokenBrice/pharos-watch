@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized"
   },
-  "collateral": "Bitcoin liquid staking/restaking derivatives and other approved BTC wrappers deposited into BIMA vaults; the Peg Stability Module can also hold approved stablecoins such as USDC, USDP, and GUSD for peg operations, though no PSM stablecoin balance is present in the reviewed composition (100% WBTC collateral wrapper).",
+  "collateral": "Bitcoin liquid staking/restaking derivatives and other approved BTC wrappers deposited into BIMA vaults; the Peg Stability Module can also hold approved stablecoins such as USDC, USDP, and GUSD for peg operations, though no PSM stablecoin balance has been observed. As of 2026-12-16 the Ethereum vaults hold only dust; the remaining Trove collateral is Hemi esBTC and bw-hemiBTC, which Bima's frozen Hemi price feed cannot value and whose coverage of LayerZero-bridged USBD is unreconciled, so the current reserve allocation is unclassified.",
   "pegMechanism": "Liquity-style overcollateralized vaults with a 150% minimum collateral ratio; USBD can be redeemed permissionlessly for BTC-denominated collateral from the lowest-ratio vaults. The branch-specific fee is capped fee-floor plus a decaying base rate that increases with the redemption itself; the Peg Stability Module adds near-1:1 USDC/USDP/GUSD swaps.",
   "mechanismArchetype": "cdp",
   "llamaId": "253",
@@ -135,7 +135,34 @@
           "risk": "medium"
         }
       ]
+    },
+    "suspended": {
+      "reason": "Bima's Ethereum TroveManagers were drained as of 2026-12-06, so the branch-balance feed returns zero reserve slices. Bima v1 has pivoted to USDC Collar and Choice loans; the remaining Hemi esBTC and bw-hemiBTC Troves cannot be valued because Bima's Hemi PriceFeed is frozen, and the Hemi LayerZero OFT liability scope is unreconciled. Resume only after a reviewed Hemi price source and liability scope.",
+      "since": "2026-12-16",
+      "reviewBy": "2027-01-15"
     }
   },
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Reserve feed suspended after Ethereum vaults drained",
+      "message": "Bima's Ethereum vaults have held only dust since December 6, 2026, and Bima now markets USDC loans. Remaining collateral sits in Hemi vaults whose Bima price feed is frozen, and its coverage of bridged USBD is unverified. Reserve backing is shown as unclassified until priced evidence is available.",
+      "asOf": "2026-12-16",
+      "sources": [
+        {
+          "label": "Bima: website",
+          "url": "https://bima.money/"
+        },
+        {
+          "label": "Hemi Explorer: price feed",
+          "url": "https://explorer.hemi.xyz/address/0x4b248f3646755f5b71a66bae8c55c568809cbff2"
+        },
+        {
+          "label": "Hemi Explorer: Bima vault 5",
+          "url": "https://explorer.hemi.xyz/address/0x2235d66ecedc50f675778d872acc2d4bb4b413e5"
+        }
+      ]
+    }
+  ],
   "launchDate": "2025-04-09"
 }

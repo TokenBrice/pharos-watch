@@ -294,6 +294,21 @@ describe("v10.48 age-only expired composition attribution", () => {
     expect(e!.residual).toMatchObject({ score: expect.closeTo(f!.res, 6), admittedScoreCeiling: expect.closeTo(f!.res, 6) });
   });
 
+  it("v10.64 carries a withdrawn expired book's ceiling without renaming the fallback gap", () => {
+    const book = CBOOKS.weak(), name = "Unclassified current backing";
+    const withdrawn = (carry: boolean): RegMeta => ({ ...book, reserves: [{ name, pct: 100, risk: "high", assetClass: "other", liquidityHorizon: "unknown" }],
+      reserveReview: { reviewedAt: "2026-08-14", reviewer: "fixture", confidence: "manual-review", sources: book.reserveReview!.sources, rationale: "Withdrawn.",
+        compositionBasis: "Classification-only residual", scope: "classification-only", knownUnknownExposure: "All.", knownUnknownExposurePct: 100,
+        nonLinkDispositions: [{ reserveIndex: 0, reserveName: name, pct: 100, disposition: "insufficient-evidence", rationale: "Unknown." }],
+        ...(carry ? { withdrawnComposition: { reserves: book.reserves!, reserveReview: book.reserveReview! } } : {}) } });
+    const [exp, carried, bare] = [book, withdrawn(true), withdrawn(false)].map((m) => compCeil(m, AGE_CLK));
+    expect(carried!.facts.expiredReviewedAdmittedReserveScore).toBeCloseTo(exp!.facts.expiredReviewedAdmittedReserveScore!, 6);
+    const gap = (r: typeof bare) => r!.facts.gaps.find((g) => g.gapId.endsWith(":gap:reserve-composition"));
+    expect([gap(carried)?.reasonCode, gap(carried)]).toEqual(["missing-reserve-composition", gap(bare)]);
+    expect(carried!.reserves).toBeCloseTo(Math.min(bare!.reserves, exp!.facts.expiredReviewedAdmittedReserveScore!), 6);
+    expect(compCeil(withdrawn(true), FRESH_SEC).facts.expiredReviewedAdmittedReserveScore).toBeUndefined();
+  });
+
   it("keeps origin treatment when the admitted rows cannot compile", () => {
     const { context: base, asset } = compBravo(bMeta(), AGE_CLK), m = base.asset.expiredReviewedReserveComposition!;
     const ctx = mkCtx(base.fixedInput, base.extension, { ...base.asset, expiredReviewedReserveComposition: { ...m, admittedReserveRows: { ...m.admittedReserveRows, rows: [{ ...m.admittedReserveRows.rows[0]!, name: " " }] } } }, base.researchPayloadSha256);

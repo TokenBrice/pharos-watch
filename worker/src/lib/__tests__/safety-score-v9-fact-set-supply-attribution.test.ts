@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
 import { ECONOMIC_PARTITION_V1, economicProviderClockGap } from "@shared/lib/safety-score-v9/economic-partition";
 import { auditEconomicProviderPartitions } from "../safety-score-v9/economic-partition-audit";
+import { chainSplitRowsSha256 } from "../safety-score-v9/supply-attribution-source-contract";
 import { evaluateV9ExitAssetFacts } from "@shared/lib/safety-score-v9/exit";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -887,7 +888,12 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     const compiledFacts = structuredClone(facts);
     const evaluatedSet = structuredClone(evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1));
     const audit = () => auditEconomicProviderPartitions({ fixedInput, compiledFacts, evaluatedSet }).assets;
-    expect(audit()).toEqual(ids.map(assetId => ({ assetId, projectionGap: null, clockGap: "missing-split-clock" })));
+    expect(audit()).toEqual(ids.map(assetId => ({ assetId, projectionGap: null, splitProvenance: null, clockGap: "missing-split-clock" })));
+    const split = (i: number, age: number, rows = fixedInput.chainCirculatingById[ids[i]!]!) => ({ basis: "onchain-share" as const,
+      admission: "carried" as const, originalSplitSec: 1797077867 - age, sourceUpdatedAtSec: fixedInput.updatedAt, chainRowsSha256: chainSplitRowsSha256(rows) });
+    fixedInput.chainSplitProvenanceById = { [ids[0]!]: split(0, 5400), [ids[1]!]: split(1, 5401), [ids[2]!]: split(2, 0, {}) };
+    expect(audit().map(a => [a.clockGap, a.splitProvenance?.bound]).slice(0, 4))
+      .toEqual([[null, true], ["split-clock", true], ["unbound-split-provenance", false], ["missing-split-clock", undefined]]);
     const syrup = (a: { assetId: string }) => a.assetId === "syrupusdt-maple";
     const signals = evaluatedSet.assets.find(syrup)!.scoreInput.dependencyStructuralSignals;
     const domain = "protocol:chainlink-ccip";

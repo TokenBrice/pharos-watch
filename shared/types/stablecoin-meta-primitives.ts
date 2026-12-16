@@ -46,7 +46,7 @@ import {
   type Infrastructure,
   type VariantKind,
 } from "./stablecoin-taxonomy";
-import { RESERVE_NON_LINK_DISPOSITION_VALUES, RESERVE_REVIEW_SCOPE_VALUES, CollateralQualitySchema } from "./reserves";
+import { RESERVE_NON_LINK_DISPOSITION_VALUES, RESERVE_REVIEW_SCOPE_VALUES, CollateralQualitySchema, FullAuthoredReserveCompositionSchema } from "./reserves";
 import {
   CUSTODY_PROVIDER_ROLE_VALUES,
   CUSTODY_SEGREGATION_VALUES,
@@ -341,8 +341,8 @@ export const ReserveCompositionFilingSchema = /* @__PURE__ */ (() => z
     }
   }))();
 
-export const ReserveReviewSchema = /* @__PURE__ */ (() => z
-  .object({
+export const ReserveReviewSchema = /* @__PURE__ */ (() => {
+  const reviewSchema = z.object({
     reviewedAt: ReviewDateSchema,
     reviewer: z.string().min(1),
     confidence: z.enum(RESEARCH_REVIEW_CONFIDENCE_VALUES),
@@ -379,9 +379,8 @@ export const ReserveReviewSchema = /* @__PURE__ */ (() => z
           }),
       )
       .optional(),
-  })
-  .strict()
-  .superRefine((review, ctx) => {
+  }).strict();
+  const refineReview = (review: z.output<typeof reviewSchema>, ctx: z.RefinementCtx) => {
     if (review.scopedWeights && review.scope !== "selected-slices") {
       issue(ctx, ["scopedWeights"], "scopedWeights requires selected-slices scope");
     }
@@ -399,7 +398,26 @@ export const ReserveReviewSchema = /* @__PURE__ */ (() => z
     if (!review.sources.some((source) => source.url === filing.url)) {
       issue(ctx, ["compositionFiling", "url"], "compositionFiling.url must appear in reserveReview.sources");
     }
-  }))();
+  };
+  /**
+   * v10.64: the expired whole-book composition this review withdrew, retained
+   * verbatim. It earns no credit; it only re-prices the v10.48 admitted-score
+   * ceiling so withdrawal cannot raise the reserve component.
+   */
+  const withdrawnComposition = z.object({
+    reserves: FullAuthoredReserveCompositionSchema,
+    reserveReview: reviewSchema.superRefine(refineReview),
+  }).strict();
+  return reviewSchema.extend({ withdrawnComposition: withdrawnComposition.optional() }).strict().superRefine((value, ctx) => {
+    refineReview(value, ctx);
+    const withdrawn = value.withdrawnComposition?.reserveReview;
+    if (withdrawn && (withdrawn.scope !== "full-composition" || withdrawn.confidence !== "verified" ||
+      withdrawn.compositionAsOf == null || withdrawn.reviewedAt >= value.reviewedAt)) {
+      issue(ctx, ["withdrawnComposition", "reserveReview"],
+        "withdrawnComposition must be an earlier verified, dated full-composition review");
+    }
+  });
+})();
 
 export const CustodyProfileSchema = /* @__PURE__ */ (() => z
   .object({

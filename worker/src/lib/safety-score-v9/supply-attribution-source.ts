@@ -48,6 +48,12 @@ export function buildSafetyScoreV9SupplyAttributionSource(
         ]),
       ),
     ),
+    ...(input.chainSplitProvenanceById === undefined ? {} : {
+      chainSplitProvenanceById: sortedRecord(Object.fromEntries(activeAssetIds.flatMap((assetId) => {
+        const row = input.chainSplitProvenanceById?.[assetId];
+        return row ? [[assetId, row] as const] : [];
+      }))),
+    }),
     censusProjection: {
       activeAssetIds: censusAssetIds,
       aggregateCirculatingById: sortedRecord(

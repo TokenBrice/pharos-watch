@@ -11,7 +11,8 @@ import {
   projectReportCardsFixedInputMethodologyVersions,
 } from "@shared/lib/report-cards-fixed-input-identity";
 import type { DexDeploymentSupplyCoverage } from "../report-cards-fixed-input";
-import type { StablecoinData } from "@shared/types/supply";
+import { chainSplitRowsSha256, type ChainSplitProvenance } from "./supply-attribution-source-contract";
+import { ChainPartitionProvenanceSchema, type StablecoinData } from "@shared/types/supply";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import { PROTOCOL_REDEEM_SOURCE } from "../authoritative-price-sources/helpers";
@@ -90,6 +91,38 @@ function captureDexLiquidityQuarantine(args: {
     rejectionCode: `dex-liquidity-row-${args.reason}`,
     reason: `The published DEX liquidity row failed reader admission: ${args.reason}.`,
   });
+}
+
+/**
+ * Shadow-only split lineage from each accepted stablecoins asset packet: the
+ * original on-chain split read clock and carry state, bound to this packet's
+ * generation and exact captured chain rows. Absent provenance stays absent and
+ * malformed provenance is withheld by name; an aggregate clock never stands in.
+ */
+export function captureChainSplitProvenance(
+  peggedAssets: readonly Pick<StablecoinData, "id" | "chainPartition">[],
+  chainCirculatingById: Readonly<Record<string, Record<string, { current: number }>>>,
+  sourceUpdatedAtSec: number,
+): { chainSplitProvenanceById: Record<string, ChainSplitProvenance>; rejectedAssetIds: string[] } {
+  const chainSplitProvenanceById: Record<string, ChainSplitProvenance> = {};
+  const rejectedAssetIds: string[] = [];
+  for (const asset of peggedAssets) {
+    if (asset.chainPartition === undefined) continue;
+    const partition = ChainPartitionProvenanceSchema.safeParse(asset.chainPartition);
+    const rows = chainCirculatingById[asset.id];
+    if (!partition.success || !rows || !Object.keys(rows).length) {
+      rejectedAssetIds.push(asset.id);
+      continue;
+    }
+    chainSplitProvenanceById[asset.id] = {
+      basis: partition.data.basis,
+      admission: partition.data.admission,
+      originalSplitSec: partition.data.observedAt,
+      sourceUpdatedAtSec,
+      chainRowsSha256: chainSplitRowsSha256(rows),
+    };
+  }
+  return { chainSplitProvenanceById, rejectedAssetIds: rejectedAssetIds.sort(compareCodeUnits) };
 }
 
 /** Freeze actual failed attempts; a configured/missing row alone is not a failure proof. */
@@ -643,6 +676,25 @@ export async function buildNativeSafetyScoreV9Capture(
     pegScoreById: directionalPegScoreById,
     activeDiscountPeakBpsById,
   };
+  const chainCirculatingById = Object.fromEntries(
+    peggedAssets.map((asset) => [
+      asset.id,
+      // An unavailable chain observation (`current: null`) is absent from the V9 input, never a zero row.
+      Object.fromEntries(
+        Object.entries(asset.chainCirculating ?? {}).flatMap(([chain, bucket]): [string, { current: number }][] =>
+          bucket.current == null ? [] : [[chain, { current: bucket.current }]],
+        ),
+      ),
+    ]),
+  );
+  const { chainSplitProvenanceById, rejectedAssetIds: rejectedSplitProvenanceIds } = captureChainSplitProvenance(
+    peggedAssets, chainCirculatingById, stablecoinsCached.updatedAt,
+  );
+  if (rejectedSplitProvenanceIds.length) {
+    logWorkerEvent({ scope: "lib", level: "warn", event: "v9-capture-chain-split-provenance-rejected",
+      message: "Safety Score v9 capture withheld malformed on-chain split provenance (shadow only)",
+      metadata: { assetIds: rejectedSplitProvenanceIds } });
+  }
   const input = normalizeNativeV9Input({
     schemaVersion: 4,
     captureKind: "native-v9-inputs",
@@ -681,17 +733,8 @@ export async function buildNativeSafetyScoreV9Capture(
     liveReserveProvenanceMap: Object.fromEntries(capturedReserveProvenanceMap),
     lenderCollateralBacking,
     pipelineGapByAssetId,
-    chainCirculatingById: Object.fromEntries(
-      peggedAssets.map((asset) => [
-        asset.id,
-        // An unavailable chain observation (`current: null`) is absent from the V9 input, never a zero row.
-        Object.fromEntries(
-          Object.entries(asset.chainCirculating ?? {}).flatMap(([chain, bucket]): [string, { current: number }][] =>
-            bucket.current == null ? [] : [[chain, { current: bucket.current }]],
-          ),
-        ),
-      ]),
-    ),
+    chainCirculatingById,
+    ...(Object.keys(chainSplitProvenanceById).length ? { chainSplitProvenanceById } : {}),
     aggregateCirculatingById: Object.fromEntries(
       peggedAssets.map((asset) => [
         asset.id,

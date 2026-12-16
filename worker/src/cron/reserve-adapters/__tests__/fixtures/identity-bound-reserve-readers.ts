@@ -10,7 +10,7 @@ export interface ForestRoadObserverCapture {
   calls: ObserverCall[];
   accountingCalls: ObserverCall[];
 }
-export const FOREST_ROAD_PINNED_CAPTURE = readGzipJsonFixture<ForestRoadObserverCapture>(new URL("./forest-road-observer-pinned.json.gz", import.meta.url));
+export const FOREST_ROAD_PINNED_CAPTURE = readGzipJsonFixture<ForestRoadObserverCapture>(new URL("./forest-road-observer-live-2026-12-16.json.gz", import.meta.url));
 
 // Raw keyless Dwellir eth_call captures, Ethereum block 26143056 at
 // 2026-10-07T20:59:35Z. Spark captured 21:13:46–21:15:17Z.

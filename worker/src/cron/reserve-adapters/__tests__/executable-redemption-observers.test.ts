@@ -42,7 +42,10 @@ import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/s
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
 
 const forest = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-12-16.json.gz", import.meta.url));
-const forestOldPins = ["live-2026-10-19", "pinned"].map(name => readGzipJsonFixture<Fixture>(new URL(`./fixtures/forest-road-observer-${name}.json.gz`, import.meta.url)));
+const forestOldPins = [
+  readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-10-19.json.gz", import.meta.url)),
+  readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
+];
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {

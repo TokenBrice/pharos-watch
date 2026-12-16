@@ -2,56 +2,116 @@
   "id": "usbd-bima",
   "reserves": [
     {
-      "name": "WBTC BIMA collateral wrapper",
+      "name": "Unclassified current USBD backing (Hemi Trove collateral unpriced)",
       "pct": 100,
-      "risk": "medium",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "BIMA WBTC collateral wrapper and Wrapped Bitcoin custodians",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract",
-        "concentration"
-      ],
-      "liquidityHorizon": "unknown",
-      "sourceKey": "evm-branch-balances:ethereum:0x59063fbe70d3b0f9312e5c89acdc476f5d2018e1"
+      "risk": "high",
+      "assetClass": "other",
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-07-15",
-    "reviewer": "SOL-III Safety Score V9 reserve review",
-    "confidence": "verified",
+    "reviewedAt": "2026-12-16",
+    "reviewer": "Issue-resolution pass 2026-12-16 (#2623, W2-BimaCatalog)",
+    "confidence": "manual-review",
     "sources": [
+      {
+        "label": "Bima website: USDC Collar and Choice loans, accessed 2026-12-16",
+        "url": "https://bima.money/"
+      },
+      {
+        "label": "Bima documentation navigation, accessed 2026-12-16",
+        "url": "https://docs.bima.money/"
+      },
       {
         "label": "BIMA per-chain contract registry (GitHub bima-v1-core)",
         "url": "https://github.com/Bima-Labs/bima-v1-core/blob/mainnet-v2/docs/mainnet.md"
       },
       {
-        "label": "WBTC BIMA collateral wrapper",
-        "url": "https://etherscan.io/address/0x59063fbe70d3b0f9312e5c89acdc476f5d2018e1#code"
+        "label": "Ethereum BIMA TroveManager balances at block 26644035, 2026-12-16T16:19:11Z",
+        "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Pinned BIMA TroveManager implementation",
-        "url": "https://github.com/Bima-Labs/bima-v1-core/blob/mainnet-v2/contracts/core/TroveManager.sol"
+        "label": "Hemi BIMA Factory and TroveManager reads at block 5964270, 2026-12-16T16:19:11Z",
+        "url": "https://rpc.hemi.network/rpc"
+      },
+      {
+        "label": "Hemi BIMA TroveManager 5 (esBTC collateral)",
+        "url": "https://explorer.hemi.xyz/address/0x2235d66ecedc50f675778d872acc2d4bb4b413e5"
+      },
+      {
+        "label": "Hemi BIMA PriceFeed (frozen esBTC and bw-hemiBTC feeds)",
+        "url": "https://explorer.hemi.xyz/address/0x4b248f3646755f5b71a66bae8c55c568809cbff2"
       }
     ],
-    "rationale": "The independent branch-balance producer found only the WBTC BIMA collateral-wrapper branch positive at the exact capture. The wrapper position retains WBTC market, custody, counterparty, liquidity, concentration, and BIMA smart-contract failure domains.",
-    "compositionBasis": "All configured positive BIMA branch balances captured on 2026-07-15",
-    "compositionAsOf": "2026-07-15",
-    "scope": "full-composition",
-    "knownUnknownExposure": "No other configured BIMA branch had positive collateral at capture; underlying WBTC custody remains a structured risk of the classified wrapper position.",
-    "knownUnknownExposurePct": 0,
+    "rationale": "At Ethereum block 26644035 all three configured BIMA TroveManagers were drained (1 wei WBTC dust, zero system collateral and debt), so the branch-balance feed has returned zero reserve slices since 2026-12-06. At Hemi block 5964270 the only positive Troves were TroveManager 5 (100.0042 esBTC against 5,527,850 USBD debt) and TroveManager 3 (0.0173 bw-hemiBTC against 795 USBD debt). Bima's Hemi PriceFeed reverts with FeedFrozenError for both collateral tokens (last esBTC price 2026-06-05), no independent esBTC or bw-hemiBTC quote was found, and the risk review classifies Hemi USBD as a LayerZero bridge representation whose local Trove debt does not reconcile to bridged supply. Bima's public site and docs now market USDC Collar and Choice loans. No priced, liability-reconciled composition is admitted; the unclassified residual records unresolved backing, not measured zero backing. The expired 2026-07-15 WBTC review is withdrawn and retained below only for its score ceiling.",
+    "compositionBasis": "Classification-only unclassified residual: no priced reserve census reconciled to circulating USBD is admitted",
+    "scope": "classification-only",
+    "knownUnknownExposure": "All USBD backing remains unresolved: Ethereum Troves hold dust, Hemi Trove collateral has no working price feed, and its coverage of LayerZero-bridged USBD is unreconciled.",
+    "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "WBTC BIMA collateral wrapper",
+        "reserveName": "Unclassified current USBD backing (Hemi Trove collateral unpriced)",
         "pct": 100,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "The BIMA WBTC wrapper is protocol collateral rather than a tracked stablecoin dependency."
+        "disposition": "insufficient-evidence",
+        "rationale": "Hemi esBTC and bw-hemiBTC Trove balances are observed but unpriced and not reconciled to the full USBD liability, so no allocation is admitted."
       }
-    ]
+    ],
+    "withdrawnComposition": {
+      "reserves": [
+        {
+          "name": "WBTC BIMA collateral wrapper",
+          "pct": 100,
+          "risk": "medium",
+          "assetClass": "protocol-position",
+          "issuerOrObligor": "BIMA WBTC collateral wrapper and Wrapped Bitcoin custodians",
+          "riskFactors": [
+            "market",
+            "liquidity",
+            "custody",
+            "counterparty",
+            "smart-contract",
+            "concentration"
+          ],
+          "liquidityHorizon": "unknown",
+          "sourceKey": "evm-branch-balances:ethereum:0x59063fbe70d3b0f9312e5c89acdc476f5d2018e1"
+        }
+      ],
+      "reserveReview": {
+        "reviewedAt": "2026-07-15",
+        "reviewer": "SOL-III Safety Score V9 reserve review",
+        "confidence": "verified",
+        "sources": [
+          {
+            "label": "BIMA per-chain contract registry (GitHub bima-v1-core)",
+            "url": "https://github.com/Bima-Labs/bima-v1-core/blob/mainnet-v2/docs/mainnet.md"
+          },
+          {
+            "label": "WBTC BIMA collateral wrapper",
+            "url": "https://etherscan.io/address/0x59063fbe70d3b0f9312e5c89acdc476f5d2018e1#code"
+          },
+          {
+            "label": "Pinned BIMA TroveManager implementation",
+            "url": "https://github.com/Bima-Labs/bima-v1-core/blob/mainnet-v2/contracts/core/TroveManager.sol"
+          }
+        ],
+        "rationale": "The independent branch-balance producer found only the WBTC BIMA collateral-wrapper branch positive at the exact capture. The wrapper position retains WBTC market, custody, counterparty, liquidity, concentration, and BIMA smart-contract failure domains.",
+        "compositionBasis": "All configured positive BIMA branch balances captured on 2026-07-15",
+        "compositionAsOf": "2026-07-15",
+        "scope": "full-composition",
+        "knownUnknownExposure": "No other configured BIMA branch had positive collateral at capture; underlying WBTC custody remains a structured risk of the classified wrapper position.",
+        "knownUnknownExposurePct": 0,
+        "nonLinkDispositions": [
+          {
+            "reserveIndex": 0,
+            "reserveName": "WBTC BIMA collateral wrapper",
+            "pct": 100,
+            "disposition": "untracked-exogenous-asset",
+            "rationale": "The BIMA WBTC wrapper is protocol collateral rather than a tracked stablecoin dependency."
+          }
+        ]
+      }
+    }
   },
   "custodyProfile": {
     "providers": [
