@@ -191,14 +191,30 @@ export function parseDataMigrationManifestRows(manifestText: string): DataMigrat
   );
   const rawLines = sectionText.split(/\r?\n/);
   const tableLines = rawLines.filter((line) => line.trimStart().startsWith("|"));
-  const isHeader = (line: string) =>
-    /^\|[ \t]*Sequence[ \t]*\|[ \t]*Filename[ \t]*\|[^|\r\n]+\|[^|\r\n]+\|[^|\r\n]+\|[^|\r\n]+\|[ \t]*$/i.test(
-      line.trim(),
+  const isHeader = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) return false;
+    const cells = trimmed.slice(1, -1).split("|").map((cell) => cell.trim());
+    return (
+      cells.length === 6 &&
+      /^sequence$/i.test(cells[0] ?? "") &&
+      /^filename$/i.test(cells[1] ?? "") &&
+      cells.every((cell) => cell.length > 0)
     );
-  const isSeparator = (line: string) => /^\|(?:[ \t]*:?-{3,}:?[ \t]*\|){6}[ \t]*$/.test(line.trim());
+  };
+  const isSeparator = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) return false;
+    const cells = trimmed.slice(1, -1).split("|").map((cell) => cell.trim());
+    return cells.length === 6 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+  };
   const isMigrationShapedNonPipeLine = (line: string) => {
     const trimmed = line.trim();
-    return trimmed.length > 0 && !trimmed.startsWith("|") && (/^\d{4}[ \t]*\|/.test(trimmed) || /`[^`]+\.sql`/.test(trimmed));
+    return (
+      trimmed.length > 0 &&
+      !trimmed.startsWith("|") &&
+      (/^\d{4}[ \t]*\|/.test(trimmed) || /\|[ \t]*`[^`]+\.sql`|`[^`]+\.sql`[ \t]*\|/.test(trimmed))
+    );
   };
   for (const line of rawLines) {
     if (isMigrationShapedNonPipeLine(line)) {
@@ -226,10 +242,10 @@ export function parseDataMigrationManifestRows(manifestText: string): DataMigrat
   }
 
   // After a squash absorbs every reviewed DML file, a well-formed 6-column table
-  // with header + delimiter is valid; active DML without a row still fails validateRolloutSafetyAnnotation.
-  const headerIndex = tableLines.findIndex(isHeader);
+  // with adjacent header + delimiter is valid; active DML without a row still fails validateRolloutSafetyAnnotation.
+  const rawHeaderIndex = rawLines.findIndex(isHeader);
   const hasEmptyReviewTable =
-    headerIndex >= 0 && tableLines[headerIndex + 1] !== undefined && isSeparator(tableLines[headerIndex + 1]);
+    rawHeaderIndex >= 0 && rawLines[rawHeaderIndex + 1] !== undefined && isSeparator(rawLines[rawHeaderIndex + 1]!);
   if (rows.length === 0 && !hasEmptyReviewTable) {
     throw new Error(`worker/migrations/MANIFEST.md section "${sectionHeading}" has no review table.`);
   }
