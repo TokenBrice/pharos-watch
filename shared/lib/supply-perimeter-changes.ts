@@ -298,6 +298,17 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1036",
     marketWide: false,
   },
+  // === #2363 JPYm conserved Celo native stock (Pricing v7.63, owner ruling D3) ===
+  // DefiLlama 363 sums Celo supply and the NTT-backed Monad representation; the reviewed plan now
+  // publishes Celo's conserved stock (about -26.9% in units). Provisional at the planned 20:00 UTC
+  // activation slot: re-date to the supply observation clock of the first published packet.
+  {
+    stablecoinId: "jpym-mento",
+    changedAt: Date.parse("2026-12-16T20:00:00Z") / 1000,
+    chainIds: ["celo", "monad"],
+    evidenceUrl: "https://github.com/TokenBrice/pharos-watch/issues/2363",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

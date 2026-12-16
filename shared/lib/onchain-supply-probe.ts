@@ -894,7 +894,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // JPYm at block 83703975, matching Monad totalSupply() (mode()=1 BURNING,
   // getPeer(14)=self, block 125272619) to the wei. Conserve Celo's 11,555,435.78
   // canonical totalSupply and reallocate Monad out of it rather than summing.
+  // Re-pinned 2026-12-16 (#2363, owner ruling D3): Celo block 85537055
+  // (0x8dea44f0…8534) supply 11,568,684.268688482261453909 with NTT escrow
+  // 4,255,984.92206028 equal to Monad block 131343543 (0x6c9aa26b…d99e) supply,
+  // 0 wei residual. DefiLlama 363 still sums both legs (+36.79%), so prefer the
+  // conserved Celo stock; both legs answered EIP-1898 hash-pinned reads.
   "jpym-mento": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       { chain: "celo" },
       supplyProbeChain("monad"),
