@@ -35,11 +35,11 @@ export const FEATURE_FLAGS = {
   heroVerdict: process.env.NEXT_PUBLIC_PHAROS_HERO_VERDICT !== "false",
   // owner: tokenbrice; evidence: 2026-07-29 CLI contrast review passes AA (min 4.78:1 light, 7.23:1 dark).
   // retirementCriterion: remove once human visual review passes on USDC, USDe, and an active depeg.
-  // expiresAt: 2026-11-15 — exact-build visual review required by the 2026-10-08 operator decision
+  // expiresAt: 2027-01-15 — named human exact-build visual acceptance still outstanding (2026-12-16 review)
   quietDeviations: process.env.NEXT_PUBLIC_PHAROS_QUIET_DEVIATIONS === "true",
   // owner: tokenbrice
   // retirementCriterion: remove with DDRR after 30 deployed rollback-free days on the accepted baseline and populated reviewer evidence.
-  // expiresAt: 2026-12-15 — DDR emergency rollback, awaiting deployed stability and populated reviewer evidence
+  // expiresAt: 2027-01-15 — DDR emergency rollback; DDR v5.3 baseline deployed 2026-12-04, 30-day window open (2026-12-16 review)
   depegResolver: process.env.NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER !== "false",
   // owner: tokenbrice
   // retirementCriterion: remove with DDR after 30 deployed rollback-free days on the accepted baseline and populated reviewer evidence.
@@ -66,12 +66,12 @@ export const FEATURE_FLAG_LIFECYCLE = {
   },
   quietDeviations: {
     owner: "tokenbrice",
-    expiresAt: "2026-11-15",
+    expiresAt: "2027-01-15",
     retirementCriterion: "remove once human visual review passes on USDC, USDe, and an active depeg",
   },
   depegResolver: {
     owner: "tokenbrice",
-    expiresAt: "2026-12-15",
+    expiresAt: "2027-01-15",
     retirementCriterion: "remove with DDRR after 30 deployed rollback-free days on the accepted baseline and populated reviewer evidence",
   },
   depegResolverReviewer: {
