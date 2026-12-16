@@ -7519,5 +7519,13 @@
     "authoredBy": "ai",
     "model": "gemini-4-neon",
     "factsAsOf": "2026-11-27"
+  },
+  "adiusd-adi-foundation": {
+    "title": "Anchorage-issued dollar for ADI Foundation",
+    "text": "adiUSD is a planned U.S. dollar payment stablecoin from Anchorage Digital and ADI Foundation, designed to meet the requirements of the GENIUS Act and available on ADI Chain. Anchorage Digital Bank, supervised by the OCC, will issue the token, deploy and manage its smart contracts, mint, redeem and swap it for eligible institutional clients, hold reserves fully backing it in a segregated account, publish regular reserve attestations and commission an annual external audit. ADI Foundation, the program sponsor, will lead distribution, liquidity and ecosystem growth across ADI Chain and its network of banks, fintechs and mobile operators. The announcement says adiUSD is expected to launch in early 2027. No token contract, reserve composition or adiUSD-specific holder-control power is published, so Pharos records only the announced bank-issuer model and follows that centralized model in its blacklistability review until controls are documented.",
+    "updatedAt": "2026-12-16",
+    "authoredBy": "ai",
+    "model": "deepseek-flash",
+    "factsAsOf": "2026-12-16"
   }
 }
