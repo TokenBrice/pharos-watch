@@ -41,8 +41,8 @@ import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
 
-const forest = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url));
-const forestBeforeUpgrade = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-10-19.json.gz", import.meta.url));
+const forest = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-12-16.json.gz", import.meta.url));
+const forestOldPins = ["live-2026-10-19", "pinned"].map(name => readGzipJsonFixture<Fixture>(new URL(`./fixtures/forest-road-observer-${name}.json.gz`, import.meta.url)));
 const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
@@ -1033,15 +1033,15 @@ describe("native quote guards remain independent of all-in USD admission", () =>
 });
 describe("USDfr exact par controller", () => {
   it("admits the post-upgrade controller while rejecting the old pin and withholding all-in capacity", async () => {
-    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forestBeforeUpgrade)).rejects.toThrow(/implementation identity drift/);
+    for (const old of forestOldPins) await expect(observe(FOREST_ROAD_USDFR_OBSERVER, old)).rejects.toThrow(/implementation identity drift/);
     const observation = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
     expect(observation).toMatchObject({
-      blockNumber: 26577179, routeStatus: "open", capacityState: "measured",
-      capacityRaw: 203399939660n, underlyingDecimals: 6, allInFeeBps: null,
+      blockNumber: 26644213, routeStatus: "open", capacityState: "measured",
+      capacityRaw: 313420467390n, underlyingDecimals: 6, allInFeeBps: null,
     });
     const config = getRedemptionBackstopConfig("usdfr-forest-road")!;
     const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "usdfr-forest-road",
-      config, 11_268_994, null, forest.block.timestamp + 30, {
+      config, 11_419_967, null, forest.block.timestamp + 30, {
         executableRedemptionObservation: observation,
         executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: forest.block.timestamp },
       });
@@ -1054,7 +1054,7 @@ describe("USDfr exact par controller", () => {
 
   it("measures only guarded cash and only the KYC holder cohort", async () => {
     const r = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
-    expect(r).toMatchObject({ capacityRaw: 203399939660n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
+    expect(r).toMatchObject({ capacityRaw: 313420467390n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
     expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, reserveCompositionUsedAsCapacity: false });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "100000000000000000000000", outputRaw: "100000000000", burnedRaw: "100000000000000000000000", supportedByInventory: true });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "1000000000000000000000000", outputRaw: "1000000000000", burnedRaw: "1000000000000000000000000", supportedByInventory: false });
@@ -1065,7 +1065,7 @@ describe("USDfr exact par controller", () => {
     });
   }
   it("does not substitute physical donations for the recorded idle ledger", async () => {
-    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(203399939660n);
+    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(313420467390n);
   });
   it("closes the custodied par path when the ledger is short", async () => {
     expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });

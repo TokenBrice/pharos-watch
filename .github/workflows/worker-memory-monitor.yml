@@ -96,16 +96,19 @@ jobs:
           decision="$(node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           const report = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/worker-memory/report.json`, 'utf8'));
-          const status = report?.capacity?.status;
+          const capacity = report?.capacity;
+          const action = capacity?.issueAction;
+          const warningCleared = capacity?.warningCleared;
           const reportOnly = process.env.EVENT_NAME !== 'schedule' || report?.window?.mode !== 'default';
-          process.stdout.write(!['ok', 'warn', 'unavailable'].includes(status) ? 'unknown' : reportOnly ? 'report-only' : status);
+          const valid = typeof warningCleared === 'boolean' && ((action === 'open-or-update' && !warningCleared) || (action === 'close' && warningCleared) || (action === 'no-mutation' && !warningCleared));
+          process.stdout.write(reportOnly ? 'report-only' : valid ? action : 'unknown');
           NODE
           )"
           issue_number() {
             gh issue list --state open --search 'in:title "Worker capacity headroom" author:app/github-actions' --json number,title,author --jq '[.[] | select(.title == "Worker capacity headroom" and .author.login == "app/github-actions")][0].number // empty'
           }
           case "$decision" in
-            warn)
+            open-or-update)
               body="$RUNNER_TEMP/worker-capacity-issue.md"
               {
                 echo 'The daily capacity headroom check crossed its warning threshold.'
@@ -118,7 +121,7 @@ jobs:
               else gh issue create --title 'Worker capacity headroom' --body-file "$body"
               fi
               ;;
-            ok)
+            close)
               number="$(issue_number)"
               if [[ -n "$number" ]]; then
                 gh issue close "$number" --reason completed --comment "Capacity headroom cleared in run https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."

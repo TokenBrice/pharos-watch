@@ -60,6 +60,13 @@ const D1_TABLE_GROWTH_RULES: D1TableGrowthRule[] = [
   { name: "tape_events" },
 ];
 
+// #2569: retired in favor of the cohort tables; skip until the operated
+// post-squash drop removes these two tables.
+const D1_TABLE_GROWTH_EXCLUDED_TABLES = new Set([
+  "dex_measured_execution_quotes",
+  "dex_measured_execution_targets",
+]);
+
 // Only query timestamp columns verified in the migration schema. Tables in a
 // matched family without an entry here still receive row-count telemetry.
 const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
@@ -81,9 +88,7 @@ const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
   dex_liquidity: "updated_at",
   dex_liquidity_history: "snapshot_date",
   dex_measured_execution_quote_cohorts: "created_at",
-  dex_measured_execution_quotes: "quoted_at",
   dex_measured_execution_target_cohorts: "created_at",
-  dex_measured_execution_targets: "captured_at",
   dex_price_challenger_snapshots: "snapshot_at",
   dex_price_challengers: "snapshot_at",
   dex_prices: "updated_at",
@@ -328,11 +333,14 @@ function buildD1TableGrowthDiscoveryQuery(): { sql: string; binds: unknown[] } {
     predicates.push("substr(name, 1, ?) = ?");
     binds.push(prefix.length, prefix);
   }
+  const excludedNames = [...D1_TABLE_GROWTH_EXCLUDED_TABLES];
+  binds.push(...excludedNames);
   return {
     sql: `SELECT name
             FROM sqlite_master
            WHERE type = 'table'
              AND (${predicates.join(" OR ")})
+             AND name NOT IN (${excludedNames.map(() => "?").join(", ")})
            ORDER BY name`,
     binds,
   };
@@ -403,7 +411,7 @@ export async function refreshD1TableGrowthSnapshot(
   // shared D1 convention) and stop between tables once the run is cancelled.
   for (const discoveredRow of discovered.results ?? []) {
     const tableName = discoveredRow.name;
-    if (typeof tableName !== "string") continue;
+    if (typeof tableName !== "string" || D1_TABLE_GROWTH_EXCLUDED_TABLES.has(tableName)) continue;
     throwIfAborted(signal);
     const startedAtMs = Date.now();
     try {

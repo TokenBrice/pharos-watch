@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { describe, expect, it, vi } from "vitest";
-import { buildCapacityHeadroom, classifyCronCpuClass, collectWorkerMemory, evaluateMemoryObservation, joinScheduledMemory, parseWorkerMemoryArgs, renderCapacityMarkdown, renderWorkerMemoryMarkdown, WORKER_CAPACITY_POLICY, writeWorkerMemoryReport } from "../monitor-worker-memory";
+import { buildCapacityHeadroom, classifyCronCpuClass, collectWorkerMemory, evaluateMemoryObservation, joinScheduledMemory, parseWorkerMemoryArgs, renderCapacityMarkdown, renderWorkerMemoryMarkdown, resolveCapacityIssueAction, WORKER_CAPACITY_POLICY, writeWorkerMemoryReport } from "../monitor-worker-memory";
 import fixtures from "./fixtures/worker-memory/october-kills.json";
 
 const from = "2026-10-14T00:00:00Z";
@@ -313,6 +313,18 @@ function headroom(rows: ReturnType<typeof scheduledRows>, complete = true, roleD
   return buildCapacityHeadroom({ window, roleDays, kills, scheduled: [{ workerRole: "heavy", rows, complete }] });
 }
 const reportWindow = { from, to, fromInclusive: true as const, toExclusive: true as const, mode: "default" as const };
+function sparseFetch(override?: (query: string, variables: { s: string; f: string; t: string }) => Response | unknown[] | undefined) {
+  return injectedFetch((query, variables) => {
+    const custom = override?.(query, variables);
+    if (custom !== undefined) return custom;
+    if (query === "scheduled") {
+      const row = scheduledRows(variables.s === "stablecoin-heavy" ? "16 * * * *" : "0 * * * *", 1, 1_000)[0]!;
+      return Date.parse(variables.f) <= Date.parse(row.datetime) && Date.parse(row.datetime) < Date.parse(variables.t) ? [row] : [];
+    }
+    if (query === "role-day") return [adaptive({ dimensions: { date: "2026-10-14", scriptName: variables.s, status: "success" }, quantiles: { ...adaptive().quantiles, memoryUsageBytesP99: 64 * 1048576 } })];
+    return [];
+  });
+}
 
 describe("capacity headroom against platform limits", () => {
   it.each([401, 403, 503, 200, "invalid"] as const)("keeps log source %s unavailable with its reason", async (status) => {
@@ -431,17 +443,59 @@ describe("capacity headroom against platform limits", () => {
       expect(JSON.parse(await readFile(join(dir, "report.json"), "utf8")).capacity).toEqual(report.capacity);
     });
   });
-  it.each(["warn", "ok", "unavailable"] as const)("maps a %s verdict onto the issue decision", async (status) => {
+  it.each([["open-or-update", false], ["close", true], ["no-mutation", false]] as const)("maps a %s issue action onto the workflow decision", async (action, warningCleared) => {
     const report = await capture([adaptive()]);
-    report.capacity.status = status;
+    report.capacity.issueAction = action;
+    report.capacity.warningCleared = warningCleared;
     report.window = { ...report.window, mode: "default" };
     await withReport(report, async (root) => {
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe(status);
+      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe(action);
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "workflow_dispatch" }).stdout).toBe("report-only");
+      if (action === "no-mutation") {
+        const malformed = JSON.parse(await readFile(join(root, "worker-memory/report.json"), "utf8"));
+        delete malformed.capacity.warningCleared;
+        await writeFile(join(root, "worker-memory/report.json"), JSON.stringify(malformed));
+        expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("unknown");
+      }
       report.window = { ...report.window, mode: "explicit" };
       await writeWorkerMemoryReport(report, join(root, "worker-memory"));
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("report-only");
     });
+  });
+  it("closes a complete fresh sparse-sampled window with zero warn rows", async () => {
+    const report = await collect({ from: undefined, to: undefined, fetchImpl: sparseFetch() });
+    expect(report).toMatchObject({ verdict: { collectionIncomplete: false, freshnessFailed: false }, capacity: { status: "unavailable", warningCleared: true, issueAction: "close" } });
+    expect(report.capacity.reasons).toEqual(expect.arrayContaining(["insufficient-samples", "trigger-logs-absent"]));
+    expect([...report.capacity.triggers, ...report.capacity.memory].some((row) => row.status === "warn")).toBe(false);
+    for (const evidence of [{ collectionIncomplete: true, freshnessFailed: false }, { collectionIncomplete: false, freshnessFailed: true }]) expect(resolveCapacityIssueAction(report.capacity, evidence).issueAction).toBe("no-mutation");
+    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("close"));
+  });
+  it("keeps genuine telemetry errors and incomplete sources non-mutating", async () => {
+    const failures = [
+      sparseFetch((query) => query === "scheduled" ? new Response("denied", { status: 403 }) : undefined),
+      sparseFetch((query) => query === "scheduled" ? [] : undefined),
+      sparseFetch((query) => query === "kills" ? new Response(JSON.stringify({ errors: [{ message: "denied" }] })) : undefined),
+      sparseFetch((query) => query === "role-day" ? [] : undefined),
+    ];
+    for (const fetchImpl of failures) {
+      const report = await collect({ from: undefined, to: undefined, fetchImpl });
+      expect(report.capacity).toMatchObject({ status: "unavailable", warningCleared: false, issueAction: "no-mutation" });
+    }
+    const at0117 = new Date("2026-10-15T01:17:00Z");
+    const partialDay = await collect({
+      from: undefined, to: undefined, now: at0117, clock: () => at0117.getTime(),
+      fetchImpl: sparseFetch((query, v) => query === "role-day" && v.s === "stablecoin-heavy" && v.f.startsWith("2026-10-14") ? [] : undefined),
+    });
+    expect(partialDay.capacity).toMatchObject({ status: "unavailable", warningCleared: false, issueAction: "no-mutation" });
+    expect(partialDay.capacity.memory.find((row) => row.workerRole === "heavy")).toMatchObject({ p99Bytes: 64 * 1048576, status: "unavailable", reason: "memory-p99-unavailable" });
+    await withReport(await collect({ from: undefined, to: undefined, fetchImpl: failures[0]! }), async (root) => {
+      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("no-mutation");
+    });
+  });
+  it("keeps warn rows on the open-or-update path", async () => {
+    const report = await capture([adaptive()]); report.window = { ...report.window, mode: "default" };
+    expect(report.capacity).toMatchObject({ status: "warn", warningCleared: false, issueAction: "open-or-update" });
+    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("open-or-update"));
   });
 });
 
