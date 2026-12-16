@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
-import path from "node:path";
 
 import type { D1Database, D1PreparedStatement, D1Result } from "@shared/types/cloudflare-runtime";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
@@ -47,9 +46,6 @@ import { baseEvaluationInput, resolvedYield } from "./yield-evaluation.test-supp
 import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
 import { computeApyFromRate } from "../yield-helpers";
-
-// Migrations absorbed by the 2026-07-30 baseline squash live on as frozen test fixtures.
-const MIGRATION_FIXTURES_DIR = path.resolve(__dirname, "../../test-helpers/migration-fixtures");
 
 const rankingsFixtures = createLatestSchemaFixtureTracker();
 afterEach(rankingsFixtures.closeAll);
@@ -1564,8 +1560,9 @@ describe("yield publication migration compatibility", () => {
     const { DatabaseSync } = await import("node:sqlite");
     const sqlite = new DatabaseSync(":memory:");
     try {
-      sqlite.exec(readGzipTextFixture(path.join(MIGRATION_FIXTURES_DIR, "0000_baseline.sql.gz")));
-      sqlite.exec(readGzipTextFixture(path.join(MIGRATION_FIXTURES_DIR, "0125_yield_publication_generations.sql.gz")));
+      // Migrations absorbed by the 2026-07-30 baseline squash live on as frozen test fixtures.
+      sqlite.exec(readGzipTextFixture(new URL("../../test-helpers/migration-fixtures/0000_baseline.sql.gz", import.meta.url)));
+      sqlite.exec(readGzipTextFixture(new URL("../../test-helpers/migration-fixtures/0125_yield_publication_generations.sql.gz", import.meta.url)));
 
       sqlite
         .prepare(

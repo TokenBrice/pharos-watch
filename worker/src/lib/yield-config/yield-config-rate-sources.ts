@@ -281,8 +281,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "gldy-streamex": {
     code: "issuer-distributed-yield",
     since: "2026-04-14",
-    nextReviewAt: "2026-12-21",
-    note: "Reviewed 2026-11-28. Streamex disclosed October's gold-lease distribution on November 17. No public machine-readable holder return feed or exact native yield pool was verified. Recheck after the next monthly distribution.",
+    nextReviewAt: "2027-01-15",
+    note: "Reviewed 2026-12-16. Streamex still pays GLDY gold-lease yield monthly as additional GLDY (3.5% target APY; seven consecutive monthly distributions through October 2026 per its November 18 press release), and the live DefiLlama yields feed carries no streamex or native GLDY pool. No public machine-readable holder return feed or exact native yield pool was verified. Recheck after the next monthly distribution.",
   },
   "gynusd-gyndore": {
     code: "pre-launch",

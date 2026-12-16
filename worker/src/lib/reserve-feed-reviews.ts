@@ -12,23 +12,23 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
   ...(["xsgd", "xusd"] as const).map((product): ReserveFeedReview => ({
     stablecoinId: `${product}-straitsx`, adapterKey: "straitsx-independent-assurance", failureCategory: "upstream-http",
     warningCodes: [], errorPrefix: null, errorClass: "http-403",
-    owner: "ops", reason: `Re-reviewed 2026-12-06 15:14 UTC: the ops status read at 2026-12-06T14:20:11Z still lists this feed under reserveComposition.acknowledgedFeeds, so the latest stored attempt still matches "primary:http-html: HTTP 403 for https://www.straitsx.com/${product}" (upstream-http, no warnings; live-reserves circuit open with 75 consecutive failures, last failure 2026-12-06T12:14Z). The same configured page returned HTTP 200 from a non-Worker vantage at 2026-12-06T15:14:07Z (Last-Modified 2026-12-04) and its newest listed reserve account report is still 31 October 2026 (PDF HTTP 200), which the Worker still cannot reach, so the 403 remains specific to Worker egress (#2353). Acknowledge only this primary-endpoint 403 class; stored snapshots, clocks, quarantine and scoring are unchanged. Another status, endpoint, fallback cause or any warning needs a new review.`,
-    sources: [{ url: `https://www.straitsx.com/${product}`, evidenceDate: "2026-12-06" }],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 14) / 1000,
-    expiresAt: Date.UTC(2026, 11, 20, 15, 14) / 1000,
+    owner: "ops", reason: `Re-reviewed 2026-12-16 17:10 UTC (#2353): Worker reserve sync continues returning HTTP 403 on https://www.straitsx.com/${product} (upstream-http, no warnings), while an external non-Worker read on 2026-12-16 returned HTTP 200 with October 2026 still listed as the newest reserve account report, confirming the 403 remains Worker-egress-specific. Acknowledge only this primary-endpoint 403 class; stored snapshots, clocks, quarantine and scoring are unchanged. Another status, endpoint, fallback cause or any warning needs a new review.`,
+    sources: [{ url: `https://www.straitsx.com/${product}`, evidenceDate: "2026-12-16" }],
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   })),
   {
     stablecoinId: "xgld-unitas", adapterKey: "accountable", failureCategory: "schema-shape",
     warningCodes: [],
     errorPrefix: "primary:http-json: Accountable dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)",
     owner: "ops",
-    reason: "Reviewed 2026-12-08 14:40 UTC (#2353): the Worker's configured request to https://api-accountable.unitas.so/v1/dashboard?type=xgld with the reviewed browser headers (Origin https://accountable.unitas.so, Referer https://accountable.unitas.so/) is answered with HTTP 200 and a JSON envelope whose res is \"err\", which the adapter fails closed as \"Accountable dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)\" (classified schema-shape, no warnings). The identical request and headers from a non-Worker vantage at 2026-12-08T14:39:56Z return HTTP 200 with res \"ok\" and total reserves 2,178,515.68 (Cloudflare, cf-ray a66c85b1cc7ac687-BEG), and https://accountable.unitas.so/ serves HTTP 200, so the \"err\" envelope is a Cloudflare block of Worker egress IPs, not upstream payload drift or an outage. Acknowledge only this exact envelope failure; stored snapshots, clocks, quarantine and scoring are unchanged. Another status text, content type, warning, or a Worker-side recovery needs a new review.",
+    reason: "Re-reviewed 2026-12-16 17:11 UTC (#2353): Worker requests to https://api-accountable.unitas.so/v1/dashboard?type=xgld with the reviewed browser headers continue receiving a non-ok JSON envelope (schema-shape, no warnings), whereas an external non-Worker read with the same headers on 2026-12-16 returned HTTP 200 with res \"ok\" and https://accountable.unitas.so/ returned HTTP 200, confirming the failure remains a Worker-egress block rather than upstream payload drift. Acknowledge only this exact envelope failure; stored snapshots, clocks, quarantine and scoring are unchanged. Another status text, content type, warning, or a Worker-side recovery needs a new review.",
     sources: [
-      { url: "https://api-accountable.unitas.so/v1/dashboard?type=xgld", evidenceDate: "2026-12-08" },
-      { url: "https://accountable.unitas.so/", evidenceDate: "2026-12-08" },
+      { url: "https://api-accountable.unitas.so/v1/dashboard?type=xgld", evidenceDate: "2026-12-16" },
+      { url: "https://accountable.unitas.so/", evidenceDate: "2026-12-16" },
     ],
-    reviewedAt: Date.UTC(2026, 11, 8, 14, 40) / 1000,
-    expiresAt: Date.UTC(2026, 11, 22, 14, 40) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 11) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 17, 11) / 1000,
   },
 ];
 
