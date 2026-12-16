@@ -14,7 +14,7 @@ import { buildReportCardsFixedInputCacheEntry } from "../../test-helpers/report-
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { makeV9FixedInput, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
-import { readFileSync } from "node:fs";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { BOUNDED_JOURNAL_RETENTION_SEC } from "../bounded-journal-store";
@@ -165,9 +165,8 @@ describe("diagnostic reserve evidence journal identity boundary", () => {
 });
 
 const STORE_DIGEST = "a".repeat(64);
-const MIGRATION = readFileSync(
-  join(process.cwd(), "worker/src/test-helpers/migration-fixtures/0222_report_card_evidence_journal.sql"),
-  "utf8",
+const MIGRATION = readGzipTextFixture(
+  join(process.cwd(), "worker/src/test-helpers/migration-fixtures/0222_report_card_evidence_journal.sql.gz"),
 );
 
 function openDb(): { sqlite: DatabaseSync; db: D1Database } {

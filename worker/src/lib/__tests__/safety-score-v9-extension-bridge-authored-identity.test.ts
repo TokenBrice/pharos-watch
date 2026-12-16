@@ -61,7 +61,7 @@ import {
   resolveLaneIncidentCertificateMaxAgeSec,
   type LaneIncidentCertificateRead,
 } from "../safety-score-v9/lane-incident-certificate-store";
-import { readFileSync } from "node:fs";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -1124,12 +1124,8 @@ describe("lane incident certificate store", () => {
 });
 
 const DIGEST = "a".repeat(64);
-const MIGRATION = readFileSync(
-  join(
-    process.cwd(),
-    "worker/src/test-helpers/migration-fixtures/0223_safety_score_v9_supply_attribution_journal.sql",
-  ),
-  "utf8",
+const MIGRATION = readGzipTextFixture(
+  join(process.cwd(), "worker/src/test-helpers/migration-fixtures/0223_safety_score_v9_supply_attribution_journal.sql.gz"),
 );
 
 function openDb(): { sqlite: DatabaseSync; db: D1Database } {

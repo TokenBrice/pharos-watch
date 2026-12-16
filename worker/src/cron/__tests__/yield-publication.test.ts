@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import path from "node:path";
 
 import type { D1Database, D1PreparedStatement, D1Result } from "@shared/types/cloudflare-runtime";
@@ -1564,8 +1564,8 @@ describe("yield publication migration compatibility", () => {
     const { DatabaseSync } = await import("node:sqlite");
     const sqlite = new DatabaseSync(":memory:");
     try {
-      sqlite.exec(readFileSync(path.join(MIGRATION_FIXTURES_DIR, "0000_baseline.sql"), "utf8"));
-      sqlite.exec(readFileSync(path.join(MIGRATION_FIXTURES_DIR, "0125_yield_publication_generations.sql"), "utf8"));
+      sqlite.exec(readGzipTextFixture(path.join(MIGRATION_FIXTURES_DIR, "0000_baseline.sql.gz")));
+      sqlite.exec(readGzipTextFixture(path.join(MIGRATION_FIXTURES_DIR, "0125_yield_publication_generations.sql.gz")));
 
       sqlite
         .prepare(

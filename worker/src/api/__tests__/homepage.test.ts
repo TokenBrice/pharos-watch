@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
-import fixture from "@shared/test-utils/fixtures/hero-chart-oct10.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { buildLiveHomepageHeroSnapshot } from "@shared/lib/homepage-hero-snapshot";
 import { buildTotalMcapChartRows, TOTAL_MCAP_COHORT_IDS } from "@shared/lib/total-mcap-chart";
 import { StablecoinChartResponseSchema } from "@shared/types/supply";
@@ -9,6 +9,10 @@ import { HomepageHistorySchema, HomepageSnapshotSchema } from "@shared/types/hom
 import { handleHomepageHistory, handleHomepageSnapshot } from "../homepage";
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { readEdgeCache } from "../../handlers/http/edge-cache";
+
+const fixture = readGzipJsonFixture<{ chartPoints: unknown; histories: Parameters<typeof buildTotalMcapChartRows>[1] }>(
+  new URL("../../../../shared/test-utils/fixtures/hero-chart-oct10.json.gz", import.meta.url),
+);
 
 const owners = vi.hoisted(() => ({ stablecoins: vi.fn(), charts: vi.fn(), supply: vi.fn(), psi: vi.fn(), peg: vi.fn() }));
 vi.mock("../cache-handlers", () => ({ handleStablecoins: owners.stablecoins, handleStablecoinCharts: owners.charts }));

@@ -82,19 +82,6 @@ export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDispositio
       "All ten Mento fiat-basket stablecoins (AUDm, BRLm, CADm, EURm, COPm, USDm, GHSm, KESm, XOFm, ZARm) hold a live-measured ~7.12% collateral share in canonical Schuman EUROP. EUROP is active and rated (C+/63), but its Backing pillar carries cause U bounded uncertainty, rendering all ten basket edges basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral links with bounded-unknown inheritance.",
   },
   {
-    targetId: "jpyc-jpyc",
-    expectedLifecycle: "active",
-    action: "retain-reviewed-link",
-    reviewer: "Dependency coverage drain 2026-12-07",
-    reviewedAt: "2026-12-07",
-    sources: [
-      { label: "JPYC official website", url: "https://jpyc.co.jp/" },
-      { label: "JPYC GitHub organization", url: "https://github.com/jpycoin" },
-    ],
-    rationale:
-      "BTCfi BtcUSD holds a live-measured 34.05% collateral allocation in canonical Unified JPYC (handler 5). JPYC is active and rated (C+/62), but its Backing pillar carries cause C disclosure uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
-  },
-  {
     targetId: "mf-one-midas",
     expectedLifecycle: "active",
     action: "retain-reviewed-link",

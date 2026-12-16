@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { buildTotalMcapChartRows } from "@shared/lib/total-mcap-chart";
 import { MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/rate-series";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
-import octoberFixture from "@shared/test-utils/fixtures/hero-chart-oct10.json";
 import { StablecoinChartResponseSchema } from "@shared/types/supply";
 import { makeChainGapGuard } from "@shared/test-utils/stablecoin";
 
@@ -11,13 +10,16 @@ const productionFixture = readGzipJsonFixture<{
   histories: Parameters<typeof buildTotalMcapChartRows>[1];
   expected: ReturnType<typeof buildTotalMcapChartRows>;
 }>(new URL("./fixtures/hero-cohort-history.json.gz", import.meta.url));
+const octoberFixture = readGzipJsonFixture<{ chartPoints: unknown; histories: Parameters<typeof buildTotalMcapChartRows>[1] }>(
+  new URL("../../../shared/test-utils/fixtures/hero-chart-oct10.json.gz", import.meta.url),
+);
 
 describe("buildTotalMcapChartRows", () => {
   it("renders real October provider history and prelaunch cohorts without false gaps", () => {
     const rows = buildTotalMcapChartRows(StablecoinChartResponseSchema.parse(octoberFixture.chartPoints), octoberFixture.histories);
     expect(rows.every((row) => Object.values(row).every((value) => value !== null))).toBe(true);
     expect(rows[0]).toMatchObject({ usdt: 109970, usdc: 0, sky: 0, total: 110105, others: 135, nonUsd: 0 });
-    expect(rows[2]!.sky).toBe(octoberFixture.histories.daiHistory[2]!.circulatingUsd);
+    expect(rows[2]!.sky).toBe(octoberFixture.histories.daiHistory![2]!.circulatingUsd);
   });
   it("preserves observed production values without inventing coverage before the archive begins", () => {
     // Reduced from the homepage's five production endpoints on 2026-09-28.
