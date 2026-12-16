@@ -282,14 +282,18 @@
       "scopedQuestions": [
         {
           "controlRef": "solana:9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
-          "question": "Does the issuer-listed upgradeable USDu Program control the mint through a PDA signer, and what current source/binary verification and authority account establish that path? At finalized slot 452346328 its upgrade authority is 3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB; operator identity and key custody remain unverified.",
+          "question": "Does the issuer-listed upgradeable USDu Program control the mint through a PDA signer, and what current source/binary verification and authority account establish that path? At finalized slot 482282998 its upgrade authority is 3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB; operator identity and key custody remain unverified.",
           "subject": "execution-scope",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2WStrategy)",
+          "reviewedAt": "2026-12-16",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
           "sources": [
             {
               "label": "Token-2022 mint-authority signature validation",
               "url": "https://raw.githubusercontent.com/solana-program/token-2022/program%40v10.0.0/program/src/processor.rs"
+            },
+            {
+              "label": "Pinned finalized Solana slot 482282998 (2026-12-16T17:11:46Z, blockhash 2krnpAi4BR7krBfwk6n5A9LkkWtHNEeZ7ALhKyNnNjdF): self-referential mint authority 9ckR7pPP, program upgrade authority 3UWMx8oC and lastDeploySlot 340195931 unchanged; PDA signing path still unresolved",
+              "url": "https://explorer.solana.com/block/482282998"
             }
           ]
         },
@@ -297,12 +301,16 @@
           "controlRef": "bsc:0x0a6db8e8f0b79ba5b9f5ac7f5728843b830bb1c8",
           "question": "What operational signer-key custody and off-chain authorization safeguards govern the current 3-of-5 UnitasMintingV2 admin Safe?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (CurB01USDU)",
+          "reviewedAt": "2026-12-16",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
           "sources": [
             {
               "label": "Verified UnitasMintingV2 admin",
               "url": "https://sourcify.dev/server/v2/contract/56/0xbb984ce670100aa855f6152f88b26ee57f4ea82a?fields=sources,abi"
+            },
+            {
+              "label": "Pinned finalized BSC block 139719185 (2026-12-16T17:12:31Z, hash 0x2dd9b1b8831019dcdf8f2360cd9f1028b94fcc511ddbad2efd6314e8bf9aa4a1): owner Safe, minter, admin Safe 0x0a6db8e8 (3-of-5 v1.4.1, no modules or guard) and code hashes unchanged; no signer-key custody mapping published",
+              "url": "https://bscscan.com/block/139719185"
             }
           ]
         }

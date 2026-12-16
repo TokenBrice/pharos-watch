@@ -3558,15 +3558,27 @@
           "controlRef": "ethereum:0x66fc2d9e4897cf3886a340a4cabc23cca2ac6a0e",
           "question": "The complete weighted roster establishes a minimum cryptographic signer count, but independent human or organizational controllers are not established. Obtain a key-controller attestation before treating these addresses as independent people.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol owner rulings 2026-10-01 (RuleC01)"
+          "reviewedAt": "2026-12-16",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
+          "sources": [
+            {
+              "label": "Pinned finalized Ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): MultiSign runtime, quorum 7, 11-signer roster and identities, roles and proxy implementation unchanged; the 2026-11-30 whitepaper provides no independent key-controller attestation, so the question stays open",
+              "url": "https://etherscan.io/block/26644213"
+            }
+          ]
         },
         {
           "controlRef": "ethereum:0x863c8754c298d3efec3863f2a46f1c71a355ce6c",
           "question": "The complete weighted roster establishes a minimum cryptographic signer count, but independent human or organizational controllers are not established. Obtain a key-controller attestation before treating these addresses as independent people.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol owner rulings 2026-10-01 (RuleC01)"
+          "reviewedAt": "2026-12-16",
+          "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
+          "sources": [
+            {
+              "label": "Pinned finalized Ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): MultiSign runtime, quorum 7, 11-signer roster and identities, roles and proxy implementation unchanged; the 2026-11-30 whitepaper provides no independent key-controller attestation, so the question stays open",
+              "url": "https://etherscan.io/block/26644213"
+            }
+          ]
         }
       ]
     }

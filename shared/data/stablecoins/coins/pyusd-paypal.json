@@ -187,22 +187,24 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Abstract network shuts down",
-      "message": "Abstract will shut down its L2 network permanently on December 15, 2026, making unbridged tokens inaccessible. Holders of PYUSD on Abstract must bridge off before that date. PYUSD deployments on other networks are unaffected.",
-      "kind": "deadline",
-      "deadline": "2026-12-15",
+      "title": "Abstract in limited operational mode",
+      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Check the migration hub for a PYUSD route and bridge off while the chain remains operational. Other-network PYUSD deployments are unaffected.",
       "chains": [
         "abstract"
       ],
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-16",
       "sources": [
         {
-          "label": "Abstract: shutdown notice",
-          "url": "https://x.com/AbstractChain/article/2107554632675340420"
+          "label": "Abstract: limited operations",
+          "url": "https://x.com/AbstractChain/status/2132610390798590071"
         },
         {
-          "label": "CoinDesk: Abstract shutdown",
-          "url": "https://www.coindesk.com/tech/2026/10/07/pudgy-penguins-abstract-becomes-second-ethereum-layer-2-to-shut-in-a-week"
+          "label": "Abstract: migration hub",
+          "url": "https://migrate.abs.xyz/"
+        },
+        {
+          "label": "Abstract: wind-down notice",
+          "url": "https://x.com/AbstractChain/article/2107554632675340420"
         }
       ]
     }
