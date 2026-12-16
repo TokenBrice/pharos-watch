@@ -145,20 +145,6 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(result.missingPriceCount).toBe(price == null ? 1 : 0);
     expect(result.pricedActiveCount).toBe(price == null ? 0 : 1);
   });
-  it("keeps the restored USDN gap acknowledged for its 14-day review and re-arms it at expiry", () => {
-    const review = reviewFor("usdn-smardex");
-    expect(review.expiresAt - review.reviewedAt).toBe(14 * 86400);
-    expect(resolveGapReviews(["usdn-smardex"], review.reviewedAt, [review])).toMatchObject({ invalidGapReviewIds: [], expiredGapReviewIds: [] });
-    expect([...resolveGapReviews(["usdn-smardex"], review.reviewedAt, [review]).activeById.keys()]).toEqual(["usdn-smardex"]);
-    expect(resolveGapReviews(["usdn-smardex"], review.expiresAt, [review]).expiredGapReviewIds).toEqual(["usdn-smardex"]);
-    const coverage = priceCoverage([unpricedUsd("usdn-smardex")], ["usdn-smardex"], { nowSec: review.reviewedAt, priceGapReviews: GAP_REVIEWS });
-    expect(coverage).toMatchObject({ missingPriceCount: 1, pricedActiveCount: 0, acknowledgedGapIds: ["usdn-smardex"], alertEligibleIds: [] });
-    const expired = priceCoverage([unpricedUsd("usdn-smardex")], ["usdn-smardex"], { nowSec: review.expiresAt, priceGapReviews: GAP_REVIEWS });
-    expect(expired).toMatchObject({ missingPriceCount: 1, acknowledgedGapIds: [] });
-    // A published positive price clears the gap without any review, as the premature CMC quote never did.
-    expect(priceCoverage([{ ...unpricedUsd("usdn-smardex"), price: 1 }], ["usdn-smardex"], { nowSec: review.reviewedAt, priceGapReviews: GAP_REVIEWS }))
-      .toMatchObject({ missingPriceCount: 0, acknowledgedGapIds: [] });
-  });
   it.each([
     { caps: [100, 200], total: 300 },
     { caps: [100, null], total: null },
@@ -492,7 +478,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(next.missingActiveAssets[0]).toMatchObject({ consecutiveMissingGenerations: null, alertEligible: true });
   });
 
-  it.each(["tryb-bilira", "dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
+  it.each(["dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
     const review = reviewFor(id);
     const ids = [review.stablecoinId, "usdt-tether"];
     const first = priceCoverage(
@@ -816,11 +802,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     });
   });
 
-  it.each([
-    ["usdplus-streamflow", "2026-11-19T09:05:24Z"],
-    ["sbold-k3-capital", "#2106"],
-    ["tryb-bilira", "2026-11-21T07:42:35Z"],
-  ] as const)("acknowledges %s inside its 15-day review window and re-arms at expiry", (id, marker) => {
+  it.each([["sbold-k3-capital", "#2106"]] as const)("acknowledges %s inside its 15-day review window and re-arms at expiry", (id, marker) => {
     const review = reviewFor(id);
     expect(review).toMatchObject({ owner: "ops" });
     expect(review.expiresAt - review.reviewedAt).toBe(15 * 24 * 3600);

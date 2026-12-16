@@ -98,15 +98,15 @@ export const DEPEG_NO_PARITY_QUOTE_REVIEWS: readonly StablecoinPriceGapReview[] 
   {
     stablecoinId: "susd-solayer",
     owner: "ops",
-    reason: "Re-reviewed 2026-12-12 13:54 UTC. Solayer sUSD publishes $1.181400 of accrued USD per raw token from protocol-redeem alone (upstream priceObservedAt 2026-12-12T13:46:59Z, high confidence). The sync-stablecoins census at 2026-12-12T13:47:06Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true. Both completeness canaries classify it as noParityQuoteByDesign. The sole Raydium sUSD/USDC pool holds $7,655, below the $1M floor. No comparable accrued-token market quote was admitted. Self-serve withdrawals end 2026-12-31 under Solayer's wind-down. Ops owns the separate freeze decision in #2340 due 2027-01-02. This seven-day review leaves both deadlines unchanged.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Solayer sUSD publishes $1.181400 of accrued USD per raw token from protocol-redeem alone (upstream priceObservedAt 2026-12-16T16:47:17Z, high confidence). The sync-stablecoins census evaluated at 2026-12-16T16:47:33Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true, and the 16:54 UTC census and observation-coverage canaries both classify it as noParityQuoteByDesign. The sole Raydium sUSD/USDC pool holds $7,345, below the $1M floor, and DEX pricing reports missing-price. No comparable accrued-token market quote was admitted. Self-serve withdrawals end 2026-12-31 under Solayer's wind-down. Ops owns the separate freeze decision in #2340 due 2027-01-02. This seven-day review leaves both deadlines unchanged.",
     sources: [
       "https://api.pharos.watch/api/stablecoins",
       "https://api.pharos.watch/api/dex-liquidity",
       "https://x.com/solayer_labs/status/2080010441087222114",
       "https://github.com/TokenBrice/pharos-watch/issues/2340",
     ],
-    reviewedAt: Date.UTC(2026, 11, 12, 13, 54) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 13, 54) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
+    expiresAt: Date.UTC(2026, 11, 23, 17, 10) / 1000,
   },
 ];
 
@@ -452,51 +452,45 @@ export const DepegBlindEventReviewSchema = z.object({
 export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventReviewSchema>[] = [
   {
     eventId: 91042, stablecoinId: "pathusd-bridge", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 91042 remains open and blind (14:09:43 UTC canary, blindAge 1,571,837s; last trusted observation 2026-11-18T09:17:02Z, gap start 2026-11-18T09:32:26Z). CoinGecko single-source $0.997361 (-26 bps) still requires confirmation. Seven priced Tempo pools in one cg_onchain family account for $28,412,522 (aggregate $0.997503, +1 bp). Their 12:06:55 UTC observation exceeds the 2,100-second family freshness budget.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 91042 remains open and blind (16:54:08 UTC canary, blindAge 2,445,702s; last trusted observation 2026-11-18T09:17:02Z, gap start 2026-11-18T09:32:26Z). CoinGecko single-source $1.000042 (0 bps) still requires confirmation. Seven priced Tempo pools in one cg_onchain family account for $27,313,422 (aggregate $0.99979, -2 bps), short of the two-family floor. Their 00:14:30 UTC observation exceeds the 2,100-second family freshness budget.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
   {
     eventId: 90793, stablecoinId: "xagm-matrixdock", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 90793 remains open and blind (14:09:43 UTC canary, blindAge 5,525,548s; no trusted observation, gap start 2026-10-03T15:17:15Z). CoinGecko single-source $47.793041 (+333 bps displayed) still requires confirmation. The one cg_onchain contributor is Ethereum Uniswap v3 ($77,338, observed 12:06:55 UTC), below the $1M/two-family floor and outside family freshness.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 90793 remains open and blind (16:54:08 UTC canary, blindAge 6,399,413s; no trusted observation, gap start 2026-10-03T15:17:15Z). CoinGecko single-source $43.143738 (+300 bps displayed) still requires confirmation. The one cg_onchain contributor is Ethereum Uniswap v3 ($75,483, observed 12:11:37 UTC), below the $1M/two-family floor and outside family freshness.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
-  },
-  {
-    eventId: 84563, stablecoinId: "uusd-youves", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 84563 remains open and blind (14:09:43 UTC canary, blindAge 5,525,548s; no trusted observation, gap start 2026-10-03T15:17:15Z). DefiLlama single-source $1.010145 (+101 bps) has no upstream observation clock. DEX reports missing-price with unavailable priced TVL, pool count and family coverage.",
-    sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
   {
     eventId: 90804, stablecoinId: "wars-argentine-peso", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 90804 remains open and blind (14:09:43 UTC canary, blindAge 4,620,167s; last trusted observation 2026-10-14T02:32:22Z, gap start 2026-10-14T02:46:56Z). CoinGecko single-source $0.000562741 (-874 bps) still requires confirmation. Three priced Uniswap v4 pools in one cg_onchain family contribute $456,933 (aggregate $0.000577479, +268 bps), below the $1M/two-family floor. The 06:06:57 UTC observation is outside family freshness.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 90804 remains open and blind (16:54:08 UTC canary, blindAge 5,494,032s; last trusted observation 2026-10-14T02:32:22Z, gap start 2026-10-14T02:46:56Z). CoinGecko single-source $0.000571473 (-734 bps) still requires confirmation. Four priced Uniswap v4 pools in one cg_onchain family contribute $735,062 (aggregate $0.000582904, +196 bps), below the $1M/two-family floor. The 06:14:03 UTC observation is outside family freshness.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
   {
     eventId: 91037, stablecoinId: "usdr-rise", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 91037 remains open and blind (14:09:43 UTC canary, blindAge 2,533,986s; last trusted observation 2026-11-07T06:03:37Z, gap start 2026-11-07T06:16:37Z). DefiLlama single-source $1.010751 (+108 bps) has no upstream observation clock. DEX reports missing-price with unavailable priced TVL, pool count and family coverage. Retained pool TVL is $14.97M.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 91037 remains open and blind (16:54:08 UTC canary, blindAge 3,407,851s; last trusted observation 2026-11-07T06:03:37Z, gap start 2026-11-07T06:16:37Z). The DefiLlama contract fallback $1.011685 (+117 bps) still requires confirmation. DEX reports missing-price with unavailable priced TVL, pool count and family coverage. Retained pool TVL is $14.79M.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
   {
     eventId: 90807, stablecoinId: "xaum-matrixdock", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 90807 remains open and blind (14:09:43 UTC canary, blindAge 1,518,701s; last trusted observation 2026-11-19T00:18:02Z, gap start 2026-11-18T16:31:40Z). CoinGecko single-source $3,786.90 (+69 bps displayed) still requires confirmation. Three priced pools in one cg_onchain family (BSC PancakeSwap and Uniswap v4, Ethereum Uniswap v3) contribute $669,353 (aggregate $3,784.35, -5 bps) and share a 12:11:46 UTC observation outside family freshness.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 90807 remains open and blind (16:54:08 UTC canary, blindAge 2,392,566s; last trusted observation 2026-11-19T00:18:02Z, gap start 2026-11-18T16:31:40Z). CoinGecko single-source $3,625.34 (+9 bps displayed) still requires confirmation. Three priced pools in one cg_onchain family (BSC PancakeSwap and Uniswap v4, Ethereum Uniswap v3) contribute $654,017 (aggregate $3,661.49, +82 bps) and share a 12:13:58 UTC observation outside family freshness.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
   {
     eventId: 90773, stablecoinId: "usda-alpha-partner", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 90773 remains open and blind (14:09:43 UTC canary, blindAge 1,514,291s; last trusted observation 2026-11-19T01:16:29Z, gap start 2026-11-19T01:31:32Z). CoinGecko single-source $0.874184 (-1,258 bps) still requires confirmation. A BSC PancakeSwap contributor shows $7,916,911 of priced TVL at 14:00:55 UTC in one direct_api family, short of the two-family floor.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 90773 remains open and blind (16:54:08 UTC canary, blindAge 2,388,156s; last trusted observation 2026-11-19T01:16:29Z, gap start 2026-11-19T01:31:32Z). CoinGecko single-source $0.863949 (-1,361 bps) still requires confirmation. A BSC PancakeSwap contributor shows $7,865,014 of priced TVL at 16:01:44 UTC in one direct_api family, short of the two-family floor.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
   {
     eventId: 90738, stablecoinId: "cngn-compliant-naira", owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 90738 remains open and blind (14:09:43 UTC canary, blindAge 1,514,291s; last trusted observation 2026-11-19T01:16:29Z, gap start 2026-11-19T01:31:32Z). CoinGecko single-source $0.000691168 (-619 bps) still requires confirmation. The only priced contributor is Base Aerodrome in cg_onchain ($73,125, observed 12:13:08 UTC), below the $1M/two-family floor and outside family freshness.",
+    reason: "Re-reviewed 2026-12-16 17:10 UTC. Event 90738 remains open and blind (16:54:08 UTC canary, blindAge 2,388,156s; last trusted observation 2026-11-19T01:16:29Z, gap start 2026-11-19T01:31:32Z). CoinGecko single-source $0.000663854 (-851 bps) still requires confirmation. Two Base cg_onchain contributors (Uniswap v4 $74,940 and Aerodrome $70,079, aggregate -527 bps) observed at 06:13:59 UTC sit below the $1M/two-family floor and outside family freshness.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000, expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
   },
 ];
 

@@ -49,147 +49,17 @@ export interface ReviewedSupplyValueRebaseline {
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    stablecoinId: "usdglo-glo",
-    baselineUsd: 2_391_401.42,
-    reviewedAt: Date.UTC(2026, 11, 12, 3, 13) / 1000,
-    expiresAt: Date.UTC(2026, 11, 26, 3, 13) / 1000,
-    evidenceUrls: [
-      "https://www.glodollar.org/articles/smart-contract-addresses",
-      "https://stablecoins.llama.fi/stablecoin/155",
-      "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
-    ],
-    reason: "Base stock rose from 91,355.74 to 1,642,905.89 USDGLO between blocks 67,488,126 and 69,270,867. The eight issuer-listed deployments totaled 2,391,407.81 tokens on Dec 12, within 0.02% of the DefiLlama implied units.",
-  },
-  {
     stablecoinId: "xgld-unitas",
-    baselineUsd: 9_811_811.72,
-    reviewedAt: Date.UTC(2026, 11, 12, 3, 13) / 1000,
-    expiresAt: Date.UTC(2026, 11, 26, 3, 13) / 1000,
+    baselineUsd: 12_058_175.75,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
     evidenceUrls: [
       "https://docs.unitas.so/overview/xgld.md",
+      "https://bscscan.com/block/139718670",
       "https://bscscan.com/token/0xe60106a5cab7e7c64830919d36ab20caaf50ac91",
       "https://api.coingecko.com/api/v3/coins/unitas-gold",
     ],
-    reason: "BNB Chain supply rose from 433.121036 to 2,623.213529 xGLD between blocks 138,047,028 and 138,838,777. The four deployments totaled 2,623.232342 tokens on Dec 12, within 0.1% of CoinGecko circulation. Backing remains unverified.",
-  },
-  {
-    stablecoinId: "senpathusd-sentora",
-    baselineUsd: 276_147.07,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://explore.tempo.xyz/block/52380100",
-      "https://explore.tempo.xyz/token/0x9a044ae05e5e6290dcf56afd69548565e957a626",
-      "https://explore.tempo.xyz/token/0x20c0000000000000000000000000000000000000",
-    ],
-    reason: "Real withdrawal from the ~$22.4M daily level. Tempo block 52,380,100 reads totalAssets 276,285.83 pathUSD over 138,168.74 shares; at the $1.99862 NAV share price that is $276,147.07. pathUSD totalSupply fell 93% to 2,116,180.52 at the same block.",
-  },
-  {
-    stablecoinId: "sparkusdtbc-spark",
-    baselineUsd: 500_006.98,
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 2) / 1000,
-    expiresAt: Date.UTC(2026, 11, 20, 15, 2) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26571800",
-      "https://etherscan.io/token/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
-    ],
-    reason: "Renewed 2026-12-06 15:02 UTC. The real withdrawal from the ~$67.25M level continued past the $936,110 reviewed on 2026-12-05: the 2026-12-06 00:00 UTC daily row still read $936,130 while the cache had moved on. Ethereum block 26,571,800 (14:37:35 UTC) reads totalAssets 500,006.98 USDT over 489,814.81 shares; at the $1.020808 NAV share price that is $500,006.98, matching the 14:45 UTC publication of $499,629.50.",
-  },
-  {
-    stablecoinId: "autousd-auto-finance",
-    baselineUsd: 2_541_640.94,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26565035",
-      "https://etherscan.io/token/0xa7569a44f348d3d70d8ad5889e50f78e33d80d35",
-    ],
-    reason: "Real withdrawal from the ~$8.02M daily level. Ethereum block 26,565,035 reads totalAssets 2,542,580.92 USDC over 2,276,533.08 shares; at the $1.11645 NAV share price that is $2,541,640.94.",
-  },
-  {
-    stablecoinId: "moveusd-cfx",
-    baselineUsd: 12_827_010.01,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://explorer.solana.com/address/3AdhVEX6k85yNivHVXDEiY3WyP2WgFQTUZCahGaeC2qm",
-      "https://stablecoins.llama.fi/stablecoin/389",
-    ],
-    reason: "Real multi-week redemption (~$115M on 2026-11-15, $42.9M held level). Finalized Solana getTokenSupply at context slot 477,836,892 reads 12,827,010.009254 MOVEUSD, matching DefiLlama 389's $12,827,010.01.",
-  },
-  {
-    stablecoinId: "ethenausdc-steakhouse",
-    baselineUsd: 47_221.04,
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 2) / 1000,
-    expiresAt: Date.UTC(2026, 11, 20, 15, 2) / 1000,
-    evidenceUrls: [
-      "https://basescan.org/block/66873600",
-      "https://basescan.org/token/0xbeeff0be997cca5b1c13a7433c2004637975739e",
-    ],
-    reason: "Renewed 2026-12-06 15:02 UTC. The $69,215 level reviewed on 2026-12-05 was a transient deposit (the 2026-12-06 00:00 UTC daily row); the vault is back at the ~$47.2K level it held on 2026-12-04 and 12-05 after the real withdrawal from ~$4.54M. Base block 66,873,600 (13:51:35 UTC) reads totalAssets 47,221.04 USDC over 46,396.95 shares; at the $1.017762 NAV share price that is $47,221.04, matching the 14:45 UTC publication of $47,202.11.",
-  },
-  {
-    stablecoinId: "chfau-allunity",
-    baselineUsd: 89_733_092.88,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26565035",
-      "https://etherscan.io/token/0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
-      "https://www.coingecko.com/en/coins/allunity-chf",
-    ],
-    reason: "Real mint on 2026-12-03 (34.7M to 76.6M CHFAU; held level $40.63M). Ethereum block 26,565,035 reads 76,637,539.85 CHFAU totalSupply; at $1.17089 per CHF that is $89.73M, matching the CoinGecko cap published as $89,733,092.88.",
-  },
-  {
-    stablecoinId: "steakusdc-steakhouse-base",
-    baselineUsd: 113_063_857.42,
-    reviewedAt: Date.UTC(2026, 11, 8, 14, 55) / 1000,
-    expiresAt: Date.UTC(2026, 11, 22, 14, 55) / 1000,
-    evidenceUrls: [
-      "https://basescan.org/block/67736744",
-      "https://basescan.org/token/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
-    ],
-    reason: "Renewed 2026-12-08 14:55 UTC. Real net deposits carried the vault past the ~$106.55M level reviewed on 2026-12-05 (the 2026-12-07 00:00 UTC daily row read $113.05M). Base block 67,736,744 (13:48:44 UTC) reads totalAssets 113,063,857.42 USDC over 107,490,541.99 shares at the $1.05185 NAV share price, matching the ~$113.05M publication.",
-  },
-  {
-    stablecoinId: "tmxn-tenbin",
-    baselineUsd: 213_894,
-    reviewedAt: Date.UTC(2026, 11, 8, 14, 55) / 1000,
-    expiresAt: Date.UTC(2026, 11, 22, 14, 55) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26585878",
-      "https://etherscan.io/token/0x8d015afcb6f437010653352eb1e58152c4e23734",
-      "https://etherscan.io/tx/0x71a59eef4eb3b10102ce1c088b585717255579a6dd86cacda1586527fb9d1c47",
-      "https://etherscan.io/tx/0x2cc05be01f7685a0efabf3944c02eabc98b1cd8269d9272b8ce83103180cd2d3",
-      "https://stablecoins.llama.fi/stablecoin/487",
-    ],
-    reason: "Real redemption from the ~$503K (10,020,216.49 tMXN) prior-day level: 5,775,000 tMXN were burned on 2026-12-07 02:43-02:55 UTC from 0x2c56d9420d3d8b6d9db5d5f95bc3c844a6019b6f, including 3,000,000 in 0x71a59eef..., 1,000,000 in 0x2cc05be0..., 764,000 in 0x356bb0b0... and 1,000 in 0x6c136e3b.... Ethereum block 26,585,878 (2026-12-08 13:48:11 UTC) reads totalSupply 4,245,216.49 tMXN. DefiLlama 487 publishes $213,232.09 at $0.05022879 (14:50 UTC); the reviewed $213,894 level sits within the 2% band of the MXN/USD publication rate.",
-  },
-  {
-    stablecoinId: "pathusd-bridge",
-    baselineUsd: 2_116_180.52,
-    reviewedAt: Date.UTC(2026, 11, 7, 9, 0) / 1000,
-    expiresAt: Date.UTC(2026, 11, 21, 9, 0) / 1000,
-    evidenceUrls: [
-      "https://explore.tempo.xyz/block/52653479",
-      "https://explore.tempo.xyz/token/0x20c0000000000000000000000000000000000000",
-      "https://transparency.bridge.xyz/v0/stablecoins/path_usd",
-      "https://stablecoins.llama.fi/stablecoin/385",
-    ],
-    reason: "Real 93% redemption between 2026-12-04 (Tempo block 52,200,000 totalSupply 30,153,931.79) and 2026-12-05 (block 52,300,000 totalSupply 2,116,180.52). Tempo block 52,653,479 (08:52:32 UTC) still reads 2,116,180.522684 pathUSD, matching Bridge transparency (total_onchain_amount 2,116,180.522684, reserves $2,167,522.52 at 08:50:44 UTC) and DefiLlama 385's $2,114,801.15 at $0.99935.",
-  },
-  {
-    stablecoinId: "fusd-finchain",
-    baselineUsd: 4_634_156.73,
-    reviewedAt: Date.UTC(2026, 11, 7, 9, 0) / 1000,
-    expiresAt: Date.UTC(2026, 11, 21, 9, 0) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26577286",
-      "https://etherscan.io/tx/0x3a8952b790e7ee2f3825271a878c262871128637d4471d1c340c96e3bf9ea9d4",
-      "https://etherscan.io/token/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
-      "https://stablecoins.llama.fi/stablecoin/390",
-    ],
-    reason: "Real 3.19x mint on 2026-12-04 at Ethereum block 26,557,214 (+3,178,450.43 FUSD from 1,454,436.03 to 4,632,886.46, immediately locked in CCIP pool 0x37757748... for Avalanche). Ethereum block 26,577,286 (08:57:35 UTC) reads 4,634,156.45 totalSupply (4,131,325.43 in CCIP lockbox matching Avalanche 3,692,180.08 + Monad 437,088.14 + Sonic 2,057.21; 502,831.02 unlocked on Ethereum) plus 0.29 on exSat = 4,634,156.73, matching DefiLlama 390's $4,633,834.23.",
+    reason: "Re-authored 2026-12-16 17:10 UTC at the current level after BNB Chain mints continued past the 9.81M level reviewed on Dec 12 (2,623.21 xGLD). Finalized reads total 3,305.103883 xGLD: BSC block 139,718,670 reads 3,305.08507, Base block 71,248,467 reads 0.018813, and Ethereum block 26,644,213 and Mantle block 104,654,619 read 0. CoinGecko lists 3,288.79 circulating (0.5% behind) at $3,648.35, so the stock values at $12,058,175.75. The live coingecko-fallback publication of $11,970,297 is within the band. Backing remains unverified.",
   },
 ];
 
@@ -206,11 +76,11 @@ export interface ReviewedSupplyCarry {
 export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
   {
     stablecoinId: "said-gaib",
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 55) / 1000,
-    expiresAt: Date.UTC(2026, 11, 20, 15, 55) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
     owner: "ops",
     reason: "nav-parent-price-gap",
-    evidence: "Re-reviewed 2026-12-06 15:55 UTC. The live publication (https://api.pharos.watch/api/stablecoins) carries $13,759,710.65 of sAID onchain-total-supply with supplyRestored true and supplyObservedAt 2026-12-06T15:16:30Z. Parent AID intermittently reverts to a $0.998750 protocol-redeem fallback (priceObservedAt 2026-12-06T15:46:17Z, priceConfidence fallback), which fails the ERC-4626 NAV parent trust gate and leaves the carry active in ops status. Ops rechecks the carry when AID sustains an eligible NAV parent quote or by expiry.",
+    evidence: "Re-reviewed 2026-12-16 17:10 UTC. The live publication (https://api.pharos.watch/api/stablecoins) carries $13,819,700.83 of sAID onchain-total-supply with supplyRestored true and supplyObservedAt 2026-12-14T16:16:12Z. Parent AID still publishes a $0.998655 protocol-redeem fallback (priceObservedAt 2026-12-16T16:46:10Z, priceConfidence fallback), which fails the ERC-4626 NAV parent trust gate and leaves the carry active; ops status still lists said-gaib under supply_carry_reviews_acknowledged. Ops rechecks the carry when AID sustains an eligible NAV parent quote or by expiry.",
   },
 ];
 
