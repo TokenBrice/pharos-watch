@@ -19,7 +19,7 @@ void _assertSplitBasis;
 void _assertSplitAdmission;
 void _assertSplitObservedAt;
 
-export { ChainSplitProvenanceSchema, chainSplitRowsSha256, type ChainSplitProvenance };
+export { chainSplitRowsSha256, type ChainSplitProvenance };
 
 export const SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_SOURCE_CACHE_KEY =
   "safety-score-v9:supply-attribution-source:v1";
