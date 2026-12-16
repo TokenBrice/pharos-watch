@@ -3,7 +3,7 @@ import { TRACKED_META_BY_ID } from "../stablecoins/registry";
 import { CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS, onchainSupplyProbeFamily, selectCuratedAggregateOnchainSupplyProbeContracts } from "../onchain-supply-probe";
 
 describe("NAV native supply rosters", () => {
-  for (const id of ["eutbl-spiko", "ustbl-spiko"] as const) {
+  for (const id of ["eutbl-spiko", "ustbl-spiko", "asusdf-astherus"] as const) {
     const meta = TRACKED_META_BY_ID.get(id)!;
     it(`requires every reviewed ${meta.symbol} leg or exact representation accounting`, () => {
       const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta)!;
