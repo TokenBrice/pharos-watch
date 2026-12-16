@@ -98,15 +98,15 @@ it.each([
 AOGB CPA Limited
 International Standard on Assurance Engagements 3000 (Revised)
 independent limited assurance conclusion
-31 October 2026 at 9:00pm Eastern Time (1 November 2026 at 9:00am Hong Kong Time)
+30 November 2026 at 9:00pm Eastern Time (1 December 2026 at 10:00am Hong Kong Time)
 nothing has come to our attention that the report is not prepared, in all material respects
-Hong Kong, 16 November 2026
-issued and in circulation 300,401,056.99 FDUSD
-(190,691,522.21 in Ethereum), 57,552,946.18 in BSC, 43,582,686.71 FDUSD in SUI,
-8,528,076.21 FDUSD in SOL, 44,738.03 FDUSD in Arbitrum, 1,087.65 FDUSD in TON
-(A) Sub-total: 267,345,802.82
-(B) US$ held in custody accounts: 34,366,523.64
-(A) + (B) Total assets held in Reserve Accounts: US$301,712,326.46
+Hong Kong, 14 December 2026
+issued and in circulation 278,330,633.31 FDUSD
+(172,240,650.83 in Ethereum), 53,933,394.15 in BSC, 43,582,686.71 FDUSD in SUI,
+8,528,075.94 FDUSD in SOL, 44,738.03 FDUSD in Arbitrum, 1,087.65 FDUSD in TON
+(A) Sub-total: 166,923,697.70
+(B) US$ held in custody accounts: 112,581,424.15
+(A) + (B) Total assets held in Reserve Accounts: US$279,505,121.85
 ` },
   { profile: brla, heading: "Repurchase Agreements", text: `
 UHY Bendoraytes REASONABLE ASSURANCE REPORT NBC TO 3000 ISAE 3000
@@ -125,7 +125,7 @@ Celo Chain 152,831,655.82
 Gnosis Chain 2,874,685.81
 Grand Total 174,122,944.01
 ` },
-])("rejects an unreadable October sleeve for $profile.product", ({ profile, heading, text }) => {
+])("rejects an unreadable sleeve for $profile.product", ({ profile, heading, text }) => {
   const manifest = getIndependentAssuranceManifest(profile.product);
   expect(() => assertProfileText(text, profile)).not.toThrow();
   expect(profile.assetRows.map((row) => amount(row.pattern, text))).toEqual(manifest.assets.map((row) => row.amount));

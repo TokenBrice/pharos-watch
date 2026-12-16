@@ -3,13 +3,13 @@
   "product": "FDUSD",
   "profile": "fdusd-v1",
   "officialIndexUrl": "https://firstdigitallabs.webflow.io/transparency",
-  "reportUrl": "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/6afe5884d7ce79e868f284e7_ISAE3000%20-%20Attestation%20Report%20on%20Reserves%20Account%20Oct%202026)%20-%20Final.pdf",
-  "reportSha256": "bcf22ebcda11378e42a1b172ea31f1fb261004f8a8b591f2c8e8198f35f64eed",
-  "reportByteLength": 304837,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T21:00:00-04:00",
-  "reportTimeZone": "Eastern Time (daylight saving, UTC-4; the report also prints 1 November 2026 at 9:00am HKT)",
-  "reportIssuedAt": "2026-11-16T23:59:00+08:00",
+  "reportUrl": "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/6b21f7d1397859527edc7908_ISAE3000%20-%20Attestation%20Report%20on%20Reserves%20Account%20Nov%202026)%20-%20Final.pdf",
+  "reportSha256": "70124d3889d3fd82d0cea055bb10f47a4e15b692f9d890a20533774cf9bb8562",
+  "reportByteLength": 306504,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T21:00:00-05:00",
+  "reportTimeZone": "Eastern Time (standard time, UTC-5; the report also prints 1 December 2026 at 10:00am HKT)",
+  "reportIssuedAt": "2026-12-14T23:59:00+08:00",
   "attestor": "AOGB CPA Limited",
   "engagement": "Independent limited assurance engagement under ISAE 3000 (Revised) issued by the IAASB",
   "conclusion": "nothing-came-to-attention",
@@ -17,25 +17,25 @@
   "assets": [
     {
       "code": "treasury-bills",
-      "label": "United States Treasury Bills (eight maturities, 03-Nov-26 through 22-Dec-26)",
-      "amount": "267345802.82"
+      "label": "United States Treasury Bills (seven maturities, 01-Dec-26 through 12-Jan-27)",
+      "amount": "166923697.70"
     },
     {
       "code": "custody-cash",
       "label": "US$ held in custody accounts",
-      "amount": "34366523.64"
+      "amount": "112581424.15"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "Ethereum FDUSD supply",
-      "amount": "190691522.21"
+      "amount": "172240650.83"
     },
     {
       "code": "bsc",
       "label": "BSC FDUSD supply",
-      "amount": "57552946.18"
+      "amount": "53933394.15"
     },
     {
       "code": "sui",
@@ -45,7 +45,7 @@
     {
       "code": "solana",
       "label": "Solana FDUSD supply",
-      "amount": "8528076.21"
+      "amount": "8528075.94"
     },
     {
       "code": "arbitrum",
@@ -58,13 +58,13 @@
       "amount": "1087.65"
     }
   ],
-  "reportedAssetTotal": "301712326.46",
-  "computedAssetTotal": "301712326.46",
-  "reportedLiabilityTotal": "300401056.99",
+  "reportedAssetTotal": "279505121.85",
+  "computedAssetTotal": "279505121.85",
+  "reportedLiabilityTotal": "278330633.31",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.10.0",
-    "normalizedTextSha256": "9d33453c9bddf4121e265cc277a79639d52584b460c9b7ae14e073ffaf176695",
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "9e29727afea367b4fc2ef54b37fd4f30002408521449a6008711167509a94355",
     "pageCount": 5
   },
   "assuranceTier": "independent-assurance"
