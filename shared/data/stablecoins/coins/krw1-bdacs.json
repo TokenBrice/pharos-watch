@@ -275,8 +275,8 @@
   ],
   "launchDate": "2026-07-10",
   "listingStatusReview": {
-    "changedAt": "2026-10-25",
-    "reason": "Missing lane: supply coverage and scope review. DefiLlama prices KRW1 but counts only the Ethereum deployment (partial supply coverage), and the float is below the $5M review threshold.",
-    "reviewBy": "2026-12-24"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: supply coverage and scope review. On 2026-12-16 Ethereum supply was 4,109,991 KRW1 (block 26642259), DefiLlama 429 showed $3,031 (Ethereum only), CoinGecko showed zero market cap, and BDACS framed the October burn as PoC testing.",
+    "reviewBy": "2027-02-14"
   }
 }

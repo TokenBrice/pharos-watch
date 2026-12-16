@@ -11,6 +11,7 @@
   "collateral": "Bridge publishes a reserve disclosure for EURR at reserves.bridge.xyz/eurr: as of September 13 2026 it reports 1,674,916 EURR outstanding against EUR 1,674,916 of reserves, held 100% as cash deposits at credit institutions with no highly liquid financial instruments. The MiCA white paper (July 2026) commits Bridge Building S.A. to redemption at par to an EEA IBAN within two business days at no fee. Ernst & Young S.A. issued reasonable-assurance reports on the August 31 and September 30 2026 reserves reports; the September report names Banking Circle in Luxembourg as the bank holding the reserve cash and cash equivalents.",
   "pegMechanism": "MiCA electronic-money token pegged 1:1 to the euro, issued on Ethereum by Bridge Building S.A. under a Luxembourg EMI licence and MiCA authorisation, and distributed to retail customers by Revolut Digital Assets Europe Ltd under its CySEC MiCA licence. Revolut applies no spread or fee on euro-to-EURR conversion; independent redemption terms outside the Revolut app are unpublished.",
   "mechanismArchetype": "fiat-cash",
+  "llamaId": "436",
   "detailProvider": "defillama",
   "contracts": [
     {
@@ -140,8 +141,8 @@
   ],
   "launchDate": "2026-08-26",
   "listingStatusReview": {
-    "changedAt": "2026-10-25",
-    "reason": "Missing lane: price. No admissible source quotes EURR: DefiLlama's price field is null, CoinGecko is a preview listing, and coins.llama.fi has no contract quote. Supply is observable.",
-    "reviewBy": "2026-12-24"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lane: price. On 2026-12-16 DefiLlama 436 tracks ~1.69M EURR (~$1.82M) across Ethereum and Polygon with price=null, CoinGecko revolut-euro remains a preview listing, and coins.llama.fi has no quote. Supply is observable.",
+    "reviewBy": "2027-02-14"
   }
 }

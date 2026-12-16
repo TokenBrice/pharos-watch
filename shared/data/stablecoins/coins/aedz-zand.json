@@ -145,8 +145,8 @@
   ],
   "launchDate": "2025-12-09",
   "listingStatusReview": {
-    "changedAt": "2026-11-01",
-    "reason": "Missing lanes: price and supply. CoinGecko's zand-aed is a preview listing with no price, market cap or tickers, DefiLlama does not track AEDZ and no DEX pool exists. Supply is readable on Ethereum and Solana, but no admitted path sums both deployments.",
-    "reviewBy": "2026-12-31"
+    "changedAt": "2026-12-16",
+    "reason": "Missing lanes: price and supply. On 2026-12-16 CoinGecko zand-aed remains a preview listing with no price, market cap or tickers, DefiLlama does not track AEDZ, and coins.llama.fi has no quote. No admitted path sums both deployments.",
+    "reviewBy": "2027-02-14"
   }
 }
