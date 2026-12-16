@@ -6,10 +6,10 @@ Dated observations, not a contract: re-probe each run and let current provider b
 
 Alchemy accepts its key as an `Authorization: Bearer` header. Etherscan V2 accepts `apikey` in a form-encoded POST body while the URL carries only `chainid`. Neither key ever appears in a URL or process argument.
 
-## Routes Observed 2026-11-15
+## Routes Observed 2026-12-16
 
 - ERC-20: Alchemy `alchemy_getAssetTransfers`, cross-checked against `eth_getLogs` Transfer logs to the Safe from the cursor block to a pinned finalized block.
-- Internal transfers: Etherscan V2 `txlistinternal` answered for chains 1, 42161 and 137 on the free tier and refused Base, Optimism and Gnosis. Alchemy offered no `internal` category on Optimism, Arbitrum or Gnosis.
+- Internal transfers: Etherscan V2 `txlistinternal` answered for chains 1, 42161 and 137 on the free tier and refused Base, Optimism and Gnosis. Alchemy `internal` answered on Ethereum, Base, Optimism and Polygon, and remained unsupported (−32602) on Arbitrum and Gnosis.
 
 ## When No Internal-Transfer Index Answers
 
