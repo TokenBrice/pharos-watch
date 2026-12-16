@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { safetyScorePublicationIdentitiesAreComparable } from "@shared/lib/safety-score-publication";
 import { SafetyScoreHistoryV2ResponseSchema } from "@shared/types/safety-score-history";
@@ -23,18 +23,12 @@ import {
   safetyScoreHistoryIdentityFromV2Row,
 } from "../safety-score-history-v2";
 
-const MIGRATIONS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../../migrations");
 const FIXTURES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../test-helpers/migration-fixtures");
 
 // Migrations absorbed by the 2026-07-30 baseline squash live on as frozen test fixtures.
-function resolveMigrationPath(file: string): string {
-  const fixture = resolve(FIXTURES_DIR, file);
-  return existsSync(fixture) ? fixture : resolve(MIGRATIONS_DIR, file);
-}
-const HISTORY_V2_MIGRATION = readFileSync(resolveMigrationPath("0201_safety_score_history_v2.sql"), "utf8");
-const HISTORY_V2_IDENTITY_SCHEMA_MIGRATION = readFileSync(
-  resolveMigrationPath("0204_safety_score_history_v2_identity_schema.sql"),
-  "utf8",
+const HISTORY_V2_MIGRATION = readGzipTextFixture(resolve(FIXTURES_DIR, "0201_safety_score_history_v2.sql.gz"));
+const HISTORY_V2_IDENTITY_SCHEMA_MIGRATION = readGzipTextFixture(
+  resolve(FIXTURES_DIR, "0204_safety_score_history_v2_identity_schema.sql.gz"),
 );
 const digest = (character: string) => character.repeat(64);
 const METHODOLOGY = SAFETY_SCORE_METHODOLOGY_VERSION;

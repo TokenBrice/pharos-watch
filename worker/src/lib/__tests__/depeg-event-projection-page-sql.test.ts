@@ -1,6 +1,7 @@
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -24,58 +25,7 @@ const ALIAS_INDEX = "idx_ddr_incident_superseded_alias";
 const PAGE_ORDER = "effective_started_at DESC, id DESC";
 
 /** Frozen pre-0292 materialized projection; only whitespace is compacted. */
-const LEGACY_PROJECTION_SQL = `SELECT
-COALESCE(effective_alias.current_event_id, incidents.current_event_id) AS current_event_id,
-incidents.first_started_at,
-first_event.start_price AS first_start_price,
-first_event.peg_reference AS first_peg_reference,
-first_event.source AS first_source,
-first_event.peg_type AS first_peg_type,
-first_provenance.quote_mode AS first_quote_mode,
-COUNT(DISTINCT linked_event.id) AS constituent_event_count,
-CASE WHEN first_event.id IS NOT NULL AND current_event.id IS NOT NULL
-AND canonical_current_event.id IS NOT NULL
-AND MAX(CASE WHEN links.event_id = incidents.first_event_id THEN 1 ELSE 0 END) = 1
-AND MAX(CASE WHEN links.event_id = incidents.current_event_id THEN 1 ELSE 0 END) = 1
-AND MAX(CASE WHEN links.event_id = COALESCE(effective_alias.current_event_id, incidents.current_event_id) THEN 1 ELSE 0 END) = 1
-AND COUNT(CASE WHEN links.incident_key = incidents.incident_key THEN linked_event.id END)
-= COUNT(CASE WHEN links.incident_key = incidents.incident_key THEN links.event_id END)
-THEN 1 ELSE 0 END AS references_valid
-FROM depeg_resolver_incidents incidents
-LEFT JOIN depeg_events first_event
-ON first_event.id = incidents.first_event_id
-LEFT JOIN depeg_event_provenance first_provenance
-ON first_provenance.event_id = first_event.id
-LEFT JOIN depeg_resolver_incidents effective_alias
-ON effective_alias.incident_key = (
-SELECT alias.incident_key
-FROM depeg_resolver_incidents alias
-WHERE alias.superseded_by_incident_key = incidents.incident_key
-AND alias.incident_state = 'superseded'
-AND (alias.current_started_at > incidents.current_started_at
-OR (alias.current_started_at = incidents.current_started_at
-AND alias.current_event_id > incidents.current_event_id))
-ORDER BY alias.current_started_at DESC, alias.current_event_id DESC
-LIMIT 1)
-LEFT JOIN depeg_events current_event
-ON current_event.id = COALESCE(effective_alias.current_event_id, incidents.current_event_id)
-LEFT JOIN depeg_events canonical_current_event
-ON canonical_current_event.id = incidents.current_event_id
-LEFT JOIN depeg_resolver_incident_event_links links
-ON links.incident_key = incidents.incident_key
-OR links.incident_key IN (
-SELECT alias.incident_key
-FROM depeg_resolver_incidents alias
-WHERE alias.superseded_by_incident_key = incidents.incident_key
-AND alias.incident_state = 'superseded'
-)
-LEFT JOIN depeg_events linked_event
-ON linked_event.id = links.event_id
-WHERE incidents.incident_state = 'active'
-GROUP BY incidents.incident_key, incidents.first_started_at,
-first_event.start_price, first_event.peg_reference,
-first_event.source, first_event.peg_type, first_provenance.quote_mode,
-COALESCE(effective_alias.current_event_id, incidents.current_event_id)`;
+const LEGACY_PROJECTION_SQL = readGzipTextFixture(new URL("./fixtures/depeg-legacy-projection-pre-0292.sql.gz", import.meta.url));
 
 const LEGACY_PUBLIC_DEPEG_EVENTS_SQL = `(
   SELECT events.*, COALESCE(projection.first_started_at, events.started_at) AS effective_started_at,

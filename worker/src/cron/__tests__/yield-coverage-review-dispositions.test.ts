@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   applyYieldCoverageReviewDispositions,
   buildYieldCoverageEvidenceFingerprint,
@@ -17,7 +17,7 @@ function createDispositionDb(): { sqlite: DatabaseSync; db: D1Database } {
   const migrationsDir = process.cwd().endsWith("/worker")
     ? resolve(process.cwd(), "src", "test-helpers", "migration-fixtures")
     : resolve(process.cwd(), "worker", "src", "test-helpers", "migration-fixtures");
-  sqlite.exec(readFileSync(resolve(migrationsDir, "0193_yield_coverage_review_dispositions.sql"), "utf8"));
+  sqlite.exec(readGzipTextFixture(resolve(migrationsDir, "0193_yield_coverage_review_dispositions.sql.gz")));
   openDatabases.push(sqlite);
   return { sqlite, db: createSqliteD1(sqlite) };
 }

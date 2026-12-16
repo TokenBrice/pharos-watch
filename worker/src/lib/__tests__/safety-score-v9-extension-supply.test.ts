@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import type { BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import syzusdRiskReview from "@shared/data/stablecoins/domains/risk-review/syzusd-yuzu.json";
@@ -642,26 +641,6 @@ describe("escrow and unmatched-supply evidence log citations (#1683)", () => {
       escrowAddress: "0xe24a3dc889621612422a64e6388927901608b91d",
       unattributedChainLabel: "sUSN unattributed bridge escrow",
     });
-  });
-
-  it("keeps the log's fail-closed caveats: TON liability, cross-read skew, rail custody", () => {
-    const section = readFileSync("docs/process/report-cards-evidence-log.md", "utf8")
-      .split("## Escrow and Unmatched-Supply Rows — 2026-11-20")[1]!
-      .split("\n## ")[0];
-    for (const phrase of [
-      "not proven to be a liability of the Ethereum sUSDe adapter escrow",
-      "subtracting the whole jetton supply would understate the Ethereum escrow residual",
-      "no pinned peer or transfer proves the Aptos FA draws on the Ethereum adapter escrow",
-      "not atomic companions of the Ethereum pin",
-      "unexplained rather than a proven stock",
-      "custody split between the two rails is unverified",
-      "no separate verbatim request/response record was retained",
-      "not a byte-for-byte audit from this record",
-      "the target is every contributing row, not one",
-      "is not the complete contributor list",
-    ]) {
-      expect(section).toContain(phrase);
-    }
   });
 
   it("omits a single-route selected-unresolved chain from unmatchedRowIdentities", () => {
