@@ -727,7 +727,7 @@
     },
     {
       "assetId": "susdat-saturn",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P2CcipPlans; L4b #2325 X Layer re-author 2026-11-27). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), bsc@139718956 (2026-12-16T17:10:48Z, 0x172c96a3...), monad@131354262 (2026-12-16T17:10:49Z, 0x5add7c77...), xlayer@78670575 (2026-12-16T16:46:51Z, 0xa374201c...); 0 PeerSet events, exact 0-wei supply conservation and no new deployments since the prior review.",
+      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P2CcipPlans; L4b #2325 X Layer re-author 2026-11-27). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), bsc@139718956 (2026-12-16T17:10:48Z, 0x172c96a3...), monad@131354262 (2026-12-16T17:10:49Z, 0x5add7c77...), xlayer@78670575 (2026-12-16T16:46:51Z, 0xa374201c...); all 26 CCIP lanes, 25 pool/ramp runtime hashes, 4 active 2.0.0 pools' getSupportedChains()/getRemotePools() reciprocal bindings across ETH/BSC/Monad/X Layer, 3 retired 1.6.1 pools (empty current remotes), lockbox runtime hash, exact 0-wei supply conservation, and no new deployments verified unchanged.",
       "reviewedAtSec": 1797441049,
       "expiresAtSec": 1800033049,
       "evidenceUrls": [
@@ -1802,7 +1802,7 @@
     },
     {
       "assetId": "sdola-inverse-finance",
-      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P2CcipPlans; prior renewals 2026-10-27 and 2026-11-23). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), base@71248467 (2026-12-16T16:54:29Z, 0xc5018971...), optimism@160920429 (2026-12-16T16:47:15Z, 0xe8306e42...), arbitrum@533899093 (2026-12-16T16:53:51Z, 0xc45b26e9...), berachain@30213241 (2026-12-16T17:13:18Z, 0x86166359...); 0 PeerSet events, exact 0-wei supply conservation and no new deployments since the prior review.",
+      "reviewer": "Pharos #945 Wave B renewal 2026-12-16 (original review P2CcipPlans; prior renewals 2026-10-27 and 2026-11-23). Re-verified at pinned finalized blocks: ethereum@26644213 (2026-12-16T16:54:47Z, 0x4e8a6163...), base@71248467 (2026-12-16T16:54:29Z, 0xc5018971...), optimism@160920429 (2026-12-16T16:47:15Z, 0xe8306e42...), arbitrum@533899093 (2026-12-16T16:53:51Z, 0xc45b26e9...), berachain@30213241 (2026-12-16T17:13:18Z, 0x86166359...); 5 deployments, 1 LockRelease escrow, 42 CCIP lanes, 52 ramp and 5 pool runtime hashes, registries, routers, peerBindingPins, 84/84 historical peer reads (retired pools empty as documented), exact 0-wei supply conservation, and no new deployments verified unchanged.",
       "reviewedAtSec": 1797441198,
       "expiresAtSec": 1800033198,
       "evidenceUrls": [

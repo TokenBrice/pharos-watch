@@ -157,8 +157,8 @@
               "url": "https://raw.githubusercontent.com/safe-global/safe-smart-account/v1.4.1/contracts/base/ModuleManager.sol"
             },
             {
-              "label": "Pinned finalized Ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, timelock 172800, 4 active modules and runtime hashes unchanged; module 0x630c1763 remains disabled (since block 26327980)",
-              "url": "https://etherscan.io/block/26644213"
+              "label": "Pinned OUSD Vault implementation: governor-or-strategist withdrawal to the Vault only",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x82948060c4b72684bededec342350ab344975145"
             },
             {
               "label": "Verified Curve bribe module: operator-mutable targets and Safe-funded ETH calls",
@@ -189,8 +189,8 @@
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5"
             },
             {
-              "label": "Pinned Ethereum block 26471665 (2026-11-22T15:50:47.000Z, hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, and 4 active modules verified; module 0x630c1763 disabled at block 26327980",
-              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+              "label": "Pinned finalized Ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, timelock 172800, and 4 active modules verified unchanged; module 0x630c1763 remains disabled (since block 26327980)",
+              "url": "https://etherscan.io/block/26644213"
             }
           ],
           "pin": {
