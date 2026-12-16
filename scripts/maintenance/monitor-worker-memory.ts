@@ -143,6 +143,7 @@ type LaneDay = {
   sampledRowMemoryP50DistributionBytes: { p50: number; p90: number; p99: number; p999: number } | null;
 };
 type CapacityStatus = "ok" | "warn" | "unavailable" | "insufficient-samples";
+type CapacityIssueAction = "open-or-update" | "close" | "no-mutation";
 type CapacityTrigger = {
   workerRole: Role; cron: string; cpuClass: keyof typeof WORKER_CAPACITY_POLICY.cpuLimitUs | null;
   limitUs: number | null; samples: number; p50Us: number | null; p99Us: number | null; maxUs: number | null;
@@ -155,7 +156,8 @@ type CapacityMemory = {
   knownExceededMemory: number; killsComplete: boolean;
 };
 type CapacityHeadroom = {
-  status: Exclude<CapacityStatus, "insufficient-samples">; warnRatio: number; minSamples: number;
+  status: Exclude<CapacityStatus, "insufficient-samples">; warningCleared: boolean; issueAction: CapacityIssueAction;
+  warnRatio: number; minSamples: number;
   limits: { cpuUs: typeof WORKER_CAPACITY_POLICY.cpuLimitUs; memoryBytes: number };
   triggers: CapacityTrigger[]; memory: CapacityMemory[]; reasons: string[];
 };
@@ -380,6 +382,18 @@ function triggerDue(cron: string, window: { from: string; to: string }): boolean
   return false;
 }
 
+const BENIGN_SPARSE_TRIGGER_REASONS = new Set(["insufficient-samples", "trigger-logs-absent"]);
+/** Close only complete/fresh runs whose non-ok rows are sparse-sampling unavailable. */
+export function resolveCapacityIssueAction(
+  capacity: Pick<CapacityHeadroom, "status" | "triggers" | "memory">,
+  evidence: Pick<Verdict, "collectionIncomplete" | "freshnessFailed">,
+): { warningCleared: boolean; issueAction: CapacityIssueAction } {
+  if (capacity.status === "warn") return { warningCleared: false, issueAction: "open-or-update" };
+  const warningCleared = !evidence.collectionIncomplete && !evidence.freshnessFailed
+    && capacity.memory.every((row) => row.status !== "warn" && row.killsComplete)
+    && capacity.triggers.every((row) => row.status === "ok" || (row.reason !== null && BENIGN_SPARSE_TRIGGER_REASONS.has(row.reason)));
+  return { warningCleared, issueAction: warningCleared ? "close" : "no-mutation" };
+}
 /**
  * Per-trigger CPU from invocation logs; sampled role/day memory is information
  * only. Independently filtered Adaptive outcomes are the memory warn authority.
@@ -389,6 +403,7 @@ export function buildCapacityHeadroom(input: {
   roleDays: WorkerMemoryReport["roleDays"];
   scheduled: { workerRole: Role; rows: ScheduledRow[]; complete: boolean; reason?: string }[];
   kills: { workerRole: Role; requests: number; complete: boolean }[];
+  verdict?: Pick<Verdict, "collectionIncomplete" | "freshnessFailed">;
 }): CapacityHeadroom {
   const policy = WORKER_CAPACITY_POLICY;
   const triggers: CapacityTrigger[] = [];
@@ -445,9 +460,17 @@ export function buildCapacityHeadroom(input: {
       reason: warn ? "memory-exceeded-memory-observed" : !killsComplete ? "memory-kills-source-incomplete" : incomplete ? "role-day-source-incomplete" : p99Bytes === null ? "memory-p99-unavailable" : null };
   });
   const rows = [...triggers, ...memory];
-  return { status: rows.some((row) => row.status === "warn") ? "warn" : rows.some((row) => row.status !== "ok") ? "unavailable" : "ok",
+  const status: CapacityHeadroom["status"] = rows.some((row) => row.status === "warn") ? "warn" : rows.some((row) => row.status !== "ok") ? "unavailable" : "ok";
+  const base = { status,
     warnRatio: policy.warnRatio, minSamples: policy.minSamples, limits: { cpuUs: policy.cpuLimitUs, memoryBytes: policy.memoryLimitBytes },
     triggers, memory, reasons: [...new Set(rows.flatMap((row) => row.reason === null ? [] : [row.reason]))] };
+  const localIncomplete = !(["heavy", "public"] as const).every((workerRole) => {
+    const scheduled = input.scheduled.find((read) => read.workerRole === workerRole);
+    const kills = input.kills.find((read) => read.workerRole === workerRole);
+    const roleDays = input.roleDays.filter((day) => day.workerRole === workerRole);
+    return scheduled?.complete === true && kills?.complete === true && roleDays.length > 0 && roleDays.every((day) => day.queryComplete);
+  });
+  return { ...base, ...resolveCapacityIssueAction(base, input.verdict ?? { collectionIncomplete: localIncomplete, freshnessFailed: false }) };
 }
 
 function markdownCell(value: string) {
@@ -634,12 +657,25 @@ export async function collectWorkerMemory({ from, to, token, accountId, now = ne
   const knownRequests = kills.reduce((sum, row) => sum + row.adaptive.sum.requests, 0);
   const generatedAt = new Date(now.getTime() + Math.max(0, clock() - started)).toISOString();
   const reportId = randomUUID();
+  const windowRecord: WorkerMemoryReport["window"] = { ...window, fromInclusive: true, toExclusive: true, mode: from === undefined && to === undefined ? "default" : "explicit" };
+  const exceededMemory: WorkerMemoryReport["exceededMemory"] = { groups: kills, complete, returnedGroups: complete ? kills.length : null, reportedRequests: complete ? knownRequests : null, knownReturnedGroups: kills.length, knownReportedRequests: knownRequests, reasons: [...new Set(killSources.flatMap((source) => source.failures.map((failure) => failure.reason)))] };
+  const verdict = evaluateMemoryObservation({ generatedAt, window: windowRecord, sources, exceededMemory }, new Date(generatedAt));
+  const capacity = buildCapacityHeadroom({
+    window,
+    roleDays,
+    kills: (["heavy", "public"] as const).map((workerRole) => ({ workerRole, requests: kills.filter((row) => row.workerRole === workerRole).reduce((sum, row) => sum + row.adaptive.sum.requests, 0), complete: killSources.filter((source) => source.workerRole === workerRole).every((source) => source.queryComplete) })),
+    scheduled: (["heavy", "public"] as const).map((role) => {
+      const source = sources.find((source) => source.workerRole === role && source.kind === "scheduled")!;
+      return { workerRole: role, rows: data.get(`${role}-scheduled`) as ScheduledRow[], complete: source.queryComplete, reason: source.failures[0]?.reason };
+    }),
+    verdict,
+  });
   const laneDescriptors: WorkerMemoryReport["laneDescriptors"] = {};
   for (const descriptor of SCHEDULED_TASK_DESCRIPTORS) {
     if (descriptor.producerKind === "scheduled-job") (laneDescriptors[descriptor.scheduleKey] ??= []).push(descriptor);
   }
   const report: WorkerMemoryReport = {
-    schemaVersion: 1, reportId, generatedAt, sourceSha, runIdentity, targets: TARGETS, policy, window: { ...window, fromInclusive: true, toExclusive: true, mode: from === undefined && to === undefined ? "default" : "explicit" },
+    schemaVersion: 1, reportId, generatedAt, sourceSha, runIdentity, targets: TARGETS, policy, window: windowRecord,
     freshness: { status: "fresh", coverageLagSec: (Date.parse(generatedAt) - Date.parse(window.to)) / 1000, generationId: reportId, reason: null },
     sources, roleDays, laneDays: buildDailyLaneSamples(broad, (["heavy", "public"] as const).map((role) => ({ role, rows: data.get(`${role}-scheduled`) as ScheduledRow[] })), sources, window.from, window.to),
     laneDescriptors,
@@ -649,27 +685,18 @@ export async function collectWorkerMemory({ from, to, token, accountId, now = ne
       for (const row of broad) if (row.workerRole === workerRole) counts.set(row.correlation, (counts.get(row.correlation) ?? 0) + 1);
       return [...counts].map(([correlation, returnedRows]) => ({ workerRole, correlation, returnedRows }));
     }),
-    exceededMemory: { groups: kills, complete, returnedGroups: complete ? kills.length : null, reportedRequests: complete ? knownRequests : null, knownReturnedGroups: kills.length, knownReportedRequests: knownRequests, reasons: [...new Set(killSources.flatMap((source) => source.failures.map((failure) => failure.reason)))] },
-    capacity: buildCapacityHeadroom({
-      window,
-      roleDays,
-      kills: (["heavy", "public"] as const).map((workerRole) => ({ workerRole, requests: kills.filter((row) => row.workerRole === workerRole).reduce((sum, row) => sum + row.adaptive.sum.requests, 0), complete: killSources.filter((source) => source.workerRole === workerRole).every((source) => source.queryComplete) })),
-      scheduled: (["heavy", "public"] as const).map((role) => {
-        const source = sources.find((source) => source.workerRole === role && source.kind === "scheduled")!;
-        return { workerRole: role, rows: data.get(`${role}-scheduled`) as ScheduledRow[], complete: source.queryComplete, reason: source.failures[0]?.reason };
-      }),
-    }),
-    queries, verdict: { status: "unavailable", reasons: [], alertFrom: window.from, alertTo: window.to, heavyKillObserved: false, collectionIncomplete: true, freshnessFailed: false, observedHeavyRequests: null, observedPublicRequests: null, knownHeavyRequests: 0, knownPublicRequests: 0, exitCode: 1 },
+    exceededMemory,
+    capacity,
+    queries, verdict,
     caveats: ["All memory values are sampled V8 isolate memory shared across concurrent invocations, not phase peaks or headroom.", "Query-complete is not unsampled request-population completeness. Unknown values are null, never zero-filled.", "Filtered Adaptive exceededMemory is kill authority; Workers Logs outcomes can differ. Correlation is not a request ID.", "Current collector-registry candidate jobs are not historical execution or culprit proof.", "Public kills are report-only in the trailing kill verdict; either role can warn capacity. Incomplete public broad samples remain report-only.", "Small-N empirical P999 can equal the largest returned P50 sample. No population confidence is claimed.", "Adaptive coloCode is the serving location of the sampled invocation group; missing colo stays unknown and is never inferred from request.cf or a self-fetch echo."],
     outputFiles: ["report.json", "report.md", "capacity.md", "samples.ndjson", "exceeded-memory.ndjson", "queries.json"],
   };
-  report.verdict = evaluateMemoryObservation(report, new Date(generatedAt));
   if (report.verdict.reasons.includes("coverage-stale")) { report.freshness.status = "stale"; report.freshness.reason = "coverage-stale"; }
   return report;
 }
 
 const capacitySchema = z.object({
-  status: z.enum(["ok", "warn", "unavailable"]), warnRatio: z.number().gt(0).lte(1), minSamples: z.number().int().nonnegative(),
+  status: z.enum(["ok", "warn", "unavailable"]), warningCleared: z.boolean(), issueAction: z.enum(["open-or-update", "close", "no-mutation"]), warnRatio: z.number().gt(0).lte(1), minSamples: z.number().int().nonnegative(),
   limits: z.object({ cpuUs: z.object({ "sub-hourly": numeric, "hourly-or-longer": numeric }), memoryBytes: numeric }),
   triggers: z.array(z.object({
     workerRole: z.enum(["heavy", "public"]), cron: z.string(), cpuClass: z.enum(["sub-hourly", "hourly-or-longer"]).nullable(),
