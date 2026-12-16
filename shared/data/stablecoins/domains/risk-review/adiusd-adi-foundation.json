@@ -1,0 +1,10 @@
+{
+  "id": "adiusd-adi-foundation",
+  "blacklistabilityReview": {
+    "reviewedStatus": true,
+    "sourceFreeRationale": "The verdict follows the centralized bank-issued stablecoin model in Anchorage Digital's adiUSD announcement. adiUSD-specific holder-control powers have not yet been documented or verified on-chain.",
+    "evidence": "Issuer-model inference only. Anchorage Digital Bank is the announced issuer, supervised by the Office of the Comptroller of the Currency, and will deploy and manage the adiUSD smart contracts, minting, redemption and reserve custody. No verified public adiUSD deployment or token-specific freeze or blacklist authority was established in this review. The reviewed Yes records the announced centralized issuer model, not an observed exercise of holder controls.",
+    "reviewer": "DeepSeek Flash pre-launch stub lane",
+    "reviewedAt": "2026-12-16"
+  }
+}
