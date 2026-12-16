@@ -9,9 +9,10 @@ import { fetchDefiLlamaPrices, notApplicableFreshnessMetadata, reserveDegradedWa
 
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const LUT_PROGRAM = "AddressLookupTab1e1111111111111111111111111";
-// Anchor exchange IDL v2.0.5: fixed Borsh layouts, including reserved tails.
+// hylo-idl 2.8.0 exchange IDL: fixed Borsh layouts, including reserved tails. Its 639-byte
+// Hylo state (live since 2026-12-15) only appends volume limits at 499; decoded offsets are unchanged.
 const LAYOUTS = {
-  hylo: { size: 511, discriminator: [114, 161, 169, 210, 204, 175, 149, 174] },
+  hylo: { size: 639, discriminator: [114, 161, 169, 210, 204, 175, 149, 174] },
   lst: { size: 211, discriminator: [125, 135, 217, 151, 122, 202, 138, 59] },
   exo: { size: 405, discriminator: [251, 244, 72, 181, 40, 119, 232, 48] },
   usdc: { size: 173, discriminator: [130, 97, 194, 78, 22, 254, 137, 107] },
@@ -116,7 +117,7 @@ export async function fetchHyloSolanaReserves(_coin: ReserveAdapterCoin, config:
   if (supply <= 0) warnings.push(reserveDegradedWarning("non-positive-liabilities", "Hylo reports zero hyUSD supply"));
   else {
     if (total < supply) warnings.push(reserveDegradedWarning("reserve-undercollateralized", "Hylo collateral value is below hyUSD supply"));
-    // A fixed 22.212266 hyUSD liability excess was observed on 2026-11-12/13; its origin is unestablished.
+    // A 22.212266 hyUSD liability excess was observed on 2026-11-12/13 (22.622202 on 2026-12-16); its origin is unestablished.
     // The 50 hyUSD floor allows that offset while larger divergences still fail the unchanged relative guard.
     if (Math.abs(liabilities - supply) > Math.max(50, supply * 0.000001)) throw new Error("Hylo pool liabilities do not reconcile to hyUSD mint supply");
   }

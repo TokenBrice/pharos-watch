@@ -31,7 +31,6 @@ const p = parseLiveReserveAdapterParams("hylo-solana", config.params);
 const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com";
 const NOW_SEC = capture.block.response.result.blockTime;
-// The historical adapter fixture predates the latest classification review.
 const REVIEW_SEC = Date.parse(coin.reserveReview!.reviewedAt) / 1000;
 const recorded: Record<string, { owner: string; data: string }> = Object.fromEntries(
   capture.request.params[0].flatMap((address, index) => {
@@ -55,6 +54,8 @@ function mutatePinned(address: string, identityHex: string, identityOffset: numb
     data[start + identityOffset] = byte;
   });
 }
+const unpause = () => ([[p.state, 478], [p.state, 479], [p.usdcPair, 45], ...p.exoPairs.map(x => [x.pair, 286])] as [string, number][])
+  .forEach(([a, o]) => edit(a, d => { d[o] = 0; }));
 beforeEach(() => {
   accounts = structuredClone(recorded);
 });
@@ -113,8 +114,8 @@ describe("hylo-solana", () => {
     expect(result.slices.map((slice) => slice.sourceKey)).toEqual(expect.arrayContaining(["lst", "cbbtc", "hype", "zec", "onyc"].map(sourceKey)));
     expect(result.slices.find((slice) => slice.sourceKey === "hylo-solana:usdc-pool")?.pct).toBeCloseTo((capture.verification.usdcAmount * quote("usd-coin") / total) * 100, 10);
     expect(result.metadata?.details?.usdcDustExcludedUsd).toBe(0);
-    expect(result.warnings).toEqual([]);
-    expect(result.metadata?.details?.liabilityReconciliationDelta).toBeCloseTo(22.212266, 6);
+    expect(result.warnings).toEqual([expect.objectContaining({ code: "route-paused", effect: "degraded" })]);
+    expect(result.metadata?.details?.liabilityReconciliationDelta).toBeCloseTo(22.622202, 6);
     expect(dependencyReserveSlices(result.slices, coin, REVIEW_SEC).slices).toContainEqual(expect.objectContaining({
       sourceKey: sourceKey("onyc"), name: "ONYC pool collateral", risk: "high", coinId: "onyc-onre", depType: "collateral",
     }));
@@ -131,11 +132,8 @@ describe("hylo-solana", () => {
   it.each([true, false])("reviews inventory with ZEC paused=%s", async paused => {
     expect(p.exoPairs.map((pair) => pair.pool)).toEqual(["cbbtc", "hype", "zec", "onyc"].map(pool => `${pool}-pool`));
     expect(p.inactiveExoPairs).toEqual(capture.verification.inactive.map((pair) => pair.pair));
-    edit(p.exoPairs[2].pair, data => {
-      data[286] = 1;
-      expect(data[286]).toBe(1);
-      data[286] = paused ? 1 : 0;
-    });
+    unpause();
+    edit(p.exoPairs[2].pair, data => { data[286] = +paused; });
     const runResult = await run();
     const zec = runResult.result.slices.find((slice) => slice.sourceKey === "hylo-solana:zec-pool")!;
     expect(zec.pct).toBeGreaterThan(0);
@@ -169,8 +167,9 @@ describe("hylo-solana", () => {
     await expect(run(hyloNetwork(false))).rejects.toThrow(/missing collateral price/);
   });
 
-  it("retains composition but degrades paused state", async () => {
-    mutatePinned(p.state, "420f0000000000f7000000000000000000", 8, 1);
+  it.each([478, 479])("retains composition but degrades state pause byte %s", async offset => {
+    unpause();
+    edit(p.state, data => { data[offset] = 1; });
     const { result } = await run();
     expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
@@ -180,11 +179,19 @@ describe("hylo-solana", () => {
     ["unknown LST", p.registry, "00ae7b4ffad4eccafcd141e9832caf10ad", 8, /unknown LST/],
     ["owner", p.state, "", 0, /owner mismatch|discriminator/],
     ["discriminator", p.state, "72a1a9d2ccaf95ae00", 0, /owner mismatch|discriminator/],
+    ["state identity", p.state, "4377371c74f86ea18b", 0, /state identity/],
     ["oracle feed", p.exoPairs[0].pair, "788d24c871311cfce62df6c8b4a85fe1a6", 8, /oracle identity/],
   ] as const)("rejects %s mismatches", async (_kind, address, hex, offset, error) => {
     if (hex) mutatePinned(address, hex, offset, 0);
     else accounts[address].owner = TOKEN;
     await expect(run()).rejects.toThrow(error);
+  });
+
+  it.each([511, 640])("rejects %s-byte state", async n => {
+    const d = Buffer.alloc(n);
+    Buffer.from(accounts[p.state].data, "base64").copy(d);
+    accounts[p.state].data = d.toString("base64");
+    await expect(run()).rejects.toThrow(/layout/);
   });
 
   it("fails closed when an inactive exogenous pool becomes registered", async () => {
