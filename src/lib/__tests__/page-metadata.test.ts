@@ -93,7 +93,7 @@ describe("active profile titles", () => {
   it("keeps the qualifier on shared tickers, mid-name repeats and strategy vaults", () => {
     expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU (Test Dollar)");
     const t = (id: string) => titleOf(trackedCoin(id)).split(":")[0];
-    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU Stablecoin Safety Score & Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime) Risk Profile", "USDp (Polaris)"]);
+    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU (USDU Finance) Stablecoin Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime) Risk Profile", "USDp (Polaris)"]);
   });
 
   it.each([

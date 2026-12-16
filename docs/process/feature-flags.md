@@ -88,7 +88,7 @@ After acceptance, remove each flag, getter, alternate branch and matching Pages 
 - [x] Runtime-neutral DDRR review logic and schemas validate stored DDR assessments against later `depeg_events`.
 - [x] `/api/depeg-resolver-review` is cache-backed, freshness-aware, and returns degraded empty rows before the first snapshot.
 - [x] `/depeg/` renders DDRR below DDR, inside the always-displayed `#forecast-grading` section, with Recovery-calls and Duration-calls headline tiles. The DEWS alert feed is embedded in the `DepegOutlookHero` above both.
-- [ ] Production snapshot has at least one stored DDR assessment after launch; until then the module shows the empty review state.
+- [x] Production snapshot has at least one stored DDR assessment after launch; verified on 2026-12-16 (178 stored assessments; see [2026-12-16 lifecycle review](#2026-12-16-lifecycle-review)). The separate 30-day rollback-free retirement gate remains open.
 
 ## Production Rollout
 

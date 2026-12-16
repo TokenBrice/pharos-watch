@@ -328,7 +328,9 @@ function hasCollidingSymbol(coin: StablecoinMeta): boolean {
 /** Control arm: the pre-2026-10-25 active chain, with `brand` standing in for a redundant name. */
 function buildActiveControlTitle(coin: StablecoinMeta): string {
   const symbol = coin.symbol;
-  const qualifier = stripSymbolFromQualifier(coin.name, coin.symbol) ?? coin.brand;
+  const qualifier = stripSymbolFromQualifier(coin.name, coin.symbol)
+    ?? (hasCollidingSymbol(coin) ? getCollidingTitleQualifiers(coin)[0] : null)
+    ?? coin.brand;
   if (!qualifier) {
     return buildStablecoinTitle([
       `${symbol} Stablecoin Safety Score & Risk Profile`,
