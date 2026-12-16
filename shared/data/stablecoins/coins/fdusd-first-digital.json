@@ -7,7 +7,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "U.S. Treasury bills and U.S. dollars held in custody accounts for FD121 (BVI) Limited as of October 31, 2026. A related-party Hong Kong trust company manages the reserve accounts. The report leaves the underlying financial institutions unnamed.",
+  "collateral": "U.S. Treasury bills and U.S. dollars held in custody accounts for FD121 (BVI) Limited as of November 30, 2026. A related-party Hong Kong trust company manages the reserve accounts. The report leaves the underlying financial institutions unnamed.",
   "pegMechanism": "Direct 1:1 redemption through FD121 (BVI) Limited; reserves custodied by First Digital Trust Limited",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -41,18 +41,18 @@
     "cadence": "monthly",
     "attestorJurisdiction": "Hong Kong",
     "latestReport": {
-      "periodEnd": "2026-10-31",
-      "publishedAt": "2026-11-16",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-14",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "attestation",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos reserve-feed source review 2026-11-20",
+      "reviewer": "Pharos reserve-feed source review 2026-12-16",
       "confidence": "verified",
       "sources": [
         {
-          "label": "AOGB FDUSD reserves limited-assurance report, October 2026",
-          "url": "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/6afe5884d7ce79e868f284e7_ISAE3000%20-%20Attestation%20Report%20on%20Reserves%20Account%20Oct%202026)%20-%20Final.pdf"
+          "label": "AOGB FDUSD reserves limited-assurance report, November 2026",
+          "url": "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/6b21f7d1397859527edc7908_ISAE3000%20-%20Attestation%20Report%20on%20Reserves%20Account%20Nov%202026)%20-%20Final.pdf"
         }
       ]
     }

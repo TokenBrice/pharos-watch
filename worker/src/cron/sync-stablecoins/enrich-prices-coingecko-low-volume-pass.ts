@@ -67,6 +67,12 @@ export const LOW_VOLUME_CG_FALLBACK_IDS = new Set([
   // staying inside the seven-day fallback budget. Recovery keeps the original
   // clock and fallback confidence and never touches supply.
   "swanusd-swan",
+  // 2026-12-16: reviewed low-volume CoinGecko quotes remain inside the 7-day
+  // fallback budget and <500 bps of peg (USDX $0.998376 on $70.51 vol Dec 13;
+  // FRNT $0.999097 on $2.06 vol Dec 16, Kraken spread $0.92851/$1.58). Keeps
+  // original clock and fallback confidence without touching supply.
+  "usdx-hex-trust",
+  "frnt-wyoming",
 ]);
 
 export async function runCoingeckoLowVolumePass(

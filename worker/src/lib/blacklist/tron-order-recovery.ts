@@ -144,7 +144,7 @@ export async function resolveTronBlacklistOrder(
           WHERE chain_id = 'tron' AND block_number = ? AND suppression_reason IS NULL`)
           .bind(CURRENT_BALANCE_DEBT_PREFIX, nowSec, blockNumber).run();
         try {
-          result.positionsResolved += await batchExecute(db, statements, { signal: provider.signal });
+          result.positionsResolved += await batchExecute(db, statements, { signal: provider.signal, waitOutResourceWindow: true });
         } finally {
           // Partial D1 batch success must also invalidate old ambiguous snapshots.
           await invalidateBlacklistDerivedCaches(db, ownRepairFence);

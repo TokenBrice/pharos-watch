@@ -61,6 +61,59 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     ],
     reason: "Re-authored 2026-12-16 17:10 UTC at the current level after BNB Chain mints continued past the 9.81M level reviewed on Dec 12 (2,623.21 xGLD). Finalized reads total 3,305.103883 xGLD: BSC block 139,718,670 reads 3,305.08507, Base block 71,248,467 reads 0.018813, and Ethereum block 26,644,213 and Mantle block 104,654,619 read 0. CoinGecko lists 3,288.79 circulating (0.5% behind) at $3,648.35, so the stock values at $12,058,175.75. The live coingecko-fallback publication of $11,970,297 is within the band. Backing remains unverified.",
   },
+  {
+    stablecoinId: "eurcv-societe-generale-forge",
+    baselineUsd: 712_524_272,
+    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/tx/0xa0edc85cb7bbc6a61925c4291376de2f34790562b1e75fdcc41e84f09b986853",
+      "https://etherscan.io/tx/0x9b087f807675c85f04a3ff59ee3c29044b51525058f0d57a24dcde19b120988d",
+      "https://etherscan.io/tx/0xd7a3d9ccd5d19844aa89e44359842dc9936263aa53a8d813a5a897a864f048a8",
+      "https://www.sgforge.com/product/coinvertible/",
+    ],
+    reason: "Reviewed 2026-12-16 22:35 UTC. Genuine issuance, not double-counting: three Ethereum mints totaled €500M, bringing Ethereum block 26,645,902 to 640.518M EURCV. Combined with XRPL (10M), Stellar (15.031M), and Solana (2.474M), on-chain stock totals €668.023M (consistent with SG-FORGE's €670.242M figure; CoinGecko lags). Matches the live $712,524,272 onchain-total-supply publication.",
+  },
+  {
+    stablecoinId: "sparkusdc-spark",
+    baselineUsd: 27_882_096,
+    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
+    evidenceUrls: [
+      "https://basescan.org/tx/0xa282842270f42ce984d5928ea0e72d5bdd1fa3dbff39d151e086739e986a9ca0",
+    ],
+    reason: "Reviewed 2026-12-16 22:35 UTC. Genuine Base vault deposits on the single sparkUSDC deployment: between Base blocks 70,513,000 and 71,349,800, shares rose from 2.899M to 25.580M and totalAssets rose from 3.161M to 27.895M USDC (including a 3.25M-share deposit in the cited tx). Matches the live $27,882,096 publication.",
+  },
+  {
+    stablecoinId: "hyusd-hylo",
+    baselineUsd: 5_806_697,
+    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
+    evidenceUrls: [
+      "https://solscan.io/token/5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
+    ],
+    reason: "Reviewed 2026-12-16 22:35 UTC. Verified real contraction from 15.72M to 6.41M on 2026-12-12 (#2669). Finalized Solana slot 482,372,010 and CoinGecko agree on 5.954M hyUSD, matching the live $5,806,697 DefiLlama publication at ~$0.9753.",
+  },
+  {
+    stablecoinId: "sbc-brale",
+    baselineUsd: 19_015_158,
+    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
+    evidenceUrls: [
+      "https://solscan.io/token/DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA",
+    ],
+    reason: "Reviewed 2026-12-16 22:35 UTC. Verified Solana supply recovery from 5.94M to 15.97M SBC at finalized Solana slot 482,372,010; CoinGecko confirms $18.94M aggregate, matching the live $19,015,158 publication.",
+  },
+  {
+    stablecoinId: "zsd-zephyr-protocol",
+    baselineUsd: 264_212,
+    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
+    evidenceUrls: [
+      "https://zephyrprotocol.com/api/v1/livestats",
+    ],
+    reason: "Reviewed 2026-12-16 22:35 UTC. Clears the held 2026-12-06 pre-rollover baseline ($103,483 from depeg pricing). Zephyr scanner reports 280,741 ZSD unchanged (0 daily delta) with price recovered to ~$0.9411, matching the live $264,212 publication. Preserves #2545 alert eligibility.",
+  },
 ];
 
 export interface ReviewedSupplyCarry {

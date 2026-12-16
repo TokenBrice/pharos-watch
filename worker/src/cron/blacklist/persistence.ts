@@ -53,5 +53,5 @@ export async function insertBlacklistRows(db: D1Database, rows: BlacklistRow[], 
     const { sql, bindings } = buildBlacklistEventInsert(row);
     return db.prepare(sql).bind(...bindings);
   });
-  return batchExecute(db, stmts, { signal });
+  return batchExecute(db, stmts, { signal, waitOutResourceWindow: true });
 }

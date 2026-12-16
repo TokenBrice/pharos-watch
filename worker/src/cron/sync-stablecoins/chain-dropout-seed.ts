@@ -308,6 +308,15 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedChainUsdRange: [4_100_000, 5_000_000],
     evidenceUrl: "https://solscan.io/token/5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
   },
+  // 2026-12-16 22:35 UTC: verified XRPL issuer payment retired 3,236,562 AUDD,
+  // leaving 315,330 AUDD (~$201,210 at 22:15 UTC) vs the held $2.278M baseline.
+  {
+    assetId: "audd-novatti", chainId: "xrpl",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-16T22:35:00Z") / 1000,
+    reviewedChainUsdRange: [185_000, 220_000],
+    evidenceUrl: "https://xrpscan.com/tx/2AB083CC29797C8CCA344DB8C5D8D19245DC7303963DA2CEA1FF728B49F0BC04",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

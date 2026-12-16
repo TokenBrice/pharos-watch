@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONTRACT_CONFIGS } from "../../../lib/blacklist-contracts";
+import { D1_RESOURCE_WINDOW_MS } from "../../../lib/d1-overload-retry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { deriveSyncBlacklistStatus, loadBlacklistConfigStates, recordProcessedRows } from "../sync-support";
 import {
@@ -16,7 +17,10 @@ const EVM_CONFIG = CONTRACT_CONFIGS.find((config) => config.chain.type !== "tron
 const TRON_CONFIG = CONTRACT_CONFIGS.find((config) => config.chain.type === "tron")!;
 
 const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+afterEach(() => {
+  fixtures.closeAll();
+  vi.useRealTimers();
+});
 
 function makeState(config: typeof EVM_CONFIG, overrides: Partial<BlacklistConfigState> = {}): BlacklistConfigState {
   return {
@@ -125,6 +129,24 @@ describe("blacklist fair state", () => {
       last_block: 123, cursor_value: 123, last_skipped_at: 101,
       consecutive_skips: 2, attempt_generation: 0, last_outcome: "budget_skipped",
     });
+  });
+
+  it("batches claim bootstrap/update and waits out a D1 resource window", async () => {
+    vi.useFakeTimers();
+    const { db } = fixtures.open();
+    const batch = db.batch.bind(db);
+    let calls = 0;
+    db.batch = (async (stmts) => {
+      calls++;
+      if (calls === 1) throw new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+      return batch(stmts);
+    }) as D1Database["batch"];
+    const pending = claimBlacklistConfigAttempt(db, makeState(EVM_CONFIG, { cursorValue: 50 }), 100);
+    await vi.advanceTimersByTimeAsync(D1_RESOURCE_WINDOW_MS - 1);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1_001);
+    await expect(pending).resolves.toMatchObject({ generation: 1, expectedCursor: 50 });
+    expect(calls).toBe(2);
   });
 
   it("uses the oldest required successful scan as producer freshness", () => {

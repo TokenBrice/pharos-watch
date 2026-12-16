@@ -437,7 +437,7 @@ const OFF_COHORT_LINKS = `
 function indexHtml(extra = ""): string {
   return `
     ${OFF_COHORT_LINKS}
-    <div role="listitem" class="transparency-report_item w-dyn-item"><div>Oct 2026</div><a href="${reviewed.reportUrl}">Download</a></div>
+    <div role="listitem" class="transparency-report_item w-dyn-item"><div>Nov 2026</div><a href="${reviewed.reportUrl}">Download</a></div>
     ${extra}
   `;
 }
@@ -449,19 +449,19 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
     vi.restoreAllMocks();
   });
 
-  it("reconciles the October 2026 report across every native FDUSD chain", () => {
+  it("reconciles the November 2026 report across every native FDUSD chain", () => {
     expect(reviewed.assuranceTier).toBe("independent-assurance");
     expect(reviewed.attestor).toBe("AOGB CPA Limited");
-    expect(reviewed.reportAsOf).toBe("2026-10-31T21:00:00-04:00");
-    expect(reviewed.reportDate).toBe("2026-10-31");
+    expect(reviewed.reportAsOf).toBe("2026-11-30T21:00:00-05:00");
+    expect(reviewed.reportDate).toBe("2026-11-30");
     const reconciliation = reconcileIndependentAssuranceManifest(reviewed);
     expect(reconciliation).toMatchObject({
-      computedAssetTotal: "301712326.46",
-      liabilityTotal: "300401056.99",
+      computedAssetTotal: "279505121.85",
+      liabilityTotal: "278330633.31",
       reportedAssetDifference: "0",
       reportedLiabilityDifference: "0",
     });
-    expect(reconciliation.collateralizationRatio).toBeCloseTo(301712326.46 / 300401056.99, 12);
+    expect(reconciliation.collateralizationRatio).toBeCloseTo(279505121.85 / 278330633.31, 12);
     for (const chain of ["ethereum", "bsc", "sui", "solana", "arbitrum", "ton"]) {
       expect(
         reviewed.liabilities.some((row) => row.code === chain && Number(row.amount) > 0),
@@ -470,19 +470,18 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
     }
     // The liability chain set sums to the reported total exactly; dropping any
     // chain (here TON) must fail the reconciliation.
-    expect(reconciliation.liabilityTotal).toBe("300401056.99");
     expect(() =>
       reconcileIndependentAssuranceManifest({
         ...reviewed,
         liabilities: reviewed.liabilities.filter((row) => row.code !== "ton"),
       }),
-    ).toThrow("liability total 300399969.34 does not match manifest 300401056.99");
+    ).toThrow("liability total 278329545.66 does not match manifest 278330633.31");
   });
 
-  it("measures freshness from the examined instant, 25h past the 00:00Z misdate", () => {
+  it("measures freshness from the examined instant, 26h past the 00:00Z misdate", () => {
     const timestamp = independentAssuranceSourceTimestamp(reviewed);
-    expect(timestamp).toBe(Date.parse("2026-11-01T01:00:00Z") / 1000);
-    expect(timestamp - Date.parse("2026-10-31T00:00:00Z") / 1000).toBe(25 * 3_600);
+    expect(timestamp).toBe(Date.parse("2026-12-01T02:00:00Z") / 1000);
+    expect(timestamp - Date.parse("2026-11-30T00:00:00Z") / 1000).toBe(26 * 3_600);
   });
 
 
@@ -540,7 +539,7 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
       ...reviewed,
       assets: withDeposit ? [
         reviewed.assets[0],
-        { ...reviewed.assets[1], amount: "32466523.64" },
+        { ...reviewed.assets[1], amount: "110681424.15" },
         { code: "fixed-deposits", label: "Fixed deposit", amount: "1900000.00" },
       ] : reviewed.assets,
       reportByteLength: PDF_BYTES.length,
@@ -556,7 +555,7 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
       ...(withDeposit ? ["fdusd-independent-assurance:fdusd:fixed-deposits"] : []),
     ]));
     expect(result.slices.reduce((total, slice) => total + slice.pct, 0)).toBeCloseTo(100, 6);
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(301712326.46 / 300401056.99, 12);
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo(279505121.85 / 278330633.31, 12);
     expect(result.metadata?.sourceTimestamp).toBe(independentAssuranceSourceTimestamp(reviewed));
     expect(result.metadata?.freshnessMode).toBe("verified");
     expect(validateAdapterOutput(
