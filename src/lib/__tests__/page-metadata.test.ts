@@ -74,26 +74,26 @@ describe("hasVolatileAmount", () => {
 });
 
 describe("active profile titles", () => {
-  it("splits the cohort by the frozen canonical-order id set", () => {
-    expect(isStablecoinTitleTreatment(TREATMENT_ID)).toBe(true);
+  it("routes both former cohort arms to control after the revert", () => {
+    expect(isStablecoinTitleTreatment(TREATMENT_ID)).toBe(false);
     expect(isStablecoinTitleTreatment(CONTROL_ID)).toBe(false);
   });
 
-  it("treatment leads with symbol, Stablecoin and brand, and falls back when the brand does not fit", () => {
-    expect(titleOf(testCoin({ id: TREATMENT_ID, brand: "Acme" }))).toBe("TSTX Stablecoin (Acme): Safety Score & Risk");
+  it("keeps former treatment ids on the control title chain", () => {
+    expect(titleOf(testCoin({ id: TREATMENT_ID, brand: "Acme" }))).toBe("TSTX (Test Dollar) Stablecoin Risk Profile");
     expect(titleOf(testCoin({ id: TREATMENT_ID, name: "Test Dollar Issued By A Long Name Trust" })))
-      .toBe("TSTX Stablecoin: Safety Score & Risk");
+      .toBe("TSTX Risk Profile: Peg, Liquidity & Safety");
   });
 
-  it("treatment NAV tokens drop Stablecoin and use Backing & Risk", () => {
+  it("keeps former treatment NAV tokens on the control title chain", () => {
     const nav = testCoin({ id: TREATMENT_ID, brand: "Acme", flags: { ...testCoin().flags, navToken: true } });
-    expect(titleOf(nav)).toBe("TSTX (Acme): Safety Score, Backing & Risk");
+    expect(titleOf(nav)).toBe("TSTX (Test Dollar) Stablecoin Risk Profile");
   });
 
   it("keeps the qualifier on shared tickers, mid-name repeats and strategy vaults", () => {
-    expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU Stablecoin (Test Dollar)");
+    expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU (Test Dollar)");
     const t = (id: string) => titleOf(trackedCoin(id)).split(":")[0];
-    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU Stablecoin (USDU Finance)", "FRAX (Legacy Frax Dollar)", "gtUSDCp (Gauntlet USDC Prime)", "USDp (Polaris)"]);
+    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU Stablecoin Safety Score & Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime) Risk Profile", "USDp (Polaris)"]);
   });
 
   it.each([
