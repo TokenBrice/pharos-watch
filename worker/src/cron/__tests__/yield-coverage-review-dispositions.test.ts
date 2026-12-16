@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -14,10 +13,7 @@ const openDatabases: DatabaseSync[] = [];
 
 function createDispositionDb(): { sqlite: DatabaseSync; db: D1Database } {
   const sqlite = new DatabaseSync(":memory:");
-  const migrationsDir = process.cwd().endsWith("/worker")
-    ? resolve(process.cwd(), "src", "test-helpers", "migration-fixtures")
-    : resolve(process.cwd(), "worker", "src", "test-helpers", "migration-fixtures");
-  sqlite.exec(readGzipTextFixture(resolve(migrationsDir, "0193_yield_coverage_review_dispositions.sql.gz")));
+  sqlite.exec(readGzipTextFixture(new URL("../../test-helpers/migration-fixtures/0193_yield_coverage_review_dispositions.sql.gz", import.meta.url)));
   openDatabases.push(sqlite);
   return { sqlite, db: createSqliteD1(sqlite) };
 }
