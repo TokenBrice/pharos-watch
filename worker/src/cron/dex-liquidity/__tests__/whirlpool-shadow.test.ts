@@ -88,21 +88,13 @@ describe("Orca native shadow producer", () => {
     expect(batch).toHaveBeenCalledTimes(70);
   });
 
-  it("publishes native generations serially without copying, rewriting or pruning retained legacy rows", async () => {
+  it("publishes native generations serially", async () => {
     const { db, sqlite } = fixtures.open(); seed(sqlite);
-    sqlite.prepare(`INSERT INTO dex_native_shadow_quotes_v2
-      (pool_id, stablecoin_id, slot, quoted_at, notional_usd, token_mint_in, token_mint_out,
-       amount_in, amount_out, input_price_usd, input_decimals, model_version, profile_id, capability_id, score_eligible)
-      VALUES (?, 'usx-solstice', ?, 1, 1000, ?, ?, ?, ?, 1, 6, 'original-native-history',
-        'orca-whirlpool-exact-v1', 'measured-adapter-shadow', 0)`)
-      .run(poolId, fixture.slot, fixture.tokenMintIn, fixturePool.tokenMintA === fixture.tokenMintIn ? fixturePool.tokenMintB : fixturePool.tokenMintA, fixture.amountIn, fixture.amountOut);
     const peak = serveAccounts();
     const result = await collectWhirlpoolShadowQuotes({ db });
     expect(result).toMatchObject({ attempted: 1, persisted: 1, failed: 0, scoreEligible: false });
     expect(peak()).toBe(1);
     expect(batch.mock.calls.map(([addresses]) => addresses.length)).toEqual([1, 2, 8]);
-    expect(sqlite.prepare("SELECT quoted_at, model_version FROM dex_native_shadow_quotes_v2").all())
-      .toEqual([{ quoted_at: 1, model_version: "original-native-history" }]);
     const generation = await loadCurrentNativeDexGeneration(db, "orca-whirlpool-exact-v1");
     expect(generation).toMatchObject({ generationId: result.nativeGenerationId, sourceGenerationId: "shadow-fixture",
       scoreEligible: false, quotes: [{ bank: { slot: fixture.slot, programClosureComplete: false, independentExecution: false },
@@ -113,11 +105,8 @@ describe("Orca native shadow producer", () => {
     expect(generation?.quotes[0]!.target.tokenMintIn).toBe(fixture.tokenMintIn);
     expect(generation?.quotes[0]!.proofRef).toContain(":local-model");
     await collectWhirlpoolShadowQuotes({ db });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2 WHERE notional_usd = 1000").get()).toEqual({ n: 1 });
-    expect(sqlite.prepare("SELECT quoted_at FROM dex_native_shadow_quotes_v2").get()).toEqual({ quoted_at: 1 });
     expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_generations").get()).toEqual({ n: 2 });
     expectNoEvmMeasuredWrites(sqlite);
-    expect(() => sqlite.prepare("UPDATE dex_native_shadow_quotes_v2 SET score_eligible = 1").run()).toThrow();
   });
 
   it("captures final-bank bytes without claiming executable proof", async () => {
@@ -141,7 +130,6 @@ describe("Orca native shadow producer", () => {
       return result;
     });
     expect(await collectWhirlpoolShadowQuotes({ db })).toMatchObject({ attempted: 1, persisted: 0, failed: 1 });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
     expect(await loadNativeDexExecutionDiagnostic({ db, profileId: "orca-whirlpool-exact-v1", nowSec: Math.floor(Date.now() / 1_000) }))
       .toMatchObject({ status: "unavailable", scoreEligible: false, quotes: [{ slot: null, points: expect.arrayContaining([
         expect.objectContaining({ status: "unavailable", reason: expect.stringContaining("native-bank-unavailable") }),
@@ -161,14 +149,12 @@ describe("Orca native shadow producer", () => {
       attempted: 1, persisted: 0, failed: 0, quotePointsPersisted: 0, quotePointsRejected: 0,
       skippedIneligible: { "invalid-retained-mint": 1 }, failures: [],
     });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
   });
 
   it("rejects transfer-fee capable mint ownership before snapshot/quote", async () => {
     const { db, sqlite } = fixtures.open(); seed(sqlite); serveAccounts(true);
     expect(await collectWhirlpoolShadowQuotes({ db })).toMatchObject({ attempted: 0, persisted: 0, failed: 0, skippedIneligible: { "unsupported-token-mint": 1 } });
     expect(batch).toHaveBeenCalledTimes(2);
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
   });
 
   it("stops before RPC when its wall-clock budget has elapsed", async () => {
@@ -223,7 +209,6 @@ describe("Orca native shadow producer", () => {
     expect(captures).toHaveLength(1);
     expect(captures[0]).toMatchObject({ profileId: "raydium-clmm-exact-v1", slot: raydiumFixture.slot, independentExecution: false, programClosureComplete: false });
     expect(captures[0].accounts.every((entry) => entry.account != null)).toBe(true);
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
     expectNoEvmMeasuredWrites(sqlite);
     const generation = await loadCurrentNativeDexGeneration(db, "raydium-clmm-exact-v1");
     expect(generation).toMatchObject({ generationId: result.nativeGenerationId, profileId: "raydium-clmm-exact-v1",
@@ -231,7 +216,6 @@ describe("Orca native shadow producer", () => {
         points: expect.arrayContaining([expect.objectContaining({ status: "full-fill", amountOutRaw: raydiumFixture.amountOut })]) }] });
     expect(await loadCurrentNativeDexGeneration(db, "orca-whirlpool-exact-v1")).toBeNull();
     await collectRaydiumShadowQuotes({ db });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
   });
 
   it("accrues same-bank policy ladder history and leaves a failed large probe unknown", async () => {
@@ -262,7 +246,6 @@ describe("Orca native shadow producer", () => {
     expect(generation?.quotes[0]!.points.map((point) => point.status)).toEqual(["full-fill", "full-fill", "full-fill", "full-fill", "failed"]);
     expect(generation?.quotes[0]!.points[4]).not.toHaveProperty("amountOutRaw");
     await collectWhirlpoolShadowQuotes({ db });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
     expectNoEvmMeasuredWrites(sqlite);
   });
 

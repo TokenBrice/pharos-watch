@@ -1,6 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { advanceDepegPriceCoverage } from "@shared/lib/depeg-price-coverage";
@@ -97,15 +95,11 @@ describe("trusted depeg price coverage", () => {
     expect(mergeDepegSeconds([legacy, covered], NOW - DAY, NOW)).toBe(900);
   });
 
-  it("keeps the old Worker's reads and writes compatible during pre-Worker migration", () => {
-    const sqlite = new DatabaseSync(":memory:");
+  // Absorbed migration 0255 added nullable coverage columns; named-column legacy writes leave them unknown.
+  it("keeps legacy named-column depeg reads and writes compatible with unknown coverage", () => {
+    const { sqlite } = createLatestSchemaSqlite();
     try {
-      const directory = path.resolve("worker/migrations");
-      for (const file of readdirSync(directory).filter((file) => file.endsWith(".sql") && file < "0255").sort()) {
-        sqlite.exec(readFileSync(path.join(directory, file), "utf8"));
-      }
       sqlite.prepare(oldInsert).run(NOW - DAY);
-      sqlite.exec(readFileSync(path.join(directory, "0255_depeg_trusted_price_coverage.sql"), "utf8"));
       sqlite.prepare("UPDATE depeg_events SET peak_deviation_bps = ?, peak_price = ? WHERE id = ?").run(-2500, 0.75, 1);
       sqlite.prepare(oldInsert.replace("VALUES (1,", "VALUES (2,")).run(NOW);
       expect(sqlite.prepare("SELECT id, peak_deviation_bps, price_coverage_json, last_trusted_price_at, price_coverage_gap_started_at FROM depeg_events ORDER BY id").all()).toEqual([
