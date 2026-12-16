@@ -452,12 +452,13 @@ export function buildCapacityHeadroom(input: {
       .flatMap((day) => day.rows.flatMap((row) => row.quantiles.memoryUsageBytesP99 === null ? [] : [{
         dayUtc: day.from.slice(0, 10), from: day.from, to: day.to, status: row.dimensions.status, requests: row.sum.requests, p99Bytes: row.quantiles.memoryUsageBytesP99,
       }]));
+    const missingDayP99 = !incomplete && roleDays.some((day) => !day.rows.some((row) => row.quantiles.memoryUsageBytesP99 !== null));
     const p99Bytes = days.length ? Math.max(...days.map((day) => day.p99Bytes)) : null;
     const p99Ratio = p99Bytes === null ? null : p99Bytes / policy.memoryLimitBytes;
     const warn = knownExceededMemory > 0;
     return { workerRole, basis: "max-of-cloudflare-sampled-role-day-p99", limitBytes: policy.memoryLimitBytes, days, p99Bytes, p99Ratio, knownExceededMemory, killsComplete,
-      status: warn ? "warn" : !killsComplete || incomplete || p99Bytes === null ? "unavailable" : "ok",
-      reason: warn ? "memory-exceeded-memory-observed" : !killsComplete ? "memory-kills-source-incomplete" : incomplete ? "role-day-source-incomplete" : p99Bytes === null ? "memory-p99-unavailable" : null };
+      status: warn ? "warn" : !killsComplete || incomplete || missingDayP99 || p99Bytes === null ? "unavailable" : "ok",
+      reason: warn ? "memory-exceeded-memory-observed" : !killsComplete ? "memory-kills-source-incomplete" : incomplete ? "role-day-source-incomplete" : missingDayP99 || p99Bytes === null ? "memory-p99-unavailable" : null };
   });
   const rows = [...triggers, ...memory];
   const status: CapacityHeadroom["status"] = rows.some((row) => row.status === "warn") ? "warn" : rows.some((row) => row.status !== "ok") ? "unavailable" : "ok";

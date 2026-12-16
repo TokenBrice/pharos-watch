@@ -481,6 +481,13 @@ describe("capacity headroom against platform limits", () => {
       const report = await collect({ from: undefined, to: undefined, fetchImpl });
       expect(report.capacity).toMatchObject({ status: "unavailable", warningCleared: false, issueAction: "no-mutation" });
     }
+    const at0117 = new Date("2026-10-15T01:17:00Z");
+    const partialDay = await collect({
+      from: undefined, to: undefined, now: at0117, clock: () => at0117.getTime(),
+      fetchImpl: sparseFetch((query, v) => query === "role-day" && v.s === "stablecoin-heavy" && v.f.startsWith("2026-10-14") ? [] : undefined),
+    });
+    expect(partialDay.capacity).toMatchObject({ status: "unavailable", warningCleared: false, issueAction: "no-mutation" });
+    expect(partialDay.capacity.memory.find((row) => row.workerRole === "heavy")).toMatchObject({ p99Bytes: 64 * 1048576, status: "unavailable", reason: "memory-p99-unavailable" });
     await withReport(await collect({ from: undefined, to: undefined, fetchImpl: failures[0]! }), async (root) => {
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("no-mutation");
     });
