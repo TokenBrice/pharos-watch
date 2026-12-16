@@ -552,6 +552,7 @@
     "eub-bison-bank": "core-stablecoin",
     "bancomat-coin-flowpay": "core-stablecoin",
     "gbp-monee": "core-stablecoin",
-    "thslvr-theo": "core-stablecoin"
+    "thslvr-theo": "core-stablecoin",
+    "adiusd-adi-foundation": "core-stablecoin"
   }
 }
