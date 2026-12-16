@@ -11,7 +11,7 @@ import treatmentIds from "./stablecoin-title-cohort.json";
  *
  * Adopt the treatment sitewide with `"treatment"`, revert with `"control"`.
  */
-const STABLECOIN_TITLE_COHORT_MODE = "split" as "split" | "treatment" | "control";
+const STABLECOIN_TITLE_COHORT_MODE = "control" as "split" | "treatment" | "control";
 
 const TREATMENT_IDS: ReadonlySet<string> = new Set(treatmentIds);
 

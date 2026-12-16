@@ -411,8 +411,8 @@ Use dependency maintenance as a dedicated routine. Dependabot updates all npm wo
 
 Current explicitly deferred major cohort:
 
-- `eslint@10` and `typescript@6` — deferred until review on **2026-12-15**; [immutable review record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/deployment-process.md#dependency-refresh-cadence).
-- `vitest@5` and `@vitest/coverage-v8@5` — defer to a dedicated harness/coverage migration, reviewed by **2026-12-15**. The patched 4.1.12 pair remains supported here; v5 changes mock defaults and coverage glob matching. Require full-suite, resource and measured critical-coverage validation before adopting both together.
+- `eslint@10` and `typescript@6` — deferred until review on **2027-01-15** (2026-12-16 owner ruling; upstream then `eslint 10.17.0`, `typescript 7.0.2`); [immutable review record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/deployment-process.md#dependency-refresh-cadence).
+- `vitest@5` and `@vitest/coverage-v8@5` — defer to a dedicated harness/coverage migration, reviewed by **2027-01-15** (2026-12-16 owner ruling; upstream then `5.1.2`). The patched 4.1.12 pair remains supported here; v5 changes mock defaults and coverage glob matching. Require full-suite, resource and measured critical-coverage validation before adopting both together.
 - `satori>=0.34.0` — deferred until a reviewed upgrade passes `scripts/__tests__/og-worker-runtime.test.ts`: 0.60/0.62 omit the required `satori/yoga.wasm` export, and HarfBuzz (vercel/satori#796) loads in workerd only through the `harfbuzzjs` alias to `worker/src/lib/og-harfbuzz.ts`. Dependabot ignores that line.
 
 Miniflare `5.20261201.0-beta` declares Undici `7.30.2`, above the patched floor of `7.30.1` for [GHSA-xjj6-f33q-929c](https://github.com/nodejs/undici/security/advisories/GHSA-xjj6-f33q-929c). The lockfile test checks Miniflare's nested copy against that floor. On Wrangler/Miniflare upgrades, verify the resolved version and run `scripts/__tests__/og-worker-runtime.test.ts` against the real Wrangler/Miniflare runtime.

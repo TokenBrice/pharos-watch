@@ -88,7 +88,7 @@ After acceptance, remove each flag, getter, alternate branch and matching Pages 
 - [x] Runtime-neutral DDRR review logic and schemas validate stored DDR assessments against later `depeg_events`.
 - [x] `/api/depeg-resolver-review` is cache-backed, freshness-aware, and returns degraded empty rows before the first snapshot.
 - [x] `/depeg/` renders DDRR below DDR, inside the always-displayed `#forecast-grading` section, with Recovery-calls and Duration-calls headline tiles. The DEWS alert feed is embedded in the `DepegOutlookHero` above both.
-- [ ] Production snapshot has at least one stored DDR assessment after launch; until then the module shows the empty review state.
+- [x] Production snapshot has at least one stored DDR assessment after launch; verified on 2026-12-16 (178 stored assessments; see [2026-12-16 lifecycle review](#2026-12-16-lifecycle-review)). The separate 30-day rollback-free retirement gate remains open.
 
 ## Production Rollout
 
@@ -132,3 +132,10 @@ inlining check as applicable.
 ## 2026-08-23 lifecycle review
 
 Historical deferral: [immutable record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/process/feature-flags.md#2026-08-23-lifecycle-review). Current defaults and review deadlines come from `FEATURE_FLAGS` and `FEATURE_FLAG_LIFECYCLE`; unresolved acceptance stays in [approved retirement gates](#2026-10-08-approved-retirement-gates).
+
+## 2026-12-16 lifecycle review
+
+Owner ruling D9b verified both overdue gates; neither passed, so both flags stay and their source `expiresAt` moved to 2027-01-15.
+
+- `depegResolver`: authenticated `GET /api/depeg-resolver` (17:04Z) returned a current DDR snapshot (14 rows, methodology v5.3), and `GET /api/depeg-resolver-review` returned 178 stored assessments, not degraded. The 30-day window fails: DDR v5.3 (`effectiveAt` 2026-12-04) first shipped in the 2026-12-04T14:40Z `deploy-cloudflare.yml` run, so the accepted baseline had 12 days. Earliest closure is 2027-01-03, if no semantic change or rollback restarts the window.
+- `quietDeviations`: production builds enable it (`NEXT_PUBLIC_PHAROS_QUIET_DEVIATIONS=true`), and live `/stablecoin/usdc-circle/`, `/stablecoin/usde-ethena/` and active-depeg `/stablecoin/apxusd-apyx/` returned HTTP 200. That HTML check is not the named human exact-build acceptance the gate requires, so the visual-review item stays open.
