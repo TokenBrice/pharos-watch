@@ -98,9 +98,9 @@ jobs:
           const report = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/worker-memory/report.json`, 'utf8'));
           const capacity = report?.capacity;
           const action = capacity?.issueAction;
-          const warningCleared = capacity?.warningCleared === true;
+          const warningCleared = capacity?.warningCleared;
           const reportOnly = process.env.EVENT_NAME !== 'schedule' || report?.window?.mode !== 'default';
-          const valid = (action === 'open-or-update' && !warningCleared) || (action === 'close' && warningCleared) || (action === 'no-mutation' && !warningCleared);
+          const valid = typeof warningCleared === 'boolean' && ((action === 'open-or-update' && !warningCleared) || (action === 'close' && warningCleared) || (action === 'no-mutation' && !warningCleared));
           process.stdout.write(reportOnly ? 'report-only' : valid ? action : 'unknown');
           NODE
           )"

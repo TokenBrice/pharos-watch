@@ -390,7 +390,7 @@ export function resolveCapacityIssueAction(
 ): { warningCleared: boolean; issueAction: CapacityIssueAction } {
   if (capacity.status === "warn") return { warningCleared: false, issueAction: "open-or-update" };
   const warningCleared = !evidence.collectionIncomplete && !evidence.freshnessFailed
-    && capacity.memory.every((row) => row.status !== "warn" && row.killsComplete)
+    && capacity.memory.every((row) => row.status === "ok" && row.killsComplete)
     && capacity.triggers.every((row) => row.status === "ok" || (row.reason !== null && BENIGN_SPARSE_TRIGGER_REASONS.has(row.reason)));
   return { warningCleared, issueAction: warningCleared ? "close" : "no-mutation" };
 }

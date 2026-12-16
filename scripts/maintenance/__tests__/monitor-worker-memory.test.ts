@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -451,6 +451,12 @@ describe("capacity headroom against platform limits", () => {
     await withReport(report, async (root) => {
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe(action);
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "workflow_dispatch" }).stdout).toBe("report-only");
+      if (action === "no-mutation") {
+        const malformed = JSON.parse(await readFile(join(root, "worker-memory/report.json"), "utf8"));
+        delete malformed.capacity.warningCleared;
+        await writeFile(join(root, "worker-memory/report.json"), JSON.stringify(malformed));
+        expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("unknown");
+      }
       report.window = { ...report.window, mode: "explicit" };
       await writeWorkerMemoryReport(report, join(root, "worker-memory"));
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("report-only");
@@ -469,6 +475,7 @@ describe("capacity headroom against platform limits", () => {
       sparseFetch((query) => query === "scheduled" ? new Response("denied", { status: 403 }) : undefined),
       sparseFetch((query) => query === "scheduled" ? [] : undefined),
       sparseFetch((query) => query === "kills" ? new Response(JSON.stringify({ errors: [{ message: "denied" }] })) : undefined),
+      sparseFetch((query) => query === "role-day" ? [] : undefined),
     ];
     for (const fetchImpl of failures) {
       const report = await collect({ from: undefined, to: undefined, fetchImpl });
