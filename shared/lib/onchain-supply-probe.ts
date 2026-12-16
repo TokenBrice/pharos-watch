@@ -747,7 +747,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Reviewed 2026-10-25: strUSD and sUSDat remote CCIP shares are locked in
   // Ethereum, not independent vault liabilities. Reallocate canonical stock.
   // https://docs.tori.finance/resources/contracts.md
+  // Re-pinned 2026-12-16 (#2625, owner ruling D9): Ethereum block 26644270
+  // stock 48,005,482.745779488 and lockbox 25,249,436.778785903; Monad block
+  // 131353359 17,591,741.689879412; Pharos block 25777655 7,632,518.700929452
+  // (25,176.388 unattributed). CoinGecko sums Ethereum and Monad (+36.65%), so
+  // prefer the conserved Ethereum stock; every leg answered hash-pinned reads.
   "strusd-tori": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       { chain: "ethereum" },
       supplyProbeChain("monad"),
@@ -760,6 +767,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       escrowAddress: "0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86",
       unattributedChainLabel: "strUSD unattributed CCIP escrow",
     },
+  },
+  // Reviewed 2026-12-16 (#2625, owner ruling D9a): Aster's contract list names one
+  // asUSDF token, the catalog's BSC register; no code sits at that address on ten
+  // other EVM chains. BSC block 139718359 (0x8134c403…ef2c) read 11,540,244.082831371
+  // against CoinGecko's 5,414,725.24769266 frozen since 2026-09-30.
+  // https://docs.asterdexcorp.com/overview/smart-contracts
+  "asusdf-astherus": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [{ chain: "bsc" }],
   },
   // Reviewed 2026-11-04 (D12): Base vault stock backs the two OFT spokes.
   // https://docs.yieldpoint.io/protocol/architecture/contracts.md
@@ -894,7 +911,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // JPYm at block 83703975, matching Monad totalSupply() (mode()=1 BURNING,
   // getPeer(14)=self, block 125272619) to the wei. Conserve Celo's 11,555,435.78
   // canonical totalSupply and reallocate Monad out of it rather than summing.
+  // Re-pinned 2026-12-16 (#2363, owner ruling D3): Celo block 85537055
+  // (0x8dea44f0…8534) supply 11,568,684.268688482261453909 with NTT escrow
+  // 4,255,984.92206028 equal to Monad block 131343543 (0x6c9aa26b…d99e) supply,
+  // 0 wei residual. DefiLlama 363 still sums both legs (+36.79%), so prefer the
+  // conserved Celo stock; both legs answered EIP-1898 hash-pinned reads.
   "jpym-mento": {
+    preferMcap: true,
+    requireStateClock: true,
     aggregateContracts: [
       { chain: "celo" },
       supplyProbeChain("monad"),

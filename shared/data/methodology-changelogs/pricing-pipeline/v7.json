@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.63",
+    "title": "Prefer reviewed native supply for JPYm, strUSD and asUSDF over contradicted upstream caps",
+    "date": "2026-12-16",
+    "effectiveAt": 1797451200,
+    "summary": "Three assets whose upstream supply contradicts pinned on-chain stock now publish reviewed native supply with enforced state clocks. JPYm and strUSD stop counting a bridged Monad representation twice, and asUSDF replaces a CoinGecko supply frozen since 2026-09-30.",
+    "impact": [
+      "Reviewed preferred native supply (`shared/lib/onchain-supply-probe.ts`, `shared/lib/supply-perimeter-changes.ts`) sets `preferMcap: true` and `requireStateClock: true` for three assets. `jpym-mento` (owner ruling D3, [#2363](https://github.com/TokenBrice/pharos-watch/issues/2363)) publishes conserved Celo stock: 11,568,684.27 JPYm at Celo block 85537055, against DefiLlama 363's Celo plus Monad sum of 15,824,669.19. The Celo NTT Manager escrows the Monad supply to the wei. `strusd-tori` (owner ruling D9, [#2625](https://github.com/TokenBrice/pharos-watch/issues/2625)) publishes conserved Ethereum stock: 48,005,482.75 strUSD at Ethereum block 26644270, against CoinGecko's Ethereum plus Monad sum of 65,597,224.44. Its Monad and Pharos CCIP representations are reallocated out of that stock and the remaining lockbox custody stays unattributed. `asusdf-astherus` (owner ruling D9a) gets a new reviewed single-BSC plan reading 11,540,244.08 asUSDF at BSC block 139718359, against CoinGecko's 5,414,725.25. Every routed endpoint was verified for EIP-1898 block-hash reads with closing header rechecks.",
+      "Published supply restates once at the cutover, at 2026-12-16 prices: JPYm about -26.9% in units ($97.8K to about $70.9K), strUSD about -26.8% ($67.9M to about $49.7M) and asUSDF about +113% ($5.80M to about $12.36M). Each asset has an asset-scoped `SUPPLY_PERIMETER_CHANGES` cutover that fences its supply comparisons and provider backfills; none is market-wide. A failed or unpinned read restores or withholds the native packet and never falls back to the contradicted upstream cap.",
+      "Coverage decisions (`docs/supply-snapshot.md#dews-native-supply-velocity-coverage`): JPYm leaves the DEWS native-velocity deferrals and joins the clocked non-USD cohort. Its 1d and 7d native velocity start two and eight UTC days after cutover."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.62",
     "title": "Recover undated list prices from recent contract quotes",
     "date": "2026-12-12",
