@@ -1,5 +1,18 @@
 [
   {
+    "version": "10.64",
+    "title": "Withdrawn expired reserve books keep their ceiling",
+    "date": "2026-12-16",
+    "effectiveAt": 1797379200,
+    "summary": "Withdrawing an expired reviewed reserve composition into unclassified coverage can no longer raise the reserve score. The withdrawn book keeps capping the reserve component until current reserve evidence is admitted.",
+    "impact": [
+      "A review can record the expired whole-book composition it withdrew. When nothing current is admitted, that book still prices the v10.48 expiry ceiling, and the reserve component takes the lower of its fallback price and that ceiling.",
+      "The fallback keeps its own missing-composition reason and cause. The withdrawn rows earn no credit, and admitted reserve evidence ends the carry."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.63",
     "title": "Exit coverage and rounding differences",
     "date": "2026-12-12",

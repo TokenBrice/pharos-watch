@@ -415,6 +415,8 @@ const AssetExtensionSchema = z
       reserveBoundFacts: canonicalArrayBy(ReserveBoundedFactSchema, (row) => row.factKey),
       researchEvidence: canonicalArrayBy(ResearchEvidenceSchema, (evidence) => evidence.evidenceKey),
       componentEvidence: canonicalArrayBy(ComponentEvidenceBindingSchema, (binding) => binding.componentKey),
+      /** v10.64: carried from a withdrawn book; the ceiling binds, the gap keeps its own attribution. */
+      withdrawn: z.literal(true).optional(),
     }).strict().optional(),
     reserveScopeAdmissions: z.array(ReserveScopedAdmissionSchema).optional(),
     routeReviews: canonicalArrayBy(RouteReviewSchema, (row) => `${row.lane}:${row.routeId}`),
