@@ -454,8 +454,10 @@ function getRedemptionEligibility(config: RedemptionBackstopConfig): RedemptionH
   return config.holderEligibility ?? resolveDefaultHolderEligibility(config);
 }
 
-function describeRedemptionFact(config: RedemptionBackstopConfig): string | null {
+function describeRedemptionFact(coinId: string, config: RedemptionBackstopConfig): string | null {
   if (config.routeStatus === "suspended") return "its reviewed redemption route is suspended";
+  const qualifiedFact = REDEMPTION_DISPLAY_QUALIFICATIONS[coinId]?.riskFact;
+  if (qualifiedFact) return qualifiedFact;
   const eligibility = getRedemptionEligibility(config);
   switch (eligibility) {
     case "any-holder":
@@ -476,7 +478,7 @@ function buildCoinSpecificRiskSentence(coin: StablecoinMeta): string {
   const redemptionConfig = getCurrentRedemptionConfig(coin.id);
   const facts = [
     describeFreezeControl(buildFreezeControlDescriptor(coin, getResolvedBlacklistStatus(coin.id))).compact,
-    redemptionConfig ? describeRedemptionFact(redemptionConfig) : null,
+    redemptionConfig ? describeRedemptionFact(coin.id, redemptionConfig) : null,
   ].filter((fact): fact is string => fact !== null);
   if (facts.length === 0) {
     const backingLabel = BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing;
@@ -518,6 +520,8 @@ interface RedemptionDisplayQualification {
   fee?: string;
   /** Primary records the qualification rests on, rendered as answer links. */
   sources?: readonly { label: string; url: string }[];
+  /** Replaces the generic eligibility clause in the "Is X safe?" risk sentence. */
+  riskFact?: string;
 }
 
 /**
@@ -576,6 +580,15 @@ const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDispl
       { label: "Base Transmuter contract", url: "https://basescan.org/address/0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba" },
       { label: "pinned Transmuter.sol", url: "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol" },
     ],
+  },
+  "usdz-anzen": {
+    undated: true,
+    route: "the permissionless on-chain redeem() call that swaps USDz for USDC is unpaused, but its SPCT pool held under one cent of USDC at the Aug 12, 2026 review and again on Dec 17, 2026, so larger redemptions revert, and Anzen said it would cease all operations on Dec 15, 2026",
+    settlement: "No redemption of meaningful size can settle while the pool is unfunded.",
+    sources: [
+      { label: "USDz contract", url: "https://etherscan.io/address/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067#code" },
+    ],
+    riskFact: "its reviewed USDC redemption route is unpaused but its pool holds under one cent of USDC, so it cannot pay out",
   },
 };
 
