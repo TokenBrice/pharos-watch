@@ -1,3 +1,6 @@
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import {
   findStaleVenueRiskScores,
@@ -304,13 +307,28 @@ export interface CoverageAuditQueueItem extends YieldCoverageAuditQueueItem {
   reviewConfidence?: string;
 }
 
+const MORPHO_PROJECTS = new Set(["morpho", "morpho-blue", "morpho-v1"]);
+
+function publishedMorphoVaults(rows: readonly PublishedYieldVenueRow[]): Set<string> {
+  const vaults = new Set<string>();
+  for (const row of rows) {
+    const key = row.sourceKey?.replace(/^linked-variant:[^:]+:/, "").toLowerCase();
+    const route = resolveYieldSourceKeyRoute(key);
+    if (!key || route?.family !== "morpho") continue;
+    const [chain, address, extra] = key.slice(route.prefix.length).split(":");
+    const vault = canonicalEvmAddress(address, { allowZero: false });
+    const chainId = chain && resolveChainId(chain);
+    if (chainId && vault && extra == null) vaults.add(`${route.prefix}${chainId}:${vault}`);
+  }
+  return vaults;
+}
+
 const SOURCE_FAMILY_ADAPTER_PROJECTS = new Set([
   "aave-v3",
   "aave-v4",
   "beefy",
   "compound-v3",
-  "morpho-blue",
-  "morpho-v1",
+  ...MORPHO_PROJECTS,
   "pendle",
   "yearn-finance",
 ]);
@@ -764,6 +782,10 @@ export function identifyCoverageGaps(
   const highTvlUnsupportedPools: CoverageGapPool[] = [];
   const uncoveredStablecoinPools: CoverageGapPool[] = [];
   const venueRiskConfigMissingPools: CoverageGapPool[] = [];
+  const morphoVaults = publishedMorphoVaults(options.publishedVenueRows ?? []);
+  const coveredMorphoPools = new Set(Object.values(MORPHO_NET_YIELD_SOURCES)
+    .filter(({ supplementalSourceKey }) => morphoVaults.has(supplementalSourceKey))
+    .map(({ corroboratingPoolId }) => corroboratingPoolId));
 
   for (const pool of dlPools) {
     if (isBlockedYieldOpportunitySource({ project: pool.project, pool: pool.pool })) continue;
@@ -784,6 +806,10 @@ export function identifyCoverageGaps(
     // drift is checked above because exact covered pools can still expose a
     // project slug that no reviewed venue-risk config or alias recognizes.
     if (coveredPools.has(pool.pool)) continue;
+    // A live supplemental vault proves the family adapter exists. Only an
+    // exact vault link can claim a native pool; deposit tokens are not vaults.
+    const morpho = MORPHO_PROJECTS.has(normalizeProtocolProjectKey(pool.project));
+    if (morpho && coveredMorphoPools.has(pool.pool)) continue;
 
     if (pool.exposure === "single" && pool.stablecoin) {
       uncoveredStablecoinPools.push(poolEntry);
@@ -792,6 +818,7 @@ export function identifyCoverageGaps(
     // High-TVL gaps should focus on surfaces outside the already-supported
     // allowlisted protocol universe; otherwise the report is dominated by
     // pools the runtime already treats as covered opportunities.
+    if (morpho && morphoVaults.size > 0) continue;
     if (pool.tvlUsd >= HIGH_TVL_THRESHOLD_USD && !supportedProtocols.has(pool.project)) {
       highTvlUnsupportedPools.push(poolEntry);
     }
@@ -852,8 +879,10 @@ export function identifyCoverageGaps(
   const missingProtocols = [...missingProtocolByProject.values()].sort((a, b) => b.tvlUsd - a.tvlUsd);
   unmatchedHighTvlPools.sort((a, b) => b.tvlUsd - a.tvlUsd);
 
+  const protocolCandidates = uncoveredStablecoinPools.filter(({ project }) =>
+    morphoVaults.size === 0 || !MORPHO_PROJECTS.has(normalizeProtocolProjectKey(project)));
   const sourceFamilyAdapterRecommendations = buildProtocolRecommendations(
-    uncoveredStablecoinPools.filter((pool) => SOURCE_FAMILY_ADAPTER_PROJECTS.has(pool.project)),
+    protocolCandidates.filter((pool) => SOURCE_FAMILY_ADAPTER_PROJECTS.has(pool.project)),
   );
   const unmatchedHighTvlStablecoinPoolIds = new Set(unmatchedHighTvlPools.map((pool) => pool.pool));
   const lendingAllowlistRecommendations = buildProtocolRecommendations(
@@ -870,7 +899,7 @@ export function identifyCoverageGaps(
     },
   );
   const protocolRecommendations = buildProtocolRecommendations(
-    uncoveredStablecoinPools.filter((pool) => !supportedProtocols.has(pool.project)),
+    protocolCandidates.filter((pool) => !supportedProtocols.has(pool.project)),
   );
   const poolDerivedVenueCandidates = buildVenueRiskConfigMissing(venueRiskConfigMissingPools);
   const poolDerivedVenueProjects = new Set(

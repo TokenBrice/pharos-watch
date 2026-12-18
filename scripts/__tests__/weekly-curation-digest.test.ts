@@ -173,6 +173,8 @@ describe("weekly curation coverage", () => {
       "REVIEWED_SUPPLY_VALUE_REBASELINES",
       "DEPEG_NO_PARITY_QUOTE_REVIEWS",
       "DEPEG_BLIND_EVENT_REVIEWS",
+      "physicalToUsd.reviewExpiresAt",
+      "liveReservesConfig.suspended.reviewBy",
       "YIELD_RISK_CONFIG",
       "YIELD_DEPENDENCY_CONCENTRATION",
       "REVIEWED_CHAIN_TVL_DISPOSITIONS",
@@ -183,8 +185,12 @@ describe("weekly curation coverage", () => {
       if (reg?.entries.length) expect(coveredRegistries.has(reg.registry), marker).toBe(true);
     }
 
-    const cliReport = renderDigest({ nowIso: new Date(boundary).toISOString() });
+    const cliReport = renderDigest({
+      nowIso: new Date(boundary).toISOString(),
+      coins: [{ ...coin("paused"), liveReservesConfig: { suspended: { reviewBy: sampleChain.nextReviewAt } } }],
+    });
     const expirySection = cliReport.split("## Dated-review expiry lookahead (14d)")[1];
+    expect(expirySection).toContain(`- paused — ${sampleChain.nextReviewAt} (in 14d)`);
     expect(expirySection).toContain("CHAIN_MATURITY_REVIEWS_V1");
     expect(expirySection).toContain(`- ${sampleChain.chainSlug} — ${sampleChain.nextReviewAt} (in 14d)`);
   });

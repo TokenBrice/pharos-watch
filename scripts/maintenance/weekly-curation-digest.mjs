@@ -24,13 +24,15 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { resolveChainMaturityAdmissionsAt } from "../../shared/data/safety-score-v9/chain-maturity-reviews-v1.ts";
+import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/types/date-primitives.ts";
+import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
+import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
 import { NOTICE_STALE_DAYS } from "../../shared/lib/coin-state.ts";
 import { DEX_COVERAGE_WAIVERS } from "../../shared/lib/dex-deployment-coverage.ts";
 import {
   VENUE_RISK_SCORE_MAX_AGE_DAYS,
-  YIELD_DEPENDENCY_CONCENTRATION,
   YIELD_RISK_CONFIG,
-  findStaleVenueRiskScoresByEntries,
+  findStaleVenueRiskScores,
 } from "../../shared/lib/yield-source-risk-registry.ts";
 import { REVIEWED_CHAIN_TVL_DISPOSITIONS } from "../../worker/src/cron/dex-liquidity/orchestrator-drift.ts";
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "../../worker/src/cron/sync-stablecoins/chain-dropout-seed.ts";
@@ -379,21 +381,17 @@ function renderQueueHealth(report) {
 
 function parseExpiryMs(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value * 1000 : Number.NaN;
-  if (typeof value === "string") {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : Date.parse(value);
+  return parseIsoDateOrUtcInstantSec(value) * 1000;
+}
+
+export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins = readJson(COINS_FILE)) {
+  const venueReviews = [];
+  const dependencyReviews = [];
+  for (const { protocol, reviewedAt } of findStaleVenueRiskScores(horizonMs)) {
+    const entries = Object.hasOwn(YIELD_RISK_CONFIG, protocol) ? venueReviews : dependencyReviews;
+    const expiryMs = parseExpiryMs(reviewedAt) + (VENUE_RISK_SCORE_MAX_AGE_DAYS + 1) * DAY_MS;
+    entries.push({ id: protocol, expiresAt: expiryMs / 1000 });
   }
-  return Number.NaN;
-}
-
-function venueRiskExpiries(entries, horizonMs) {
-  return findStaleVenueRiskScoresByEntries(entries, horizonMs).map((stale) => {
-    const reviewedMs = Date.parse(`${stale.reviewedAt}T00:00:00Z`);
-    const expiryMs = reviewedMs + (VENUE_RISK_SCORE_MAX_AGE_DAYS + 1) * DAY_MS;
-    return { id: stale.protocol, expiresAt: new Date(expiryMs).toISOString().slice(0, 10) };
-  });
-}
-
-export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now()) {
   return [
     {
       registry: "Chain-maturity reviews (CHAIN_MATURITY_REVIEWS_V1)",
@@ -440,16 +438,34 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now()) {
       entries: DEPEG_BLIND_EVENT_REVIEWS.map((entry) => ({ id: `${entry.stablecoinId}#${entry.eventId}`, expiresAt: entry.expiresAt })),
     },
     {
+      registry: "Commodity redemption reviews (physicalToUsd.reviewExpiresAt)",
+      entries: Object.entries(REDEMPTION_BACKSTOP_CONFIGS).flatMap(([id, { physicalToUsd }]) => {
+        if (!physicalToUsd) return [];
+        // The V9 queue and scorer admit the controlling second inclusively.
+        const lastAdmitted = Math.min(
+          parseIsoDateOrUtcInstantSec(physicalToUsd.reviewExpiresAt),
+          parseIsoDateOrUtcInstantSec(physicalToUsd.reviewedAt) + PHYSICAL_TO_USD_EXIT_POLICY.termsMaxAgeSec,
+        );
+        return [{ id, expiresAt: lastAdmitted + 1 }];
+      }),
+    },
+    {
+      registry: "Suspended reserve feeds (liveReservesConfig.suspended.reviewBy)",
+      // Use the source catalog before runtime ingestion strips suspended configs.
+      entries: coins.flatMap(({ id, liveReservesConfig }) => liveReservesConfig?.suspended?.reviewBy !== undefined
+        ? [{ id, expiresAt: liveReservesConfig.suspended.reviewBy }] : []),
+    },
+    {
       registry: "Reserve-feed reviews (RESERVE_FEED_REVIEWS)",
       entries: RESERVE_FEED_REVIEWS.map((entry) => ({ id: `${entry.stablecoinId}:${entry.adapterKey}`, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Yield venue-risk scores (YIELD_RISK_CONFIG)",
-      entries: venueRiskExpiries(YIELD_RISK_CONFIG, horizonMs),
+      entries: venueReviews,
     },
     {
       registry: "Yield dependency-concentration reviews (YIELD_DEPENDENCY_CONCENTRATION)",
-      entries: venueRiskExpiries(YIELD_DEPENDENCY_CONCENTRATION, horizonMs),
+      entries: dependencyReviews,
     },
     {
       registry: "DEX chain-TVL dispositions (REVIEWED_CHAIN_TVL_DISPOSITIONS)",
@@ -541,9 +557,9 @@ export function analyzeDatedReviewExpiries(registries, nowMs = Date.now(), looka
  * @param {number} [nowMs]
  * @param {number} [lookaheadDays]
  */
-export function collectDatedReviewExpiries(nowMs = Date.now(), lookaheadDays = EXPIRY_LOOKAHEAD_DAYS) {
+export function collectDatedReviewExpiries(nowMs = Date.now(), lookaheadDays = EXPIRY_LOOKAHEAD_DAYS, coins = readJson(COINS_FILE)) {
   const horizonMs = nowMs + lookaheadDays * DAY_MS;
-  return analyzeDatedReviewExpiries(buildDatedReviewRegistries(horizonMs, nowMs), nowMs, lookaheadDays);
+  return analyzeDatedReviewExpiries(buildDatedReviewRegistries(horizonMs, nowMs, coins), nowMs, lookaheadDays);
 }
 
 /**
@@ -580,12 +596,6 @@ export function renderDatedReviewExpiries(report) {
   return lines.join("\n");
 }
 
-function isIsoDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const ms = Date.parse(`${value}T00:00:00Z`);
-  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
-}
-
 /** A paused notice reads its own budget before its type's (coin-state.ts). */
 function noticeStaleBudget(notice) {
   if (notice.kind === "paused") return { budget: "paused", days: NOTICE_STALE_DAYS.paused };
@@ -610,11 +620,11 @@ export function analyzeNoticeHealth(coins, nowMs = Date.now()) {
     for (const notice of coin.notices) {
       report.totalNotices += 1;
       const row = { coinId: coin.id, title: String(notice?.title ?? "") };
-      const asOfValid = isIsoDate(notice?.asOf);
+      const asOfValid = isValidIsoDateOnly(notice?.asOf);
       if (!asOfValid) report.invalidDates.push({ ...row, field: "asOf", value: notice?.asOf ?? null });
       const deadlineRequired = notice?.kind === "deadline";
       const hasDeadline = deadlineRequired || (notice?.kind === "paused" && notice.deadline !== undefined);
-      if (hasDeadline && !isIsoDate(notice.deadline)) {
+      if (hasDeadline && !isValidIsoDateOnly(notice.deadline)) {
         report.invalidDates.push({ ...row, field: "deadline", value: notice.deadline ?? null });
       } else if (hasDeadline && notice.deadline < today) {
         report.expiredDeadlines.push({ ...row, deadline: notice.deadline, daysAgo: daysBetween(notice.deadline, today) });
@@ -690,7 +700,7 @@ function main() {
   const attestor = analyzeAttestorTier(coins);
   const summary = analyzeSummaryStaleness(coins, summaries);
   const queue = analyzeAnnotationQueue(queueText, curatedTimestamps);
-  const expiries = collectDatedReviewExpiries();
+  const expiries = collectDatedReviewExpiries(Date.now(), EXPIRY_LOOKAHEAD_DAYS, coins);
   const dueIn = quarterlyDueIn(curatedTimestamps);
   const noticeHealth = analyzeNoticeHealth(coins);
 
