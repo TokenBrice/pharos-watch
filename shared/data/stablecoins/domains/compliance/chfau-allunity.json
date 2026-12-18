@@ -63,7 +63,7 @@
     "reserveDisclosureUrl": "https://allunity.com/trust-center/",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
-    "notes": "Current issuer whitepaper disclaims a U.S. offer and separately restricts U.S./U.S.-person offers or sales, with specified Securities Act exemptions and additional U.S.-person definitions. These terms do not establish a registered GENIUS foreign exception. The 2026-10-07 public-source review found no AllUnity GmbH CHFAU PPSI approval, state-qualified designation, official GENIUS application or foreign-issuer registration. BaFin EMI authorization and the exact ESMA token entry establish EU context only. Direct mint accounts are institutional/professional; public redemption policy provides par redemption subject to identity, AML and banking requirements. Trust Center contains reserve-model disclosures but labels reserve audit reports coming soon; no monthly independent reserve attestation was found. Expected statutory fallback is January 18, 2027. not-yet-restricted records the current GENIUS timing only and does not override issuer restrictions or other law.",
+    "notes": "AllUnity lists three consecutive monthly Deloitte reports. Access requires a request, so CHFAU coverage remains unverified. The white paper restricts US sales. BaFin licensing establishes EU standing only.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3: GENIUS Act proposed rule",
@@ -146,18 +146,12 @@
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "OCC Bulletin 2026-3 raw HTML main body and 91 FR 10202 proposed-rule PDF scope sections",
-        "OCC Digital Assets Licensing Applications complete pending-applicant table in raw HTML; Corporate Applications Search was not queried",
-        "Federal Reserve September 24 release, updated September 29, on proposed issuer standards and application procedures",
-        "FDIC April 10 and NCUA May 18 official proposed-rule PDF scope and effective-date sections",
-        "Treasury April 8 AML/CFT proposal, August 17 issuance/offer/sale proposal and September 30 SCRC procedural rule opening requirements",
-        "NYDFS current licensed-entity directory and Greenlist",
-        "AllUnity CHFAU current whitepaper, product page, Trust Center and linked EMT redemption policy",
-        "AllUnity public GENIUS commentary on LinkedIn and exact-name AllUnity/GENIUS public searches across OCC, Treasury, FDIC, Federal Reserve, NCUA and NYDFS domains"
+        "OCC licensing table and Bulletin 2026-65",
+        "NYDFS directory and AllUnity Trust Center"
       ],
-      "summary": "As of 2026-10-07, the opened OCC pending-applicant table, implementing proposal scope sections, Treasury/SCRC materials, NYDFS directory and Greenlist, current AllUnity disclosures, and exact-name public regulator searches did not identify an AllUnity GmbH CHFAU GENIUS PPSI approval, state-qualified designation, official GENIUS application or registered foreign exception. The OCC table concerns general digital-asset bank licensing and is not an exhaustive GENIUS application register. This bounded public-source no-find does not exclude confidential or unindexed filings. AllUnity's public GENIUS commentary welcomes regulatory clarity without announcing a specific U.S. application or registration route.",
+      "summary": "No CHFAU GENIUS approval, filing, foreign registration or action surfaced in these sources.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC Digital Assets Licensing Applications: pending applicants",
@@ -207,6 +201,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

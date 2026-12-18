@@ -47,10 +47,10 @@
         },
         {
           "label": "MGP-19: proposed issuance governance and reserve-operator structure",
-          "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+          "url": "https://forum.celo.org/t/mgp-19-bringing-mento-stable-asset-issuance-home-to-celo-governance/13750",
           "sourceKind": "issuer-disclosure",
           "sourceDate": "2026-08-21",
-          "accessedAt": "2026-10-07"
+          "accessedAt": "2026-12-18"
         },
         {
           "label": "GENIUS Act Public Law 119-27",
@@ -64,7 +64,7 @@
     "authorizationStatus": "no-public-authorization-found",
     "issuerPathway": "unknown",
     "foreignExceptionStatus": "unknown",
-    "notes": "EURm is a V3 reserve-backed stable asset, not a CDP merely because some other Mento currencies use CDPs. Payment marketing does not resolve GENIUS section 2(22)'s legal-issuer and fixed monetary-value redemption requirements. issuerEntity \"Mento Protocol\" is a factual protocol-family descriptor for issuer-key grouping, not a confirmed legal issuing entity or fiat-redemption obligor. The reopened Mento workshop describes protocol/community issuance and Labs infrastructure provision; MGP-19 identifies Mento Labs GmbH as reserve/oracle operator, without establishing it as the legal issuer of EURm. Governance/admin powers, foundation stewardship and operator functions remain relevant and the protocol is not treated as immutable or exempt solely because a DAO participates. The 2024 workshop is issuer-side analysis, not an official GENIUS ruling; the August 2026 governance-transfer discussion is not evidence of execution. The opened reserve dashboard is first-party live disclosure, with no public 1:1 fiat issuer redemption policy or monthly independent reserve attestation established. No public token-specific GENIUS authorization, application, announced intent or registration was located. The full framework remains pre-effective; not-yet-restricted is a GENIUS timing description and does not establish permission under other US laws. MGP-18 separately describes existing migration-multisig control, so the older workshop claim of protocol immutability is not adopted as a current fact.",
+    "notes": "EURm uses V3 reserve rebalancing. The November 18 follow-up confirms that MGP-19 passed on September 8, 2026. Celo Governance controls issuance across all 15 assets. AP Reserve Foundation stewards the reserve and Mento Labs GmbH provides technical services. Mento Protocol denotes the protocol family. A legal issuer owing fixed monetary redemption remains unidentified.",
     "references": [
       {
         "label": "OCC Digital Assets Licensing Applications",
@@ -107,10 +107,10 @@
       },
       {
         "label": "MGP-19: proposed issuance governance and reserve-operator structure",
-        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "url": "https://forum.celo.org/t/mgp-19-bringing-mento-stable-asset-issuance-home-to-celo-governance/13750",
         "sourceKind": "issuer-disclosure",
         "sourceDate": "2026-08-21",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-18"
       },
       {
         "label": "Mento reserve dashboard",
@@ -148,30 +148,31 @@
       },
       {
         "label": "MGP-18: current migration-multisig ownership and planned V2 pool deprecation",
-        "url": "https://forum.mento.org/t/mgp-18-mento-v2-deprecation/137",
+        "url": "https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740",
         "sourceKind": "issuer-disclosure",
-        "sourceDate": "2026-08-17",
-        "accessedAt": "2026-10-07"
+        "sourceDate": "2026-08-18",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "MGP-19 governance follow-up",
+        "url": "https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-11-18",
+        "accessedAt": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "https://www.occ.gov/topics/charters-and-licensing/digital-assets-licensing-applications/index-digital-assets-licensing-applications.html",
-        "https://www.occ.gov/news-issuances/federal-register/2026/91fr10202.pdf",
-        "https://www.dfs.ny.gov/virtual_currency_businesses",
-        "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260924a.htm",
-        "https://www.govinfo.gov/content/pkg/FR-2026-09-30/html/2026-19966.htm",
-        "https://www.mento.org/blog/highlights-from-the-micar-workshop",
-        "https://www.mento.org/stablecoins",
-        "https://docs.mento.org/mento-v3/dive-deeper/the-reserve",
-        "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
-        "Official-domain web search on 2026-10-07: Mento, EURm, USDm, cEUR and cUSD combined with GENIUS, permitted payment stablecoin, enforcement and MiCA authorization across OCC, Federal Reserve, FDIC, NCUA, Treasury, NYDFS and ESMA",
-        "https://forum.mento.org/t/mgp-18-mento-v2-deprecation/137",
-        "https://reserve.mento.org/"
+        "https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293",
+        "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-65.html",
+        "91 FR 67000 and 91 FR 82356",
+        "NYDFS virtual currency register and federal regulator searches",
+        "MGP-19 follow-up and Mento V3 documentation",
+        "OCC digital asset licensing table"
       ],
-      "summary": "No token-specific public GENIUS approval, state qualification, official application, foreign registration, announced GENIUS intent, or GENIUS enforcement action was located for EURm/USDm or the publicly described Mento operators in the opened official sources and targeted searches. The OCC directory covers national-bank applications, not all possible GENIUS filings. General rule proposals and unrelated licenses do not establish authorization. A legal issuer owing fixed monetary-value redemption remains unidentified in the reviewed disclosures; this finding records public evidence reviewed, not proof that no private filing or engagement exists.",
+      "summary": "No public GENIUS approval, state qualification, application, waiver, foreign registration or enforcement action was found for EURm or Mento. The OCC table lists 15 pending digital asset applicants and does not cover all PPSI filings.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC Digital Assets Licensing Applications",
@@ -209,7 +210,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "enforcementStatus": "no-public-action-found",
     "daspOfferSaleStatus": "not-yet-restricted",
     "reserveDisclosurePresent": true,

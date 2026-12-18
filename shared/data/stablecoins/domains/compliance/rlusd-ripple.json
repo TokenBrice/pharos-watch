@@ -33,10 +33,10 @@
     "enforcementStatus": "no-public-action-found",
     "daspOfferSaleStatus": "not-yet-restricted",
     "reserveDisclosurePresent": true,
-    "reserveDisclosureUrl": "https://ripple.com/solutions/stablecoin/transparency/",
+    "reserveDisclosureUrl": "https://ripple.com/products/stablecoin/transparency/",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": true,
-    "notes": "RLUSD is issued by Standard Custody & Trust Company, LLC (SCTC), a New York limited-purpose trust company. Current issuer legal terms, NYDFS directory/issuance greenlisting and the latest opened reserve report identify that same issuer. Ripple National Trust Bank (RNTB) is a separate proposed reserve-management/collateral-trustee affiliate: the December 12, 2025 OCC decision expressly says it does not plan to issue stablecoins and grants only preliminary conditional approval before preopening conditions. The OCC affiliate charter must not be used to name OCC as the current GENIUS primary federal regulator of SCTC or as an RLUSD PPSI approval. Ripple issuer statements signal GENIUS-era intent; no public regulator approval/application qualifying SCTC under GENIUS was located in reviewed sources. The final federal/state-qualified route remains unknown: ordinary NYDFS issuance approval is real, but no SCRC-approved state regime or token-specific GENIUS state qualification was established. September 30 SCRC procedural rules expressly postpone accepting certifications pending PRA approval and a Treasury notice. The framework remains pre-effective. ReserveDisclosurePresent and monthlyAttestationPresent refer to the current issuer hub and separately published independent examination, not to RNTB authorization or assurance about all Ripple entities. Redemption at $1 is governed by SCTC legal terms and onboarding eligibility. No relevant public SCTC/RLUSD enforcement action was found in the reviewed NYDFS index and targeted regulator search; actions against other Ripple affiliates are not automatically this issuer action.",
+    "notes": "Standard Custody & Trust Company, LLC issues RLUSD under the name Ripple Custody & Trust Co. Ripple National Trust Bank received final OCC charter approval and serves as collateral trustee. Ripple signals GENIUS intent.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3 GENIUS proposed rule",
@@ -126,26 +126,32 @@
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-3.html",
-        "https://www.occ.gov/news-issuances/news-releases/2025/nr-occ-2025-125.html",
-        "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/ca1359.pdf",
-        "https://www.occ.gov/topics/charters-and-licensing/digital-assets-licensing-applications/index-digital-assets-licensing-applications.html",
-        "https://www.occ.gov/topics/laws-and-regulations/occ-regulations/final-issuances/occ-final-issuances-2026.html",
+        "OCC CAS and Bulletin 2026-65",
+        "NYDFS directory",
+        "Ripple terms and announcement",
         "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260924a.htm",
-        "https://www.fdic.gov/news/financial-institution-letters/2026/notice-proposed-rulemaking-establish-genius-act",
-        "https://www.govinfo.gov/content/pkg/FR-2026-09-30/html/2026-19966.htm",
-        "https://www.dfs.ny.gov/apps_and_licensing/virtual_currency_businesses",
-        "https://www.dfs.ny.gov/industry_guidance/enforcement_actions",
-        "https://ripple.com/legal/stablecoin/",
-        "https://ripple.com/ripple-press/ripple-secures-federal-approval-to-establish-national-trust-bank/",
-        "https://ripple.com/solutions/stablecoin/transparency/",
-        "https://cdn.sanity.io/files/ior4a5y3/production/4981331c98a2bb203c0c9ab2584e8b2a0da80938.pdf/RLUSD%20Attestation%20Report%20(Aug)_Final%20Signed.pdf"
+        "https://www.fdic.gov/news/financial-institution-letters/2026/notice-proposed-rulemaking-establish-genius-act"
       ],
-      "summary": "No qualifying public GENIUS PPSI approval, state-qualified approval or issuer application naming Standard Custody & Trust Company, LLC/RLUSD was found in these reviewed sources and targeted regulator-domain searches. NYDFS trust/issuance permissions are not GENIUS state qualification; the OCC conditional charter is for a separate non-issuing reserve affiliate. Current OCC charter table is not an exhaustive PPSI register and rulemaking alone is not proof that no confidential filing exists. No relevant SCTC/RLUSD issuer enforcement action was located in the consulted NYDFS index/search.",
+      "summary": "The affiliate charter became effective 2026-10-26. No SCTC GENIUS approval, filing or state qualification surfaced.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07"
+      "reviewedAt": "2026-12-18",
+      "references": [
+        {
+          "label": "OCC 2025-Charter-342347",
+          "url": "https://apps.occ.gov/CAS/home/details?FilingID=RjzoD2gxmYOv&FilingSubtypeID=1093&FilingTypeID=2",
+          "sourceKind": "federal-regulator",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "label": "Ripple final charter announcement",
+          "url": "https://ripple.com/ripple-press/ripple-receives-final-occ-approval-to-establish-national-trust-bank/",
+          "sourceKind": "issuer-disclosure",
+          "sourceDate": "2026-10-26",
+          "accessedAt": "2026-12-18"
+        }
+      ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

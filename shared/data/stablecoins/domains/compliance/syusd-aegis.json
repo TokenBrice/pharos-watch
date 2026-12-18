@@ -47,7 +47,7 @@
     "issuerPathway": "not-applicable",
     "foreignExceptionStatus": "not-applicable",
     "daspOfferSaleStatus": "not-applicable",
-    "notes": "This classification covers the value-accruing staking share only; the parent YUSD has a separately reviewed unclear payment-stablecoin classification. The current sYUSD documentation returned HTTP 403 and the same issuer page was recovered from its October 30, 2025 Wayback snapshot. No current staking fee or cooldown claim is inferred from that historical snapshot. Archived generic Aegis terms identify Aegis Vault Ltd. in the British Virgin Islands, but current token-specific legal attribution was not independently established, so issuerEntity is omitted.",
+    "notes": "This classification covers the value-accruing staking share only; the parent YUSD has a separately reviewed unclear payment-stablecoin classification. Current sYUSD documentation (accessed 2026-12-18) confirms an ERC-4626 staking pool: the exchange rate grows relative to YUSD, unstaking has a 7-day cooldown, and the protocol fee is 0%. The June 22, 2026 YUSD/AEG Terms of Service identify Aegis Vault Ltd. (BVI) as the company issuing/operating YUSD and AEG, while the BVI FSC notice states it is not FSC-licensed. sYUSD is not separately named in current token-specific terms, so issuerEntity remains omitted.",
     "references": [
       {
         "label": "Aegis sYUSD token documentation (archived 2025-10-30)",
@@ -81,9 +81,35 @@
         "sourceKind": "statute",
         "sourceDate": "2025-07-18",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "Aegis current sYUSD token documentation",
+        "url": "https://docs.aegis.im/tokens/syusd",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "Aegis Terms of Service (YUSD; AEG), last updated June 22, 2026",
+        "url": "https://docs.aegis.im/legal/terms-of-service-yusd-aeg.md",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-06-22",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "Aegis BVI FSC Regulatory Notice",
+        "url": "https://docs.aegis.im/legal/fsc-regulatory-notice.md",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "OCC News Release 2026-115: accepting PPSI applications and waiver requests",
+        "url": "https://occ.treas.gov/news-issuances/news-releases/2026/nr-occ-2026-115.html",
+        "sourceKind": "federal-regulator",
+        "sourceDate": "2026-12-14",
+        "accessedAt": "2026-12-18"
       }
     ],
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

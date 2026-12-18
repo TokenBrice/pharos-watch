@@ -1,5 +1,31 @@
 {
   "id": "musd-metamask",
+  "mica": {
+    "status": "out-of-scope",
+    "reviewedAt": "2026-12-18",
+    "references": [
+      {
+        "label": "Bridge supported routes: 'USDC & EURC are the only stablecoins supported for users in the EEA' due to regulatory restrictions (accessed 2026-12-18)",
+        "url": "https://apidocs.bridge.xyz/get-started/introduction/what-we-support/payment-routes"
+      },
+      {
+        "label": "Bridge Building S.A. MiCA redemption policy: Policy applies exclusively to EURR; 'all references to BBSA Stablecoins refer exclusively to EURR'; BBSA is sole issuer (accessed 2026-12-18)",
+        "url": "https://www.bridge.xyz/legal/bbsa-redemption-policy/bbsa-stable-redemption"
+      },
+      {
+        "label": "MetaMask USD press release (2025-08-21): 'MetaMask USD is issued by Bridge, a Stripe company ... powered by the M0 protocol' (accessed 2026-12-18)",
+        "url": "https://metamask.com/en-GB/news/metamask-announces-stablecoin-metamask-usd"
+      },
+      {
+        "label": "Bridge Building Inc. stablecoin terms: 'Services for EEA residents are provided by Bridge Building S.A.' (Luxembourg, CSSF-authorized EMI/CASP) (accessed 2026-12-18)",
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc"
+      },
+      {
+        "label": "ESMA interim MiCA EMT white-paper register (EMTWP.csv): only Bridge Building S.A. (LU, CSSF) EURR row; no MetaMask USD/mUSD entry (accessed 2026-12-18)",
+        "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+      }
+    ]
+  },
   "genius": {
     "applicability": "apparent-payment-stablecoin",
     "applicabilityBasis": {
