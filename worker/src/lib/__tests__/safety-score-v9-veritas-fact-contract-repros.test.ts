@@ -831,17 +831,24 @@ describe("redemption rows quarantined for inadmissible consumed reserve evidence
     expect(resolved.responsibility).toBe("producer-failed");
   });
 
+  it("retains an expired authored C proof as stale without reverting to A", () => {
+    const quarantine = quarantineEntry();
+    const resolved = resolve(quarantine, [authoredCapacityProof(quarantine.verdict.scope, {
+      reviewedAt: "2025-06-01T00:00:00Z",
+      sources: [{ url: "https://issuer.example/redemption-terms", observedAt: "2025-05-30T00:00:00Z",
+        datumAsOf: "2025-05-30", location: "Redemption flow", excerpt: "Issuer redemption is available.",
+        assertion: "No funded same-notional capacity or queue depth is published." }],
+    })]);
+    expect(resolved.causeProof).toMatchObject({ cause: "C", reviewedAt: "2025-06-01T00:00:00Z" });
+    expect(resolved.responsibility).toBe("issuer-undisclosed");
+    expect(resolved.message).toBe(MESSAGE);
+    expect(resolved.diagnostics).toBeUndefined();
+    expect(resolved.evidenceReferences[1]).toMatchObject({
+      disposition: "published", freshness: { state: "stale" },
+    });
+  });
+
   it.each([
-    {
-      name: "an expired review",
-      classification: (scope: V9EvidenceCauseScope) => authoredCapacityProof(scope, {
-        reviewedAt: "2025-06-01T00:00:00Z",
-        sources: [{ url: "https://issuer.example/redemption-terms", observedAt: "2025-05-30T00:00:00Z",
-          datumAsOf: "2025-05-30", location: "Redemption flow", excerpt: "Issuer redemption is available.",
-          assertion: "No funded same-notional capacity or queue depth is published." }],
-      }),
-      diagnostic: true,
-    },
     {
       name: "a future-dated review",
       classification: (scope: V9EvidenceCauseScope) => authoredCapacityProof(scope, { reviewedAt: "2026-07-14T00:00:00Z" }),

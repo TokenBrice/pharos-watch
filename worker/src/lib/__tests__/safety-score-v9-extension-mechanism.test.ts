@@ -852,7 +852,7 @@ describe("buildMechanismReview", () => {
 });
 
 describe("v10.01 mechanism research expiry history", () => {
-  it("retains an expired published review without current C relief or fabricated dates", () => {
+  it("retains an expired published C review as stale without fabricating dates", () => {
     const fixed = makeV9FixedInput({ assetId: "a7a5-old-vector", omitLiveReserve: true,
       clockSec: Date.parse("2027-08-10T00:00:00Z") / 1000 });
     const extension = makeV9Extension({ assetId: "a7a5-old-vector", clockSec: fixed.clockSec,
@@ -866,9 +866,9 @@ describe("v10.01 mechanism research expiry history", () => {
     );
     const asset = compileFacts(fixed, extension).assets[0]!;
     const gap = asset.gaps.find((row) => row.causeScope?.componentKey === "mechanism-review:claimAndSegregation")!;
-    expect(gap.causeProof.cause).toBe("U");
-    const history = asset.evidence.filter((row) => gap.evidenceHistory?.evidenceRefIds.includes(row.evidenceId));
-    expect(history).toEqual(expect.arrayContaining([expect.objectContaining({
+    expect(gap.causeProof).toMatchObject({ cause: "C", reviewedAt: "2026-08-08" });
+    const refs = asset.evidence.filter((row) => gap.evidenceRefIds.includes(row.evidenceId));
+    expect(refs).toEqual(expect.arrayContaining([expect.objectContaining({
       freshness: expect.objectContaining({ state: "stale" }),
       observedAtSec: Date.parse("2026-08-08T00:00:00Z") / 1000,
     })]));

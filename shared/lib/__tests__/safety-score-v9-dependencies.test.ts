@@ -155,7 +155,12 @@ describe("buildV9DependencyEvaluationPlan", () => {
     ]);
     expect(plan.cyclicComponents).toEqual([["a", "b"]]);
     expect(plan.serialBlockedDescendants).toEqual(["serial"]);
-    const resolved = resolveV9DependencyInputs(plan, [{ assetId: "a", score: null, backingScore: null }, { assetId: "b", score: null, backingScore: null }]);
+    const resolved = resolveV9DependencyInputs(plan, [{
+      assetId: "a", score: null, backingScore: null, partialEvidence: {
+        reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["exit"], excludedComponentKeys: [], causes: ["A"], causeGapIds: ["gap"],
+      },
+    }, { assetId: "b", score: null, backingScore: null }]);
+    expect(resolved.find((item) => item.assetId === "serial")?.serial[0]?.partialEvidence).toBeNull();
     expect(resolved.find((item) => item.assetId === "serial")?.cycleBlocked).toBe(true);
     expect(resolved.find((item) => item.assetId === "basket")?.cycleBlocked).toBe(false);
     expect(resolved.find((item) => item.assetId === "basket")?.basket[0]?.boundedUnknown).toBe(true);
