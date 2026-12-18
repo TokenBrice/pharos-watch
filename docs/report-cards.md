@@ -10,7 +10,7 @@ The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/N
 ## Methodology Identity
 
 - Active model: <!-- GENERATED-START: report-cards-active-model -->`v10`<!-- GENERATED-END: report-cards-active-model -->
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.64`<!-- GENERATED-END: methodology-version-safety-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.65`<!-- GENERATED-END: methodology-version-safety-score -->
 - Public breakdown/publication schema v8, API wrapper v9 and score trace v4; retained older publications require explicit historical dispatch or refusal, never fabricated causes or route identity
 - Policy: `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`, parsed and digested by `shared/lib/safety-score-v9/policy.ts`
 - **Evaluation build:** `SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST` in `shared/data/safety-score-v9/evaluation-build-manifest-v1.ts` binds the offline candidate runtime import graph: captured fixed-input normalization, extension construction, fact-set compilation, evaluation and projection, including executable admission schemas, reviewed score-input data and full-catalog bytes/decoder. Edits anywhere in that evaluation-time closure rotate replay/publication identity; domain `safety-score-v9.evaluation-build.v2` hashes reviewed JSON data by its stable parsed value, so formatting/key-order-only edits do not, while executable sources stay byte-hashed. Capture-only network observers/producers and build-time generators are outside it; exact-input/fact digests bind their admitted output. Capture binding and runtime identity consumers are unchanged.
@@ -30,6 +30,10 @@ V10.01 introduces cause-aware scoring after the V10 major release. Internal `saf
 ## V10 Model
 
 Safety uses the asset's quote clock when supplied. Captures that omit it retain the peg summary's observation clock. An explicit null clock or a withheld reference verdict leaves the current deviation unavailable. Ordinary peg observations use the 1,800-second `sync-stablecoins × 2` freshness budget; since v10.60, peg observations backed by a registered issuer NAV oracle (`chainlink-nav`, `superstate-liquidity`, `jpmorgan-nav`, standalone or in consensus with legs whose own registry budgets stay within 1,800 s) use that NAV oracle's pricing-registry `maxTrustedAgeSec` (4 days for Chainlink/Superstate NAV, 5 days for JPMorgan NAV; R3/R5), while slow-aggregator, fallback, or unregistered composites stay at 1,800 s. Admitted intervals control off-peg duration, and a reviewed active discount can impose its cap before the historic peg input qualifies. The deeper eligible child or parent discount can bind a wrapper. The quiet window starts after the last affected instant when captured. An operational recovery establishes a grade-history comparison baseline.
+
+Since v10.65, a researched non-disclosure (C) stays due for recheck at 365 days and retains its original date and C pricing while stale. Expiry alone cannot raise Backing from 35 to 50 or Control from 50 to 60. A modeled redemption tied to a reviewed vault endpoint has at most the lower-bound certificate model confidence. The six assets in `ECONOMIC_PARTITION_V1` require a complete provider split or an admitted independent partition. Without either, publish a pipeline gap so missing deployment losses cannot raise the rating.
+
+Final-score shocks apply to the premium-free score used by the 99% collateral ceiling. Cycle-blocked roles carry no upstream partial exclusions. Access posture treats a multisig that one signer can operate as single-entity. Complete negative graph coverage can fill absent local freeze evidence but cannot clear an explicit local unknown.
 
 V10 evaluates three pillars:
 

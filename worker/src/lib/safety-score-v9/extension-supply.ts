@@ -6,6 +6,7 @@ import {
   V9_REPRESENTATION_GROUP_ROUTE_PREFIX,
   V9_UNCANONICALIZED_CHAIN_POOL_ROUTE_PREFIX,
 } from "@shared/lib/safety-score-v9/facts";
+import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import { getCirculatingRawOrNull, isOnchainSupplyPartitionExcluded } from "@shared/lib/supply";
@@ -898,8 +899,14 @@ export function buildSafetyScoreV9SupplyAdmission(
     profile,
     getCirculatingRawOrNull(fixedInput.aggregateCirculatingById?.[assetId] ?? {}),
   );
+  const review = buildSupplyReview(fixedInput, assetId, profile, options, census);
+  // Losing the partition must not erase deployment losses from a rated card.
+  // Keep this inside the per-asset quarantine boundary, after independent censuses.
+  if (Object.hasOwn(ECONOMIC_PARTITION_V1.inventoryByAsset, assetId) && !review?.selectedBridgeRoutes.length) {
+    throw new Error("economic-partition-missing: no complete deployment supply inventory");
+  }
   return {
-    review: buildSupplyReview(fixedInput, assetId, profile, options, census),
+    review,
     censusDiagnostics: census.diagnostics,
   };
 }
@@ -974,7 +981,8 @@ function buildSupplyReview(
 
   const { chainRows, unreconciled } = safetyScoreV9ChainAllocation(fixedInput, assetId);
   const chains = Object.keys(chainRows).sort(compareText);
-  const hasEconomicSupplyPlan = REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId);
+  const hasEconomicSupplyPlan = REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId) ||
+    Object.hasOwn(ECONOMIC_PARTITION_V1.inventoryByAsset, assetId);
   const requiresExhaustiveProviderSupply = hasEconomicSupplyPlan ||
     INDEPENDENT_LIABILITY_SUPPLY_ASSET_ID_SET.has(assetId) ||
     SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS.includes(assetId);

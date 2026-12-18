@@ -1,3 +1,4 @@
+import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { v9TestClockSec } from "../../../test-helpers/v9-fixed-input";
@@ -78,6 +79,7 @@ export function createSafetyScoreV9FullRegistryInput(
   if (unknownIds.length > 0) {
     throw new Error(`Unknown stablecoin ids in V9 cohort fixture: ${unknownIds.join(", ")}`);
   }
+  const partitioned = coins.filter(coin => Object.hasOwn(ECONOMIC_PARTITION_V1.inventoryByAsset, coin.id));
   return createReportCardsFixedInput({
     captureKind: "exact-publication-inputs",
     activeAssetIds: coins.map((coin) => coin.id),
@@ -188,19 +190,16 @@ export function createSafetyScoreV9FullRegistryInput(
         { source: "resource-fixture", fetchedAt: dexUpdatedAtSec },
       ]),
     ),
-    chainCirculatingById: Object.fromEntries(
-      coins.map((coin) => [
-        coin.id,
-        {
-          ethereum: {
-            current: 10_000_000,
-            circulatingPrevDay: 10_000_000,
-            circulatingPrevWeek: 10_000_000,
-            circulatingPrevMonth: 10_000_000,
-          },
-        },
-      ]),
-    ),
+    // Keep the synthetic $10m total while exercising every required deployment.
+    aggregateCirculatingById: Object.fromEntries(partitioned.map(({ id }) =>
+      [id, { circulating: { peggedUSD: 10_000_000 }, observedAtSec: clockSec }])),
+    chainCirculatingById: Object.fromEntries(coins.map(coin => {
+      const chains = partitioned.includes(coin) ? coin.bridgeRouteRisk!.routes.map(route => route.destinationChain) : ["ethereum"];
+      const current = 10_000_000 / chains.length;
+      return [coin.id, Object.fromEntries(chains.map(chain => [chain, {
+        current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current,
+      }]))];
+    })),
     dexDeploymentSupplyCoverageById: {},
     collateralDriftCoins: [],
     liveToFallbackCoins: [],
