@@ -14,9 +14,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Ethereum and Celo are issuer-native USAT deployments in the reserve report. Their transfer rail is a LayerZero V2 lock/mint path: the Ethereum OFTAdapter escrows Ethereum USAT, and the Celo OFT calls the token's authorized crosschain mint/burn functions. Independent owner-only mint and immediate token/OFT upgrades remain issuer-controlled bypasses; three required DVNs do not constrain those powers. Runtime per-chain materiality remains separately unresolved.",
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (R2WTether)",
+    "summary": "The reserve report identifies Ethereum and Celo as native USAT deployments. Anchorage also lists Avalanche, where the LayerZero V2 bridge mints USAT against tokens locked on Ethereum or burned on Celo. Three verifiers must attest to each transfer. On all three chains, three of the same five signers can mint directly or upgrade the USAT contracts.",
+    "reviewedAt": "2026-12-18",
+    "reviewer": "Pharos Avalanche route review 2026-12-18, retaining the October Ethereum and Celo issuance review",
     "confidence": "verified",
     "sources": [
       {
@@ -98,13 +98,60 @@
             "url": "https://sourcify.dev/server/v2/contract/1/0xd5d5a960dc2ba87349fd7977af0cd15a2b699355?fields=sources"
           }
         ]
+      },
+      {
+        "id": "avalanche:0x9a5926fd88f747c357738b1e82afb46ab80f0a6b",
+        "sourceChain": "ethereum",
+        "destinationChain": "avalanche",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x9a5926fd88f747c357738b1e82afb46ab80f0a6b",
+        "protocol": "Anchorage USAT via LayerZero V2 OFT",
+        "providerKeys": ["layerzero"],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Anchorage and Tether list this proxy. Aave Labs identifies it as an OFT representation. At Ethereum block 26659349 the adapter held 35,389,332.154515 USAT, matching Avalanche supply of 35,060,288.629173 and Celo supply of 329,043.525342 at blocks 103482960 and 85721606. This reconciliation spans three seconds and does not constrain the owner's independent mint power.",
+        "controllerChain": "avalanche",
+        "controllerAddress": "0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+        "failureDomainKeys": ["usat-issuer-signers", "layerzero-v2-usat"],
+        "observedAt": "2026-12-18T19:16:43Z",
+        "observedBlock": 103481975,
+        "sources": [
+          {
+            "label": "Anchorage Digital official stablecoin contracts",
+            "url": "https://docs.anchorage.com/knowledge-base/platform/users/stablecoins"
+          },
+          {
+            "label": "Tether USAT supported networks and contracts",
+            "url": "https://usat.io/supported-protocols/"
+          },
+          {
+            "label": "Aave Labs technical assessment of USAT on Avalanche, sections 3, 5 and 6",
+            "url": "https://governance.aave.com/t/tether-america-usd-usat-on-aave-avalanche-assessments/25927/3"
+          },
+          {
+            "label": "Ethereum block 26659349 at 19:32:47 UTC, USAT balanceOf(adapter) and adapter peers(30106)",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Celo block 85721606 at 19:32:44 UTC, USAT totalSupply and OFT peers(30106)",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Avalanche blocks 103481975 (19:16:43 UTC, read at 19:42:16 UTC) and 103482960 (19:32:44 UTC), matching proxy identity, totalSupply and OFT peers",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          }
+        ]
       }
     ],
     "controls": [
       {
         "id": "usat-celo-oft-owner",
         "label": "USAT Celo token and OFT owner (3-of-5)",
-        "routeRefs": ["celo:0xd2ab3c9a02dbbab236bfec45d1d755df4267f771"],
+        "routeRefs": ["celo:0xd2ab3c9a02dbbab236bfec45d1d755df4267f771", "avalanche:0x9a5926fd88f747c357738b1e82afb46ab80f0a6b"],
         "capabilities": ["bridge-mint", "bridge-burn", "upgrade", "admin", "peer-config"],
         "controllerChain": "celo",
         "controllerAddress": "0x8cad90b6d336930881cd43657c9e0f28fccbe1bc",
@@ -242,7 +289,7 @@
       {
         "id": "usat-ethereum-oft-owner",
         "label": "USAT Ethereum escrow adapter owner (3-of-5)",
-        "routeRefs": ["celo:0xd2ab3c9a02dbbab236bfec45d1d755df4267f771"],
+        "routeRefs": ["celo:0xd2ab3c9a02dbbab236bfec45d1d755df4267f771", "avalanche:0x9a5926fd88f747c357738b1e82afb46ab80f0a6b"],
         "capabilities": ["escrow", "upgrade", "admin", "peer-config"],
         "controllerChain": "ethereum",
         "controllerAddress": "0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
@@ -371,6 +418,45 @@
           }
         ],
         "evidence": "Pinned Ethereum block 26098749: adapter owner(), endpoint delegates(adapter), and adapter ProxyAdmin 0xd122aa3b1ffb2aebf61180ec1387efc99850b35f owner() resolve to the token's 3-of-5 owner; required()=3 and getOwners()=five. The adapter reports token() as canonical Ethereum USAT and approvalRequired()=true. Proxy implementation is 0xd5d5a960dc2ba87349fd7977af0cd15a2b699355."
+      },
+      {
+        "id": "usat-avalanche-oft-owner",
+        "label": "USAT Avalanche token and OFT owner (3-of-5)",
+        "routeRefs": ["avalanche:0x9a5926fd88f747c357738b1e82afb46ab80f0a6b"],
+        "capabilities": ["bridge-mint", "bridge-burn", "upgrade", "admin", "peer-config"],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": ["usat-issuer-signers", "layerzero-v2-usat"],
+        "bypassSurfaces": ["The owner can mint without escrow, replace the authorized OFT, change peers or upgrade either proxy immediately."],
+        "routeChecks": {
+          "lockboxOrEscrow": "Ethereum adapter 0x18171f318a49051301c3422b6042fca2d8be43df locks USAT. Celo OFT 0xc8f467e1ba04ffdeca1cd1878ca3416d84045d0e can burn USAT for direct transfer to Avalanche.",
+          "trustedPeerOrRemote": "Avalanche OFT 0xdcee5ef6779567c27e69d57f6a143449372d1784 points to those peers at 30101 and 30125. Both return the Avalanche OFT for 30106.",
+          "attestorQuorum": "LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c returned three required DVNs and no optional DVNs in both directions on both routes. Avalanche sends require 60 confirmations and receives require 96 from Ethereum or 2500 from Celo.",
+          "pausersAdminsUpgraders": "Token and OFT owners, endpoint delegate and owners of token ProxyAdmin 0x45414ffe4fcfcc2916a4b2783ce4448454f3549b and OFT ProxyAdmin 0x036afc9e3498ec863239e9e3f7eeb5af9c44484b all resolve to this wallet."
+        },
+        "observedAt": "2026-12-18",
+        "observedBlock": 103482960,
+        "sources": [
+          {
+            "label": "Avalanche TetherTokenOFTExtension owner mint and authorized crosschainMint",
+            "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xd8479f87686ed263d00ca7505f86327dbed4171a"
+          },
+          {
+            "label": "Avalanche OFT implementation credit and debit paths",
+            "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xe43e629d4c4e11d12ed98b4a14f9e0290f67436a"
+          },
+          {
+            "label": "Avalanche MultiSigWallet confirmation and execution logic",
+            "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb"
+          }
+        ],
+        "evidence": "Avalanche block 103482960 (0x39a5bdb39efdee33b1009a195973e3aaaa16e12a54eecec8df707bf310c44bf9). Token oftContract() and OFT token() resolve reciprocally. EIP-1967 slots identify the two linked implementations and ProxyAdmins. The multisig executes arbitrary calls when required() confirmations are met. Its three-signature threshold and five owners match the Ethereum and Celo controllers at blocks 26659349 and 85721606."
       }
     ]
   }
