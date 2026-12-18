@@ -377,7 +377,7 @@ function parseApiReferenceDocument(markdown: string): ApiReferenceDocument {
 
 export const loadApiReferenceDocument = cache(async (): Promise<ApiReferenceDocument> => {
   const markdown = stripMarkdownComments(await fs.readFile(API_REFERENCE_PATH, "utf8"));
-  return parseApiReferenceDocument(markdown);
+  return parseApiReferenceDocument(markdown.replace(/^> \*\*Agent navigation\*\*.*$/gm, ""));
 });
 
 export function getPublicApiEndpointSummaries(document: ApiReferenceDocument): ApiReferenceEndpointSummary[] {

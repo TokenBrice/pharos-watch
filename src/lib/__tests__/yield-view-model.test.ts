@@ -463,9 +463,10 @@ describe("buildYieldViewModel", () => {
       ["eurcv-societe-generale-forge", "app.morpho.org", 3, "dl"], ["steakeurcv-steakhouse", "app.morpho.org/1", 3, "x"],
       ["usdc-circle", "app.morpho.org", 4, "dl"], ["steakusdc-steakhouse", "app.morpho.org/2", 4, "x"], ["bbqusdc-steakhouse", "app.morpho.org/3", 4, "y"],
       ["yusd-aegis", "aegis.im", 6.7, "dl"], ["syusd-aegis", "aegis.im", 4.4, "x"], ["witry-brix", "brix.money", 37, "x"],
-    ] as [string, string, number, string, string?][]).map(mk), null, new Map([["svzchf-frankencoin", [{ kind: "quarantined" }]]]));
+    ] as [string, string, number, string, string?][]).map(mk), new Set(["stusds-sky"]), new Map([["svzchf-frankencoin", [{ kind: "quarantined" }]]]));
     const all = buildYieldViewModel(u, { risk: "any" });
     expect(visibleIds(all).sort()).toEqual(["bbqusdc-steakhouse", "eurcv-societe-generale-forge", "rusd-reservoir", "steakusdc-steakhouse", "susds-sky", "syusd-aegis", "usdc-circle", "usds-sky", "witry-brix", "yusd-aegis", "zchf-frankencoin"]);
+    expect(visibleIds(buildYieldViewModel(u, { risk: "any", watchlist: "only" }))).toEqual(["usds-sky"]);
     expect(all.options.currencyTabs.find((o) => o.value === "CHF")?.count).toBe(1);
     expect(visibleIds(buildYieldViewModel(u, { risk: "any", q: "SavingsVault" }))).toEqual(["zchf-frankencoin"]);
     expect(all.visibleRows.find((r) => r.id === "zchf-frankencoin")?.coinStates).toEqual([{ kind: "quarantined", venue: "svZCHF" }]);

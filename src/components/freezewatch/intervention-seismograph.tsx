@@ -289,11 +289,28 @@ function SeismographSvg({ points, peakTotal }: { points: QuarterPoint[]; peakTot
       onMouseLeave={() => setActiveIndex(null)}
     >
       <svg
-        role="img"
+        role="slider"
+        tabIndex={0}
         aria-label="Quarterly intervention seismograph"
+        aria-valuemin={1}
+        aria-valuemax={n}
+        aria-valuenow={(activeIndex ?? 0) + 1}
+        aria-valuetext={activePoint ? `${activePoint.quarter}, ${activePoint.blacklist} freezes, ${activePoint.destroy} destructions, ${activePoint.unblacklist} releases` : undefined}
+        onFocus={() => setActiveIndex(0)}
+        onBlur={() => setActiveIndex(null)}
+        onKeyDown={(event) => {
+          const index = activeIndex ?? 0;
+          const positions: Record<string, number> = {
+            ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1,
+            Home: 0, End: n - 1,
+          };
+          if (!Object.hasOwn(positions, event.key)) return;
+          event.preventDefault();
+          setActiveIndex(Math.max(0, Math.min(n - 1, positions[event.key])));
+        }}
         viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
         preserveAspectRatio="none"
-        className="block h-48 w-full sm:h-60"
+        className="pharos-focus-ring block h-48 w-full sm:h-60"
       >
         <defs>
           <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">

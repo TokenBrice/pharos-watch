@@ -175,7 +175,7 @@ export default function FlowsClient({ faqItems }: { faqItems: readonly FaqItem[]
   ];
   // Ops state with data in hand is a hero chip, never a body callout: the banner
   // stays only for the no-data case (hard errors keep their own notice).
-  const showDataHealthBanner = !hasData;
+  const showDataHealthBanner = !hasData || freshnessQueries.some((query) => query.error && !query.hasData);
   const dataHealth = worstServedDataHealth(freshnessQueries, hydrated);
 
   return (

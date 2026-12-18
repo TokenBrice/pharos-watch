@@ -136,7 +136,7 @@ describe("InterventionSeismograph", () => {
       isLoading: false,
     }));
 
-    const chart = screen.getByRole("img", { name: "Quarterly intervention seismograph" });
+    const chart = screen.getByRole("slider", { name: "Quarterly intervention seismograph" });
     const titles = [...chart.querySelectorAll("rect title")];
     const counts = { blacklist: 3, unblacklist: 1, destroy: 2 };
     for (const [index, key] of (["destroy", "blacklist", "unblacklist"] as const).entries()) {
@@ -159,9 +159,14 @@ describe("InterventionSeismograph", () => {
     );
 
     expect(container.querySelectorAll("[data-seismograph-ytick]").length).toBeGreaterThanOrEqual(2);
-    const chart = screen.getByRole("img", { name: "Quarterly intervention seismograph" });
+    const chart = screen.getByRole("slider", { name: "Quarterly intervention seismograph" });
     const quarterGroup = chart.querySelector("g");
     expect(quarterGroup).not.toBeNull();
+    fireEvent.focus(chart);
+    fireEvent.keyDown(chart, { key: "End" });
+    expect(chart.getAttribute("aria-valuenow")).toBe(chart.getAttribute("aria-valuemax"));
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(chart.getAttribute("aria-valuetext")).toContain("freezes");
     fireEvent.mouseEnter(quarterGroup!);
 
     const tooltip = screen.getByTestId("seismograph-tooltip");
