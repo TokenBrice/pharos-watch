@@ -84,6 +84,9 @@ const V9_RESOURCE_CLOSURE_ROOTS = [
   "worker/src/lib/__tests__/safety-score-v9-resource-fixture.test-support.ts",
   "worker/src/lib/__tests__/safety-score-v9-resource-probe.test-support.ts",
   "worker/src/lib/__tests__/safety-score-v9-resource-queue-probe.test-support.ts",
+  // `worker/wrangler.heavy.toml` aliases `#pharos-full-catalog` here, whereas
+  // `package.json#imports` resolves it to `shared/lib/stablecoins/full-catalog.ts`.
+  "worker/src/lib/full-stablecoin-catalog.ts",
 ] as const;
 // Selection, transport, policy and calibration inputs that are not import edges
 // of the harness. Changing any of them changes what or how the lane measures.
