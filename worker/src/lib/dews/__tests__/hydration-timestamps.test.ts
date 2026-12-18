@@ -726,6 +726,15 @@ describe("DEWS hydration timestamp admission", () => {
     expect(registerSourceFailure).not.toHaveBeenCalled();
   });
 
+  it("reports empty liquidity and a missing gauge without inventing observation clocks", async () => {
+    const ctx = { db: fixtures.open().db, ...hydrationDefaults() };
+    expect((await hydrateDexLiquidity(ctx)).freshnessAgeSec).toBeNull();
+    expect(await hydrateMintBurn(ctx)).toMatchObject({ freshnessAgeSec: null, rowsRead: 0 });
+    expect(ctx.registerSourceFailure.mock.calls).toEqual([
+      ["dex-liquidity", "empty-publication"], ["mint-burn-hourly", "published-gauge-missing"],
+    ]);
+  });
+
   it("keeps mint/burn freshness on the 30-day row when the 24-hour window has no events", async () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     const end = Math.floor(RUN_AT / 3600) * 3600;

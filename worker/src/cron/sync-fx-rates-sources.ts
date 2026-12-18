@@ -2,7 +2,8 @@ import { logWorkerEventArgs } from "../lib/structured-log";
 import { validatePayloadWithSchema } from "../lib/api-schema";
 import { USER_AGENT } from "../lib/constants";
 import { fetchJsonWithRetry } from "../lib/fetch-retry";
-import { isAdmissibleFxSourceDate } from "../lib/fx-rate-state";
+import { isValidFxRate, SECONDARY_FX_CURRENCY_TO_PEG } from "../lib/fx-config";
+import { getFxSourceStatus, isAdmissibleFxSourceDate } from "../lib/fx-rate-state";
 import type {
   ExchangeRateApiPayload,
   SecondaryCurrencyCandidate,
@@ -89,6 +90,7 @@ async function fetchSecondaryCurrencyCandidate(
       return null;
     }
 
+    if (!Object.values(validation.data.usd).some((rate) => rate > 0)) return null;
     return {
       endpoint,
       payload: validation.data,
@@ -179,8 +181,13 @@ export async function loadSecondaryCurrencyCandidate(
       return fetchSecondaryCurrencyCandidate(endpoint, url, signal);
     }),
   );
+  const nowSec = Math.floor(Date.now() / 1000);
   const successfulEndpoints = candidates
     .filter((candidate): candidate is SecondaryCurrencyCandidate => candidate !== null)
+    .filter(({ payload: { date, usd } }) => date != null &&
+      getFxSourceStatus(null, "live", nowSec, { cadence: "calendar-daily", sourceDate: date }) === "fresh" &&
+      Object.entries(SECONDARY_FX_CURRENCY_TO_PEG).some(([currency, peg]) =>
+        usd[currency] > 0 && isValidFxRate(peg, 1 / usd[currency])))
     .map((candidate) => candidate.endpoint);
   const candidateByEndpoint: Partial<Record<SecondaryCurrencyEndpoint, SecondaryCurrencyCandidate>> = {};
   for (const candidate of candidates) {

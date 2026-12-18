@@ -515,7 +515,7 @@ describe("computeAndStoreDEWS", () => {
     expect(input?.flowDataAgeDays).toBe(0);
   });
 
-  it("withholds an old eventful baseline outside the published scope without a freshness failure", async () => {
+  it("holds publication on a missing gauge despite an old eventful baseline", async () => {
     const sqlSeen: string[] = [];
     const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
@@ -533,7 +533,9 @@ describe("computeAndStoreDEWS", () => {
 
     const result = await computeAndStoreDEWS(db);
 
-    expect(result.status).not.toBe("degraded");
+    expect(result.status).toBe("degraded");
+    expect(JSON.parse(result.metadata!)).toMatchObject({ publicationPointerWritten: false,
+      sourceFailures: [{ source: "mint-burn-hourly", reason: "published-gauge-missing" }] });
     expect(computeDEWS).toHaveBeenCalledWith(
       expect.objectContaining({
         stablecoinId: "usdt-tether",

@@ -21,7 +21,7 @@ import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshne
 import type { PeggedAsset } from "./enrich-prices";
 import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 import { toPositiveFiniteNumber } from "./supplemental-assets/shared";
-import { isSupplyObservationWithinRestoreCeiling, supplyObservationClock } from "./shared";
+import { isSupplyObservationWithinRestoreCeiling, nextGapFillCarry, supplyObservationClock } from "./shared";
 import { reviewedGapFillDecision } from "./supply-gap-reviewed-pairs";
 
 /**
@@ -50,26 +50,20 @@ const DEFILLAMA_ZERO_SUPPLY_MIN_MARKET_CAP = 1_000_000;
 const MAX_CURRENT_POINT_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 const MAX_LOOKBACK_POINT_DISTANCE_MS = 3 * 24 * 60 * 60 * 1000;
 
-// Two missed 15-minute publications bridge a transient outage without indefinite stale gap-fill.
-const MAX_GAP_FILL_CARRY_RUNS = 2;
-
 /** Carry one coherent previous observation, never a fresh-price/old-chain synthetic supply. */
 export function carryForwardSupplyGapFill(
   asset: PeggedAsset,
   previous: PeggedAsset | undefined,
   nowSec = Math.floor(Date.now() / 1000),
 ): boolean {
-  const provenance = previous?.supplyGapFill;
-  if (previous?.supplySource !== "coingecko-gap-fill" || !provenance) return false;
-  // A reviewed refusal ends the fill on every path, including no-decision and outage carries.
-  if (reviewedGapFillDecision(asset.id, provenance.missingChainId, nowSec) === "refused") return false;
+  if (!previous || asset.id !== previous.id) return false;
+  const provenance = nextGapFillCarry(previous, nowSec);
+  if (!provenance) return false;
   const observedAt = supplyObservationClock(previous);
   // A carry must name the observation it republishes. An undated prior value has
   // no age a consumer could bound, and re-dating it to this run would publish a
   // stale carry as current, so it is not carried at all (B2/R1).
   if (observedAt == null || !isSupplyObservationWithinRestoreCeiling(observedAt, nowSec)) return false;
-  const runs = provenance.carryForwardRuns ?? 0;
-  if (runs >= MAX_GAP_FILL_CARRY_RUNS) return false;
   asset.circulating = previous.circulating;
   asset.circulatingPrevDay = previous.circulatingPrevDay;
   asset.circulatingPrevWeek = previous.circulatingPrevWeek;
@@ -80,7 +74,7 @@ export function carryForwardSupplyGapFill(
   asset.supplyObservedAt = observedAt;
   asset.supplyRestored = true;
   asset.supplyChangeBaselines = previous.supplyChangeBaselines;
-  asset.supplyGapFill = { ...provenance, carryForwardRuns: runs + 1 };
+  asset.supplyGapFill = provenance;
   return true;
 }
 

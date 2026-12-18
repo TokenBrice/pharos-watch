@@ -509,6 +509,15 @@ describe("classifyYieldBenchmarkFreshness", () => {
     ).toBe("healthy");
   });
 
+  it("admits the Thursday EUR print through Easter Tuesday only", () => {
+    const state = (date: string, recordDate = "2026-04-02") => classifyYieldBenchmarkFreshness(
+      { ...healthyMeta, key: "EUR" }, { recordDate, nowSec: Date.parse(date) / 1000 },
+    );
+    expect(state("2026-03-31T23:59Z", "2026-03-26")).toBe("stale");
+    expect(state("2026-04-07T23:59Z")).toBe("healthy");
+    expect(state("2026-04-08T00:01Z")).toBe("stale");
+  });
+
   it("fails closed when bounded observation evidence is missing, unparseable, or future-dated", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);
@@ -569,6 +578,9 @@ describe("isYieldBenchmarkRatePlausible", () => {
   });
 
   it("rejects a 100x unit drift for the wide-band policy keys", () => {
+    for (const [next, previous] of [[0.004, 0.4], [0.4, 0.004], [-0.004, -0.4]]) {
+      expect(isYieldBenchmarkRatePlausible("EUR", next, previous)).toBe(false);
+    }
     expect(isYieldBenchmarkRatePlausible("TRY", 0.4, 40)).toBe(false);
     expect(isYieldBenchmarkRatePlausible("RUB", 0.16, 16)).toBe(false);
     expect(isYieldBenchmarkRatePlausible("MXN", 0.07, 7)).toBe(false);
@@ -582,7 +594,13 @@ describe("isYieldBenchmarkRatePlausible", () => {
     expect(isYieldBenchmarkRatePlausible("CHF", -0.05, -0.02)).toBe(true);
   });
 
-  it("always admits a move of at most 50 bp, including low levels and sign crossings", () => {
+  it.each([[0.0003, 0.0043, true], [-0.04, -0.005, true], [0.25, 0.05, false], [0.4, 0.004, false]])(
+    "checks CHF moves near zero (%s to %s)", (prev, next, ok) => {
+      expect(isYieldBenchmarkRatePlausible("CHF", next, prev)).toBe(ok);
+    },
+  );
+
+  it("admits ordinary moves of up to 50 bp, including sign crossings", () => {
     expect(isYieldBenchmarkRatePlausible("USD", 0.5, 1.0)).toBe(true);
     expect(isYieldBenchmarkRatePlausible("CAD", 0.5, 1.0)).toBe(true);
     expect(isYieldBenchmarkRatePlausible("AUD", 0.25, 0.75)).toBe(true);

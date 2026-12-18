@@ -13,7 +13,7 @@ import { canonicalizeChainCirculating } from "@shared/lib/chains/circulating";
 
 const fetchTextWithRetryMock = vi.hoisted(() => vi.fn());
 const logWorkerEventMock = vi.hoisted(() => vi.fn());
-let gate = "eligible";
+let gate: string | undefined = "eligible";
 vi.mock("../supply-gap-reviewed-pairs", () => ({ reviewedGapFillDecision: () => gate }));
 
 vi.mock("../../../lib/fetch-retry", async (importOriginal) => ({
@@ -248,9 +248,14 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     expect(current.chainCirculating).toEqual(previous.chainCirculating);
     expect(current.supplyGapFill).toEqual({ ...previous.supplyGapFill, carryForwardRuns: 1 });
     expect(current.supplyRestored).toBe(true);
-    gate = "refused";
-    expect(carryForwardSupplyGapFill(makeAsset(), previous)).toBe(false);
-    expect(restoreMissingTrackedAssets([], new Map([[previous.id, previous]])).droppedIds).toContain(previous.id);
+    const omit = (a: PeggedAsset) => restoreMissingTrackedAssets([], new Map([[a.id, a]]));
+    const twice = omit(current).assets.find(a => a.id === current.id)!;
+    expect(twice.supplyGapFill?.carryForwardRuns).toBe(2);
+    expect(omit(twice).droppedIds).toContain(current.id);
+    for (gate of ["refused", undefined]) {
+      expect(carryForwardSupplyGapFill(makeAsset(), previous)).toBe(false);
+      expect(omit(previous).droppedIds).toContain(previous.id);
+    }
   });
 
   it.each([undefined, null])("refuses an undated prior gap-fill (%s) instead of re-dating it to the run", async (observedAt) => {
