@@ -10,6 +10,7 @@ import {
 } from "../lib/cli-args.mjs";
 import {evaluateCliArgsPolicy as check,sourceUsesProcessArgv as uses} from "../ci/check-cli-args-policy.ts"
 import {CLI_ARGV_POLICY} from "../lib/cli-argv-policy.mjs"
+import { verifyOfflineValidationClis } from "./helpers/offline-validation";
 
 describe("strict operator CLI arguments", () => {
   it.each([
@@ -126,3 +127,4 @@ e(check({discoveredPaths:[...paths,...exempt],policy:{
 strict:paths.map(path=>({path,parserPath:path})),exemptions:exempt.map(path=>({path,category:"read-only",reason})),
 },readSource:()=>parser})).toEqual({errors:[],counts:{discovered:4,strict:2,exempt:2}})
 })
+it("offline validation CLIs", verifyOfflineValidationClis)
