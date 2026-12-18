@@ -49,9 +49,9 @@ describe("redemption backstop config consistency", () => {
   });
 
   it.each([
-    ["unknown", "wars-argentine-peso vbill-vaneck jaaa-janus-henderson-anemoy mxnb-juno"],
-    ["whitelisted-primary", "axcnh-anchorx"],
-    ["verified-customer", "qcad-stablecorp sbc-brale brla-brla-digital xo-exodus"],
+    ["unknown", "wars-argentine-peso"],
+    ["whitelisted-primary", "axcnh-anchorx vbill-vaneck jaaa-janus-henderson-anemoy"],
+    ["verified-customer", "qcad-stablecorp sbc-brale brla-brla-digital xo-exodus mxnb-juno"],
   ])("retains %s access and withheld settlement", (eligibility, ids) => {
     for (const id of ids.split(" ")) {
       const config = REDEMPTION_BACKSTOP_CONFIGS[id]!;

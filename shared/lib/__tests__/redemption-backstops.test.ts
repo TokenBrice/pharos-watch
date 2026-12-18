@@ -58,7 +58,6 @@ describe("getRedemptionBackstopConfig", () => {
   });
 
   it.each([
-    ["rcusd-r25", "issuer-api", "verified-customer"],
     ["mantrausd-mantra", "issuer-api", "whitelisted-primary"],
     ["usdm-moneta", "manual", "whitelisted-primary"],
     ["usdrf-realfi", "manual", "whitelisted-primary"],
@@ -90,13 +89,23 @@ describe("getRedemptionBackstopConfig", () => {
     expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
   });
 
-  it("records ZARU legal entitlement as eventual-only with all executable terms withheld", () => {
-    const config = getRedemptionBackstopConfig("zaru-blocktower")!;
+  it.each([
+    ["zaru-blocktower", "whitelisted-primary"], ["frnt-wyoming", "whitelisted-primary"],
+    ["jltxx-jpmorgan", "verified-customer"], ["mxnt-tether", "verified-customer"],
+    ["copm-minteo", "verified-customer"], ["rcusd-r25", "verified-customer"],
+  ])("keeps %s entitlement eventual-only with executable terms withheld", (id, eligibility) => {
+    const config = cfg(id);
     expect(config.capacityModel).toEqual({ kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" });
     expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
-    expect(config.holderEligibility).toBe("whitelisted-primary");
+    expect(config.holderEligibility).toBe(eligibility);
     expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
-    expect(config.outputAssets).toBeUndefined();
+    if (id === "rcusd-r25") {
+      expect(config.outputAssets).toEqual(["usdc-circle"]);
+      expect(config.accessModel).toBe("issuer-api");
+      expect(costs(config)).toEqual([null, null, null]);
+    } else expect(config.outputAssets).toBeUndefined();
+    expect(config.v9RouteReviewTerms?.scoringDisposition).toBe("bounded-terms-gap");
+    noTerms(config);
   });
 
   it.each(["kau-kinesis", "kag-kinesis"])(

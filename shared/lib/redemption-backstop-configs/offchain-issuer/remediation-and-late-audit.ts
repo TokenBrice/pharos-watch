@@ -248,12 +248,14 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   },
   "usdgo-osl": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
       0,
       "Anchorage Covered Stablecoin Service Fee Schedule (updated 2026-08-25): no Covered Stablecoin Service Fees are charged in connection with USDGO. This is the issuer service fee only; client, bank and network costs remain separate.",
     ),
     docs: [
+      sourceRef("Anchorage Covered Stablecoin Terms section 6 on commercially reasonable efforts and possible delays", "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms", ["access", "settlement"]),
       sourceRef(
         "Anchorage Covered Stablecoin Service Fee Schedule (updated 2026-08-25; reviewed 2026-10-07)",
         "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule",
@@ -268,15 +270,17 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   },
   "audd-novatti": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee(
       "AUDC's platform mint/redeem fee is zero, but the 10 February 2026 PDS section 3.1(b) specifies 0.10%-1.00% external-bank payout fees through AUDD Digital or direct AUDC fallback. Distributor fees vary; fees may be waived or changed with notice. No applicable fee at the scored notional is selected; gas and third-party charges remain additional", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("AUDD home", "https://www.audd.digital/"),
-      sourceRefRouteCapacityFees(
-        "AUDD product disclosure statement",
+      sourceRef(
+        "AUDD product disclosure statement on banking hours and compliance delays",
         "https://www.audd.digital/wp-content/uploads/2026/02/202602_AUDD-PDS.pdf",
+        ["route", "capacity", "fees", "settlement"],
       ),
     ],
   },

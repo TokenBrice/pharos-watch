@@ -112,7 +112,8 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "copm-minteo": {
     ...issuerBase,
-    reviewedAt: "2026-11-15",
+    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
+    reviewedAt: "2026-12-18",
     accessModel: "issuer-api",
     holderEligibility: "verified-customer",
     settlementModel: "days",
@@ -120,7 +121,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     routeExitCorrelation: "independent-issuer-rail",
     unresolvedOutputAssetKeys: ["fiat:COP"],
     unresolvedOutputDisposition: "reviewed-external",
-    capacityModel: { kind: "unquantified" },
     costModel: documentedVariableFee(
       "Minteo discloses customer-specific local tax withholding before each redemption. Customers pay outgoing wallet gas and their own outgoing bank fees; no complete issuer, bank, tax or network cost ceiling is published.",
       "documented-variable",
@@ -138,13 +138,13 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       ],
     },
     docs: [
-      sourceRef("Minteo tokenization and redemption, reviewed November 15 2026", "https://transparency.minteo.com/tokenizationAndRedemtion", ["route", "access", "fees"]),
+      sourceRef("Minteo 1:1 COPM redemption for approved customers", "https://transparency.minteo.com/tokenizationAndRedemtion", ["route", "capacity", "access", "fees"]),
       sourceRef("Minteo Create an Order API: customer wallet to own bank account, COPM minimum", "https://docs.minteo.com/orders/create-order", ["route", "access", "settlement"]),
     ],
     notes: [
       "Businesses request manual onboarding and must pass Minteo's AML/KYC approval. The API supports redemption only from the customer's own wallet to the customer's own bank account; third-party payouts are a separate service.",
       "The published minimum for both tokenization and redemption is COP 10,000. No static minRedeemUsd conversion is authored, and gross 1:1 COP redemption does not imply a dollar payout or a zero-cost route.",
-      "The reserve report corroborates historical backing, not immediately executable redemption inventory. Capacity remains unquantified, current openness unknown, and bank-credit timing and all-in fees unbounded.",
+      "The reserve report corroborates historical backing, not immediately executable redemption inventory. Minteo's standing 1:1 COPM redemption policy supports only eventual value. Current openness, executable capacity, bank-credit timing and all-in fees remain unknown.",
     ],
   },
   "cadc-cad-coin": {
@@ -327,6 +327,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "idrx-idrx": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedIssuerApiExpansionSupplyFull,
     costModel: {
       ...documentedVariableFee(
@@ -364,7 +365,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     ...reviewedIssuerApiExpansionSupplyFull,
     outputAssetType: "stable-basket",
     outputAssets: ["usdc-circle", "usdt-tether"],
-    holderEligibility: "unknown",
+    holderEligibility: "verified-customer",
     settlementModel: "days",
     costModel: undisclosedReviewedFee(
       "Juno documents quote-based MXNB conversions into USDC or USDT with pair-specific min/max limits, but it does not publish a fixed redemption or conversion fee schedule",
@@ -388,8 +389,10 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         "https://docs.bitso.com/juno/docs/conversions-between-mxnb-and-usd-stablecoins",
       ),
       sourceRef("MXNB transparency", "https://mxnb.mx/transparency", ["capacity"]),
+      sourceRef("Juno production access for KYC-approved businesses", "https://docs.bitso.com/juno/docs/getting-started-stablecoin-operations", ["access"]),
     ],
     notes: [
+      "Only businesses with an approved KYC assessment and a funded Juno production account can use the conversion API.",
       "Payout identity reviewed 2026-09-30 against Juno's conversion guide (updated 2026-03-14): the modeled MXNB conversion pairs pay USDC or USDT, not a bank-wire payout.",
       "Modeled as the documented Juno issuer conversion rail between MXNB and USDC/USDT rather than as a separate fiat bank-wire redemption flow",
       "The published conversion pairs expose explicit per-quote and per-pair min/max limits, which establish reviewed route availability without separately publishing a deterministic fixed-fee schedule",
@@ -397,6 +400,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "europ-schuman": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     accessModel: "manual",
     holderEligibility: "verified-customer",
@@ -414,6 +418,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         ["route", "access", "settlement", "fees"],
       ),
     ],
+    notes: ["Schuman allows execution through the next business day after a valid request, subject to checks. Its retail redemption procedure can take five business days or longer for discrepancies."],
   },
   "eurau-allunity": {
     ...allunityBase,

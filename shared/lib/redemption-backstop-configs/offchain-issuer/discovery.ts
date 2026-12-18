@@ -8,8 +8,8 @@ import { documentedVariableFee, fixedFee, issuerBase, sourceRef, undisclosedRevi
 export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   "rcusd-r25": {
     ...issuerBase,
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-11-15",
+    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
+    reviewedAt: "2026-12-18",
     holderEligibility: "verified-customer",
     settlementModel: "days",
     executionModel: "opaque",
@@ -25,13 +25,13 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
       ],
     },
     docs: [
-      sourceRef("rcUSD redemption agreement, October 15 2025: payment obligation without quantified executable capacity", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "access", "settlement", "fees"]),
+      sourceRef("rcUSD redemption agreement on aggregate face value of delivered tokens (October 15 2025)", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "capacity", "access", "settlement", "fees"]),
       sourceRef("rcUSD purchase agreement, October 15 2025", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/2.%20rcUSD%20Purchase%20Agreement.pdf", ["route", "access"]),
     ],
     notes: [
       "Eligibility requires non-US status, permitted jurisdiction and issuer-satisfaction KYC. Token delivery must also satisfy the issuer. A transferee's token balance alone does not establish redemption access.",
       "The agreement specifies USDC payout but no chain or exact payout deployment. No permissionless on-chain execution, unconditional USDC parity, minimum redemption amount or zero fee is inferred.",
-      "The purchase agreement states that tokens are not secured by issuer assets. Current reserves, staked rcUSDp TVL and total circulating rcUSD do not establish executable USDC capacity; the route stays unquantified and unrated without current execution evidence.",
+      "The purchase agreement states that tokens are not secured by issuer assets. Current reserves, staked rcUSDp TVL and total circulating rcUSD do not establish executable USDC capacity. The aggregate face value of eligible tenders supports eventual capacity.",
     ],
   },
   "usd-dinari": {
@@ -234,7 +234,8 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
   },
   "frnt-wyoming": {
     ...issuerBase,
-    reviewedAt: "2026-10-15",
+    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
+    reviewedAt: "2026-12-18",
     holderEligibility: "whitelisted-primary",
     settlementModel: "days",
     executionModel: "rules-based-nav",
@@ -248,13 +249,14 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
       docs: [sourceRef("Wyoming reserve and redemption rules, Chapter 4", "https://stabletoken.wyo.gov/assets/media/reserves.pdf", ["route"])],
     },
     docs: [
+      sourceRef("Wyoming Statutes 40-31-107 on redemption value per token and statutory limits", "https://wyoleg.gov/statutes/compress/title40.pdf", ["route", "capacity"]),
       sourceRef("Wyoming reserve and redemption rules, Chapter 4 (effective September 23, 2026)", "https://stabletoken.wyo.gov/assets/media/reserves.pdf", ["route", "fees", "access", "settlement"]),
       sourceRef("Commission issuance/redemption and fee disclosure", "https://stabletoken.wyo.gov/assets/IssuanceRedemptionPage-CM6vPxSM.js", ["route", "fees", "access"]),
     ],
     notes: [
       "Eligibility: Direct issuance/redemption restricted to approved KYB Licensed Service Providers. Ordinary retail exit is through an LSP; Commission direct-holder fallback applies only under the rules’ specified conditions.",
       "Minimum: Not publicly disclosed in retrieved issuance/redemption materials.",
-      "Use LSP-gated eligibility, not permissionless issuer redemption. Preserve conditional direct-holder fallback, special-obligation limitation, unknown capacity, unknown minimum and service-provider cost gaps.",
+      "The statutory dollar claim per token is eventual only. Negative Treasury bill rates or a trust shortfall can substitute liquidation value, capped by trust assets per outstanding token. No state guarantee applies.",
       "Models only approved Licensed Service Providers. The Commission fee is zero; LSP and bank costs remain unquantified. Retail access and the conditional direct-holder fallback are not generalized to permissionless issuer access.",
       "October 15, 2026 review retrieved the current September 23 reserve rules and September 18, 2025 holder terms from issuer HTTPS URLs after disabling local certificate-chain verification. Chapter 4 confirms LSP-gated payment submission within two Business Days, conditional direct-holder fallback and delay exceptions, not guaranteed bank credit. The current issuer issuance page explicitly states that the Commission charges no fee; LSP/rail deductions and minimums remain unquantified.",
       "Capacity and settlement categories are diagnostic defaults only; no immediate ratio, funded USD capacity, guaranteed settlement duration or all-in zero cost is inferred.",
@@ -372,8 +374,8 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
   },
   "mxnt-tether": {
     ...issuerBase,
-    capacityModel: { kind: "unquantified" },
-    reviewedAt: "2026-10-15",
+    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
+    reviewedAt: "2026-12-18",
     holderEligibility: "verified-customer",
     settlementModel: "days",
     executionModel: "opaque",
@@ -390,13 +392,13 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
       docs: [sourceRef("Primary holder redemption terms", "https://tether.to/en/legal/", ["route"])],
     },
     docs: [
-      sourceRef("MXNT conditional personal redemption entitlement (not a full-supply bound)", "https://tether.to/en/legal/", ["route", "capacity", "fees", "access", "settlement"]),
+      sourceRef("Tether terms on per-token MXN redemption for verified customers", "https://tether.to/en/legal/", ["route", "capacity", "fees", "access", "settlement"]),
       sourceRef("Issuer fee schedule", "https://tether.to/en/fees/", ["fees", "access"]),
     ],
     notes: [
       "Eligibility: Verified Tether customer with accepted bank account; jurisdiction and eligibility restrictions apply",
       "Minimum: USD 100,000 equivalent",
-      "Primary redemption pays Mexican pesos to the verified customer's named bank account. Personal conditional eligibility does not establish eventual redeemability of all circulating tokens or measured executable capacity.",
+      "Primary redemption pays Mexican pesos to the verified customer's named bank account. Tether's terms specify one peso per MXNT less fees. This personal contractual right covers eligible tenders only, subject to minimums and suspension.",
       "Capacity and settlement categories are diagnostic defaults only; no immediate ratio, funded USD capacity, guaranteed settlement duration or all-in zero cost is inferred.",
     ],
   },
@@ -431,7 +433,8 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
   },
   "jltxx-jpmorgan": {
     ...issuerBase,
-    reviewedAt: "2026-10-15",
+    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
+    reviewedAt: "2026-12-18",
     holderEligibility: "verified-customer",
     settlementModel: "days",
     executionModel: "rules-based-nav",
@@ -446,12 +449,12 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
     },
     docs: [
       sourceRef("Current issuer-linked JLTXX prospectus, independently retrieved October 15", "https://am.jpmorgan.com/JPMorgan/TVT/46655R119/P?site=JPMorganv3", ["route", "fees", "access", "settlement"]),
-      sourceRef("SEC-filed JLTXX prospectus p. 23: below-minimum account closure after 60 days' advance written notice", "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm", ["access"]),
+      sourceRef("SEC-filed JLTXX prospectus pp. 21-23 on NAV redemption, in-kind proceeds and account closure", "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm", ["route", "capacity", "access", "settlement"]),
     ],
     notes: [
       "Eligibility: Approved institutional Morgan Money/investor account and compatible approved blockchain address; the off-chain Investor Register determines the legal shareholding.",
       "Minimum: USD 1,000,000 initial account investment, waivable; no subsequent purchase minimum. No numeric minimum redemption verified. Below-minimum accounts may be closed after 60 days' advance written notice (prospectus p. 23).",
-      "Model the off-chain cash shareholder route rather than fabricate USDC payout or a full-supply daily capacity. The token-burn operation is a redemption request, subject to Fund processing and legal Investor Register registration.",
+      "Eventual entitlement follows the registered shares at NAV, including permitted in-kind proceeds. It does not establish cash capacity. The token-burn operation is a redemption request, subject to Fund processing and legal Investor Register registration.",
       "Ordinary USD cash payment is within seven days, subject to statutory/emergency suspension exceptions; Morgan Money can arrange optional third-party stablecoin conversion. For redemptions worth $250,000 or more, the Fund may pay part or all in readily marketable securities valued at NAV, typically delivered pro rata within seven days subject to suspension exceptions. Selling them can incur market risk, taxable gains and brokerage or other charges. The $250,000 threshold is a payment-form condition, not a redemption minimum.",
       "The exact-CUSIP issuer prospectus and SAI PDF bodies were independently retrieved October 15. The earlier SEC retrieval failure does not establish current document unavailability. Current product AUM and liquid-asset percentages are not token supply, unconditional cash payout or executable capacity evidence.",
       "Capacity and settlement categories are diagnostic defaults only; no immediate ratio, funded USD capacity, guaranteed settlement duration or all-in zero cost is inferred.",

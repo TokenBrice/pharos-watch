@@ -680,6 +680,7 @@ describe("configured fallback cannot rescue adverse live routes", () => {
 const rd2Now = Date.UTC(2026, 9, 12, 12) / 1_000;
 const supplyUsd = 100_000_000;
 const eventualClaims = [
+  ["mxnt-tether", "institutional-eligible"],
   ["eurw-newrails", "institutional-eligible"],
   ["usdsm-stable-mint", "institutional-eligible"],
   ["usdu-universal", "allowlisted"],
@@ -843,7 +844,8 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
   });
 
   it.each(eventualClaims)("documents %s without immediate/scoring promotion or broader holder access", async (id, holderAccess) => {
-    const termsDate = getRedemptionBackstopConfig(id)!.v9RouteReviewTerms?.reviewedAt;
+    const { reviewedAt, v9RouteReviewTerms } = getRedemptionBackstopConfig(id)!;
+    const termsDate = [reviewedAt, v9RouteReviewTerms?.reviewedAt].filter(Boolean).sort().pop();
     const clockSec = termsDate ? Math.max(rd2Now, Date.parse(termsDate) / 1000 + 86400) : rd2Now;
     const { capacity, row } = await resolve(id, supplyUsd, clockSec);
     expectNullCapacity(capacity);
@@ -881,7 +883,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     },
   );
 
-  it.each(["pyusdx-moonpay", "oned-gennius", "mxnt-tether"])(
+  it.each(["pyusdx-moonpay", "oned-gennius"])(
     "does not promote %s from conditional, historical, different-product or account-conversion context", async (id) => {
       const { capacity, row } = await resolve(id);
       expect(capacity).toMatchObject({ capacityConfidence: "heuristic", immediateCapacityUsd: null, scoringCapacityUsd: null });
