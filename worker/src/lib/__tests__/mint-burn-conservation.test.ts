@@ -41,6 +41,10 @@ const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
 const headers = [{ number: "0x64", timestamp: "0x3e8", hash: word(10n) },
   { number: "0x66", timestamp: "0x400", hash: word(12n) }];
 const fixtures = createLatestSchemaFixtureTracker();
+function expectDirtyHours(read: ReturnType<typeof openDatabase>["read"], n: number) {
+  expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n });
+}
+
 function openDatabase() {
   const fixture = fixtures.open();
   return { ...fixture, read: (columns: string, table = "events") =>
@@ -68,6 +72,17 @@ function boundaryInput(requests: ConservationBoundaryRequest[] = [{ key: "one", 
   return { requests, rpcEndpointsByChain: new Map([["ethereum", [mintBurnAlchemyEndpoint("https://rpc.example")]]]),
     budget: { count: 0, limit: 100 }, checkedAt: 1100 };
 }
+function fetchBoundaries(
+  overrides: Partial<Parameters<typeof fetchConservationBoundaries>[0]> = {},
+  requests?: ConservationBoundaryRequest[],
+) {
+  return fetchConservationBoundaries({ ...boundaryInput(requests), ...overrides });
+}
+
+function expectUnavailable(result: Awaited<ReturnType<typeof fetchConservationBoundaries>>, reason: string, key = "one") {
+  expect(result.get(key)).toEqual({ status: "unavailable", reason });
+}
+
 function rpc(delta = 1n) {
   rpcMock.mockResolvedValueOnce({ results: headers, errors: [] })
     .mockResolvedValueOnce({ results: [word(100n), word(100n + delta)], errors: [] })
@@ -128,16 +143,16 @@ describe("pooled conservation boundaries", () => {
       result.results[0] = undefined;
       result.errors.push({ index: 0, code: -32000 });
     });
-    const result = await fetchConservationBoundaries(boundaryInput(disjointRequests));
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
+    const result = await fetchBoundaries({}, disjointRequests);
+    expectUnavailable(result, "audit-rpc-unavailable");
     expect(result.get("two")?.status).toBe("ready");
   });
   it.each(["null", "throw"])("isolates a failed chunk (%s) without losing later chunks", async (kind) => {
     pooledRpc();
     if (kind === "null") rpcMock.mockResolvedValueOnce(null);
     else rpcMock.mockRejectedValueOnce(new Error("timeout"));
-    const result = await fetchConservationBoundaries({ ...boundaryInput(disjointRequests), maxBatchCalls: 2 });
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
+    const result = await fetchBoundaries({ maxBatchCalls: 2 }, disjointRequests);
+    expectUnavailable(result, "audit-rpc-unavailable");
     expect(result.get("two")?.status).toBe("ready");
   });
   it.each(["hash", "number", "timestamp", "malformed", "null"])("isolates recheck %s changes", async (field) => {
@@ -146,7 +161,7 @@ describe("pooled conservation boundaries", () => {
         ...(field === "hash" ? { hash: word(999n) } : field === "number" ? { number: "0x99" }
           : field === "timestamp" ? { timestamp: "0x999" } : { timestamp: "not-hex" }) };
     });
-    const result = await fetchConservationBoundaries(boundaryInput(disjointRequests));
+    const result = await fetchBoundaries({}, disjointRequests);
     expect(result.get("one")).toEqual({ status: "unavailable",
       reason: field === "hash" || field === "timestamp" ? "boundary-reorg" : "invalid-boundary-header" });
     expect(result.get("two")?.status).toBe("ready");
@@ -168,7 +183,7 @@ describe("pooled conservation boundaries", () => {
     const args = boundaryInput();
     args.rpcEndpointsByChain.set("ethereum", [mintBurnAlchemyEndpoint("https://rpc.example"), mintBurnAlchemyEndpoint("https://fallback.example")]);
     const result = await fetchConservationBoundaries(args);
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "boundary-reorg" });
+    expectUnavailable(result, "boundary-reorg");
     expect(fetchEvmRpcBatchDetailed).toHaveBeenCalledTimes(3);
   });
   it("marks every dependent of a shared failed block, not unrelated ranges", async () => {
@@ -190,7 +205,7 @@ describe("pooled conservation boundaries", () => {
     const args = { ...boundaryInput(disjointRequests), maxBatchCalls: 2, budget: { count: 0, limit: 5 } };
     const result = await fetchConservationBoundaries(args);
     expect(result.get("one")?.status).toBe("ready");
-    expect(result.get("two")).toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
+    expectUnavailable(result, "audit-budget-or-deadline", "two");
     expect(args.budget.count).toBe(5);
   });
   it("caps POST timeouts to the deadline and stops subsequent phases", async () => {
@@ -202,9 +217,9 @@ describe("pooled conservation boundaries", () => {
         clock.mockReturnValue(1100);
         return normal(...args);
       });
-      const result = await fetchConservationBoundaries({ ...boundaryInput(), deadlineMs: 1100 });
+      const result = await fetchBoundaries({ deadlineMs: 1100 });
       expect(rpcMock.mock.calls[0][2]?.timeoutMs).toBe(100);
-      expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
+      expectUnavailable(result, "audit-budget-or-deadline");
       expect(fetchEvmRpcBatchDetailed).toHaveBeenCalledTimes(1);
     } finally { clock.mockRestore(); }
   });
@@ -215,7 +230,7 @@ describe("pooled conservation boundaries", () => {
       if (kind === "rejected") throw new Error("transport aborted");
       return null;
     });
-    await expect(fetchConservationBoundaries({ ...boundaryInput(), signal: controller.signal })).rejects.toThrow("cancelled");
+    await expect(fetchBoundaries({ signal: controller.signal })).rejects.toThrow("cancelled");
   });
   it.each([
     [null, "invalid-boundary-header"],
@@ -229,15 +244,15 @@ describe("pooled conservation boundaries", () => {
   ])("rejects invalid initial header %j", async (header, reason) => {
     pooledRpc();
     rpcMock.mockResolvedValueOnce({ results: [header, generatedHeader(102)], errors: [] });
-    expect((await fetchConservationBoundaries(boundaryInput())).get("one")).toEqual({ status: "unavailable", reason });
+    expect((await fetchBoundaries()).get("one")).toEqual({ status: "unavailable", reason });
   });
   it("rejects future boundary time and invalid supply words", async () => {
     pooledRpc();
-    expect((await fetchConservationBoundaries({ ...boundaryInput(), checkedAt: 1001 })).get("one"))
+    expect((await fetchBoundaries({ checkedAt: 1001 })).get("one"))
       .toEqual({ status: "unavailable", reason: "invalid-boundary-time" });
     rpcMock.mockResolvedValueOnce({ results: headers, errors: [] })
       .mockResolvedValueOnce({ results: ["0x1", word(100n)], errors: [] });
-    expect((await fetchConservationBoundaries(boundaryInput())).get("one"))
+    expect((await fetchBoundaries()).get("one"))
       .toEqual({ status: "unavailable", reason: "invalid-total-supply-word" });
   });
   it("skips unsupported identities and rejects invalid ranges or missing URLs without RPC", async () => {
@@ -246,19 +261,19 @@ describe("pooled conservation boundaries", () => {
       { ...disjointRequests[0], key: "invalid", fromBlock: 0 },
       disjointRequests[0],
     ];
-    const result = await fetchConservationBoundaries({ ...boundaryInput(requests), rpcEndpointsByChain: new Map() });
+    const result = await fetchBoundaries({ rpcEndpointsByChain: new Map() }, requests);
     expect(result.has("unsupported")).toBe(false);
-    expect(result.get("invalid")).toEqual({ status: "unavailable", reason: "invalid-audit-range" });
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
+    expectUnavailable(result, "invalid-audit-range", "invalid");
+    expectUnavailable(result, "audit-rpc-unavailable");
     expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
-    await expect(fetchConservationBoundaries({ ...boundaryInput(), maxBatchCalls: 0 })).rejects.toThrow("invalid-conservation-batch-size");
+    await expect(fetchBoundaries({ maxBatchCalls: 0 })).rejects.toThrow("invalid-conservation-batch-size");
   });
   it("uses the default 100-call cap for larger batches", async () => {
     pooledRpc();
     const requests = Array.from({ length: 51 }, (_, index) => ({
       key: String(index), config, fromBlock: 101 + index * 2, toBlock: 102 + index * 2,
     }));
-    const result = await fetchConservationBoundaries({ ...boundaryInput(requests), checkedAt: 2000 });
+    const result = await fetchBoundaries({ checkedAt: 2000 }, requests);
     expect([...result.values()].every((item) => item.status === "ready")).toBe(true);
     // 52 distinct headers (adjacent ranges share a boundary), 102 supply calls.
     expect(rpcMock.mock.calls.map((call) => call[1].length)).toEqual([52, 100, 2, 52]);
@@ -267,12 +282,12 @@ describe("pooled conservation boundaries", () => {
     rpcMock.mockResolvedValueOnce(null);
     const args = { ...boundaryInput(), maxBatchCalls: 1 };
     const result = await fetchConservationBoundaries(args);
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
+    expectUnavailable(result, "audit-rpc-unavailable");
     expect(args.budget.count).toBe(1);
   });
   it("returns unavailable without any request after the pre-pass deadline", async () => {
-    const result = await fetchConservationBoundaries({ ...boundaryInput(), deadlineMs: 0 });
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
+    const result = await fetchBoundaries({ deadlineMs: 0 });
+    expectUnavailable(result, "audit-budget-or-deadline");
     expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
   });
 });
@@ -416,13 +431,13 @@ describe("raw token conservation", () => {
   });
   it("does no RPC on partial coverage or exhausted budget", async () => {
     expect(auditInput({ complete: false }).reason).toBe("incomplete-log-range");
-    expect((await fetchConservationBoundaries({ ...boundaryInput(), budget: { count: 3, limit: 3 } })).get("one"))
+    expect((await fetchBoundaries({ budget: { count: 3, limit: 3 } })).get("one"))
       .toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
     expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
   });
   it("propagates aborts", async () => {
     const controller = new AbortController(); controller.abort();
-    await expect(fetchConservationBoundaries({ ...boundaryInput(), signal: controller.signal })).rejects.toThrow();
+    await expect(fetchBoundaries({ signal: controller.signal })).rejects.toThrow();
   });
   it("requires boundary evidence, preserves unsupported status, and rejects incomplete or invalid ranges", () => {
     expect(auditInput({ boundary: undefined }).reason).toBe("boundary-evidence-missing");
@@ -506,6 +521,10 @@ describe("raw token conservation", () => {
 });
 
 describe("reviewed alternative conservation laws", () => {
+  function eventBatch(eventDef: ConservationEventDef, ...logs: AlchemyLogEntry[]) {
+    return { eventDef, logs };
+  }
+
   const usdtConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "usdt-tether")!;
   const ousdConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "ousd-origin-protocol")!;
   const usdoConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "usdo-openeden")!;
@@ -608,8 +627,8 @@ describe("reviewed alternative conservation laws", () => {
     const zeroDestroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 0n], { index: 3 });
     const boundary: ConservationBoundaryEvidence = { ...ready(0n), deprecated: { from: false, to: false } };
     const result = audit(usdtConfig, usdtLaw, [
-      { eventDef: usdtConfig.events[0]!, logs: [issue] }, { eventDef: usdtConfig.events[1]!, logs: [redeem] },
-      { eventDef: usdtLaw.conservationOnlyEvents![0]!, logs: [destroyed, zeroDestroyed] },
+      eventBatch(usdtConfig.events[0]!, issue), eventBatch(usdtConfig.events[1]!, redeem),
+      eventBatch(usdtLaw.conservationOnlyEvents![0]!, destroyed, zeroDestroyed),
     ], boundary);
     expect(result).toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "5", supplyDeltaRaw: "0", residualRaw: "0", logCount: 3 });
   });
@@ -619,7 +638,7 @@ describe("reviewed alternative conservation laws", () => {
     const destroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 1 });
     const def = usdtLaw.conservationOnlyEvents![0]!;
     const boundary: ConservationBoundaryEvidence = { ...ready(2n), deprecated: { from: false, to: false } };
-    const batches = [{ eventDef: usdtConfig.events[0]!, logs: [issue] }, { eventDef: def, logs: [destroyed] }];
+    const batches = [eventBatch(usdtConfig.events[0]!, issue), { eventDef: def, logs: [destroyed] }];
     expect(audit(usdtConfig, usdtLaw, batches, boundary))
       .toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "3", residualRaw: "0" });
     // Dropping the DestroyedBlackFunds log leaves its supply decrease unexplained.
@@ -641,28 +660,35 @@ describe("reviewed alternative conservation laws", () => {
       customLog(UPGRADED_TOPIC, [], [0n, 3n]),
     ];
     for (const [index, log] of cases.entries()) {
-      expect(audit(usdtConfig, usdtLaw, [{ eventDef: usdtConfig.events[0]!, logs: [issue] },
+      expect(audit(usdtConfig, usdtLaw, [eventBatch(usdtConfig.events[0]!, issue),
         { eventDef: def, logs: [{ ...log, transactionHash: word(BigInt(40 + index)) }] }], boundary).reason)
         .toBe("invalid-raw-log");
     }
   });
+
+  function ousdBatches({ burn = false, yieldAmount = 6n, supply = 15n }: {
+    burn?: boolean; yieldAmount?: bigint; supply?: bigint | null;
+  } = {}) {
+    const address = ousdConfig.contractAddress;
+    const events = ousdLaw.conservationOnlyEvents!;
+    const batches = [eventBatch(ousdConfig.events[0]!, { ...log("mint", 10n), address })];
+    if (burn) batches.push(eventBatch(ousdConfig.events[1]!, { ...log("burn", 1n, 1), address }));
+    batches.push(eventBatch(events[0]!, customLog(YIELD_TOPIC, [], [7n, yieldAmount, 2n], {
+      address: VAULT, index: 5, transaction: 30n,
+    })));
+    if (supply !== null) {
+      batches.push(eventBatch(events[1]!, customLog(HIGHRES_TOPIC, [], [supply, 1n, 1n], { address, index: 6, transaction: 30n })));
+    }
+    return batches;
+  }
 
   function ousdViews() {
     const value = { vaultAddress: word(BigInt(VAULT)), oToken: word(BigInt(ousdConfig.contractAddress)) };
     return { from: { ...value }, to: { ...value } };
   }
   it("adds the vault yield net of fee to the OUSD transfer law and detects omissions", () => {
-    const mint = { ...log("mint", 10n), address: ousdConfig.contractAddress };
-    const burn = { ...log("burn", 1n, 1), address: ousdConfig.contractAddress };
-    const yieldLog = customLog(YIELD_TOPIC, [], [7n, 6n, 2n], { address: VAULT, index: 5, transaction: 30n });
-    const highres = customLog(HIGHRES_TOPIC, [], [15n, 1n, 1n], { address: ousdConfig.contractAddress, index: 6, transaction: 30n });
-    const views = ousdViews();
-    const boundary: ConservationBoundaryEvidence = { ...ready(13n), views };
-    const batches = [
-      { eventDef: ousdConfig.events[0]!, logs: [mint] }, { eventDef: ousdConfig.events[1]!, logs: [burn] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [yieldLog] },
-      { eventDef: ousdLaw.conservationOnlyEvents![1]!, logs: [highres] },
-    ];
+    const boundary: ConservationBoundaryEvidence = { ...ready(13n), views: ousdViews() };
+    const batches = ousdBatches({ burn: true });
     expect(audit(ousdConfig, ousdLaw, batches, boundary))
       .toMatchObject({ status: "ok", mintRaw: "14", burnRaw: "1", supplyDeltaRaw: "13", residualRaw: "0", logCount: 3 });
     expect(audit(ousdConfig, ousdLaw, batches.filter((batch) => batch.eventDef !== ousdLaw.conservationOnlyEvents![0]), boundary))
@@ -670,39 +696,25 @@ describe("reviewed alternative conservation laws", () => {
   });
 
   it("fails the OUSD law closed on saturation, pairing, legacy, upgrade and identity guards", () => {
-    const mint = { ...log("mint", 10n), address: ousdConfig.contractAddress };
-    const yieldLog = customLog(YIELD_TOPIC, [], [7n, 6n, 2n], { address: VAULT, index: 5, transaction: 30n });
-    const highres = (newSupply: bigint) => customLog(HIGHRES_TOPIC, [], [newSupply, 1n, 1n], { address: ousdConfig.contractAddress, index: 6, transaction: 30n });
     const views = ousdViews();
     const boundary: ReadyBoundary = { ...ready(14n), views };
-    const batches = (highresLog: bigint, extra: Array<{ eventDef: unknown; logs: AlchemyLogEntry[] }> = []) => ([
-      { eventDef: ousdConfig.events[0]!, logs: [mint] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [yieldLog] },
-      { eventDef: ousdLaw.conservationOnlyEvents![1]!, logs: [highres(highresLog)] },
-      ...extra,
-    ] as never);
-    expect(audit(ousdConfig, ousdLaw, batches(15n), boundary)).toMatchObject({ status: "ok" });
-    expect(audit(ousdConfig, ousdLaw, batches(UINT128_MAX), boundary)).toMatchObject({ reason: "rebase-supply-saturation" });
-    expect(audit(ousdConfig, ousdLaw, ([
-      { eventDef: ousdConfig.events[0]!, logs: [mint] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [yieldLog] },
-    ] as never), boundary)).toMatchObject({ reason: "vault-yield-rebase-pairing-failed" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n, [{ eventDef: ousdLaw.conservationOnlyEvents![3]!,
-      logs: [customLog(UPGRADED_TOPIC, [word(1n)], [], { address: ousdConfig.contractAddress, index: 7 })] }]), boundary))
+    expect(audit(ousdConfig, ousdLaw, ousdBatches(), boundary)).toMatchObject({ status: "ok" });
+    expect(audit(ousdConfig, ousdLaw, ousdBatches({ supply: UINT128_MAX }), boundary))
+      .toMatchObject({ reason: "rebase-supply-saturation" });
+    expect(audit(ousdConfig, ousdLaw, ousdBatches({ supply: null }), boundary))
+      .toMatchObject({ reason: "vault-yield-rebase-pairing-failed" });
+    expect(audit(ousdConfig, ousdLaw, [...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![3]!,
+      logs: [customLog(UPGRADED_TOPIC, [word(1n)], [], { address: ousdConfig.contractAddress, index: 7 })] }], boundary))
       .toMatchObject({ reason: "proxy-upgraded-in-range" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n, [{ eventDef: ousdLaw.conservationOnlyEvents![2]!,
-      logs: [customLog(LEGACY_TOPIC, [], [1n, 1n, 1n], { address: ousdConfig.contractAddress, index: 7 })] }]), boundary))
+    expect(audit(ousdConfig, ousdLaw, [...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![2]!,
+      logs: [customLog(LEGACY_TOPIC, [], [1n, 1n, 1n], { address: ousdConfig.contractAddress, index: 7 })] }], boundary))
       .toMatchObject({ reason: "legacy-total-supply-updated-encountered" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n), { ...boundary,
+    expect(audit(ousdConfig, ousdLaw, ousdBatches(), { ...boundary,
       views: { from: { ...views.from, vaultAddress: word(1n) }, to: views.to } }))
       .toMatchObject({ reason: "invariant-view-mismatch" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n), { ...ready(14n) })).toMatchObject({ reason: "invariant-view-missing" });
+    expect(audit(ousdConfig, ousdLaw, ousdBatches(), { ...ready(14n) })).toMatchObject({ reason: "invariant-view-missing" });
     // yield <= fee is malformed for the reviewed vault flow
-    expect(audit(ousdConfig, ousdLaw, ([
-      { eventDef: ousdConfig.events[0]!, logs: [mint] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [customLog(YIELD_TOPIC, [], [7n, 2n, 2n], { address: VAULT, index: 5, transaction: 30n })] },
-      { eventDef: ousdLaw.conservationOnlyEvents![1]!, logs: [highres(15n)] },
-    ] as never), boundary).reason).toBe("invalid-raw-log");
+    expect(audit(ousdConfig, ousdLaw, ousdBatches({ yieldAmount: 2n }), boundary).reason).toBe("invalid-raw-log");
   });
 
   it("replays USDO share conversion through ordered BonusMultiplier events", () => {
@@ -718,8 +730,8 @@ describe("reviewed alternative conservation laws", () => {
     const boundary: ReadyBoundary = { ...ready(1n), fromSupplyRaw: (1000n * scale).toString(),
       toSupplyRaw: (1001n * scale + scale / 2n).toString(), views: views(2n * scale, 1000n * scale, 2003n * scale) };
     const batches = [
-      { eventDef: usdoConfig.events[0]!, logs: [mint] }, { eventDef: usdoConfig.events[1]!, logs: [burn] },
-      { eventDef: usdoLaw.conservationOnlyEvents![0]!, logs: [bonus] },
+      eventBatch(usdoConfig.events[0]!, mint), eventBatch(usdoConfig.events[1]!, burn),
+      eventBatch(usdoLaw.conservationOnlyEvents![0]!, bonus),
     ];
     expect(audit(usdoConfig, usdoLaw, batches, boundary)).toMatchObject({ status: "ok",
       mintRaw: (2n * scale).toString(), burnRaw: (scale / 2n).toString(),
@@ -868,11 +880,11 @@ describe("reviewed burn economic materialization", () => {
     expect(read("burn_count, burn_unresolved_event_count", "hourly"))
       .toEqual({ burn_count: 0, burn_unresolved_event_count: 1 });
     expect(await acceptMintBurnSupplyProof(db, proof, [proven])).toBe(true);
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
     sqlite.exec(`CREATE TRIGGER refuse_proof_rebuild BEFORE INSERT ON mint_burn_hourly
       BEGIN SELECT RAISE(ABORT, 'refused proof rebuild'); END`);
     await expect(drainMintBurnMaterializationDebt(db)).rejects.toThrow("refused proof rebuild");
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
     sqlite.exec("DROP TRIGGER refuse_proof_rebuild");
     await drainMintBurnMaterializationDebt(db);
     await persistMintBurnRows(db, [{ ...row, burn_review_reason: "supply-proof-context-unavailable" }]);
@@ -891,7 +903,7 @@ describe("reviewed burn economic materialization", () => {
     expect(await invalidateMintBurnSupplyProofs(db, proof.configKey, "changed-law")).toBe(1);
     expect(read("burn_type, burn_review_reason"))
       .toEqual({ burn_type: "review_required", burn_review_reason: "range-supply-proof-config-changed" });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
     expect(await acceptMintBurnSupplyProof(db, proof, [proven])).toBe(false);
     await drainMintBurnMaterializationDebt(db);
     expect(read("burn_count, burn_unresolved_event_count", "hourly"))
@@ -910,7 +922,7 @@ describe("reviewed burn economic materialization", () => {
       .toEqual({ lifecycle: "pending" });
     expect(sqlite.prepare("SELECT invalidation_reason FROM mint_burn_supply_proofs WHERE proof_id = ?").get(removed.proofId))
       .toEqual({ invalidation_reason: "range-supply-proof-config-removed" });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
   });
 
   it.each([false, true])("retires expired scan spans without rebuilding partial raw (%s)", async (partial) => {
@@ -933,7 +945,7 @@ describe("reviewed burn economic materialization", () => {
       "boundary-reorg", proof.checkedAt) : invalidateChangedMintBurnSupplyProofConfigs(db,
       new Map([[proof.configKey, "new-law"]])))).toBe(1);
     expect(await admitted()).toBe(false);
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
     expect(read("burn_count, net_flow_usd", "hourly"))
       .toEqual({ burn_count: partial ? 2 : 1, net_flow_usd: partial ? -40_000 : -20_000 });
     await upsertMintBurnSyncState(db, scan.configKey, scan.toBlock, "monotonic-max", scan);
@@ -991,7 +1003,7 @@ describe("reviewed burn economic materialization", () => {
       .toEqual({ invalidated: 2, conflict: true, reason: "range-supply-proof-canonical-conflict" });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_proofs WHERE lifecycle = 'invalidated'").get())
       .toEqual({ n: 2 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
   });
 
   it("stores no failed or quiet witnesses and accepts an empty proof without rows", async () => {
@@ -1098,29 +1110,38 @@ describe("reviewed burn economic materialization", () => {
     expect(await reconcileFixtureBurns(db, fixture)).toBe(2);
     // A crash here leaves old hourly bytes and recoverable durable debt, not a lost repair.
     expect(read("burn_count", "hourly")).toEqual({ burn_count: 2 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
     await drainMintBurnMaterializationDebt(db);
     expect(read("burn_count, burn_volume_usd", "hourly"))
       .toEqual({ burn_count: 1, burn_volume_usd: 20_000 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
     expect(await reconcileFixtureBurns(db, fixture)).toBe(0);
   });
 
-  it("bounds retained reconciliation and makes progress beyond the first batch", async () => {
-    const fixture = reviewedBurnFixture("eurs-stasis");
-    const { db, sqlite } = openDatabase();
+  async function seedBurnBatch(id: string, count: number, mode: "legacy" | "retry") {
+    const onlyLastAvailable = mode === "retry";
+    const fixture = reviewedBurnFixture(id);
+    const database = openDatabase();
     const contexts = new Map<string, AlchemyLogsModule.AlchemyTransactionContextBatch>();
     const rows: MintBurnRow[] = [];
-    for (let index = 0; index < 25; index++) {
+    for (let index = 0; index < count; index++) {
       const txHash = abiWord(BigInt(30 + index));
-      const context = burnContext(fixture, false, txHash);
-      contexts.set(txHash, context);
-      const row = burnRow(fixture, context.receipt!.logs);
-      rows.push({ ...row, burn_type: "effective_burn", burn_review_reason: null });
+      const context = burnContext(fixture, onlyLastAvailable, txHash);
+      if (!onlyLastAvailable || index === count - 1) contexts.set(txHash, context);
+      const logs = context.receipt!.logs;
+      const row = burnRow(fixture, onlyLastAvailable ? [logs[0]] : logs);
+      rows.push(onlyLastAvailable ? {
+        ...row, timestamp: row.timestamp + index, burn_type: "review_required",
+        burn_review_reason: "supply-proof-context-unavailable",
+      } : { ...row, burn_type: "effective_burn", burn_review_reason: null });
     }
-    await insertMintBurnRows(db, rows);
+    await insertMintBurnRows(database.db, rows);
     vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(contexts);
-    const run = () => reconcileFixtureBurns(db, fixture);
+    return { ...database, rows, run: () => reconcileFixtureBurns(database.db, fixture) };
+  }
+
+  it("bounds retained reconciliation and makes progress beyond the first batch", async () => {
+    const { sqlite, run } = await seedBurnBatch("eurs-stasis", 25, "legacy");
     expect(await run()).toBe(20);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_events WHERE burn_review_reason IS NULL").get()).toEqual({ n: 5 });
     expect(await run()).toBe(5);
@@ -1129,21 +1150,7 @@ describe("reviewed burn economic materialization", () => {
   });
 
   it("advances past twenty unavailable receipts and wraps without losing retry eligibility", async () => {
-    const fixture = reviewedBurnFixture("dai-makerdao");
-    const { db, sqlite, read } = openDatabase();
-    const rows: MintBurnRow[] = [];
-    const contexts = new Map<string, AlchemyLogsModule.AlchemyTransactionContextBatch>();
-    for (let index = 0; index < 21; index++) {
-      const txHash = abiWord(BigInt(30 + index));
-      const context = burnContext(fixture, true, txHash);
-      if (index === 20) contexts.set(txHash, context);
-      const row = burnRow(fixture, [context.receipt!.logs[0]]);
-      rows.push({ ...row, timestamp: row.timestamp + index, burn_type: "review_required",
-        burn_review_reason: "supply-proof-context-unavailable" });
-    }
-    await insertMintBurnRows(db, rows);
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(contexts);
-    const run = () => reconcileFixtureBurns(db, fixture);
+    const { sqlite, read, rows, run } = await seedBurnBatch("dai-makerdao", 21, "retry");
     await run();
     await run();
     expect(sqlite.prepare("SELECT burn_type FROM mint_burn_events WHERE id = ?").get(rows[20].id))
@@ -1169,7 +1176,7 @@ describe("reviewed burn economic materialization", () => {
     expect(await reconcileFixtureBurns(db, fixture)).toBe(0);
     expect(read("burn_count, burn_volume_usd", "hourly"))
       .toEqual({ burn_count: 2, burn_volume_usd: 45_000 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
     expect(getAlchemyTransactionContextBatchMany).not.toHaveBeenCalled();
   });
 
@@ -1184,11 +1191,15 @@ describe("reviewed burn economic materialization", () => {
     await expect(updateEventClassifications(db, [row])).rejects.toThrow("refused repair");
     expect(read("burn_type, burn_review_reason"))
       .toEqual({ burn_type: "effective_burn", burn_review_reason: null });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
   });
 });
 
 describe("conditional range destruction proofs", () => {
+  function expectProofReason(input: Parameters<typeof completeMintBurnRangeSupplyProof>[0], reason: string) {
+    expect(completeMintBurnRangeSupplyProof(input).reason).toBe(reason);
+  }
+
   function sample(id: string, mint: bigint, zero: bigint, delta = mint - zero) {
     const token = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === id)!;
     const logs = [log("mint", mint), log("burn", zero, 1)]
@@ -1331,8 +1342,7 @@ describe("conditional range destruction proofs", () => {
   });
   it.each(["usyc-hashnote", "eurs-stasis", "ausd-agora"])("requires both %s pins and an exhaustive change-free range", (id) => {
     const args = sample(id, 0n, 1n);
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary, views: undefined } }).reason)
-      .toBe("range-guard-evidence-missing");
+    expectProofReason({ ...args, boundary: { ...args.boundary, views: undefined } }, "range-guard-evidence-missing");
     expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary,
       views: { from: { rangeImplementation: word(1n) }, to: args.boundary.views!.to } } }).reason).toBe("range-guard-mismatch");
     const guard = getMintBurnConservationRuntimeEntry(args.config)!.supplyBurnProof!.range!.guard!;
@@ -1343,18 +1353,16 @@ describe("conditional range destruction proofs", () => {
   });
   it("requires complete logs, canonical boundaries, and refuses positive residual or positive zero-to-zero", () => {
     const args = sample("dai-makerdao", 2n, 1n);
-    expect(completeMintBurnRangeSupplyProof({ ...args, complete: false }).reason).toBe("incomplete-log-range");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: undefined }).reason).toBe("boundary-evidence-missing");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { status: "unavailable", reason: "audit-rpc-unavailable" } }).reason)
-      .toBe("audit-rpc-unavailable");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary, toBlockHash: word(99n) } }).reason)
-      .toBe("closing-log-hash-mismatch");
-    expect(completeMintBurnRangeSupplyProof(sample("dai-makerdao", 2n, 1n, 0n)).reason).toBe("range-supply-assumptions-inconsistent");
+    expectProofReason({ ...args, complete: false }, "incomplete-log-range");
+    expectProofReason({ ...args, boundary: undefined }, "boundary-evidence-missing");
+    expectProofReason({ ...args, boundary: { status: "unavailable", reason: "audit-rpc-unavailable" } }, "audit-rpc-unavailable");
+    expectProofReason({ ...args, boundary: { ...args.boundary, toBlockHash: word(99n) } }, "closing-log-hash-mismatch");
+    expectProofReason(sample("dai-makerdao", 2n, 1n, 0n), "range-supply-assumptions-inconsistent");
     args.logs[0].logs[0].removed = true;
-    expect(completeMintBurnRangeSupplyProof({ ...args, complete: false }).reason).toBe("removed-log-reorg");
+    expectProofReason({ ...args, complete: false }, "removed-log-reorg");
     args.logs[0].logs[0].removed = false;
     args.logs[0].logs[0].topics[2] = word(0n);
-    expect(completeMintBurnRangeSupplyProof(args).reason).toBe("ambiguous-zero-transfer");
+    expectProofReason(args, "ambiguous-zero-transfer");
   });
   it("proves a complete empty range and keeps exact subset boundaries in its identity", () => {
     const args = sample("dai-makerdao", 0n, 0n);
