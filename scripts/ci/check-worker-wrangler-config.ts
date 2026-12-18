@@ -167,6 +167,13 @@ export function evaluateWorkerWranglerConfig(
     section === "r2_buckets" && key === "binding" && unquote(value) === "SAFETY_CAPTURE_ARCHIVE")) {
     issues.push("Public must not own the accepted Safety capture archive bucket binding.");
   }
+  if (role === "public") {
+    expectValue("r2_buckets", "binding", '"PUBLIC_SNAPSHOT_ARCHIVE"');
+    expectValue("r2_buckets", "bucket_name", '"pharos-public-snapshot-archive"');
+  } else if (assignments.some(({ section, key, value }) =>
+    section === "r2_buckets" && key === "binding" && unquote(value) === "PUBLIC_SNAPSHOT_ARCHIVE")) {
+    issues.push("Heavy must not own the public snapshot archive bucket binding.");
+  }
   // Only heavy may load the lossless catalog; public reachability is proven absent
   // by check:worker-package, so an alias there could only mask a regression.
   const catalogAliases = assignments.filter(({ section, key }) => section === "alias" && key === "#pharos-full-catalog");

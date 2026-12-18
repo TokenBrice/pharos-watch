@@ -84,6 +84,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/migrate-stablecoin-sidecar.ts"),
     strict("scripts/maintenance/monitor-worker-memory.ts"),
     strict("scripts/maintenance/night-watch-worker.mjs"),
+    strict("scripts/maintenance/offload-public-snapshots.ts"),
     strict("scripts/maintenance/probe-page-performance.mjs"),
     strict("scripts/maintenance/publish-daily-social.ts"),
     strict("scripts/maintenance/publish-safety-score-map.ts"),

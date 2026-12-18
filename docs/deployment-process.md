@@ -126,6 +126,14 @@ This operator setup is required before activating the preview-storage release; c
 
 The weekly account-state comparison (`weekly-validation.yml`, `check:cloudflare-account-state`) monitors the production binding, no-object-expiry lifecycle and permanent bucket lock rules. Its read-only `CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN` needs Account Workers R2 Storage Read for lifecycle and lock lookups. The monitor compares the observed rules with `scripts/ci/cloudflare-account-state-manifest.json` and shares the binding and lifecycle checks in `scripts/lib/cloudflare-pages-r2.ts` with the publisher. Neither the guard nor monitor provisions resources or changes lifecycle. Retaining a prior Pages deployment or the 14-day replay archive is not a substitute for permanent R2 history.
 
+## Public Snapshot Archive Storage Prerequisites
+
+**Required pre-merge step:** before merging or deploying the Worker release that adds the public `PUBLIC_SNAPSHOT_ARCHIVE` R2 binding (`worker/wrangler.toml`), an authorized operator must create the dedicated private R2 bucket **`pharos-public-snapshot-archive`** in the intended `CLOUDFLARE_ACCOUNT_ID`. A Worker deploy fails when its declared R2 bucket does not exist; repository checks do not provision buckets. Do not reuse `pharos-measurements` or `pharos-social-previews`.
+
+1. Create `pharos-public-snapshot-archive` as a private bucket. Confirm no object-expiry lifecycle applies to the permanent prefixes `pinned/public-snapshots/v1/` and `manifests/` (do not carry over `captures/` expiry).
+2. Apply indefinite R2 bucket lock rules protecting `pinned/public-snapshots/v1/` and `manifests/` (recommended ids `public-snapshots-v1-permanent` and `manifests-permanent`), then capture the inspectable bucket lock/lifecycle verification receipt required by `offload-public-snapshots.ts` (`pinned/public-snapshots/v1/` and `manifests/` listed as permanent prefixes). `copy --execute` and `delete-inline --execute` refuse to run without the lifecycle receipt; Release B also verifies the reader-floor receipt and fresh Time Travel bookmark before deleting inline rows.
+3. The weekly `scripts/ci/cloudflare-account-state-manifest.json` comparison tracks Pages R2 bindings (`requiredR2Bindings`) and the social-preview prefix locks only; it does **not** track Worker R2 bindings such as heavy-only `SAFETY_CAPTURE_ARCHIVE` or public `PUBLIC_SNAPSHOT_ARCHIVE`. Record the new bucket's lock/lifecycle evidence in the Release B rollout receipt rather than treating manifest absence as proof of provisioning. No live R2 copy or deletion is part of Release A.
+
 ## Local Validation Commands
 
 Validation behavior and the focused → owning Vitest → optional PR feedback → artifact diagnosis hierarchy are owned by [Testing: Commands](./testing.md#commands) and [smallest adequate checks](./testing.md#smallest-adequate-check-per-area).

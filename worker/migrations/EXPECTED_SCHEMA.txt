@@ -494,6 +494,7 @@ table	onchain_supply
 table	price_cache
 table	pricing_provider_negative_cache
 table	pricing_provider_runtime_state
+table	public_snapshot_archive
 table	public_snapshots
 table	redemption_backstop
 table	redemption_backstop_history
