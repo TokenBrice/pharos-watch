@@ -238,13 +238,16 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "wusd-worldwide": {
     ...issuerBase,
     ...documentedBoundSupplyFull("2026-08-19"),
+    settlementModel: "days",
     costModel: documentedVariableFee(
       "Redemption is limited to WSPN corporate accounts, which qualified businesses must apply and be verified for; there is no retail redemption path. Approved accounts convert WUSD to USD at a 1:1 rate and WSPN docs say the platform conversion has no handling fee, while bank or network fees may still apply", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("About WUSD", "https://developer.wspn.io/5768563m0"),
       sourceRef("WSPN getting started", "https://developer.wspn.io/5778215m0", ["route", "fees"]),
+      sourceRef("WSPN withdrawals to bank accounts", "https://developer.wspn.io/6223538m0", ["settlement"]),
     ],
+    notes: ["WSPN requires administrator approval for bank withdrawals after conversion to USD and sets no deadline for bank credit."],
   },
   "usdgo-osl": {
     ...issuerBase,
@@ -287,6 +290,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "usdr-stablr": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
+    settlementModel: "days",
     routeStatus: "suspended",
     reviewedAt: "2026-10-30",
     routeSuspension: {
@@ -304,10 +308,10 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     },
     costModel: fixedFee(0, "StablR docs state qualified businesses can onramp and offramp USDR at no additional cost"),
     docs: [
-      sourceRefRouteCapacityFees("What is USDR", "https://docs.stablr.com/docs/what-is-eurr-copy"),
-      sourceRefRouteCapacity("StablR overview", "https://docs.stablr.com/docs/overview"),
+      sourceRef("StablR USD whitepaper v2.1", "https://stablr.com/whitepaper/StablR_EMI_Whitepaper_USDR_V2.1.pdf", ["route", "capacity", "access", "fees", "settlement"]),
       sourceRef("StablR recovery update (rendered 25 August 2026; reviewed 2026-10-30)", "https://stablr.com/insights/notification-update-25-08-2026", ["route", "access"]),
     ],
+    notes: ["StablR's 24-hour payment processing window starts after customer checks and sets no deadline for bank receipt."],
   },
   "pgold-pleasing": {
     ...commodityIssuerBase,
@@ -428,6 +432,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   },
   "ctusd-citrea": {
     ...issuerBase,
+    settlementModel: "days",
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
       0,
@@ -437,10 +442,11 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     docs: [
       sourceRefRouteCapacity("Citrea", "https://citrea.xyz/"),
       sourceRef("Citrea documentation", "https://docs.citrea.xyz/", ["route"]),
-      sourceRef("MoonPay Stablecoin Terms (reviewed 2026-10-03)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees"]),
+      sourceRef("MoonPay Stablecoin Terms sections 3.3 and 4.1 (reviewed 2026-12-18)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees", "settlement"]),
     ],
     notes: [
       "Fiat-backed via MoonPay; reserves cryptographically attested on-chain by M0 Validators before minting",
+      "MoonPay commits to commercially reasonable efforts and schedules processing after compliance checks without a completed payout deadline.",
       "Live reserve metadata reads the M balance held by the ctUSD extension and verifies the configured M0 SwapFacility identity. This is direct backing evidence, not fiat-USD redemption capacity; a separately documented and enrolled ctUSD-to-M execution path would require its own exact output and execution proof.",
     ],
   },
@@ -481,18 +487,24 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "usdk-kast": {
     ...issuerBase,
     ...documentedBoundSupplyFull("2026-04-16"),
+    settlementModel: "days",
     outputAssets: ["m-m0"],
     costModel: documentedVariableFee(
       "KAST documents 1:1 mint by wrapping M (M0), and redemption by unwrapping; the fiat on/off-ramp is mediated by licensed partners (Tazapay, BitGo, Fireblocks) whose fees apply separately", "documented-variable",
     ),
     docs: [
-      sourceRefRouteCapacity("KAST documentation", "https://docs.kast.finance/"),
+      sourceRef("KAST terms and conditions of service", "https://www.kast.xyz/en/legal/terms-and-conditions-of-service", ["route", "settlement"]),
+      sourceRef("M0 on KAST's USDK payment token", "https://www.m0.org/blog/how-kast-builds-stablecoin-products-with-m0", ["route", "settlement"]),
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
-    notes: ["Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners"],
+    notes: [
+      "Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners",
+      "The reviewed KAST terms and M0 product description give no deadline for a holder to receive M after requesting USDK redemption.",
+    ],
   },
   "usdm-mega": {
     ...issuerBase,
+    settlementModel: "days",
     capacityModel: { kind: "unquantified" },
     holderEligibility: "whitelisted-primary",
     outputAssets: ["usdc-circle"],
@@ -507,7 +519,8 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     notes: [
       "The direct counterparty is MegaUSD (BVI) Ltd. Only onboarded Mint Users with whitelisted wallets may redeem; U.S. persons and other restricted jurisdictions are excluded.",
       "The terms expressly name USDC as a redemption asset and permit other supported assets. No USD cash payout or direct holder claim against USDtb's issuer is inferred.",
-      "Reserve balances and upstream USDtb redemption arrangements do not establish MegaUSD's executable capacity, a 24-hour completion guarantee or a 200-bps cost bound.",
+      "MegaUSD's Mint User Agreement allows service suspensions and sets no deadline for USDC delivery.",
+      "Reserve balances and upstream USDtb redemption arrangements do not establish MegaUSD's executable capacity or a 200-bps cost bound.",
     ],
   },
   "usdkg-gold-dollar": {
@@ -587,16 +600,18 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "moveusd-cfx": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_FOLLOWUP_REMEDIATION_AT),
+    settlementModel: "days",
     costModel: documentedVariableFee(
       "CFX offers customer-authenticated binding withdrawal quotes with route-specific amounts and fees. Public documentation does not establish a complete numeric MOVEUSD-to-USD deduction ceiling.", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacityAccess("CFX tokenized-deposit mint and redemption overview", "https://cfx.to/on-chain"),
-      sourceRef("CFX Platform Overview", "https://docs.cfx.to/docs/key-features.md", ["route", "access", "settlement"]),
-      sourceRef("CFX Create Withdrawal Quote", "https://docs.cfx.to/reference/post_v1-withdrawal-quote.md", ["route", "access", "fees"]),
+      sourceRef("CFX Platform Overview", "https://docs.cfx.to/docs/key-features", ["route", "access", "settlement"]),
+      sourceRef("CFX Create Withdrawal Quote", "https://docs.cfx.to/reference/post_v1-withdrawal-quote", ["route", "access", "fees"]),
     ],
     notes: [
       "Modeled as CFX's verified-customer designated-channel redemption rail, not secondary-market Perena or Solana liquidity.",
+      "CFX lists same-day U.S. wires and one to two days for ACH withdrawals without promising same-day completion for MOVEUSD redemption.",
       "Current public API documents verified-identity wallet or ledger withdrawals into supported bank/payment instruments. Historical MoveUSD overview/disclosure URLs now redirect to generic platform documentation and do not independently supply current contractual fee or completion bounds.",
     ],
   },

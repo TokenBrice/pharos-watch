@@ -38,6 +38,7 @@ const DOCUMENTED_BOUND_SOURCE_REFS: Partial<Record<string, RedemptionDocs>> = {
     sourceRef("A7A5 Official", "https://www.a7a5.io/", ["capacity"]),
     sourceRef("A7A5 FAQ", "https://docs.a7a5.io/help/faq", ["route", "access"]),
     sourceRef("A7A5 transparency", "https://docs.a7a5.io/legal/transparency", ["capacity"]),
+    sourceRef("A7A5 user agreement sections 3.6 and 5.2 on banking hours and payment-agent transfers", "https://www.a7a5.io/User%20agreement.pdf", ["settlement"]),
   ],
   "audx-aussie-dollar-token": [
     sourceRefFull(
@@ -48,13 +49,14 @@ const DOCUMENTED_BOUND_SOURCE_REFS: Partial<Record<string, RedemptionDocs>> = {
   "brl1-brl1": [sourceRefRouteCapacityAccess("BRL1 how it works", "https://brl1.io/en/como_funciona")],
   "cetes-etherfuse": [
     sourceRef("Etherfuse PoR", "https://app.etherfuse.com/legal/proof-of-reserves", ["capacity"]),
-    sourceRef("Etherfuse Stablebonds overview", "https://docs.etherfuse.com/stablebonds/cetes-or-mexico", [
+    sourceRef("Etherfuse CETES liquidity and redemption", "https://etherfuse.com/markets/mexico", [
       "route",
       "capacity",
-      "fees",
       "access",
+      "settlement",
     ]),
-    sourceRef("Etherfuse Ramp orders", "https://docs.etherfuse.com/api-reference/orders/create-a-new-order", [
+    sourceRef("Etherfuse transaction fees", "https://docs.etherfuse.com/fees", ["fees"]),
+    sourceRef("Etherfuse Mexico SPEI payouts", "https://docs.etherfuse.com/guides/countries/mexico", [
       "route",
       "access",
       "settlement",
@@ -66,18 +68,19 @@ const DOCUMENTED_BOUND_SOURCE_REFS: Partial<Record<string, RedemptionDocs>> = {
       "capacity",
       "fees",
       "access",
+      "settlement",
     ]),
     sourceRef(
       "cNGN Redeem Asset API (reviewed 2026-10-09 by Sol curation campaign, Lane24Naira)",
-      "https://docs.cngn.co/api-reference/redeem-asset.md",
+      "https://docs.cngn.co/api-reference/redeem-asset",
       ["route", "access"],
     ),
   ],
   "eusd-telcoin": [
     sourceRefFull("Telcoin Digital Asset Bank terms", "https://bank.telco.in/terms-of-use"),
   ],
-  "reur-royal-euro": [sourceRefRouteCapacityAccess("REUR", "https://www.rcoins.digital/REUR.html")],
-  "rusd-royal-dollar": [sourceRefRouteCapacityAccess("RUSD", "https://www.rcoins.digital/RUSD.html")],
+  "reur-royal-euro": [sourceRefRouteCapacityAccess("REUR", "https://www.rcoins.digital/REUR")],
+  "rusd-royal-dollar": [sourceRefRouteCapacityAccess("RUSD", "https://www.rcoins.digital/RUSD")],
   "usyc-hashnote": [
     sourceRef("Hashnote", "https://usyc.hashnote.com/", ["capacity"]),
     sourceRef(
@@ -104,6 +107,7 @@ const DOCUMENTED_BOUND_SOURCE_REFS: Partial<Record<string, RedemptionDocs>> = {
   "zarp-zarp": [
     sourceRefRouteCapacity("ZARP Stablecoin", "https://www.zarpstablecoin.com/"),
     sourceRef("ZARP partners", "https://docs.zarpstablecoin.com/zarp-stablecoin/zarp-partners", ["route", "access"]),
+    sourceRef("ZARP terms section 6 on bank transfers and compliance delays", "https://www.zarpstablecoin.com/terms/", ["settlement"]),
     sourceRefRouteCapacity("ZARP transparency", "https://www.zarpstablecoin.com/transparency/"),
   ],
 } satisfies Partial<Record<string, RedemptionDocs>>;
@@ -123,6 +127,7 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
     ["mxne-real-mxn"],
     {
       ...issuerBase,
+      settlementModel: "days",
       reviewedAt: "2026-10-20",
       holderEligibility: "verified-customer",
       outputAssets: ["usdc-circle"],
@@ -133,8 +138,10 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         sourceRef("Brale MXNe launch and approved-business USDC/USDP route (retrieved 2026-10-20)", "https://brale.xyz/blog/introducing-mxne", ["route", "access"]),
         sourceRef("Brale Etherfuse partnership and cross-currency swaps (retrieved 2026-10-20)", "https://brale.xyz/case-studies/etherfuse", ["route", "access"]),
         sourceRef("Brale public terms, customer-specific service fees (retrieved 2026-10-20)", "https://brale.xyz/legal/terms", ["route", "fees", "access"]),
+        sourceRef("Brale Business User Agreement on digital asset issuance and redemption", "https://brale.xyz/legal/business-user-agreement", ["settlement"]),
       ],
       notes: [
+        "Brale may delay or halt redemptions at its discretion and sets no deadline for USDC delivery.",
         "MXNe is MXN-denominated. The issuer's 1:1 conversion language is not a claim that one MXNe pays one USDC; the route requires a current exact FX/amount observation.",
         "The Brale launch also names USDP; this configuration deliberately models only the USDC payout choice, without claiming exclusivity or direct fiat-MXN delivery.",
       ],
@@ -212,13 +219,19 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
     {
       "zarp-zarp": {
         ...issuerBase,
+        settlementModel: "days",
         ...documentedBoundSupplyFull(REVIEWED_REMEDIATION_AT),
         docs: DOCUMENTED_BOUND_SOURCE_REFS["zarp-zarp"],
+        notes: ["Section 6 allows compliance delays and sets no deadline for rand credit to the partner's bank account."],
       },
       "cetes-etherfuse": {
         ...issuerBase,
+        settlementModel: "days",
         ...documentedBoundSupplyFull(REVIEWED_REMEDIATION_AT),
         docs: DOCUMENTED_BOUND_SOURCE_REFS["cetes-etherfuse"],
+        notes: [
+          "Etherfuse offers instant CETES redemption within its liquidity float and T+1 beyond it during market hours; modeled as days because the supply-full route can exceed the instant float.",
+        ],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },
@@ -227,21 +240,29 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
     {
       "audx-aussie-dollar-token": {
         ...nonUsdDocumentedBoundBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["audx-aussie-dollar-token"],
         costModel: fixedFee(100, "AUDX Terms of Token Sale specify a 1% redemption fee"),
         v9RouteReviewTerms: { settlementModel: "days" },
+        notes: ["Section 6 of the Terms of Token Sale allows several business days to complete AUDX redemption."],
       },
       "brl1-brl1": {
         ...nonUsdDocumentedBoundBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["brl1-brl1"],
+        notes: ["BRL1 describes PIX interoperability but sets no deadline for credit to the partner's bank account after a burn."],
       },
       "cngn-compliant-naira": {
         ...nonUsdDocumentedBoundBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["cngn-compliant-naira"],
+        notes: ["Section 2 requires WrappedCBDC to initiate a naira transfer after the burn but sets no deadline for bank credit."],
       },
       "reur-royal-euro": {
         ...nonUsdDocumentedBoundBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["reur-royal-euro"],
+        notes: ["Royal Coins requires onboarding and compliance checks for REUR redemption and publishes no payout deadline."],
       },
       "wars-argentine-peso": {
         ...nonUsdDocumentedBoundBase,
@@ -253,7 +274,9 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
       },
       "eusd-telcoin": {
         ...nonUsdDocumentedBoundBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["eusd-telcoin"],
+        notes: ["Sections 19.2 and 19.3 defer processing after 4 PM Central to the next business day and require USD transfer for completion."],
         costModel: fixedFee(
           0,
           "Telcoin Digital Asset Bank terms (dated 2026-06-15; reviewed 2026-10-03): no TDAB fee per eUSD redemption to third-party institutions. This is the issuer fee only; the receiving institutions may impose their own unquantified fees",
@@ -261,7 +284,9 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
       },
       "rusd-royal-dollar": {
         ...nonUsdDocumentedBoundBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["rusd-royal-dollar"],
+        notes: ["Royal Coins requires onboarding and compliance checks for RUSD redemption and publishes no payout deadline."],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },
@@ -270,6 +295,7 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
     {
       "usyc-hashnote": {
         ...reviewedDirectRedemptionBase,
+        settlementModel: "days",
         docs: [
           ...DOCUMENTED_BOUND_SOURCE_REFS["usyc-hashnote"]!,
           sourceRef("Circle USYC smart contracts (reviewed 2026-10-07)", "https://developers.circle.com/tokenized/usyc/smart-contracts", ["route", "access"]),
@@ -278,6 +304,7 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         outputAssets: ["usdc-circle"],
         reviewedAt: "2026-10-07",
         notes: [
+          "Circle offers near-instant USDC redemption up to the instant-redemption cap, with T+0 or T+1 settlement above it.",
           "Payout identity reviewed 2026-09-30: https://usyc.docs.hashnote.com/overview/subscription-and-redemption specifies that the modeled USYC Teller burns USYC and returns USDC; Private Liquidity Teller terms are separate.",
           "The documented supply-full bound is eventual issuer redemption only. Public Teller totalAssets(address(0)) and default-account redemption limits are diagnostics, not capacity for any actual holder: authority, receiver eligibility, account quota and the treasury's payout-plus-fee budget must all be proved by an exact holder-scoped Teller observer before a measured branch is admitted.",
         ],
@@ -288,7 +315,9 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
       },
       "a7a5-old-vector": {
         ...reviewedDirectRedemptionBase,
+        settlementModel: "days",
         docs: DOCUMENTED_BOUND_SOURCE_REFS["a7a5-old-vector"],
+        notes: ["Sections 3.6 and 5.2 allow bank operating hours to limit execution and require operator confirmation before the payment agent transfers proceeds."],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },

@@ -2,9 +2,14 @@ import {
   REDEMPTION_EXIT_CURVE_REQUESTS_USD as COST_REQUESTS_USD,
 } from "@shared/lib/exit-route-capacity-point";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   SfrxusdCrosschainV9RouteStateSchema,
+  OFT_DECIMAL_CONVERSION_RATE,
+  oftAmountRejection,
   raw18ToNumber,
+  removeOftDust,
+  sfrxusdPacketRejection,
   type SfrxusdCrosschainRouteRejectionCode,
   type SfrxusdCrosschainV9RouteAttempt,
   type SfrxusdRouteBlock,
@@ -23,9 +28,10 @@ import {
   MULTICALL3_ADDRESS,
 } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
-import { parseAbi } from "viem/utils";
+import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
+import { encodeAbiParameters, encodeFunctionResult, keccak256, parseAbi } from "viem/utils";
 import type { AdapterContext } from "./types";
-import { runAdapterIo } from "./concurrency";
+import { createAdapterIoLimiter, runAdapterIo } from "./concurrency";
 import { normalizeEvmAddress } from "./evm";
 import { runtimeCodeHash } from "./onchain-identity";
 import {
@@ -48,7 +54,19 @@ const ETHEREUM_LAYERZERO_EID = 30_101;
 const FRAXTAL_LAYERZERO_EID = 30_255;
 const E18 = 10n ** 18n;
 const BPS = 10_000;
-const OFT_DECIMAL_CONVERSION_RATE = 10n ** 12n;
+
+const GUARD_ABI = parseAbi([
+  "function version() view returns (string)",
+  "function peers(uint32) view returns (bytes32)",
+  "function rateLimitGlobalConfig() view returns (bool)",
+  "function rateLimitConfig(uint32) view returns (bool,bool,bool,uint32,uint32,uint112,uint112)",
+  "function rateLimitState(uint32) view returns (uint112,uint112,uint32)",
+  "function outboundRateLimitAvailable(uint32) view returns (uint256)",
+  "function inboundRateLimitAvailable(uint32) view returns (uint256)",
+  "function totalTransfersAndInitialTotalSupply(uint32) view returns (uint256,uint256,uint256)",
+  "function totalTransferFromSum() view returns (uint256)",
+  "function totalTransferToSum() view returns (uint256)",
+]);
 
 const ROUTE_ABI = parseAbi([
   "function paused() view returns (bool)",
@@ -457,6 +475,78 @@ async function verifyContractIdentities(args: {
   };
 }
 
+function guardFields<const Key extends string>(key: Key, proxy: string, eid: number, inbound: boolean) {
+  function read(label: string, functionName: typeof GUARD_ABI[number]["name"], args?: readonly number[]) {
+    const field = abiObservation({
+      label: `${key}:${label}` as const, contract: proxy, abi: GUARD_ABI, functionName, args,
+      optional: true, allowFailure: true,
+    });
+    return customObservation({
+      ...field,
+      decode: (raw, name) => {
+        try {
+          const value = field.decode(raw, name);
+          // Reject trailing words, truncated uints and non-canonical bools.
+          const canonical = encodeFunctionResult({ abi: GUARD_ABI, functionName, result: value } as Parameters<typeof encodeFunctionResult>[0]);
+          return canonical === raw.toLowerCase() ? value : null;
+        } catch {
+          return null;
+        }
+      },
+    });
+  }
+  return [
+    read("version", "version"),
+    read("peer", "peers", [eid]),
+    read("global", "rateLimitGlobalConfig"),
+    read("config", "rateLimitConfig", [eid]),
+    read("usage", "rateLimitState", [eid]),
+    read("out", "outboundRateLimitAvailable", [eid]),
+    read("in", "inboundRateLimitAvailable", [eid]),
+    read("supply", "totalTransfersAndInitialTotalSupply", [eid]),
+    read("sum", inbound ? "totalTransferFromSum" : "totalTransferToSum"),
+  ] as const;
+}
+
+function bridgeGuard(
+  values: Record<string, unknown>, key: string, flag: boolean,
+) {
+  const rawConfig = values[`${key}:config`];
+  const rawUsage = values[`${key}:usage`];
+  const rawSupply = values[`${key}:supply`];
+  if (!Array.isArray(rawConfig) || !Array.isArray(rawUsage) ||
+      !Array.isArray(rawSupply) || rawSupply.length < 3 || rawSupply.some((x) => typeof x !== "bigint")) return null;
+  const config: readonly unknown[] = rawConfig;
+  const usage: readonly unknown[] = rawUsage;
+  const [from, to, initial] = rawSupply as readonly bigint[];
+  return {
+    version: values[`${key}:version`],
+    peer: values[`${key}:peer`],
+    globallyDisabled: values[`${key}:global`],
+    overrideDefault: config[0],
+    usageTimestamp: usage[2],
+    outbound: {
+      enabled: config[1], window: config[3], limit: String(config[5]),
+      usage: String(usage[0]), available: String(values[`${key}:out`]),
+    },
+    inbound: {
+      enabled: config[2], window: config[4], limit: String(config[6]),
+      usage: String(usage[1]), available: String(values[`${key}:in`]),
+    },
+    from: from.toString(), to: to.toString(), initial: initial.toString(),
+    transferSum: String(values[`${key}:sum`]),
+    signedHeadroom: (initial + to - from).toString(),
+    allowNegativeSupply: flag,
+  };
+}
+
+function negativeSupplySlot(eid: number) {
+  // SupplyTrackingStorage.allowNegativeSupply is mapping slot namespace + 5.
+  return keccak256(encodeAbiParameters([{ type: "uint32" }, { type: "uint256" }], [
+    eid, 0x419276e85a544278a01dfd89b03028910afb9d04e0edf9a7b0d319d61e5bb205n,
+  ]));
+}
+
 function ethereumBaseFields(
   params: SfrxusdRouteParams,
   sfrxUsdProxyAddress: string,
@@ -466,6 +556,8 @@ function ethereumBaseFields(
   const sfrxOft = params.expectedEthereumSfrxUsdOftAddress;
   const ethUsdFeed = params.expectedEthUsdFeedAddress;
   return [
+    ...guardFields("ethereumShares", sfrxOft, FRAXTAL_LAYERZERO_EID, false),
+    ...guardFields("ethereumAssets", frxOft, FRAXTAL_LAYERZERO_EID, true),
     routeObservation("remote-paused", hop, "paused"),
     routeObservation("remote-fraxtal-hop", hop, "fraxtalHop"),
     routeObservation("remote-eid", hop, "EID"),
@@ -493,6 +585,8 @@ function fraxtalBaseFields(
   const redeemer = params.mintRedeemerProxyAddress;
   const vaultOracle = params.expectedVaultOracleAddress;
   return [
+    ...guardFields("fraxtalShares", params.expectedSfrxUsdLockboxAddress, ETHEREUM_LAYERZERO_EID, true),
+    ...guardFields("fraxtalAssets", params.expectedFrxUsdLockboxAddress, ETHEREUM_LAYERZERO_EID, false),
     routeObservation("fraxtal-hop-paused", hop, "paused"),
     routeObservation("fraxtal-hop-redeemer", hop, "fraxtalERC4626MintRedeemer"),
     routeObservation("fraxtal-hop-frx-lockbox", hop, "frxUsdLockbox"),
@@ -530,7 +624,6 @@ function quoteFields(args: {
   recipient: Hex;
   inputShares: bigint[];
   previewOutputs: bigint[];
-  cappedShares: bigint;
 }) {
   const { params, recipient } = args;
   return {
@@ -542,7 +635,6 @@ function quoteFields(args: {
       ]),
     ),
     fraxtal: [
-      routeObservation("capacity-preview", params.mintRedeemerProxyAddress, "previewRedeem", [args.cappedShares]),
       ...args.inputShares.flatMap((shares, index) => [
         routeObservation(`preview:${index}`, params.mintRedeemerProxyAddress, "previewRedeem", [
           shares,
@@ -918,10 +1010,32 @@ async function observeWithClient(
   ) {
     return rejected(attemptedAtSec, "capacity-invalid", blocks);
   }
-  const cappedShares =
-    ethereumTotalSupply < maxRedeemable
-      ? ethereumTotalSupply
-      : maxRedeemable;
+  const cappedShares = removeOftDust(ethereumTotalSupply < maxRedeemable ? ethereumTotalSupply : maxRedeemable);
+  const sharesError = oftAmountRejection(cappedShares);
+  if (sharesError) return rejected(attemptedAtSec, sharesError, blocks);
+
+  const guardSpecs = [
+    ["ethereumShares", params.expectedEthereumSfrxUsdOftAddress, ethereumBlock, ethereumState, ethereumOptions, FRAXTAL_LAYERZERO_EID],
+    ["ethereumAssets", params.expectedEthereumFrxUsdOftAddress, ethereumBlock, ethereumState, ethereumOptions, FRAXTAL_LAYERZERO_EID],
+    ["fraxtalShares", params.expectedSfrxUsdLockboxAddress, fraxtalBlock, fraxtalState, fraxtalOptions, ETHEREUM_LAYERZERO_EID],
+    ["fraxtalAssets", params.expectedFrxUsdLockboxAddress, fraxtalBlock, fraxtalState, fraxtalOptions, ETHEREUM_LAYERZERO_EID],
+  ] as const;
+  const rawFlags = await mapWithConcurrency(
+    guardSpecs,
+    2,
+    ([, proxy, block, , options, peerEid]) =>
+      runAdapterIo(ctx, `sfrxusd-negative-supply:${proxy}`, () =>
+        client.storage(block.chain, proxy, negativeSupplySlot(peerEid), block.blockNumber, options), { signal }),
+  );
+  const bridgeGuards: Record<string, ReturnType<typeof bridgeGuard>> = {};
+  for (let i = 0; i < guardSpecs.length; i++) {
+    const [key, , , values] = guardSpecs[i]!;
+    const raw = rawFlags[i];
+    if (raw == null) return rejected(attemptedAtSec, "bridge-flag-unavailable", blocks);
+    const flag = decodeStrictBoolWord(raw);
+    if (flag == null) return rejected(attemptedAtSec, "bridge-flag-invalid", blocks);
+    bridgeGuards[key] = bridgeGuard(values, key, flag);
+  }
   const ethereumSupplyState = await runAdapterIo(
     ctx,
     "sfrxusd-route-ethereum-supply-assets",
@@ -954,18 +1068,21 @@ async function observeWithClient(
     return rejected(attemptedAtSec, "identity-mismatch", blocks);
   }
   const inputShares = COST_REQUESTS_USD.map((request) =>
-    divCeil(BigInt(request) * E18 * E18, storedPrice),
+    removeOftDust(divCeil(BigInt(request) * E18 * E18, storedPrice)),
   );
+  // Independently quote the full supply/inventory bound alongside the diagnostic curve.
+  const capIndex = inputShares.push(cappedShares) - 1;
   const previewOutputs = inputShares.map((shares) => {
     const grossOutput = (shares * storedPrice) / E18;
     return ((E18 - feeRaw) * grossOutput) / E18;
   });
+  const outputError = oftAmountRejection(previewOutputs[capIndex]);
+  if (outputError) return rejected(attemptedAtSec, outputError, blocks);
   const fields = quoteFields({
     params,
     recipient,
     inputShares,
     previewOutputs,
-    cappedShares,
   });
   const [ethereumQuotes, fraxtalQuotes] = await Promise.all([
     runAdapterIo(
@@ -986,15 +1103,25 @@ async function observeWithClient(
   if (!ethereumQuotes || !fraxtalQuotes) {
     return rejected(attemptedAtSec, "quote-unavailable", blocks);
   }
-  const cappedPreviewOutput = fraxtalQuotes["capacity-preview"];
+  const cappedPreviewOutput = fraxtalQuotes[`preview:${capIndex}`];
+  const capQuote = ethereumQuotes[`ethereum-quote:${capIndex}`];
+  const returnQuote = fraxtalQuotes[`fraxtal-return-quote:${capIndex}`];
+  if (!capQuote || !returnQuote || capQuote.nativeFee < remoteServiceFee ||
+      capQuote.lzTokenFee !== 0n || returnQuote.lzTokenFee !== 0n) {
+    return rejected(attemptedAtSec, "quote-invalid", blocks);
+  }
+  if (returnQuote.nativeFee > fraxtalHopNativeBalance) {
+    return rejected(attemptedAtSec, "native-funding-insufficient", blocks);
+  }
   if (
     typeof cappedPreviewOutput !== "bigint" ||
-    cappedPreviewOutput <= 0n
+    cappedPreviewOutput !== previewOutputs[capIndex]
   ) {
     return rejected(attemptedAtSec, "capacity-invalid", blocks);
   }
   const grossCapacityAssetsRaw = (cappedShares * storedPrice) / E18;
-  const capacityUsd = raw18ToNumber(cappedPreviewOutput);
+  const bridgedOutput = removeOftDust(cappedPreviewOutput);
+  const capacityUsd = raw18ToNumber(bridgedOutput);
   if (
     cappedPreviewOutput > grossCapacityAssetsRaw ||
     !Number.isFinite(capacityUsd) ||
@@ -1024,7 +1151,7 @@ async function observeWithClient(
       raw18ToNumber(ethereumQuote.nativeFee) * ethPriceUsd;
     const redemptionOutputLossUsd = Math.max(
       0,
-      request - raw18ToNumber(previewOutput),
+      request - raw18ToNumber(removeOftDust(previewOutput)),
     );
     const knownProtocolCostUsd =
       totalUserNativeFeeUsd + redemptionOutputLossUsd;
@@ -1064,7 +1191,8 @@ async function observeWithClient(
   }
 
   const state = {
-    kind: "sfrxusd-crosschain-v1" as const,
+    kind: "sfrxusd-crosschain-v2" as const,
+    bridgeGuards,
     routeScope: {
       chain: "ethereum" as const,
       tokenAddress: normalizeExpectedAddress(sfrxUsdProxyAddress)!,
@@ -1114,6 +1242,9 @@ async function observeWithClient(
       mintRedeemerMaxRedeemSharesRaw: maxRedeemable.toString(),
       cappedRedeemableSharesRaw: cappedShares.toString(),
       cappedPreviewOutputFrxUsdRaw: cappedPreviewOutput.toString(),
+      bridgedOutputFrxUsdRaw: bridgedOutput.toString(),
+      cappedUserNativeFeeRaw: capQuote.nativeFee.toString(),
+      cappedReturnNativeFeeRaw: returnQuote.nativeFee.toString(),
       vaultPriceE18: storedPrice.toString(),
       capacityUsd,
     },
@@ -1130,7 +1261,7 @@ async function observeWithClient(
   };
   const parsed = SfrxusdCrosschainV9RouteStateSchema.safeParse(state);
   if (!parsed.success) {
-    return rejected(attemptedAtSec, "packet-invalid", blocks);
+    return rejected(attemptedAtSec, sfrxusdPacketRejection(parsed.error), blocks);
   }
   return {
     status: "accepted",
@@ -1158,7 +1289,7 @@ export async function observeSfrxusdCrosschainRedemptionRoute(
       params,
       sfrxUsdProxyAddress,
       signal,
-      ctx,
+      ctx?.ioLimiter ? ctx : { ...ctx, ioLimiter: createAdapterIoLimiter() },
       attemptedAtSec,
       options.ethereumRpcUrls ?? [],
       options.client ?? DEFAULT_CLIENT,

@@ -30,6 +30,7 @@ import {
   COMPOUND_V3_COMETS,
   MORPHO_V2_VAULTS,
   AAVE_V3_PINNED_RESERVES,
+  SOMNIALEND_RESERVE,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   getSupplementalFamilyStaleThresholdSec,
@@ -623,11 +624,13 @@ async function runAaveFamily(
   // Aave runs immediately in the stablecoins producer tail and retains strict
   // use-time quote freshness (rejecting delayed :25-slot reads).
   const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
+  const includeSomnia = prices.has(SOMNIALEND_RESERVE.stablecoinId)
+    && WORKER_ACTIVE_STABLECOINS.some((meta) => meta.id === SOMNIALEND_RESERVE.stablecoinId);
   const targets = buildAaveTargets(context.startSec).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),
   }));
-  if (targets.length === 0) {
+  if (targets.length === 0 && !includeSomnia) {
     return {
       key: "aaveV3",
       candidates: [],
@@ -638,20 +641,38 @@ async function runAaveFamily(
     };
   }
 
-  const { value, status } = await runOptionalSupplementalFamily(
-    "Aave V3 supplemental family",
-    context.signal,
-    () => fetchAaveV3SupplyRates(targets, context.signal, context.chainRpcs),
-    {
-      results: [],
-      telemetry: createOptionalRpcFamilyTelemetry(0),
-    },
-  );
-  const { results, telemetry } = value;
+  const aaveStartedMs = Date.now();
+  const { value, status } = targets.length > 0
+    ? await runOptionalSupplementalFamily(
+      "Aave V3 supplemental family",
+      context.signal,
+      () => fetchAaveV3SupplyRates(targets, context.signal, context.chainRpcs),
+      { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
+    )
+    : { value: { results: [] as Awaited<ReturnType<typeof fetchAaveV3SupplyRates>>["results"], telemetry: createOptionalRpcFamilyTelemetry(0) }, status: "ok" as const };
+  // Probe pinned SomniaLend sequentially within the remaining 32s combined RPC
+  // envelope (leaving >=13s of the 45s Aave tail for D1 reads/publication) so it
+  // neither throttles Aave V3's 28s/3-wide pass nor inflates Aave's miss ratio.
+  const somniaBudgetMs = Math.min(10_000, Math.max(0, 32_000 - (Date.now() - aaveStartedMs)));
+  const somniaResults = includeSomnia && !context.signal?.aborted && somniaBudgetMs >= 2_000
+    ? (await runOptionalSupplementalFamily(
+      "SomniaLend supplemental reserve",
+      context.signal,
+      () => fetchAaveV3SupplyRates(
+        [{ ...SOMNIALEND_RESERVE, usdPriceEvidence: prices.get(SOMNIALEND_RESERVE.stablecoinId) }],
+        context.signal,
+        context.chainRpcs,
+        { budgetMs: somniaBudgetMs, maxConcurrency: 1 },
+      ),
+      { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
+    )).value.results
+    : [];
+  const results = [...value.results, ...somniaResults];
+  const { telemetry } = value;
 
   const candidates: ResolvedYieldCandidate[] = [];
-  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd } of results) {
-    if (apy <= 0) continue;
+  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, sourceObservedAt } of results) {
+    if (apy <= 0 || (venue && sourceObservedAt == null)) continue;
     candidates.push({
       stablecoinId,
       symbol,
@@ -665,10 +686,12 @@ async function runAaveFamily(
         sourceTvlUsd,
         dataSource: "protocol-api",
         exchangeRate: null,
-        sourceKey: buildAaveSourceKey(stablecoinId, chain, assetAddress),
-        yieldSource: `Aave v3 (${chain})`,
+        sourceKey: venue ? `${venue.sourceKeyPrefix}${chain}:${assetAddress.toLowerCase()}`
+          : buildAaveSourceKey(stablecoinId, chain, assetAddress),
+        yieldSource: `${venue?.projectLabel ?? "Aave v3"} (${chain})`,
+        ...(venue ? { venueProtocol: venue.venueProtocol } : {}),
         yieldType: "lending-opportunity",
-        sourceObservedAt: context.startSec,
+        sourceObservedAt: sourceObservedAt ?? context.startSec,
         comparisonAnchorObservedAt: null,
       },
     });

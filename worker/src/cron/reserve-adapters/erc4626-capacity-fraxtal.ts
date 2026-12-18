@@ -21,7 +21,7 @@ export async function observeFraxtalHopCapacity(
     },
   );
   if (attempt.status === "accepted") {
-    const capacityRaw = BigInt(attempt.state.capacity.cappedPreviewOutputFrxUsdRaw);
+    const capacityRaw = BigInt(attempt.state.capacity.bridgedOutputFrxUsdRaw);
     const settlementBoundUnproven = attempt.state.settlementUpperBoundSec == null
       || attempt.state.settlementEvidence === "unbounded";
     return makeObservation(

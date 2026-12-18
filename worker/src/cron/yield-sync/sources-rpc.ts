@@ -1,4 +1,5 @@
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { SECONDS_PER_MINUTE } from "@shared/lib/time-constants";
 import { chunkArray } from "@shared/lib/collections";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -28,19 +29,24 @@ import {
 } from "../../lib/bigint";
 import {
   fetchEtherscanUint256AtBlock,
+  fetchEvmBlockHeader,
   fetchEvmRpcBatchDetailed,
+  toBlockTag,
   isHexBytes,
   parseUint256Hex,
   fetchEvmCallHexAtBlock,
   fetchEvmUint256AtBlock,
 } from "../../lib/evm-rpc";
 import {
+  DECIMALS_SELECTOR,
   encodeAddress,
   encodeBalanceOfCallData,
   PAUSED_SELECTOR,
   encodeUint256,
   TOTAL_SUPPLY_SELECTOR,
 } from "../../lib/evm-selectors";
+import { readFreshPinnedHead } from "../../lib/evm-pinned-head";
+import { MIN_LENDING_POOL_APY } from "../../lib/yield-config/policy";
 import { ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import type {
   ResolvedYield,
@@ -938,7 +944,17 @@ function readAbiAddress(strippedHex: string, wordIndex: number): string | null {
     : null;
 }
 
+interface PinnedReserveVenue {
+  venueProtocol: string;
+  sourceKeyPrefix: string;
+  projectLabel: string;
+  poolAddress: string;
+  aToken: string;
+  rpcUrl: string;
+}
+
 export interface AaveV3RateTarget {
+  venue?: PinnedReserveVenue;
   stablecoinId: string;
   symbol: string;
   chain: string;
@@ -952,6 +968,8 @@ function buildAaveTargetLabel(target: AaveV3RateTarget): string {
 }
 
 export interface AaveV3SupplyRateRow {
+  venue?: PinnedReserveVenue;
+  sourceObservedAt?: number;
   stablecoinId: string;
   symbol: string;
   chain: string;
@@ -965,10 +983,51 @@ export interface AaveV3RateResult {
   telemetry: OptionalRpcFamilyTelemetry;
 }
 
+// Somnia does not support EIP-1898. Bracket one numbered state batch with
+// matching headers on the same reviewed endpoint. Never retry at latest.
+async function readPinnedReserve(
+  target: AaveV3RateTarget, venue: PinnedReserveVenue, callData: string, signal: AbortSignal, deadlineMs: number,
+) {
+  const { assetAddress, assetDecimals, chain, stablecoinId } = target;
+  const asset = deploymentFor(stablecoinId, chain);
+  if (!asset || asset.address.toLowerCase() !== assetAddress || asset.decimals !== assetDecimals) return null;
+  const options = {
+    extraRpcUrls: [venue.rpcUrl], signal, deadlineMs, maxRetries: 0, timeoutMs: OPTIONAL_PROTOCOL_RPC_REQUEST_TIMEOUT_MS,
+  };
+  const head = await readFreshPinnedHead(chain, options, { maxAgeSec: SECONDS_PER_MINUTE });
+  if (!head.ok) return null;
+  const block = toBlockTag(head.header.number);
+  const calls = [
+    [venue.poolAddress, callData],
+    [venue.aToken, "0xb16a19de"], // UNDERLYING_ASSET_ADDRESS()
+    [assetAddress, DECIMALS_SELECTOR],
+    [venue.aToken, DECIMALS_SELECTOR],
+    [venue.aToken, TOTAL_SUPPLY_SELECTOR],
+  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, block] }));
+  const batch = await fetchEvmRpcBatchDetailed(chain, [{ method: "eth_chainId", params: [] }, ...calls], options);
+  if (!batch || batch.errors.length || batch.results.length !== calls.length + 1) return null;
+  const [chainId, hex, ...words] = batch.results;
+  const expectedChainId = CHAIN_META[chain]?.evmChainId;
+  if (expectedChainId == null || chainId !== "0x" + expectedChainId.toString(16) ||
+      !isHexBytes(hex) || hex.length !== 2 + 15 * 64 ||
+      words.some((value) => typeof value !== "string" || !/^0x[0-9a-f]{64}$/i.test(value))) return null;
+  const [underlying, decimals, receiptDecimals, supply] = words.map(parseUint256Hex);
+  const aTokenWord = readAbiWord(hex.slice(2), AAVE_RESERVE_DATA_ATOKEN_ADDRESS_WORD);
+  if (underlying !== BigInt(assetAddress) || decimals !== BigInt(assetDecimals) || receiptDecimals !== decimals ||
+      supply == null || aTokenWord?.toLowerCase() !== encodeAddress(venue.aToken)) return null;
+  const config = BigInt(hex.slice(0, 66));
+  // V3 ReserveConfigurationMap: decimals [48..55], active 56, frozen 57, paused 60.
+  if (((config >> 48n) & 255n) !== decimals || ((config >> 56n) & 0x13n) !== 1n) return null;
+  const check = await fetchEvmBlockHeader(chain, head.header.number, options);
+  if (check?.hash !== head.header.hash || check.timestamp !== head.header.timestamp) return null;
+  return { hex, supply, sourceObservedAt: head.header.timestamp };
+}
+
 export async function fetchAaveV3SupplyRates(
   targets: AaveV3RateTarget[],
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  options?: { budgetMs?: number; maxConcurrency?: number },
 ): Promise<AaveV3RateResult> {
   const results: AaveV3SupplyRateRow[] = [];
   const telemetry = createOptionalRpcFamilyTelemetry(targets.length);
@@ -986,8 +1045,8 @@ export async function fetchAaveV3SupplyRates(
     return { results, telemetry };
   }
 
-  const budget = createOptionalSourceBudget("Aave V3 supply rates", AAVE_V3_RPC_BUDGET_MS, signal);
-  const aaveBatchSize = AAVE_V3_RPC_MAX_CONCURRENCY;
+  const budget = createOptionalSourceBudget("Aave V3 supply rates", options?.budgetMs ?? AAVE_V3_RPC_BUDGET_MS, signal);
+  const aaveBatchSize = options?.maxConcurrency ?? AAVE_V3_RPC_MAX_CONCURRENCY;
 
   try {
     for (let i = 0; i < targets.length; i += aaveBatchSize) {
@@ -1011,7 +1070,8 @@ export async function fetchAaveV3SupplyRates(
             telemetry.budgetExhausted = true;
             return;
           }
-          const poolAddress = AAVE_V3_POOL_ADDRESSES[target.chain];
+          const { venue } = target;
+          const poolAddress = venue?.poolAddress ?? AAVE_V3_POOL_ADDRESSES[target.chain];
           if (!poolAddress) {
             recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "unsupported-pool-chain");
             accountedTargets.add(targetLabel);
@@ -1019,7 +1079,7 @@ export async function fetchAaveV3SupplyRates(
           }
 
           const rpc = getChainRpc(chainRpcs, target.chain);
-          const rpcUrls = buildOptionalRpcUrls(rpc, i + batchIndex);
+          const rpcUrls = venue ? [venue.rpcUrl] : buildOptionalRpcUrls(rpc, i + batchIndex);
           if (rpcUrls.length === 0) {
             recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "no-rpc-config");
             accountedTargets.add(targetLabel);
@@ -1032,7 +1092,13 @@ export async function fetchAaveV3SupplyRates(
 
           try {
             telemetry.attemptedCount += 1;
-            const hex = await runOptionalRpcEndpointPasses<`0x${string}`>(
+            const pin = venue ? await readPinnedReserve(target, venue, callData, budget.signal, batchDeadlineMs) : null;
+            if (venue && !pin) {
+              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "pinned-reserve-unavailable");
+              accountedTargets.add(targetLabel);
+              return;
+            }
+            const hex = pin ? pin.hex : await runOptionalRpcEndpointPasses<`0x${string}`>(
               rpcUrls,
               batchDeadlineMs,
               (attempt) =>
@@ -1065,15 +1131,14 @@ export async function fetchAaveV3SupplyRates(
             }
 
             const currentLiquidityRate = BigInt("0x" + liquidityRateHex);
-            // Discovery probes every tracked token, including assets not listed by Aave.
-            // A decoded zero rate is a successful absence/zero-yield observation, not an RPC miss.
-            if (currentLiquidityRate === 0n) {
+            const apy = rayToApy(currentLiquidityRate);
+            // Zero rates and verified rates below the venue floor resolve the probe without a candidate.
+            if (currentLiquidityRate === 0n || (pin && apy < MIN_LENDING_POOL_APY)) {
               resolvedTargets.add(targetLabel);
               telemetry.resolvedTargetCount = resolvedTargets.size;
               accountedTargets.add(targetLabel);
               return;
             }
-            const apy = rayToApy(currentLiquidityRate);
             if (!Number.isFinite(apy) || apy <= 0) {
               recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "non-positive-apy");
               accountedTargets.add(targetLabel);
@@ -1086,7 +1151,7 @@ export async function fetchAaveV3SupplyRates(
               accountedTargets.add(targetLabel);
               return;
             }
-            const aTokenSupplyRaw = await runOptionalRpcEndpointPasses<bigint>(
+            const aTokenSupplyRaw = pin ? pin.supply : await runOptionalRpcEndpointPasses<bigint>(
               rpcUrls,
               batchDeadlineMs,
               (attempt) =>
@@ -1139,6 +1204,7 @@ export async function fetchAaveV3SupplyRates(
               symbol: target.symbol,
               chain: target.chain,
               assetAddress: target.assetAddress,
+              ...(pin ? { venue, sourceObservedAt: pin.sourceObservedAt } : {}),
               apy,
               sourceTvlUsd,
             });
@@ -1157,7 +1223,7 @@ export async function fetchAaveV3SupplyRates(
               level: "warn",
               event: "aave-v3-reserve-fetch-failed",
               message: "Failed to fetch Aave V3 reserve data",
-              source: "aave-v3",
+              source: venue?.venueProtocol ?? "aave-v3",
               metadata: { chain: target.chain, symbol: target.symbol },
               error: toErrorMessage(err),
             });

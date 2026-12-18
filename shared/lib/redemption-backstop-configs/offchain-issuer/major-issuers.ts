@@ -18,17 +18,21 @@ import { REVIEWED_EXIT_CREDIT_AT, REVIEWED_WRAPPER_WAVE_AT } from "../review-dat
 /** usdq-quantoz and eurq-quantoz are byte-identical (same base, cost, docs). */
 const quantozBase: RedemptionBackstopConfig = {
   ...issuerBase,
+  settlementModel: "days",
   ...reviewedDirectRedemptionSupplyFull,
   costModel: fixedFee(0, "Issuer docs describe redemption as free of charge; bank fees may still apply"),
   docs: [
     sourceRefRouteCapacity("Quantoz transparency", "https://www.quantoz.com/transparency"),
-    sourceRef("Quantoz fees", "https://www.quantoz.com/fees", ["fees"]),
+    sourceRef("Quantoz direct redemption", "https://www.quantoz.com/token-redemption/", ["fees", "settlement"]),
+    sourceRef("Quantoz electronic money token terms, section 27", "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf", ["settlement"]),
   ],
+  notes: ["Quantoz section 27 sets processing windows of 1, 3, 5 or 20 business days by amount, with advance notice for larger requests and separate bank processing."],
 };
 
 export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   "pyusd-paypal": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     capacityModel: { kind: "supply-ratio", ratio: 0.25, confidence: "documented-bound", basis: "hot-buffer" },
     reviewedAt: "2026-06-10",
@@ -46,6 +50,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Paxos PYUSD transparency", "https://www.paxos.com/transparency/pyusd", ["capacity"]),
     ],
     notes: [
+      "Paxos commits to commercially reasonable efforts and schedules redemption after compliance checks without guaranteeing same-day USD credit.",
       "Paxos terms document free 1:1 redemption for fully verified customers with always-available on-platform USD conversion, and monthly attested reserves are held entirely in cash deposits, short-dated US Treasury bills, overnight reverse repos, and government money market funds; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
     ],
   },
@@ -169,6 +174,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "usdglo-glo": {
     ...issuerBase,
+    settlementModel: "days",
     ...documentedBoundSupplyFull("2026-04-20"),
     routeStatus: "open",
     costModel: fixedFee(
@@ -178,6 +184,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     docs: [
       sourceRefRouteCapacity("Glo Dollar contracts and reserves", "https://www.glodollar.org/articles/smart-contract-addresses"),
       sourceRef("Brale USDGLO", "https://brale.xyz/stablecoins/USDGLO", ["capacity"]),
+      sourceRef("Brale Business User Agreement on redemption delays", "https://brale.xyz/legal/business-user-agreement", ["settlement"]),
       sourceRef("Brale pricing (reviewed 2026-10-03)", "https://brale.xyz/pricing", ["fees"]),
       sourceRef("Glo Dollar offramp guide (reviewed 2026-10-03)", "https://www.glodollar.org/articles/offramping-glo-dollars", [
         "route",
@@ -186,6 +193,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ]),
     ],
     notes: [
+      "Brale may delay or halt redemptions and gives no deadline for wire or ACH credit.",
       "USDGLO uses Brale issuer rails; Pharos treats this as documented full-supply eventual redeemability rather than measured immediate redemption capacity",
     ],
   },
@@ -277,6 +285,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "usdp-paxos": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     capacityModel: { kind: "supply-ratio", ratio: 0.25, confidence: "documented-bound", basis: "hot-buffer" },
     reviewedAt: "2026-06-10",
@@ -291,6 +300,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Paxos USDP transparency", "https://www.paxos.com/transparency/usdp", ["capacity"]),
     ],
     notes: [
+      "Paxos commits to commercially reasonable efforts and schedules redemption after compliance checks without guaranteeing same-day USD credit.",
       "Paxos terms document free 1:1 redemption for fully verified customers with always-available on-platform USD conversion, and monthly attested NYDFS-eligible reserves are held entirely in cash deposits, short-dated US Treasury bills, overnight reverse repos, and government money market funds; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
     ],
   },
@@ -315,6 +325,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "usdg-paxos": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     capacityModel: { kind: "supply-ratio", ratio: 0.25, confidence: "documented-bound", basis: "hot-buffer" },
     reviewedAt: "2026-06-10",
@@ -330,20 +341,24 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRef("Paxos USDG transparency", "https://www.paxos.com/transparency/usdg", ["capacity"]),
     ],
     notes: [
+      "Paxos commits to commercially reasonable efforts and schedules redemption after compliance checks without guaranteeing same-day USD credit.",
       "Paxos terms document free 1:1 redemption for fully verified customers with always-available on-platform USD conversion, and Paxos states USDG reserves are held 100% in US dollar deposits, US treasuries, and cash equivalents with monthly attestations; Pharos applies the uniform 75% major-issuer haircut to that ~100% attested highly liquid share for a 25% documented immediate hot-buffer floor",
     ],
   },
   "usdx-hex-trust": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: undisclosedReviewedFee("Redeemable through approved parties; public fee schedule not disclosed"),
     docs: [
       sourceRefRouteCapacity("HT Digital Assets USDX", "https://www.htdigitalassets.com/"),
-      sourceRef("HT Digital Assets disclaimer", "https://www.htdigitalassets.com/disclaimer", ["route", "access"]),
+      sourceRef("HT Digital Assets disclaimer", "https://www.htdigitalassets.com/disclaimer", ["route", "access", "settlement"]),
     ],
+    notes: ["HT Digital Assets requires onboarding and a separate redemption agreement without publishing a payout deadline."],
   },
   "xusd-straitsx": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     v9RouteReviewTerms: {
       settlementModel: "days",
@@ -364,7 +379,9 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "StraitsX XUSD overview",
         "https://support.straitsx.com/support/solutions/articles/157000366324-what-is-xusd-",
       ),
+      sourceRef("StraitsX purchasing and redemption terms", "https://www.straitsx.com/legal/purchasing-and-redemption", ["settlement"]),
     ],
+    notes: ["StraitsX allows five business days for the USD bank transfer after processing the redemption request."],
   },
   "xsgd-straitsx": {
     ...issuerBase,
@@ -447,15 +464,18 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "usdo-openeden": {
     ...issuerBase,
+    settlementModel: "queued",
     ...reviewedDirectRedemptionSupplyFull,
     outputAssets: ["usdc-circle"],
     reviewedAt: "2026-08-14",
     costModel: fixedFee(10, "OpenEden docs list a 10 bps redemption fee"),
     docs: [
       sourceRefRouteCapacityFees("OpenEden Transparency", "https://openeden.com/usdo/transparency"),
+      sourceRef("OpenEden USDO redemption workflow", "https://docs.openeden.com/usdo/usdo-token/redemption-workflow", ["settlement"]),
       sourceRef("USDO redemption guide (reviewed 2026-09-30)", "https://docs.openeden.com/usdo/guides/usdo-redemption-via-etherscan", ["route"]),
     ],
     notes: [
+      "OpenEden limits instant redemption to available liquidity and settles manual USDC redemptions in a daily FIFO queue that can take up to two business days.",
       "Payout identity reviewed 2026-09-30: OpenEden's redemption guide specifies USDC for both instant and manual redemptions; Treasury backing is not the holder payout.",
       "Live reserve-sync capacity telemetry remains suspended: a 2026-08-13 re-enable probe confirmed prod-gw.openeden.com serves ordinary clients but returns HTTP 500 to all Cloudflare Worker fetch strategies (first production cron, 2026-08-14). Falls back to documented 1:1 USDC redemption until the issuer unblocks Worker egress",
     ],
@@ -500,15 +520,20 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "usdh-native-markets": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(0, "USDH docs state onboarded institutions can mint and redeem 1:1 with no fees"),
     docs: [
       sourceRefRouteCapacityFees("USDH minting and redeeming", "https://docs.usdh.com/usdh/minting"),
       sourceRef("USDH transparency", "https://www.usdh.com/transparency", ["capacity"]),
+      sourceRef("Bridge redemption portal listing USDH", "https://redeem.bridge.xyz/", ["route"]),
+      sourceRef("Bridge Building Inc stablecoin terms, section 3", "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
     ],
+    notes: ["Bridge allows two business days to process a redemption after compliance clearance and gives no deadline for final USD receipt."],
   },
   "fidd-fidelity": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
       0,
@@ -521,8 +546,10 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "capacity",
         "fees",
         "access",
+        "settlement",
       ]),
     ],
+    notes: ["Fidelity generally credits cash almost instantly but allows two business days for redemption and warns that some requests take longer."],
   },
   "usdcv-societe-generale-forge": {
     ...issuerBase,
@@ -550,6 +577,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   "buidl-blackrock": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
+    settlementModel: "days",
     costModel: undisclosedReviewedFee(
       "Redeemable at NAV through Securitize; public docs do not publish a separate redemption fee (50 bps annual management fee is charged separately)",
     ),
@@ -560,7 +588,10 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ),
       sourceRefRouteCapacityAccess("Securitize BUIDL", "https://securitize.io/blackrock/buidl"),
     ],
-    notes: ["Restricted to qualified purchasers under SEC Reg D; redemptions processed through Securitize platform"],
+    notes: [
+      "Restricted to qualified purchasers under SEC Reg D; redemptions processed through Securitize platform",
+      "Modeled as days because the cited sources do not establish a completed same-day payout SLA across the full supply; separate conditional liquidity facilities do not guarantee full-supply T+0 settlement.",
+    ],
   },
   "tusd-trueusd": {
     ...issuerBase,
@@ -591,6 +622,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "eurs-stasis": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
       0,
@@ -599,8 +631,9 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     docs: [
       sourceRefRouteCapacity("STASIS transparency", "https://stasis.net/transparency"),
       sourceRef("STASIS website", "https://stasis.net/", ["route"]),
-      sourceRef("STASIS Terms of Business, section 8.8 (reviewed 2026-10-03)", "https://stasis.net/terms", ["route", "fees"]),
+      sourceRef("STASIS Terms of Business, sections 8.8 and 8.12", "https://stasis.net/terms", ["route", "fees", "settlement"]),
     ],
+    notes: ["STASIS initiates the euro bank transfer after receiving EURS in its treasury wallet and gives no deadline for bank credit."],
   },
   "brz-transfero": {
     ...issuerBase,
@@ -723,11 +756,12 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     outputAssets: ["usdc-circle"],
     costModel: fixedFee(0, "Zero-fee mint/redeem at 1:1 for USDC per Plume documentation"),
     docs: [
-      sourceRefRouteCapacityFees("Plume pUSD docs", "https://docs.plume.org/plume/tokens/plume-usd"),
+      sourceRef("Plume pUSD docs", "https://docs.plume.org/plume/tokens/plume-usd", ["route", "capacity", "fees", "settlement"]),
       sourceRef("Plume pUSD page", "https://plume.org/pusd", ["route"]),
     ],
     notes: [
       "Payout identity reviewed 2026-09-30: Plume's pUSD docs specify native USDC redemption and no fiat conversion within Plume.",
+      "Plume's pUSD documentation states redemptions to USDC can take up to 12 hours and may appear as pending (supporting same-day settlement; not an execution SLA).",
       "The documented 1:1 issuer route pays USDC. Vault composition and nominal supply reconciliation do not measure live redeemable capacity.",
     ],
   },
@@ -771,10 +805,12 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   "gyen-gyen": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
+    settlementModel: "days",
     costModel: undisclosedReviewedFee("Direct 1:1 redemption through GMO Trust; public fee schedule not disclosed"),
     docs: [
       sourceRefRouteCapacity("GMO Trust stablecoin docs", "https://stablecoin.z.com/what-are-gyen-and-zusd/"),
       sourceRef("GMO Trust attestation", "https://stablecoin.z.com/attestation/", ["capacity"]),
     ],
+    notes: ["Modeled as days: the retail platform closed, mandatory redemption terms returned HTTP 403 on 2026-12-18, and no completed same-day payout SLA is established."],
   },
 };
