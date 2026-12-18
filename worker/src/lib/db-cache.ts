@@ -210,11 +210,11 @@ export function prepareCacheUpsert(
 export async function setCachesAt(
   db: D1Database, entries: readonly CacheEntryWrite[],
   updatedAt: number,
-  { mode = "replace", signal }: { mode?: CacheUpsertMode; signal?: AbortSignal } = {},
+  { mode = "replace", signal, waitOutResourceWindow }: { mode?: CacheUpsertMode; signal?: AbortSignal; waitOutResourceWindow?: boolean } = {},
 ): Promise<void> {
   throwIfAborted(signal);
   if (entries.length === 0) return;
-  await batchExecute(db, entries.map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt }, mode)), { signal });
+  await batchExecute(db, entries.map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt }, mode)), { signal, waitOutResourceWindow });
 }
 
 async function setCacheAt(
@@ -235,8 +235,10 @@ export async function setCache(
 ): Promise<void> {
   await setCacheAt(db, key, value, Math.floor(Date.now() / 1000), signal, options);
 }
-export async function setCacheMany(db: D1Database, entries: readonly CacheEntryWrite[], signal?: AbortSignal): Promise<void> {
-  return setCachesAt(db, entries, Math.floor(Date.now() / 1000), { signal });
+export async function setCacheMany(
+  db: D1Database, entries: readonly CacheEntryWrite[], signal?: AbortSignal, options?: OverloadRetryOptions,
+): Promise<void> {
+  return setCachesAt(db, entries, Math.floor(Date.now() / 1000), { signal, waitOutResourceWindow: options?.waitOutResourceWindow });
 }
 
 export async function deleteCache(db: D1Database, key: string): Promise<void> {

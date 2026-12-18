@@ -1,6 +1,6 @@
 import { isDewsAlertable, type DepegAlertPayload } from "../../../telegram/common/alerts-formatting";
-import { executeAtomicBatch, type AtomicBatchExecuteOptions } from "../../../lib/db";
-import { prepareCacheUpsert } from "../../../lib/db-cache";
+import type { OverloadRetryOptions } from "../../../lib/d1-overload-retry";
+import { setCacheMany } from "../../../lib/db-cache";
 import { parseJsonObject } from "../../../lib/json-parse";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
@@ -273,10 +273,7 @@ export function buildTelegramSnapshotCacheEntries(
 export async function writeSnapshots(
   db: D1Database,
   snapshots: TelegramAlertSnapshots,
-  options: Omit<AtomicBatchExecuteOptions, "returnResults"> = {},
+  options: { signal?: AbortSignal } & OverloadRetryOptions = {},
 ): Promise<void> {
-  const updatedAt = Math.floor(Date.now() / 1000);
-  const statements = buildTelegramSnapshotCacheEntries(snapshots)
-    .map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt }));
-  await executeAtomicBatch(db, statements, options);
+  await setCacheMany(db, buildTelegramSnapshotCacheEntries(snapshots), options.signal, options);
 }
