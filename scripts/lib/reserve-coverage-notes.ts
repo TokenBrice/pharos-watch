@@ -140,9 +140,9 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     sourceUrl: "https://prod-gw.openeden.com/usdo/sys/reserve-composition-last",
     sourceQuality: "independent",
     expectedAdapterFamily: "executable retired 2026-10-08; a new complete reserve source and admissible Worker-origin fetch are required",
-    freshnessEvidence: "Reviewed 2026-10-07: ordinary-client JSON date 2026-10-07T08:00:19.096Z reports reserves 15537989.483383574 and USDO 15275117.334802557; eight current component USD fields reconcile. Worker egress recovery is unverified.",
+    freshnessEvidence: "Local JSON dated 2026-12-18T08:00:17.579Z reports $12,614,491.514888689 in reserves against 12,304,272.159845328 USDO. Worker egress remains unverified.",
     scoreGradePlausible: true,
-    note: "The operator retired the parked adapter on October 8; the October 7 ordinary-client capture remains historical evidence, not an access revival. PendingReserveAssetsRedeem and signed gap semantics remain unresolved: reserve/usdoAmount is not whole-economic-liability assurance or route openness. Any new source needs strict finite nonnegative components, keyed asset identity, complete liabilities and Worker-origin admission.",
+    note: "The 2026-12-18 decision (#2732) authorizes Solana and Plasma identity and supply review only. Keep the adapter blocked until the issuer defines pendingUsdc, pendingReserverAssetsRedeem, tbillAmountQueue and the signed +/-$66.08M gaps, liabilities reconcile and Worker access is verified.",
   },
   "hollar-hydrated": {
     sourceUrl: "https://docs.hydration.net/products/hollar/",

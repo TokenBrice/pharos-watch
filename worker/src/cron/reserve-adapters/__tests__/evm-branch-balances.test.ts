@@ -981,7 +981,7 @@ describe("branch multichain and receipt observations", () => {
     return (result.metadata?.details as { branchObservations: Array<Record<string, unknown>> }).branchObservations[0];
   }
 
-  it("reconciles both pUSD supplies and preserves the bridge and measured micro-USDC difference", async () => {
+  it("checks pUSD dust and bridge risk", async () => {
     const { debtContract, branches } = readBranchBalanceParams(TRACKED_META_BY_ID.get("pusd-plume")!.liveReservesConfig!, "evm-branch-balances");
     const run = (supply: AdapterRpcValue, age = 600, extra: AdapterNetworkSpec["rpc"] = {}) => runAdapter("evm-branch-balances", "pusd-plume", {
       nowSec: 1797616243,
@@ -995,10 +995,15 @@ describe("branch multichain and receipt observations", () => {
         ...extra,
       } },
     });
-    const { result } = await run(1297971011695n);
+    const supply = 1297971011695n;
+    const { result } = await run(supply);
     expect(result.metadata?.details?.nominalReconciliation).toMatchObject({ shortfallRaw: "1650", liabilityRaw: "1313166585628" });
     expect(result.slices.filter((s) => s.intermediary)).toMatchObject([{ risk: "medium", intermediary: { kind: "bridge", verified: true } }]);
-    await expect(run(1297971011696n)).rejects.toThrow("nominal reconciliation");
+    for (const sign of [1n, -1n]) {
+      const cap = supply - 1650n + sign * 10_000n;
+      expect((await run(cap)).result.metadata?.details).toHaveProperty("nominalReconciliation.shortfallRaw", String(sign * 10_000n));
+      await expect(run(cap + sign)).rejects.toThrow("nominal reconciliation");
+    }
     await expect(run(null)).rejects.toThrow("plume liability");
     await expect(run(1n, 601)).rejects.toThrow("block clock");
     await expect(run(1n, 0, { "eth_getBlockByNumber:0x64": () => ({ hash: word(1n) }) })).rejects.toThrow("observation block");

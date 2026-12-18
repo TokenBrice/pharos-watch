@@ -33,10 +33,10 @@ import { hasDegradingWarnings, hasFatalWarnings } from "./validate";
 
 const ADAPTER_KEY = "evm-branch-balances";
 const DEFAULT_DEBT_DECIMALS = 18;
-// Ethereum and Plume settle across vaults. Only the combined nominal balances
-// reconcile. The 2026-12-06 census and 2026-12-18 replay both lack 1,650
-// micro-USDC. Preserve the signed difference and never adjust either side.
-const PUSD_MAX_DIFFERENCE_RAW = 1_650n;
+// Reconcile Ethereum and Plume vaults together. The owner reviewed a $0.01 cap
+// on 2026-12-18, about 6x the 1,650 micro-USDC ($0.001650) shortfall measured
+// on 2026-12-06 and 2026-12-18. Keep signed shortfallRaw and both totals exact.
+const PUSD_MAX_DIFFERENCE_RAW = 10_000n;
 const PUSD_MAX_BLOCK_AGE_SEC = 10 * 60;
 
 function requirePlumeRoster(coin: ReserveAdapterCoin, params: BranchBalanceParams) {
