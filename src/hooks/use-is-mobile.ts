@@ -30,3 +30,8 @@ export function useMediaQuery(query: string, serverSnapshot = false): boolean {
 export function useIsMobile(breakpoint = 640, serverSnapshot = false): boolean {
   return useMediaQuery(`(max-width: ${breakpoint - 1}px)`, serverSnapshot);
 }
+
+/** Prerender the full xl rail so the evidence index keeps its desktop position. */
+export function useDetailRail(): boolean {
+  return useMediaQuery("(min-width: 80rem)", true);
+}

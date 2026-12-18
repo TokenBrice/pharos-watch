@@ -1,6 +1,6 @@
 "use client";
 
-import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { useDetailRail } from "@/hooks/use-is-mobile";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -409,11 +409,12 @@ function DetailNavigation({
  * index doubles as an "on this page" navigator. Lazy modules mount after the
  * first scan, so the observer re-scans for anchors it has not seen yet.
  */
-function useActiveEvidenceAnchor(anchorIds: readonly string[]): string | null {
+function useActiveEvidenceAnchor(anchorIds: readonly string[], rootRef: RefObject<HTMLDivElement | null> | null): string | null {
   const [active, setActive] = useState<string | null>(null);
   const key = anchorIds.join("|");
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined" || key === "") return;
+    const root = rootRef?.current;
+    if (!root || typeof IntersectionObserver === "undefined" || !key) return;
     const ids = key.split("|");
     const tops = new Map<string, number>();
     const observer = new IntersectionObserver(
@@ -452,18 +453,21 @@ function useActiveEvidenceAnchor(anchorIds: readonly string[]): string | null {
     };
     scan();
     const changes = new MutationObserver(scan);
-    changes.observe(document.body, { childList: true, subtree: true });
+    changes.observe(root, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       changes.disconnect();
     };
-  }, [key]);
+  }, [key, rootRef]);
   return active;
 }
 
-function RailEvidenceIndex({ groups }: { groups: readonly EvidenceIndexGroup[] }) {
+function RailEvidenceIndex({ groups, rootRef }: {
+  groups: readonly EvidenceIndexGroup[];
+  rootRef: RefObject<HTMLDivElement | null> | null;
+}) {
   const anchorIds = useMemo(() => groups.flatMap((group) => group.rows.map((row) => row.anchorId)), [groups]);
-  const activeAnchor = useActiveEvidenceAnchor(anchorIds);
+  const activeAnchor = useActiveEvidenceAnchor(anchorIds, rootRef);
   if (groups.length === 0) return null;
   return (
     <RailCard title="Evidence index" ariaLabel="Evidence index">
@@ -521,17 +525,19 @@ function RailEvidenceIndexRow({ row, active = false }: { row: EvidenceIndexRow; 
 }
 
 function DetailSummaryRail({
+  rootRef,
   heroModel,
   sharedModules,
   transferReview,
   viewModel,
 }: {
+  rootRef: RefObject<HTMLDivElement | null>;
   heroModel: ReadyDetailViewModel["hero"];
   sharedModules: DetailSharedModules;
   transferReview: TransferReviewView | null;
   viewModel: ReadyDetailViewModel;
 }) {
-  const desktop = useMediaQuery("(min-width: 80rem)");
+  const desktop = useDetailRail();
   const hasPriceTransparency = viewModel.coinData.price != null || Boolean(viewModel.coinData.nominalPriceReference) || Boolean(viewModel.dexPriceCheck);
   // The live card's own clock, so the rail Safety card keeps its dated line
   // (and its height) once the live card replaces the dated release grade.
@@ -612,7 +618,7 @@ function DetailSummaryRail({
           ) : null}
           <div id="coin-timeline"><TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} /></div>
         </>}
-        <RailEvidenceIndex groups={sharedModules.evidenceIndex} />
+        <RailEvidenceIndex groups={sharedModules.evidenceIndex} rootRef={desktop ? rootRef : null} />
       </div>
     </aside>
   );
@@ -861,6 +867,7 @@ export function DetailContent({
           </div>
         </div>
         <DetailSummaryRail
+          rootRef={detailRootRef}
           heroModel={heroModel}
           sharedModules={sharedModules}
           transferReview={transferReview}

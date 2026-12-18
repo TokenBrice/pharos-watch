@@ -1,7 +1,7 @@
 "use client";
 
 import { oracleModuleSize } from "@/components/stablecoin-detail/oracle-module-size";
-import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { useDetailRail } from "@/hooks/use-is-mobile";
 import { Suspense, type ReactNode, type Ref } from "react";
 import { ChartPie, Unlink } from "lucide-react";
 import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
@@ -238,7 +238,7 @@ function BoardTileGrid({
   twins?: readonly BoardTile[];
   rows: readonly BoardRow[];
 }) {
-  const rail = useMediaQuery("(min-width: 80rem)");
+  const rail = useDetailRail();
   if (rail) {
     twins = [];
     rows = rows.filter((row) => !row.belowXlOnly);
@@ -314,7 +314,7 @@ function ExitBoard({
   const routePlaceholder = viewModel.redemptionBackstop
     ? <Skeleton id="redemption" className="h-[320px] w-full rounded-xl" />
     : <NoHolderRouteSection coinId={viewModel.coin.id} />;
-  const rail = useMediaQuery("(min-width: 80rem)");
+  const rail = useDetailRail();
   return (
     <PillarBoard id="exit-evidence" title="Exit evidence" visibility={visibility}>
       {shared.redemptionEvidence.kind === "route" ? (

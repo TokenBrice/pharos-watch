@@ -1,6 +1,6 @@
 "use client";
 
-import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { useDetailRail } from "@/hooks/use-is-mobile";
 import type { ReactNode, Ref } from "react";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { Hourglass, Sparkles } from "lucide-react";
@@ -54,7 +54,7 @@ export function DetailHistoryExploreSections({
   safetyCurrent,
   viewModel,
 }: DetailHistoryExploreSectionsProps) {
-  const rail = useMediaQuery("(min-width: 80rem)");
+  const rail = useDetailRail();
   // A retained card cannot date a streak or contradict a daily close as a live grade.
   const currentlyRated = viewModel.coin.status === "frozen" ? false
     : viewModel.reportCard ? safetyCurrent && viewModel.reportCard.ratingStatus === "rated" : null;

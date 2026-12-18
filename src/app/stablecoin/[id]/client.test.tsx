@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { installMatchMediaMock } from "@/test-utils/frontend";
+import { renderToString } from "react-dom/server";
 import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { useCallback, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -354,14 +355,17 @@ describe("StablecoinDetailClient", () => {
     if (!yb) expect(screen.getAllByTestId("dynamic-detail-section").length).toBeGreaterThan(0);
   });
 
-  it("indexes board modules without hidden rail twins", () => {
+  it("indexes desktop evidence once", () => {
     mockReady({ reserves: LIVE_COL });
+    const html = renderToString(<QueryClientProvider client={new QueryClient()}>{detailEl()}</QueryClientProvider>);
+    expect(html).toContain('data-rail-slot="collateralization"');
+    desktopRail();
     const c = mount(USDS, { mechanismReview: { archetype: "fiat-cash", reviewedAt: "2026-07-15", notes: "Reserves sit in segregated accounts.", sources: [{ label: "Terms", url: "https://example.com/terms" }] } });
     const [backing, control, mint, rail] = [q(c, "#backing-evidence")!, q(c, "#control-evidence")!, q(c, "#mint-authority"), railOf(c)];
     expect([qa(c, "#mechanism-review").length, q(c, "#info")?.contains(q(c, "#mechanism-review")), backing.contains(q(c, "#mechanism-review")), control.contains(mint), evState(mint)]).toEqual([1, true, false, true, "not-reviewed"]);
-    for (const [a, b] of [["collateralization", backing], ["jurisdiction", control]] as const) {
-      const owners = qa(c, `#${a}`);
-      expect([owners.length, b.contains(owners[0]!), rail.contains(owners[0]!), q(rail, `[data-anchor-twin="${a}"]`) !== null]).toEqual([1, true, false, false]);
+    for (const id of ["collateralization", "jurisdiction"]) {
+      expect(q(c, "#" + id)).toBeNull();
+      expect(qa(rail, `[data-anchor-twin="${id}"]`)).toHaveLength(1);
     }
     const links = Array.from(qa(rail, '[aria-label="Evidence index"] a')).map((l) => l.getAttribute("href")!);
     expect(links).toEqual(expect.arrayContaining(["#mint-authority", "#bridging"]));

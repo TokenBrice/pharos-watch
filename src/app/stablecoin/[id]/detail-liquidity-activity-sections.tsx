@@ -1,6 +1,6 @@
 "use client";
 
-import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { useDetailRail } from "@/hooks/use-is-mobile";
 import { useState, type ReactNode, type Ref } from "react";
 import { Droplet, HeartPulse } from "lucide-react";
 import { LazySection } from "@/components/lazy-section";
@@ -69,7 +69,7 @@ export function DetailLiquidityActivitySections({
   frozenNote,
   viewModel,
 }: DetailLiquidityActivitySectionsProps) {
-  const rail = useMediaQuery("(min-width: 80rem)");
+  const rail = useDetailRail();
   const hasPriceTransparency = viewModel.coinData.price != null || Boolean(viewModel.coinData.nominalPriceReference) || Boolean(viewModel.dexPriceCheck);
   // Every fixed-peg coin gets the paired market-data module (non-USD pegs state
   // their live deviation there); NAV and yield-bearing coins keep the cap chart.
