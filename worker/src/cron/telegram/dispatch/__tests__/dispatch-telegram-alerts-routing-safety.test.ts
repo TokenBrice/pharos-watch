@@ -1467,24 +1467,37 @@ describe("dispatchTelegramAlerts", () => {
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs").get()).toEqual({ count: 0 });
   });
 
-  it.each([400, 429])("classifies a final Telegram %i for drops and transport health", async (statusCode) => {
-    const harness = createBaseDispatchHarness();
-    seedActiveChats(harness, nowS(), "12345");
-    seedQueuedDelivery(harness, "broadcast", 19);
-    const retryable = statusCode === 429;
-    scriptTelegramDeliveries({
-      ok: false, blocked: false, retryable, permanentFailure: !retryable, statusCode,
-      errorClass: retryable ? "rate_limit" : "bad_request",
-      delivery: retryable ? "retryable_failure" : "permanent_failure",
-      retryAfterSec: retryable ? 1 : null,
+  const failRes = (statusCode: number, errorClass: "bad_request" | "auth_error" | "rate_limit" | "blocked" | "server_error") => {
+    const blocked = errorClass === "blocked";
+    const retryable = errorClass === "rate_limit" || errorClass === "server_error";
+    return { ok: false as const, blocked, retryable, permanentFailure: !blocked && !retryable, statusCode, errorClass, delivery: (blocked ? "blocked" : retryable ? "retryable_failure" : "permanent_failure") as "blocked" | "retryable_failure" | "permanent_failure", retryAfterSec: errorClass === "rate_limit" ? 1 : null };
+  };
+
+  it.each([[400, "bad_request", true], [401, "auth_error", false], [429, "rate_limit", false]] as const)(
+    "classifies Telegram %i for drops and breaker", async (code, cls, healthy) => {
+      const h = createBaseDispatchHarness();
+      seedActiveChats(h, nowS(), "12345");
+      seedQueuedDelivery(h, "broadcast", 19);
+      scriptTelegramDeliveries(failRes(code, cls));
+      const m = JSON.parse((await dispatch(h)).metadata);
+      expect(mockRecordOutcome).toHaveBeenCalledWith(h.db, CIRCUIT_SOURCE.TELEGRAM_API, healthy);
+      expect(h.sqlite.prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '12345'").get())
+        .toEqual({ state: "failed", attempts: 20, reason: code === 429 ? "max_attempts" : cls });
+      expect([m.pendingDropped, m.pendingDroppedMaxAttemptsFallback, m.pendingDroppedPermanentFailure])
+        .toEqual([1, Number(code === 429), Number(code !== 429)]);
     });
-    const metadata = JSON.parse((await dispatch(harness)).metadata);
-    expect(mockRecordOutcome).toHaveBeenCalledWith(harness.db, CIRCUIT_SOURCE.TELEGRAM_API, !retryable);
-    expect(harness.sqlite.prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '12345'").get())
-      .toEqual({ state: "failed", attempts: 20, reason: retryable ? "max_attempts" : "bad_request" });
-    expect(metadata.pendingDropped).toBe(1);
-    expect(metadata.pendingDroppedMaxAttemptsFallback).toBe(Number(retryable));
-    expect(metadata.pendingDroppedPermanentFailure).toBe(Number(!retryable));
+
+  it("trips breaker on blocked+5xx mix", async () => {
+    const h = createBaseDispatchHarness();
+    const now = nowS();
+    seedActiveChats(h, now, "12345", "67890");
+    insertJobs(h, now, ["b:1", "broadcast", "{}", "ready"], ["b:2", "broadcast", "{}", "ready"]);
+    for (const [j, c] of [["b:1", "12345"], ["b:2", "67890"]]) {
+      h.sqlite.prepare("INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, state, next_attempt_at, expires_at, created_at) VALUES (?, 'broadcast', ?, 'notice', 'n', 'h', 'pending', ?, ?, ?)").run(j, c, now, now + 3600, now);
+    }
+    scriptTelegramDeliveries(failRes(403, "blocked"), failRes(500, "server_error"));
+    await dispatch(h);
+    expect(mockRecordOutcome).toHaveBeenCalledWith(h.db, CIRCUIT_SOURCE.TELEGRAM_API, false);
   });
 
   describe("roll-up transitions commit with their baselines", () => {

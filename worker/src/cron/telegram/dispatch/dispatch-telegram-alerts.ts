@@ -254,7 +254,7 @@ export async function dispatchTelegramAlerts(
     await recordOutcome(
       db,
       CIRCUIT_SOURCE.TELEGRAM_API,
-      sent > 0 || attempted === (drain?.blocked ?? 0) + (drain?.failedPermanent ?? 0),
+      sent > 0 || attempted === (drain?.blocked ?? 0) + (drain?.failedChatLocalPermanent ?? 0),
     );
   }
 

@@ -41,7 +41,11 @@ import {
   summarizeSkippedScheduledJob,
   summarizeThrownScheduledJob,
 } from "./slot-summary";
-import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
+import {
+  DIGEST_META_TYPE_SQL,
+  NON_BLOCKED_DIGEST_SQL_FILTER,
+  NON_INTERNAL_DIGEST_SQL_FILTER,
+} from "../../lib/digest-sql-filters";
 import { readTwitterDigestDeliveryStatus, weeklyTwitterMarkerKey } from "../../lib/twitter-digest-ledger";
 import { runWeeklyRecapForRuntime } from "./weekly-recap-invocation";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
@@ -360,6 +364,7 @@ async function hasWeeklyEdition(db: D1Database, dayStart: number): Promise<boole
           AND generated_at < ?
           AND ${DIGEST_META_TYPE_SQL} = 'weekly'
           AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
+          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
         LIMIT 1`,
     )
     .bind(dayStart, dayStart + 86_400)

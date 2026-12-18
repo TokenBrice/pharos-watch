@@ -361,10 +361,10 @@ Comms uses `telegramBot.deliverySli` for bounded row-backed outcomes over `teleg
 
 ### Circuit Breaker
 
-The dispatcher is protected by the generic `CIRCUIT_SOURCE.TELEGRAM_API` breaker, persisted in D1's `cache` table under `circuit:telegram-api`; there is no separate per-bot transport circuit or operator delivery pause. Only a sendless batch with attempted transient or ambiguous failures counts against transport health. Blocked chats and permanent rejections alone do not. Claimed rows enter the per-chat queues in priority and creation order.
+The dispatcher is protected by the generic `CIRCUIT_SOURCE.TELEGRAM_API` breaker, persisted in D1's `cache` table under `circuit:telegram-api`; there is no separate per-bot transport circuit or operator delivery pause. Only a sendless batch with attempted transient, ambiguous, or bot-level auth failures counts against transport health. Blocked chats and chat-local permanent rejections alone do not. Claimed rows enter the per-chat queues in priority and creation order.
 
 - An open circuit skips only the drain's Telegram sends. Detection, job creation, fan-out and the sweep still run, so baselines stay continuous and queued rows wait within their TTL.
-- A run that attempted no send, delivered at least one message, or recorded a block counts as a successful outcome. A run whose attempts all failed counts as a failure.
+- A run that attempted no send, delivered at least one message, or recorded only blocked chats and chat-local permanent rejections counts as a successful outcome. A run with zero sends whose attempts included any transient, ambiguous, or bot-level auth failure counts as a failure.
 
 ## Message Types
 
