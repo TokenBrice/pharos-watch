@@ -11,7 +11,7 @@ import {
   resolveBridgingDeploymentsForm,
   type BridgingDeploymentsForm,
 } from "@/components/stablecoin-detail/bridging-card";
-import { hasMintAuthorityModuleData } from "@/components/stablecoin-detail/mint-authority-section";
+import { hasMintAuthorityModuleData } from "@/lib/stablecoin-detail-mint-authority-view-model";
 import { hasRedemptionRouteModule, isEntryRoute } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { formatReserveSnapshotLabel } from "@/components/stablecoin-detail/reserve-presentation";
 import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { installMatchMediaMock } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -62,17 +63,19 @@ afterEach(() => {
   cleanup();
   for (const client of clients.splice(0)) client.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
-  it("permanently places ActiveDepegsCard in Row 1 alongside PegHealth, PSI, and Mint/Burn without swapping", () => {
+  it("mounts only the locked desktop bento", () => {
+    installMatchMediaMock(true);
     const view = renderWithClient(<HomeAltMiniCardGrid />);
+    expect(screen.queryByTestId("mobile-pulse-kpi-grid")).toBeNull();
     const rows = screen.getByTestId("desktop-pulse-bento").querySelectorAll(":scope > div.grid");
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.firstElementChild?.getAttribute("data-testid")).toBe("active-depegs-card");
-    expect(rows[0]!.children[1]?.getAttribute("data-testid")).toBe("peg-health-card");
-    expect(rows[1]!.firstElementChild?.getAttribute("data-testid")).toBe("supply-moves-card");
-    expect(rows[1]!.lastElementChild?.getAttribute("data-testid")).toBe("recent-freezes-card");
+    const cards = (i: number) => [...rows[i].children].map((el) => el.getAttribute("data-testid"));
+    expect(cards(0).slice(0, 2)).toEqual(["active-depegs-card", "peg-health-card"]);
+    expect(cards(1)).toEqual(["supply-moves-card", "recent-freezes-card"]);
     expect(screen.getAllByTestId("active-depegs-card")).toHaveLength(1);
     expect(screen.queryByText("Daily Digest")).toBeNull();
     view.unmount();
@@ -83,6 +86,7 @@ describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
     const mobile = screen.getByTestId("mobile-pulse-kpi-grid");
     const tiles = within(mobile).getAllByRole("link");
     expect(tiles).toHaveLength(6);
+    expect(screen.queryByTestId("desktop-pulse-bento")).toBeNull();
     for (const text of ["Active depegs", "Peg health", "Stability Index", "Mint / Burn", "Biggest move (7d)", "Freezable supply", "Updating"]) expect(mobile.textContent).toContain(text);
     expect(tiles[4]!.textContent).toContain("—");
     expect(tiles[5]!.textContent).toContain("—");

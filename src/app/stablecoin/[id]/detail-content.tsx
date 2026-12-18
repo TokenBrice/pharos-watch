@@ -1,5 +1,6 @@
 "use client";
 
+import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -23,7 +24,8 @@ import { ListingStateBanner } from "@/components/stablecoin-detail/listing-state
 import { ParentVariantsCard } from "@/components/stablecoin-detail/parent-variants-card";
 import { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
 import { AccessPosturePanel } from "@/components/stablecoin-detail/access-posture-panel";
-import { BackingMetricsCard, type BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
+import { BackingMetricsCard } from "./detail-lazy-sections";
+import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
 import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
 import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
 import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
@@ -433,21 +435,27 @@ function useActiveEvidenceAnchor(anchorIds: readonly string[]): string | null {
       // A module counts as "current" while it crosses the upper-middle band.
       { rootMargin: "-25% 0px -55% 0px" },
     );
-    const observed = new Set<Element>();
+    const observed = new Map<string, Element>();
     const scan = () => {
       for (const id of ids) {
         const element = document.getElementById(id);
-        if (element && !observed.has(element)) {
-          observed.add(element);
+        const previous = observed.get(id);
+        if (element === previous) continue;
+        if (previous) observer.unobserve(previous);
+        observed.delete(id);
+        tops.delete(id);
+        if (element) {
+          observed.set(id, element);
           observer.observe(element);
         }
       }
     };
     scan();
-    const timer = window.setInterval(scan, 2000);
+    const changes = new MutationObserver(scan);
+    changes.observe(document.body, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
-      window.clearInterval(timer);
+      changes.disconnect();
     };
   }, [key]);
   return active;
@@ -523,6 +531,7 @@ function DetailSummaryRail({
   transferReview: TransferReviewView | null;
   viewModel: ReadyDetailViewModel;
 }) {
+  const desktop = useMediaQuery("(min-width: 80rem)");
   const hasPriceTransparency = viewModel.coinData.price != null || Boolean(viewModel.coinData.nominalPriceReference) || Boolean(viewModel.dexPriceCheck);
   // The live card's own clock, so the rail Safety card keeps its dated line
   // (and its height) once the live card replaces the dated release grade.
@@ -553,52 +562,56 @@ function DetailSummaryRail({
           liveAsOf={liveSafetyAsOf}
           card={viewModel.reportCard ?? null}
         />
-        {(viewModel.coin.contracts?.length ?? 0) > 0 ? (
-          <ContractDeployments coinId={viewModel.coin.id} contracts={viewModel.coin.contracts ?? []} compact />
-        ) : null}
-        <KeyLinksCard meta={viewModel.coin} />
-        {/* The loading placeholders reserve their card's footprint; a loaded
-            card takes its own height, so the rail never shows a blank gap. */}
-        {sharedModules.backingMetrics || (viewModel.coin.liveReservesConfig && reservesPending) ? (
-          <div className={sharedModules.backingMetrics ? undefined : "min-h-64"} data-rail-slot="collateralization">
-            {sharedModules.backingMetrics ? <BackingMetricsCard view={sharedModules.backingMetrics} anchorTwin /> : (
-              <RailCard title="Collateralization" ariaLabel="Collateralization">
-                <p className="px-4 pb-4 text-xs text-muted-foreground">Waiting for reserve evidence.</p>
-              </RailCard>
-            )}
-          </div>
-        ) : null}
-        {sharedModules.accessRows.length > 0 || viewModel.gradeRead === "pending" ? (
-          <div className={sharedModules.accessRows.length > 0 ? undefined : "min-h-48"} data-rail-slot="access">
-            {sharedModules.accessRows.length > 0 ? (
-              <AccessPosturePanel variant="rail" rows={sharedModules.accessRows} review={transferReview} />
-            ) : (
-              <RailCard title="Access posture" ariaLabel="Access posture">
-                <p className="px-4 pb-4 text-xs text-muted-foreground"><span data-nosnippet>Loading published access posture…</span></p>
-              </RailCard>
-            )}
-          </div>
-        ) : null}
-        {sharedModules.regulatoryStanding ? (
-          <RegulatoryStandingCard view={sharedModules.regulatoryStanding} anchorTwin />
-        ) : sharedModules.regulatoryNotReviewed ? (
-          <div data-anchor-twin="jurisdiction" className={SECTION_SCROLL_MT}>
-            <EvidenceStateStrip title="Regulatory standing" state="not-reviewed" density="rail" />
-          </div>
-        ) : null}
-        {hasPriceTransparency ? (
-          <PriceTransparencyCard
-            coinData={viewModel.coinData}
-            pegCurrency={viewModel.coin.flags.pegCurrency}
-            pegRef={viewModel.pegRef}
-            consensusSources={viewModel.consensusSources}
-            agreeSources={viewModel.agreeSources}
-            dexPriceCheck={viewModel.dexPriceCheck}
-            navToken={viewModel.isNavToken}
-            compact
-          />
-        ) : null}
-        <TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} />
+        {desktop && <>
+          {(viewModel.coin.contracts?.length ?? 0) > 0 ? (
+            <ContractDeployments coinId={viewModel.coin.id} contracts={viewModel.coin.contracts ?? []} compact />
+          ) : null}
+          <KeyLinksCard meta={viewModel.coin} />
+          {/* The loading placeholders reserve their card's footprint; a loaded
+              card takes its own height, so the rail never shows a blank gap. */}
+          {sharedModules.backingMetrics || (viewModel.coin.liveReservesConfig && reservesPending) ? (
+            <div className={sharedModules.backingMetrics ? undefined : "min-h-64"} data-rail-slot="collateralization">
+              {sharedModules.backingMetrics ? <BackingMetricsCard view={sharedModules.backingMetrics} anchorTwin /> : (
+                <RailCard title="Collateralization" ariaLabel="Collateralization">
+                  <p className="px-4 pb-4 text-xs text-muted-foreground">Waiting for reserve evidence.</p>
+                </RailCard>
+              )}
+            </div>
+          ) : null}
+          {sharedModules.accessRows.length > 0 || viewModel.gradeRead === "pending" ? (
+            <div className={sharedModules.accessRows.length > 0 ? undefined : "min-h-48"} data-rail-slot="access">
+              {sharedModules.accessRows.length > 0 ? (
+                <AccessPosturePanel variant="rail" rows={sharedModules.accessRows} review={transferReview} />
+              ) : (
+                <RailCard title="Access posture" ariaLabel="Access posture">
+                  <p className="px-4 pb-4 text-xs text-muted-foreground"><span data-nosnippet>Loading published access posture…</span></p>
+                </RailCard>
+              )}
+            </div>
+          ) : null}
+          {sharedModules.regulatoryStanding ? (
+            <RegulatoryStandingCard view={sharedModules.regulatoryStanding} anchorTwin />
+          ) : sharedModules.regulatoryNotReviewed ? (
+            <div data-anchor-twin="jurisdiction" className={SECTION_SCROLL_MT}>
+              <EvidenceStateStrip title="Regulatory standing" state="not-reviewed" density="rail" />
+            </div>
+          ) : null}
+          {hasPriceTransparency ? (
+            <div id="price" data-anchor-twin="price-transparency">
+              <PriceTransparencyCard
+                coinData={viewModel.coinData}
+                pegCurrency={viewModel.coin.flags.pegCurrency}
+                pegRef={viewModel.pegRef}
+                consensusSources={viewModel.consensusSources}
+                agreeSources={viewModel.agreeSources}
+                dexPriceCheck={viewModel.dexPriceCheck}
+                navToken={viewModel.isNavToken}
+                compact
+              />
+            </div>
+          ) : null}
+          <div id="coin-timeline"><TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} /></div>
+        </>}
         <RailEvidenceIndex groups={sharedModules.evidenceIndex} />
       </div>
     </aside>

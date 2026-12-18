@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { installMatchMediaMock } from "@/test-utils/frontend";
 import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { useCallback, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,6 +71,9 @@ const mockLoading = () => useVmMock.mockReturnValue({ status: "loading", handleR
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const q = (c: ParentNode, s: string) => c.querySelector(s);
 const qa = (c: ParentNode, s: string) => c.querySelectorAll(s);
+const desktopRail = () => installMatchMediaMock((q) => q === "(min-width: 80rem)");
+afterEach(() => vi.unstubAllGlobals());
+
 const railOf = (c: ParentNode) => q(c, 'aside[aria-label="Coin summary rail"]')!;
 const railSlot = (c: ParentNode, s: string) => q(c, `[data-rail-slot="${s}"]`);
 const evState = (el: Element | null) => el?.getAttribute("data-evidence-state");
@@ -250,13 +254,13 @@ describe("StablecoinDetailClient", () => {
     const dex = q(c, "#dex-liquidity")!;
     expect(dex.className).toContain("--pharos-scrollspy-offset");
     expect(q(dex, "[data-lazy-section]")).toBeTruthy();
-    expect(screen.getAllByTestId("price-transparency-card")).toHaveLength(1);
-    noTid("contagion-snapshot-mock", RED_TID);
+    noTid("price-transparency-card", "contagion-snapshot-mock", RED_TID);
     expect(qa(c, RED)).toHaveLength(1);
     expect(q(c, 'a[href="/dependency-map/?focus=usdglo-glo"]')).toBeTruthy();
     near = true;
     rerender(el());
     hasTid("contagion-snapshot-mock", RED_TID);
+    expect(screen.getAllByTestId("price-transparency-card")).toHaveLength(1);
     expect(qa(c, RED)).toHaveLength(1);
     expect(q(c, "#dex-liquidity")).toBe(dex);
     expect([Boolean(screen.getByText(L_EXP)), qa(c, "#explore-next").length, qa(c, "#explore-next-heading").length]).toEqual([true, 1, 1]);
@@ -299,6 +303,7 @@ describe("StablecoinDetailClient", () => {
   });
 
   it("keeps the collateralization and access rail footprints through pending and populated evidence", () => {
+    desktopRail();
     mockReady({ reportCard: null, reserves: null, featureStates: { redemption: fState("empty"), reserves: fState("loading") } });
     const { container: c, rerender } = renderDetail(), col = railSlot(c, "collateralization")!;
     expect([col.textContent!.includes("Waiting for reserve evidence."), col.className, railSlot(c, "access")]).toEqual([true, "min-h-64", null]);
@@ -309,6 +314,7 @@ describe("StablecoinDetailClient", () => {
   });
 
   it.each(["empty", "unavailable"])("hides the collateralization rail card once a %s reserve read settles without a KPI", (status) => {
+    desktopRail();
     mockReady({ reportCard: null, reserves: null, featureStates: { redemption: fState("empty"), reserves: fState(status) } });
     const c = mount();
     expect(railSlot(c, "collateralization")).toBeNull();
@@ -348,14 +354,14 @@ describe("StablecoinDetailClient", () => {
     if (!yb) expect(screen.getAllByTestId("dynamic-detail-section").length).toBeGreaterThan(0);
   });
 
-  it("mounts every evidence module once in its board, with rail twins and a complete evidence index", () => {
+  it("indexes board modules without hidden rail twins", () => {
     mockReady({ reserves: LIVE_COL });
     const c = mount(USDS, { mechanismReview: { archetype: "fiat-cash", reviewedAt: "2026-07-15", notes: "Reserves sit in segregated accounts.", sources: [{ label: "Terms", url: "https://example.com/terms" }] } });
     const [backing, control, mint, rail] = [q(c, "#backing-evidence")!, q(c, "#control-evidence")!, q(c, "#mint-authority"), railOf(c)];
     expect([qa(c, "#mechanism-review").length, q(c, "#info")?.contains(q(c, "#mechanism-review")), backing.contains(q(c, "#mechanism-review")), control.contains(mint), evState(mint)]).toEqual([1, true, false, true, "not-reviewed"]);
     for (const [a, b] of [["collateralization", backing], ["jurisdiction", control]] as const) {
       const owners = qa(c, `#${a}`);
-      expect([owners.length, b.contains(owners[0]!), rail.contains(owners[0]!), q(rail, `[data-anchor-twin="${a}"]`) !== null]).toEqual([1, true, false, true]);
+      expect([owners.length, b.contains(owners[0]!), rail.contains(owners[0]!), q(rail, `[data-anchor-twin="${a}"]`) !== null]).toEqual([1, true, false, false]);
     }
     const links = Array.from(qa(rail, '[aria-label="Evidence index"] a')).map((l) => l.getAttribute("href")!);
     expect(links).toEqual(expect.arrayContaining(["#mint-authority", "#bridging"]));
@@ -472,6 +478,7 @@ describe("StablecoinDetailClient lead slot", () => {
   });
 
   it("hoists sticky section tabs above AiSummary and prioritizes Contracts and Key links at the top of the rail", () => {
+    desktopRail();
     const coin = coinOf("usdc-circle");
     mockReady({ coin, hero: { signalRailItems: [{ key: "grade", label: "Safety Score", primary: "B+", secondary: "79/100", href: "#report-card", colorClass: "text-foreground" }] }, summary: { title: "USDC summary", text: "Fiat-backed US dollar stablecoin issued by Circle.", updatedAt: "2026-11-20" } });
     const rail = railOf(mount(coin)), safety = Array.from(qa(rail, "h2")).find((h) => h.textContent === "Safety Score")!;

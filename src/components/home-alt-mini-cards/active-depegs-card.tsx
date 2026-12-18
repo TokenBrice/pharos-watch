@@ -71,7 +71,7 @@ interface DdrCall {
 export function ActiveDepegsCard(): React.JSX.Element {
   const pegSummaryQuery = usePegSummary();
   const stablecoinsQuery = useStablecoins();
-  const { resolver } = useDepegResolverSurfaces();
+  const { resolver } = useDepegResolverSurfaces({ review: false });
   const { data: pegSummaryData, isLoading: isPegSummaryLoading } = pegSummaryQuery;
   const resolverData = resolver.data;
   const logos = logosById;
