@@ -43,6 +43,7 @@ describe("Pages artifact selection", () => {
     "src/data/blog/posts/pharos-at-six-months.md", "src/app/favicon.ico", "src/app/robots.ts", "next.config.mjs",
     "tailwind.config.ts", "postcss.config.cjs", "shared/contracts/package.json", "scripts/build-data/build-stablecoin-detail-snapshots.ts",
     "scripts/maintenance/generate-depeg-event-search-data.ts", "scripts/build-data/generate-stablecoin-client-projections.ts",
+    "scripts/maintenance/mark-export-scripts.ts",
     "scripts/maintenance/inline-homepage-critical-css.ts", "scripts/maintenance/critical-css-worker.mjs",
     "scripts/maintenance/report-build-size.mjs", "scripts/ci/check-seo-static.mjs", "scripts/ci/check-feature-flag-inlining.ts",
     "scripts/ci/check-phishing-signatures.ts", "scripts/ci/run-pages-artifact-lane.ts",
@@ -454,7 +455,7 @@ describe("hasPagesDeployImpact", () => {
       "scripts/maintenance/generate-llms-txt.ts", "scripts/maintenance/generate-docs-metadata.ts",
       "scripts/maintenance/build-world-map-svg.ts", "scripts/maintenance/generate-markdown-exports.ts",
       "scripts/maintenance/generate-openapi-spec.ts", "scripts/maintenance/generate-postman-collection.ts",
-      "scripts/maintenance/wait-pages-release-marker.ts",
+      "scripts/maintenance/wait-pages-release-marker.ts", "scripts/maintenance/mark-export-scripts.ts",
     ]) expect(hasPagesDeployImpact([file]), file).toBe(true);
   });
 

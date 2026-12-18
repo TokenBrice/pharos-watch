@@ -4,12 +4,18 @@ import { RETIRED_DIGEST_DATES_PATH, resolveRetiredDigestLocation } from "../../f
 import { siteSessionHeaders } from "../lib/site-session";
 import { SITE_SESSION_EXPIRES_HEADER, SITE_SESSION_BROWSER_TTL_SEC } from "@shared/lib/site-session-token";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createReadStream } from "node:fs";
+import { text } from "node:stream/consumers";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { brotliCompress, gzip } from "node:zlib";
 import { promisify } from "node:util";
 import {
+  CSP_INVENTORY_FILE,
+  CSP_INVENTORY_MAX_BYTES,
+  parseCspInventory,
+  type CspInventory,
   addNonceToInlineScripts,
   buildContentSecurityPolicy,
   createCspNonce,
@@ -225,6 +231,7 @@ async function sendStaticExportFile(
   method: string,
   { file, filePath, status = 200, contentType: replayContentType }: StaticExportFixture,
   requestPathname: string,
+  inventory: Promise<CspInventory | undefined>,
   compress = true,
 ): Promise<void> {
   const contentType = replayContentType ?? buildContentType(filePath, requestPathname);
@@ -236,8 +243,11 @@ async function sendStaticExportFile(
 
   if (contentType.startsWith("text/html")) {
     const nonce = createCspNonce();
-    body = Buffer.from(addNonceToInlineScripts(file.toString("utf8"), nonce), "utf8");
-    headers["Content-Security-Policy"] = buildContentSecurityPolicy(nonce, {
+    const original = new TextDecoder().decode(file);
+    const html = await addNonceToInlineScripts(original, nonce, await inventory);
+    body = Buffer.from(html, "utf8");
+    headers["Content-Security-Policy"] = buildContentSecurityPolicy(html === original ? undefined : nonce, {
+      operatorHost: /^\/admin(?:-api)?(?:\/|$)/.test(requestPathname),
       telegramMiniApp: isTelegramMiniAppPath(requestPathname),
     });
     headers["Cloudflare-CDN-Cache-Control"] = "no-store";
@@ -303,11 +313,20 @@ export function createStaticExportServer({
   compression?: "default" | "none";
 } = {}) {
   const normalizedRoot = path.resolve(rootDir);
+  // Inclusive end reads one extra byte to reject oversized inventories.
+  const inventory = text(createReadStream(path.join(normalizedRoot, CSP_INVENTORY_FILE), { end: CSP_INVENTORY_MAX_BYTES }))
+    .then(parseCspInventory).catch(() => undefined);
   const replay = offlineReplay ?? lighthouseReplay;
   const compress = compression !== "none";
   const server = createServer(async (req, res) => {
     const requestUrl = new URL(req.url ?? "/", `http://${host}:${port}`);
     const method = req.method ?? "GET";
+
+    if (requestUrl.pathname === `/${CSP_INVENTORY_FILE}`) {
+      res.writeHead(404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
+      res.end();
+      return;
+    }
 
     if (method === "POST" && requestUrl.pathname === "/_site-data/session") {
       res.writeHead(204, { [SITE_SESSION_EXPIRES_HEADER]: String(Math.floor(Date.now() / 1000) + SITE_SESSION_BROWSER_TTL_SEC) });
@@ -325,7 +344,7 @@ export function createStaticExportServer({
         res.writeHead(canServeStaticMethod ? 404 : 405, canServeStaticMethod ? undefined : { Allow: "GET, HEAD" });
         res.end();
       } else if ("file" in entry) {
-        await sendStaticExportFile(req, res, method, entry, requestUrl.pathname, compress);
+        await sendStaticExportFile(req, res, method, entry, requestUrl.pathname, inventory, compress);
       } else {
         res.writeHead(entry.status, { "Content-Type": entry.contentType ?? CONTENT_TYPES[".txt"] });
         res.end(method === "HEAD" ? undefined : entry.body);
@@ -336,7 +355,7 @@ export function createStaticExportServer({
     if (isNestedApiPath && canServeStaticMethod) {
       try {
         const staticFile = await readStaticExportFile(normalizedRoot, requestUrl.pathname);
-        await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname, compress);
+        await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname, inventory, compress);
         return;
       } catch (error) {
         if (isPathEscapeError(error)) {
@@ -421,7 +440,7 @@ export function createStaticExportServer({
 
     try {
       const staticFile = await readStaticExportFile(normalizedRoot, requestUrl.pathname);
-      await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname, compress);
+      await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname, inventory, compress);
       return;
     } catch (error) {
       if (isPathEscapeError(error)) {

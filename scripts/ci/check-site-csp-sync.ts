@@ -54,7 +54,11 @@ function replaceManagedCspLines(contents: string): { next: string; errors: strin
     return expected;
   });
 
-  for (const section of MANAGED_CSP_BY_SECTION.keys()) {
+  for (const [section, policy] of MANAGED_CSP_BY_SECTION) {
+    const scripts = policy.split("; ").find((part) => part.startsWith("script-src "))?.split(" ").slice(1);
+    if (!scripts?.length || scripts.some((source) => source !== "'self'" && !/^https:\/\/[a-z0-9.-]+\/[\w./-]*[\w.-]$/i.test(source))) {
+      errors.push(`${section}: script-src must pin each third-party script to an exact path`);
+    }
     if (!seen.has(section)) {
       errors.push(`${section}: missing managed Content-Security-Policy header`);
     }

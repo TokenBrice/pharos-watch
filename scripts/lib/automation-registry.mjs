@@ -35,6 +35,7 @@ const PAGES_EXTRA_EXACT_PATHS = [
   "scripts/lib/seo-sitemap.mjs",
   "scripts/maintenance/critical-css-worker.mjs",
   "scripts/maintenance/inline-homepage-critical-css.ts",
+  "scripts/maintenance/mark-export-scripts.ts",
   "scripts/maintenance/report-build-size.mjs",
   "scripts/maintenance/run-generated-artifacts.ts",
   "scripts/maintenance/run-pages-release-checks.ts",

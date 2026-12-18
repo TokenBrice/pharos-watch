@@ -1,8 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import { buildContentSecurityPolicy } from "@shared/lib/site-csp";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildContentSecurityPolicy, htmlDigest } from "@shared/lib/site-csp";
+import { resetCspInventoryCacheForTests } from "../lib/csp-inject";
 import { onRequest as onDigestRequest } from "../digest/[[path]]";
 import { LATEST_DAILY_DIGEST } from "@/lib/digest-registry";
 import { onRequest, prefersMarkdown } from "../_middleware";
+
+beforeEach(resetCspInventoryCacheForTests);
+
+const manifest = "/__pharos_csp.json";
+async function approved(html: string, offsets = [html.indexOf("<script") + 7]) {
+  return { [manifest]: JSON.stringify({ [await htmlDigest(html)]: offsets }) };
+}
 
 function makeAssetsFetch(files: Record<string, string>) {
   return vi.fn(async (input: RequestInfo | URL) => {
@@ -116,7 +124,8 @@ it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a nonce-
         headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' },
       });
     });
-    const response = await onRequest({ request, env: {}, next });
+    const env = { ASSETS: { fetch: makeAssetsFetch(await approved("<script>1</script>")) } };
+    const response = await onRequest({ request, env, next });
     expect(response.status).toBe(404);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const nonce = scriptSrc(response.headers.get("Content-Security-Policy")).match(/'nonce-([^']+)'/)?.[1];
@@ -195,7 +204,8 @@ describe("pages middleware markdown negotiation", () => {
     const res = await onRequest(ctx(req, { "/about/index.html": "<html>About</html>" }));
     expect(res.headers.get("Content-Type")).toMatch(/text\/html/);
     expect(res.headers.get("Vary")).toBe("Accept-Encoding");
-    expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self' 'nonce-");
+    expect(res.headers.get("Content-Security-Policy")).not.toContain("nonce-");
+    expect(await res.text()).toBe("<html>About</html>");
   });
 
   it.each([200, 404])("preserves API JSON body, status %i and headers without markdown negotiation", async (status) => {
@@ -270,19 +280,25 @@ describe("pages middleware markdown negotiation", () => {
     expect(await res.text()).toBe("# Markdown export");
   });
 
-  it("adds nonce-backed CSP to inline scripts while leaving external script hosts allowlisted", async () => {
-    const req = new Request("https://pharos.watch/");
-    const html = [
-      "<html><head>",
-      "<script>window.__INLINE_ONE__ = true;</script>",
-      "<script nonce=\"route-nonce\">window.__INLINE_TWO__ = true;</script>",
-      "<script nonce=\"\">window.__INLINE_THREE__ = true;</script>",
-      "<script src=\"/_next/static/chunks/app.js\"></script>",
-      "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\"}</script>",
-      "</head></html>",
-    ].join("");
+  it("fails closed on changed HTML or missing, invalid and misaligned inventories", async () => {
+    const html = "<script>1</script>";
+    const entry = `"${await htmlDigest(html)}":[7]`;
+    const oversized = `{${entry},"${await htmlDigest("other")}":[${Array.from({ length: 300_000 }, (_, i) => 10 * (i + 1))}]}`;
+    const invalid = ["{", `{ ${entry}}`, `{${entry},${entry}}`, `{${entry},"bad":[]}`, oversized];
+    const offsets = [[7, 7], [7, 100], [8]].map((list) => approved(html, list));
+    for (const files of [{}, ...invalid.map((body) => ({ [manifest]: body })), ...await Promise.all(offsets), await approved(html + "!")]) {
+      resetCspInventoryCacheForTests();
+      const res = await onRequest(ctx(new Request("https://pharos.watch/"), { ...files, "/": html }));
+      expect(await res.text()).toBe(html);
+      expect(res.headers.get("Content-Security-Policy")).not.toContain("nonce-");
+    }
+  });
 
-    const res = await onRequest(ctx(req, { "/index.html": html }));
+  it("nonces approved inline scripts and JSON-LD only", async () => {
+    const req = new Request("https://pharos.watch/");
+    const html = '<script>1</script><script src="/app.js"></script><script>2</script><script type="application/ld+json">{}</script>';
+    const context = ctx(req, { "/": html, ...await approved(html, [7, html.lastIndexOf("<script") + 7]) });
+    const res = await onRequest(context);
     const body = await res.text();
     const csp = res.headers.get("Content-Security-Policy") ?? "";
 
@@ -297,12 +313,14 @@ describe("pages middleware markdown negotiation", () => {
     expect(res.headers.get("CDN-Cache-Control")).toBe("no-store");
     const nonce = scriptSrc(csp).match(/'nonce-([^']+)'/)?.[1];
     expect(nonce).toBeTruthy();
-    for (const marker of ["ONE", "TWO", "THREE"]) {
-      expect(body).toContain(`<script nonce="${nonce}">window.__INLINE_${marker}__ = true;</script>`);
-    }
-    expect(body).not.toContain("route-nonce");
-    expect(body).toContain('<script src="/_next/static/chunks/app.js"></script>');
-    expect(body).toContain(`<script nonce="${nonce}" type="application/ld+json">`);
+    expect(body).toBe(`<script nonce="${nonce}">1</script><script src="/app.js"></script><script>2</script><script nonce="${nonce}" type="application/ld+json">{}</script>`);
+    const again = ctx(req, { "/": html });
+    const fresh = await (await onRequest(again)).text();
+    expect(fresh).toContain("nonce=");
+    expect(fresh).not.toBe(body);
+    expect(again.env.ASSETS.fetch).not.toHaveBeenCalled();
+    expect(context.env.ASSETS.fetch).toHaveBeenCalledTimes(1);
+    expect((await onRequest(ctx(new Request(new URL(manifest, req.url)), await approved(html)))).status).toBe(404);
   });
 
   it.each(["gzip, deflate, br", "identity"])(
@@ -312,7 +330,7 @@ describe("pages middleware markdown negotiation", () => {
         headers: { "Accept-Encoding": acceptEncoding },
       });
       const html = "<html><head><script>window.__INLINE__ = true;</script></head></html>";
-      const res = await onRequest(ctx(req, { "/index.html": html }));
+      const res = await onRequest(ctx(req, { "/index.html": html, ...await approved(html) }));
 
       expect(res.headers.get("Content-Encoding")).toBeNull();
       expect(res.headers.get("Vary")).toContain("Accept-Encoding");
@@ -339,20 +357,9 @@ describe("pages middleware markdown negotiation", () => {
     const req = new Request("https://pharos.watch/", {
       headers: { "Accept-Encoding": "gzip" },
     });
-    // The upstream body has already been decoded (as the local dev asset server
-    // hands it to us) but still carries a Content-Encoding header. After reading
-    // the text the body is plaintext, so the stale header must not survive.
-    const next = vi.fn(async () =>
-      new Response("<html><script>1</script></html>", {
-        status: 200,
-        headers: { "Content-Type": "text/html", "Content-Encoding": "gzip" },
-      }),
-    );
-    const res = await onRequest({
-      request: req,
-      env: { ASSETS: { fetch: makeAssetsFetch({}) } },
-      next,
-    });
+    const html = "<html><script>1</script></html>";
+    const next = async () => new Response(html, { headers: { "Content-Type": "text/html", "Content-Encoding": "gzip" } });
+    const res = await onRequest({ ...ctx(req, await approved(html)), next });
 
     expect(res.headers.get("Content-Encoding")).toBeNull();
     const body = await res.text();

@@ -1,4 +1,4 @@
-import { isTelegramMiniAppPath } from "@shared/lib/site-csp";
+import { CSP_INVENTORY_FILE, isTelegramMiniAppPath } from "@shared/lib/site-csp";
 import { PAGES_APP_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
   getCanonicalPathForMarkdownAsset,
@@ -6,6 +6,7 @@ import {
   isNegotiableMarkdownRoute,
 } from "@shared/lib/markdown-route-policy";
 import { cloneResponse } from "@shared/lib/http-response";
+import { noindexTextNotFoundResponse } from "./lib/noindex";
 import { injectHtmlCsp } from "./lib/csp-inject";
 import { resolveOpsUiOrigin } from "./lib/ops-origin";
 
@@ -127,8 +128,9 @@ function withNegotiationHeaders(response: Response, method: string): Response {
   });
 }
 
-function withHtmlCsp(response: Response, request: Request, pathname: string, operatorHost: boolean): Promise<Response> {
+function withHtmlCsp(response: Response, { request, env }: MiddlewareContext, pathname: string, operatorHost: boolean): Promise<Response> {
   return injectHtmlCsp(response, {
+    assets: env.ASSETS,
     method: request.method,
     cspOptions: { telegramMiniApp: isTelegramMiniAppPath(pathname), operatorHost },
     mutateHeaders: (headers) => addVaryToken(headers, "Accept-Encoding"),
@@ -137,6 +139,9 @@ function withHtmlCsp(response: Response, request: Request, pathname: string, ope
 
 export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   const url = new URL(ctx.request.url);
+
+  // The deployment inventory is fetched internally through ASSETS only.
+  if (url.pathname === `/${CSP_INVENTORY_FILE}`) return noindexTextNotFoundResponse();
 
   if (matchesPassthrough(url.pathname) || !isNegotiableMethod(ctx.request.method)) {
     return ctx.next();
@@ -162,7 +167,7 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     headers.delete("ETag");
     headers.delete("Last-Modified");
     const response = new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
-    return withHtmlCsp(response, ctx.request, url.pathname, operatorHost);
+    return withHtmlCsp(response, ctx, url.pathname, operatorHost);
   }
 
   const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(url.pathname);
@@ -199,11 +204,12 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
         },
       });
     }
+    await mdResponse.body?.cancel();
   }
 
   const fallback = await ctx.next();
   const negotiated = isNegotiableMarkdownRoute(url.pathname)
     ? withNegotiationHeaders(fallback, ctx.request.method)
     : fallback;
-  return withHtmlCsp(negotiated, ctx.request, url.pathname, operatorHost);
+  return withHtmlCsp(negotiated, ctx, url.pathname, operatorHost);
 };
