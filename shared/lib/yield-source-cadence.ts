@@ -62,8 +62,8 @@ export const OPTIONAL_YIELD_SOURCES = {
   bold: {
     stablecoinId: "bold-liquity",
     sourceKey: "onchain:bold-liquity",
-    manifestLabel: "Liquity V2 Stability Pools (interest-only)",
-    yieldSource: "Liquity V2 Stability Pools (interest-only)",
+    manifestLabel: "Liquity V2 Stability Pools (interest-only) - APR",
+    yieldSource: "Liquity V2 Stability Pools (interest-only) - APR",
     yieldType: "lending-vault",
     venueProtocol: "liquity-v2",
     standalone: true,

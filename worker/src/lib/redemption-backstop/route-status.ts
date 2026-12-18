@@ -47,15 +47,14 @@ export function mergeRedemptionRouteStatus(args: {
     };
 
   const selectedImpaired = selected.routeStatus !== "open" && selected.routeStatus !== "unknown";
-  const marketOutputImpaired = args.severeMarketImplied?.outputImpairedDependencyId != null;
-  const marketOverlayApplied =
-    args.severeMarketImplied != null && (marketOutputImpaired || !args.allowSevereMarketOpenException);
-  const finalEvidence = marketOverlayApplied ? (args.severeMarketImplied as RedemptionRouteStatusEvidence) : selected;
+  const market = args.severeMarketImplied;
+  // A live-open route can rebut only the asset's own incident.
+  const overlay = market?.outputImpairedDependencyId != null || !args.allowSevereMarketOpenException ? market : null;
   const capsApplied: string[] = [];
   if (selectedImpaired) capsApplied.push("route-status-impairment");
-  if (marketOverlayApplied) {
+  if (overlay) {
     capsApplied.push(
-      args.severeMarketImplied?.routeStatus === "unknown"
+      overlay.routeStatus === "unknown"
         ? "market-implied-depeg-evidence-uncertain"
         : "market-implied-depeg-impairment",
     );
@@ -63,13 +62,12 @@ export function mergeRedemptionRouteStatus(args: {
 
   const notes = new Set<string>();
   if (selected.routeStatusReason) notes.add(selected.routeStatusReason);
-  if (marketOverlayApplied && args.severeMarketImplied?.routeStatusReason) {
-    notes.add(args.severeMarketImplied.routeStatusReason);
-  }
+  if (overlay?.ownAssetIncident) notes.add(overlay.ownAssetIncident.routeStatusReason);
+  if (overlay?.routeStatusReason) notes.add(overlay.routeStatusReason);
 
   return {
-    ...finalEvidence,
-    impaired: selectedImpaired || marketOverlayApplied,
+    ...(overlay ?? selected),
+    impaired: selectedImpaired || overlay != null,
     capsApplied,
     notes: [...notes],
   };

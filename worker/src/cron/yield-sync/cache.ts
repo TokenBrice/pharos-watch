@@ -450,6 +450,12 @@ export interface YieldSupplementalRunOutcome {
    * rows written before the field exists parse as no reasons.
    */
   degradedFamilyReasons?: Record<string, string>;
+  /**
+   * Last catch-up timestamp per still-degraded family that was already proven.
+   * Caps degraded-only catch-up retries to once per cadence so they cannot
+   * starve the hourly T-bill benchmark retry.
+   */
+  degradedCatchUpAttemptedAt?: Partial<Record<SupplementalSourceFamilyKey, number>>;
 }
 
 export function buildYieldSupplementalRunOutcome(
@@ -458,6 +464,7 @@ export function buildYieldSupplementalRunOutcome(
   checkedAt = Math.floor(Date.now() / 1000),
   degradedFamilyReasons?: Record<string, string>,
   familySnapshotHashes?: Partial<Record<SupplementalSourceFamilyKey, string>>,
+  degradedCatchUpAttemptedAt?: Partial<Record<SupplementalSourceFamilyKey, number>>,
 ): string {
   const payload: YieldSupplementalRunOutcome = {
     version: YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION,
@@ -467,6 +474,9 @@ export function buildYieldSupplementalRunOutcome(
     degradedFamilies,
     ...(degradedFamilyReasons && Object.keys(degradedFamilyReasons).length > 0
       ? { degradedFamilyReasons }
+      : {}),
+    ...(degradedCatchUpAttemptedAt && Object.keys(degradedCatchUpAttemptedAt).length > 0
+      ? { degradedCatchUpAttemptedAt }
       : {}),
   };
   return JSON.stringify(payload);

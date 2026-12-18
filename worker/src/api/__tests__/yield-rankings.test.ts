@@ -69,7 +69,7 @@ const mkDb = (val: unknown, at: number) => {
   }
   return mockD1(cacheRows(JSON.stringify(p), at));
 };
-const dbWith = (rankings: YieldRanking[], ex: Partial<YieldRankingsResponse> = {}, at = nowS() - 30) => mkDb({ ...basePay, updatedAt: at, rankings, ...ex }, at);
+const dbWith = (rankings: YieldRanking[], ex: Partial<YieldRankingsResponse> = {}, at = nowS() - 30) => mkDb({ ...basePay, updatedAt: at, publication: pub(at), rankings, ...ex }, at);
 const getJson = async (db: ReturnType<typeof mkDb>, url?: URL) => readJson<YieldRankingsResponse & { _meta: { ageSeconds: number; status: string } }>(await handle(db, url), 200);
 const rowOf = async (rankings: YieldRanking[], ex: Partial<YieldRankingsResponse> = {}, at = nowS() - 30) => (await getJson(dbWith(rankings, ex, at))).rankings[0];
 
@@ -141,7 +141,7 @@ describe("handleYieldRankings", () => {
   });
 
   it("keeps unavailable safety null once live and incompatible publish-time snapshots expire", async () => {
-    const at = nowS() - (24 * 3600 + 60), db = mkDb(basePay, at);
+    const at = nowS() - (24 * 3600 + 60), db = dbWith([baseRow], {}, at);
     mIdx.mockResolvedValueOnce(idxSrc([["usdc-circle", 88, "A"]], { ...v9Id("report-cards:v9:other"), evaluationBuildDigest: "c".repeat(64) }, at));
     const res = await handle(db), body = await readJson<YieldRankingsResponse>(res, 200);
     expect(body.rankings[0]).toMatchObject({ safetyScore: null, safetyGrade: null, safetyReason: "safety-snapshot-unavailable", pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing" });
@@ -503,7 +503,7 @@ describe("handleYieldRankings", () => {
 
   it.each([null, YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC - 30])("expires held safety from its own timestamp (age %s)", async (age) => {
     const at = nowS();
-    const db = mkDb({ ...basePay, provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: age == null ? null : at - age, publicationGenerationId: "safety-original" } } }, at);
+    const db = mkDb({ ...basePay, updatedAt: at, publication: pub(at), provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: age == null ? null : at - age, publicationGenerationId: "safety-original" } } }, at);
     failIdx();
     if (age != null) {
       const response = await handle(db);
@@ -515,13 +515,23 @@ describe("handleYieldRankings", () => {
     const ex = await getJson(db); expect(ex.rankings[0].safetyScore).toBeNull(); expect(ex.provenance?.liveSafetyHydration?.fallback).toBeUndefined();
   });
 
+  it.each(["", "?projection=summary"])("rejects mismatched publication clocks %s", async (query) => {
+    const at = nowS(), old = at - 172800;
+    for (const [root, publication] of [[old, old], [at, old], [old, at]]) {
+      const res = await handle(dbWith([], { updatedAt: root, publication: pub(publication) }, at), new URL("https://x/" + query));
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+    }
+    expect(mIdx).not.toHaveBeenCalled();
+  });
+
   it.each([0, 6 * 3600 + 1, 12 * 3600 + 1])("serves matching strict freshness contracts at age %s", async (age) => {
-    const at = nowS(), db = mkDb(basePay, at); vi.setSystemTime((at + age) * 1000);
+    const at = nowS(), db = dbWith([baseRow], {}, at); vi.setSystemTime((at + age) * 1000);
     const [fRes, sRes] = [await handle(db), await handle(db, new URL("https://example.com/api/yield-rankings?projection=summary"))];
     const full = RespSchema.parse(await fRes.json()), sum = SumSchema.parse(await sRes.json());
     expect(full._meta).toEqual(sum._meta);
     expect(full._meta).toMatchObject({ updatedAt: at, ageSeconds: age, assessedAt: at + age, freshBudgetSec: 6 * 3600, degradedBudgetSec: 12 * 3600, status: age === 0 ? "fresh" : age > 12 * 3600 ? "stale" : "degraded" });
-    for (const r of [fRes, sRes]) if (age > 6 * 3600) { expect(full._meta?.reason).toBe("yield-publication-age"); expect(r.headers.get("Cache-Control")).toBe("no-store"); expect(r.headers.get("Warning")).toContain("110"); }
+    for (const r of [fRes, sRes]) if (age > 6 * 3600) { expect(full._meta?.reason).toBe("yield-publication-age"); expect(r.headers.get("X-Data-Freshness-Reason")).toBe(full._meta?.reason); expect(r.headers.get("Cache-Control")).toBe("no-store"); expect(r.headers.get("Warning")).toContain("110"); }
   });
 
   it.each([

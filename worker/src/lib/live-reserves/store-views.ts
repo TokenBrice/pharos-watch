@@ -93,7 +93,8 @@ function buildSyncView(
     ...(syncState?.warnings.map((warning) => warning.message) ?? []),
     ...(overrides.extraWarnings ?? []),
   ];
-  const lastError = overrides.lastErrorOverride ?? syncState?.lastError ?? null;
+  // Keep the bounded snapshot diagnosis ahead of a potentially long upstream error.
+  const lastError = [overrides.lastErrorOverride, syncState?.lastError].filter(Boolean).join(" | ");
   const failureCategory = typeof syncState?.metadata.failureCategory === "string"
     ? syncState.metadata.failureCategory
     : undefined;
@@ -126,7 +127,7 @@ function describeSnapshotIssue(issue: SnapshotIntegrityIssue): string {
     case "invalid-sum":
       return issue.message;
     case "unknown-adapter-source":
-      return "Stored live reserve snapshot references an unknown adapter";
+      return "Stored live reserve snapshot has unknown adapter provenance";
     default:
       return "Stored live reserve snapshot is invalid";
   }
@@ -231,7 +232,7 @@ export async function resolveReserveResult(
 
   const snapshotIntegrityWarning = consistentSnapshot.issue
     ? describeSnapshotIssue(consistentSnapshot.issue)
-    : inconsistent ? "Stored live reserve snapshot has inconsistent evidence"
+    : inconsistent ? "Stored snapshot has inconsistent evidence"
     : fatalSnapshot ? "Stored live reserve snapshot contains fatal warnings"
       : expiredComposition ? "Stored live reserve composition is past its reviewed attestation budget" : null;
   const statusOverride = snapshotIntegrityWarning

@@ -1,4 +1,4 @@
-import { logWorkerEventArgs } from "../lib/structured-log";
+import { logWorkerEvent, logWorkerEventArgs } from "../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronProgressReporter, CronResult } from "../lib/cron-logger";
 import { sealAcceptedReserveGeneration } from "../lib/accepted-reserve-generation";
@@ -52,6 +52,7 @@ import { createD1CostTracker } from "../lib/d1-cost";
 import { resolveReserveFeedReviews } from "../lib/reserve-feed-reviews";
 
 interface ReserveCoinQueueResult {
+  degraded: number | null;
   counts: LiveReserveQueueCounts;
   warningMessages: string[];
   coinsWithErrors: string[];
@@ -116,6 +117,7 @@ async function runReserveCoinQueue(args: {
   fullQueue: readonly ConfiguredCoin[];
   telemetry: AdapterLatencyCollector;
 }): Promise<ReserveCoinQueueResult> {
+  let degraded: number | null = 0;
   const counts: LiveReserveQueueCounts = {
     synced: 0,
     failed: 0,
@@ -313,6 +315,10 @@ async function runReserveCoinQueue(args: {
       } : undefined,
     });
     counts.attemptedCoins++;
+    // A warning may be informational. Older producers omit the persisted status on sync.
+    const attemptStatus = result.persistedFailure?.lastStatus ?? result.attemptStatus;
+    if (attemptStatus === "degraded" && degraded != null) degraded++;
+    if (attemptStatus == null && result.status === "synced" && result.hasWarnings) degraded = null;
     phaseTimings.adapter += result.adapterDurationMs;
     phaseTimings.d1CoinPersistence += result.d1DurationMs;
     if (result.persistedFailure && reviewCandidates.has(coin.id)) persistedFailures.push(result.persistedFailure);
@@ -372,6 +378,7 @@ async function runReserveCoinQueue(args: {
   }
 
   return {
+    degraded,
     counts,
     warningMessages,
     coinsWithErrors,
@@ -535,16 +542,34 @@ export async function syncLiveReserves(
     adapterLatency: telemetry.finalize(),
     adapterTelemetryProgress: telemetry.progress(),
   });
+  const parsedMetadata: unknown = JSON.parse(result.metadata ?? "{}");
+  const metadata: Record<string, unknown> = parsedMetadata && typeof parsedMetadata === "object" && !Array.isArray(parsedMetadata)
+    ? Object.fromEntries(Object.entries(parsedMetadata))
+    : {};
+  const finalizationDeadlineMs = typeof metadata.finalizationDeadlineMs === "number" ? metadata.finalizationDeadlineMs : undefined;
   if (checkpointIdentity && queueResult.counts.deferredCoins === 0) {
-    const accepted = await sealAcceptedReserveGeneration(db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result);
+    const accepted = await sealAcceptedReserveGeneration(
+      db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result,
+      undefined, { signal, deadlineMs: finalizationDeadlineMs },
+    );
     if (accepted) {
-      result.metadata = JSON.stringify({ ...JSON.parse(result.metadata ?? "{}"), acceptedReserveGenerationId: accepted.generationId, acceptedReserveContentSha256: accepted.contentSha256 });
+      metadata.acceptedReserveGenerationId = accepted.generationId;
+      metadata.acceptedReserveContentSha256 = accepted.contentSha256;
     }
   }
+  const { attemptedCoins, synced, failed, circuitSkipped, deferredCoins } = queueResult.counts;
+  logWorkerEvent({
+    scope: "handler", level: "info", job: "sync-live-reserves", event: "reserve_sync_slice_complete",
+    message: "Live reserve sync slice completed", status: result.status,
+    metadata: {
+      wallTimeMs: Date.now() - runStartedMs, startIndex, coinCount: cohortTotal, admitted: attemptedCoins,
+      synced, degraded: queueResult.degraded, errors: failed, circuitSkipped, deferredCoins,
+    },
+  });
   return {
     ...result,
     metadata: JSON.stringify({
-      ...JSON.parse(result.metadata ?? "{}"),
+      ...metadata,
       d1Cost: d1Cost.snapshot(),
       resourcePressure: getRequestResourceSnapshot(effectiveAdapterCtx, "terminal"),
     }),

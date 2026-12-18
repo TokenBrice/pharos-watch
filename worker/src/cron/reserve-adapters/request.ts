@@ -210,9 +210,15 @@ export function getCachedRequest<T>(
   key: string,
   factory: () => Promise<CachedRequestValue<T>>,
   ctx?: AdapterContext,
+  bypassCache = false,
 ): Promise<T> {
   const cache = getRequestCache(ctx);
-  if (!cache) return factory().then(({ value }) => value);
+  // Caller-specific observers and validators must see the actual response,
+  // even when another request with identical transport options is pending.
+  if (!cache || bypassCache) {
+    if (cache) getRequestCacheState(cache).cacheBypassed = true;
+    return factory().then(({ value }) => value);
+  }
   const state = getRequestCacheState(cache);
   reconcileRequestCache(cache, state);
   const cached = state.pending.get(key) ?? cache.get(key);
@@ -261,14 +267,11 @@ export async function fetchJsonWithRetry<T = unknown>(
     const value = await request.execute<T>(observation.onBodyRead);
     return { value, cacheBytes: observation.intakeBytes == null ? null : 8 * observation.intakeBytes, basis: "intake-estimate" };
   });
-  if (options?.onResponse) {
-    if (ctx?.requestCache) getRequestCacheState(ctx.requestCache).cacheBypassed = true;
-    return (await factory()).value;
-  }
   return getCachedRequest(
     `json-get:${url}:${timeoutMs}${serializeRetryOptionsForCache(options)}:${redirect}:${serializeHeadersForCache(headers)}`,
     factory,
     ctx,
+    !!options?.onResponse,
   );
 }
 
@@ -287,14 +290,11 @@ export async function fetchJsonPostWithRetry<T = unknown>(
     const value = await request.execute<T>(observation.onBodyRead);
     return { value, cacheBytes: observation.intakeBytes == null ? null : 8 * observation.intakeBytes, basis: "intake-estimate" };
   });
-  if (options?.onResponse) {
-    if (ctx?.requestCache) getRequestCacheState(ctx.requestCache).cacheBypassed = true;
-    return (await factory()).value;
-  }
   return getCachedRequest(
     `json-post:${url}:${timeoutMs}:${serializedBody}${serializeRetryOptionsForCache(options)}:${redirect}:${serializeHeadersForCache(headers)}`,
     factory,
     ctx,
+    !!options?.onResponse,
   );
 }
 
@@ -362,6 +362,7 @@ export async function fetchTextResponseWithRetry(
     `text-response-get:${url}:${timeoutMs}${serializeRetryOptionsForCache(options)}:${redirect}:${serializeHeadersForCache(headers)}`,
     () => fetchTextResponse(url, signal, timeoutMs, headers, ctx, options),
     ctx,
+    !!options?.validateResponse,
   );
 }
 
@@ -381,6 +382,7 @@ export async function fetchTextWithRetry(
       return { value: response.value.body, cacheBytes: response.cacheBytes == null ? null : response.cacheBytes - 512, basis: response.basis };
     },
     ctx,
+    !!options?.validateResponse,
   );
 }
 

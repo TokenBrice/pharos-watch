@@ -28,6 +28,7 @@ import { loadSupplementalSourceFamilies, type SupplementalDedupeDiscardedValue }
 import {
   getSupplementalFamilyStaleThresholdSec,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+  SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   type SupplementalSourceFamilyKey,
 } from "./yield-sync/family-registry";
 import type { ResolvedYieldCandidate } from "./yield-sync/types";
@@ -38,11 +39,7 @@ const SUPPLEMENTAL_DEDUPE_DISCARDED_VALUE_LIMIT = 5;
 export interface SyncYieldSupplementalOptions {
   /** Selected families share the existing global supplemental lease and outcome row. */
   families?: readonly SupplementalSourceFamilyKey[];
-  /**
-   * Group catch-up keeps the newest selected marker gate. A single-family
-   * producer tail skips only with a validated recent snapshot and no failed
-   * outcome, so a sibling's publication cannot defer that family's recovery.
-   */
+  /** Skip each family only with a proven recent snapshot and no failed outcome. */
   catchUpMinMarkerAgeSec?: number;
   /** Optional Pendle API key forwarded as `Authorization: Bearer`. */
   pendleApiKey?: string | null;
@@ -147,8 +144,10 @@ async function loadSupplementalCatchUpEvidence(
     const row = familyCacheRows.get(getYieldSupplementalFamilyCacheKey(family));
     if (!row || !Number.isSafeInteger(row.updatedAt) || row.updatedAt <= 0 || row.updatedAt > nowSec) continue;
     newestMarkerSec = newestMarkerSec == null ? row.updatedAt : Math.max(newestMarkerSec, row.updatedAt);
+    // A daily family must not consume every catch-up opportunity between fetches.
+    const cadenceSec = Math.max(maxAgeSec, SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].fetchCadenceSec ?? 0);
     const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, nowSec);
-    if (!parsed || parsed.updatedAt !== row.updatedAt || parsed.ageSeconds >= maxAgeSec
+    if (!parsed || parsed.updatedAt !== row.updatedAt || parsed.ageSeconds >= cadenceSec
       || parsed.sourceCount !== parsed.candidates.length) continue;
     const payload = SupplementalFamilyCacheEnvelopeSchema.parse(JSON.parse(row.value) as unknown);
     if (payload.source !== "sync-yield-supplemental" || (payload.updatedAtV2 ?? payload.updatedAt) !== row.updatedAt
@@ -168,10 +167,10 @@ export async function syncYieldSupplemental(
 ): Promise<CronResult> {
   signal?.throwIfAborted();
   const startSec = Math.floor(Date.now() / 1000);
-  const families = options?.families ?? SUPPLEMENTAL_SOURCE_FAMILY_KEYS;
+  let families = options?.families ?? SUPPLEMENTAL_SOURCE_FAMILY_KEYS;
   // Read failures must not erase sibling diagnostics. Scheduled callers hold
   // the same supplemental lease across this read, family writes and merge.
-  const previousOutcomeRow = options?.families
+  const previousOutcomeRow = options?.families || options?.catchUpMinMarkerAgeSec != null
     ? (await getCaches(db, [getYieldSupplementalRunOutcomeCacheKey()])).get(getYieldSupplementalRunOutcomeCacheKey())
     : null;
   signal?.throwIfAborted();
@@ -179,17 +178,26 @@ export async function syncYieldSupplemental(
     ? parseYieldSupplementalRunOutcomeDetailed(previousOutcomeRow.value)
     : null;
   const catchUpMinMarkerAgeSec = options?.catchUpMinMarkerAgeSec;
+  const degradedOnlyRetries = new Set<SupplementalSourceFamilyKey>();
   if (catchUpMinMarkerAgeSec != null) {
     const { newestMarkerSec: newestFamilyMarkerSec, provenFamilies } =
       await loadSupplementalCatchUpEvidence(db, startSec, catchUpMinMarkerAgeSec, families);
     signal?.throwIfAborted();
     const newestFamilyMarkerAgeSec =
       newestFamilyMarkerSec == null ? null : Math.max(0, startSec - newestFamilyMarkerSec);
-    const artifactProven = provenFamilies.length === families.length;
-    const selectedFamilyFailed = previousOutcome?.degradedFamilies.some((family) => families.includes(family)) ?? false;
-    if (newestFamilyMarkerAgeSec != null && newestFamilyMarkerAgeSec < catchUpMinMarkerAgeSec
-      && (families.length !== 1 || (artifactProven && !selectedFamilyFailed))) {
-      const reason = artifactProven ? "supplemental-catch-up-not-due" : "supplemental-catch-up-marker-not-due";
+    const provenSet = new Set(provenFamilies.map((entry) => entry.family));
+    families = families.filter((family) => {
+      if (!provenSet.has(family)) return true;
+      if (!previousOutcome?.degradedFamilies.includes(family)) return false;
+      const lastAttempt = previousOutcome.degradedCatchUpAttemptedAt?.[family];
+      if (lastAttempt != null && lastAttempt <= startSec && startSec - lastAttempt < catchUpMinMarkerAgeSec) {
+        return false;
+      }
+      degradedOnlyRetries.add(family);
+      return true;
+    });
+    if (families.length === 0) {
+      const reason = "supplemental-catch-up-not-due";
       return {
         status: "skipped_neutral",
         itemCount: 0,
@@ -199,7 +207,7 @@ export async function syncYieldSupplemental(
           newestFamilyMarkerAgeSec,
           minMarkerAgeSec: catchUpMinMarkerAgeSec,
           syncStartSec: startSec,
-          artifactProven,
+          artifactProven: true,
           provenFamilies,
         }),
         productivity: { productive: false, reason },
@@ -487,6 +495,16 @@ export async function syncYieldSupplemental(
   ];
   const mergedReasons = Object.fromEntries(Object.entries(previousOutcome?.degradedFamilyReasons ?? {})
     .filter(([family]) => !families.includes(family as SupplementalSourceFamilyKey)));
+  const mergedDegradedCatchUp: Partial<Record<SupplementalSourceFamilyKey, number>> = {
+    ...previousOutcome?.degradedCatchUpAttemptedAt,
+  };
+  for (const family of families) {
+    if (catchUpMinMarkerAgeSec != null && degradedOnlyRetries.has(family) && degradedFamilies.includes(family)) {
+      mergedDegradedCatchUp[family] = startSec;
+    } else {
+      delete mergedDegradedCatchUp[family];
+    }
+  }
   await setCache(
     db,
     getYieldSupplementalRunOutcomeCacheKey(),
@@ -496,6 +514,7 @@ export async function syncYieldSupplemental(
       startSec,
       { ...mergedReasons, ...degradedFamilyReasons },
       { ...previousOutcome?.familySnapshotHashes, ...familySnapshotHashes },
+      mergedDegradedCatchUp,
     ),
     signal,
   );

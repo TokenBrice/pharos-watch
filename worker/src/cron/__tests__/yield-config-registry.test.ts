@@ -26,7 +26,9 @@ import {
   INTENTIONAL_GAP_REASONS,
   YIELD_ADAPTER_LIFECYCLE,
 } from "../../lib/yield-config/yield-config-rate-sources";
-import { isPriceDerivedYieldEligible } from "../../lib/yield-config/yield-config-registry";
+import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY } from "../yield-sync/sources-optional";
+import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
+import { isPriceDerivedYieldEligible, NON_HOLDER_YIELD_SOURCES } from "../../lib/yield-config/yield-config-registry";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 
 const onChainIds = new Set(ON_CHAIN_RATE_CONFIGS.map((config) => config.stablecoinId));
@@ -283,15 +285,42 @@ describe("yield config registry", () => {
     }
   });
 
-  it("projects every authored source into its yield-bearing manifest entry", () => {
+  it("requires an active holder, standalone reader or declared non-holder for every source", () => {
+    const remaining = new Map<string, string>(Object.entries(NON_HOLDER_YIELD_SOURCES));
+    const active = new Set(TRACKED_STABLECOINS.filter(isActiveStablecoinMeta).map(({ id }) => id));
+    for (const id of [...Object.keys(EXPLICIT_YIELD_SOURCE_POOL_MAP), ...Object.keys(AUTO_LENDING_POOL_MAP)]) {
+      expect(active.has(id), id).toBe(true);
+    }
     const assertStrategy = (stablecoinId: string, kind: string, sourceKey: string | null, label?: string) => {
       const entry = YIELD_ADAPTER_MANIFEST.find((row) => row.stablecoinId === stablecoinId);
-      if (!entry) return;
-      const matches = entry.strategies.filter((strategy) => strategy.kind === kind);
+      if (kind !== "intentional-gap" && !activeYieldCoins.some((coin) => coin.id === stablecoinId)) {
+        const key = `${kind}:${stablecoinId}`;
+        const owner = remaining.get(key);
+        if (owner === "dormant-frozen") expect(FROZEN_IDS.has(stablecoinId), key).toBe(true);
+        else {
+          expect(active.has(stablecoinId), key).toBe(true);
+          if (kind === "protocol-api") {
+            expect(STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY).toContainEqual(expect.objectContaining({ stablecoinId, sourceKey }));
+            return;
+          }
+          if (owner?.startsWith("linked-receipt:")) {
+            const id = owner.split(":")[1];
+            expect(activeYieldCoins.find((coin) => coin.id === id)?.variantOf).toBe(stablecoinId);
+            expect(YIELD_POOL_MAP[id]).toBe(sourceKey);
+          }
+        }
+        expect(remaining.delete(key), key).toBe(true);
+        return;
+      }
+      expect(entry, stablecoinId).toBeDefined();
+      const matches = entry!.strategies.filter((strategy) => strategy.kind === kind);
       expect(matches, stablecoinId).toHaveLength(1);
       expect(matches[0], stablecoinId).toMatchObject({ sourceKey, ...(label ? { label } : {}) });
     };
     for (const [id, pool] of Object.entries(YIELD_POOL_MAP)) assertStrategy(id, "native-pool", pool);
+    for (const [id, variant] of Object.entries(YIELD_VARIANT_MAP)) assertStrategy(id, "variant-pool", null, variant.variantSymbol);
+    for (const [id, group] of Object.entries(YIELD_WEIGHTED_POOL_GROUPS)) assertStrategy(id, "weighted-pool", group.sourceKey);
+    for (const id of PRICE_DERIVED_FALLBACK_IDS) assertStrategy(id, "price-derived", "price-derived");
     for (const config of ON_CHAIN_RATE_CONFIGS) {
       assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));
     }
@@ -299,6 +328,7 @@ describe("yield config registry", () => {
     for (const [id, config] of Object.entries(DIRECT_PROTOCOL_API_STRATEGIES)) {
       assertStrategy(id, "protocol-api", config.sourceKey, config.label);
     }
+    expect([...remaining.keys()]).toEqual([]);
     for (const entry of YIELD_ADAPTER_MANIFEST) {
       const { stablecoinId, strategies } = entry;
       const reason = INTENTIONAL_GAP_REASONS[stablecoinId];

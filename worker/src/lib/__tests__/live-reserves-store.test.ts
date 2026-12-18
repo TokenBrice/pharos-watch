@@ -28,7 +28,7 @@ import { getConfiguredLiveReserveCoins } from "../live-reserves/store-shared";
 import { emptyReserveComposition } from "../status/derived-data";
 import { evaluateReserveCompositionStatus } from "../status/evaluation-rules";
 import { parseSnapshotMetadata } from "../live-reserves/store-row-decoding";
-import { decodeLiveReserveRedemptionTelemetry } from "@shared/types/live-reserves";
+import { decodeLiveReserveRedemptionTelemetry, ReserveCompositionOverviewSchema } from "@shared/types/live-reserves";
 import { resolveScheduledSlotPolicy } from "../scheduled-slot-policy";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { beginLiveReserveCheckpoint } from "../reserve-checkpoint";
@@ -40,6 +40,7 @@ vi.mock("../live-reserves/store-shared", async (importOriginal) => {
 
 installYuzuReview();
 
+const verified = { freshnessMode: "verified", sourceTimestamp: 1_000 } as const;
 const fixtures = createLatestSchemaFixtureTracker();
 const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
 const reservePolicy = resolveScheduledSlotPolicy("fourHourlyReserveSync");
@@ -78,7 +79,7 @@ describe("live-reserves-store", () => {
   ] as const)("judges %s effects independently of %s severity and degraded allowlisting (%s)", (effect, severity, allowed, eligible) => {
     const config = WORKER_TRACKED_META_BY_ID.get("iusd-infinifi")!.liveReservesConfig!;
     const record = reserveCompositionInput("retained", {
-      metadata: { freshnessMode: "not-applicable" }, warningCount: 1,
+      metadata: verified, warningCount: 1,
       warnings: [{ code: "reviewed-gap", message: "Retained observation warning", severity, effect }],
     });
     const admission = evaluateLiveReserveAdmission(record, reserveSyncStateInput("retained", { lastStatus: "error" }), {
@@ -94,7 +95,7 @@ describe("live-reserves-store", () => {
     const newer = { code: "newer-unreviewed-report", message: "newer report", severity: "warning", effect: "degraded" } as const;
     const stale = { code: "stale-source-data", message: "stale", severity: "warning", effect: "degraded" } as const;
     const admit = (warnings: (typeof newer | typeof stale)[]) => evaluateLiveReserveAdmission(
-      reserveCompositionInput("retained", { metadata: { freshnessMode: "not-applicable" }, warningCount: warnings.length, warnings }),
+      reserveCompositionInput("retained", { metadata: verified, warningCount: warnings.length, warnings }),
       reserveSyncStateInput("retained", { lastStatus: "degraded" }), { liveReservesConfig: config }, 1_200,
     );
     expect(admit([newer])).toMatchObject({ eligible: true, reasons: [] });
@@ -104,7 +105,7 @@ describe("live-reserves-store", () => {
   it.each(["fatal", "info"] as const)("serves retained %s warnings without promoting fatal evidence", async (effect) => {
     const warnings = JSON.stringify([{ code: "retained-warning", message: "Stored evidence warning", severity: "info", effect }]);
     const composition = reserveCompositionRow({
-      metadata: JSON.stringify({ freshnessMode: "not-applicable" }), warnings, warning_count: 1,
+      metadata: JSON.stringify(verified), warnings, warning_count: 1,
       adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent",
     });
     const state = reserveSyncRow();
@@ -166,15 +167,16 @@ describe("live-reserves-store", () => {
     ['[{"code":"gap","message":"gap","severity":"info"}]', 0],
   ])("quarantines corrupt warning payload %s while retaining healthy peers", async (warnings, warning_count) => {
     const now = 1_800_000_000;
-    const ids = ["iusd-infinifi", "fdusd-first-digital"];
+    const coins = ["iusd-infinifi", "fdusd-first-digital"].map(id => WORKER_TRACKED_META_BY_ID.get(id)!);
     const db = mockD1([
-      queryRows("FROM reserve_composition", ids.map((id) => reserveCompositionRow({
-        stablecoin_id: id, fetched_at: now - 60, attempt_id: "observed", metadata: JSON.stringify({ freshnessMode: "not-applicable" }),
+      queryRows("FROM reserve_composition", coins.map(({ id, liveReservesConfig }) => reserveCompositionRow({
+        stablecoin_id: id, fetched_at: now - 60, attempt_id: "observed",
+        source: liveReservesConfig!.adapter, metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: now - 60 }),
         adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent",
         warnings: id === "iusd-infinifi" ? warnings : "[]", warning_count: id === "iusd-infinifi" ? warning_count : 0,
       }))),
-      queryRows("FROM reserve_sync_state", ids.map((id) => reserveSyncRow({
-        stablecoin_id: id, last_success_at: now - 60, last_attempted_at: now - 60,
+      queryRows("FROM reserve_sync_state", coins.map(({ id, liveReservesConfig }) => reserveSyncRow({
+        stablecoin_id: id, adapter_key: liveReservesConfig!.adapter, last_success_at: now - 60, last_attempted_at: now - 60,
         last_success_attempt_id: "observed", last_attempt_id: "observed",
       }))),
     ]);
@@ -190,7 +192,7 @@ describe("live-reserves-store", () => {
         queryRows("FROM reserve_composition", [reserveCompositionRow({ fetched_at: now - 60, warnings: null, warning_count: null, metadata: "{}" })]),
         queryRows("FROM reserve_sync_state", [reserveSyncRow({
           last_success_at: now - 60, last_attempted_at: now - 60, warnings, warning_count: count,
-          metadata: JSON.stringify({ freshnessMode: "not-applicable" }),
+          metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: now - 60 }),
         })]),
       ]);
       expect((await loadFreshIndependentLiveReserveMap(db, now)).has("iusd-infinifi")).toBe(valid);
@@ -373,9 +375,9 @@ describe("live-reserves-store", () => {
   });
 
   it.each([
-    ["curated-validated adapters map to a curated-validated badge", "frax-frax", "frax", undefined, "Reviewed baseline", "low", "unverified", undefined, "validated-static", "static-validated", { kind: "curated-validated", label: "Curated-Validated" }],
+    ["curated-validated adapters map to a curated-validated badge", "mxnb-juno", "curated-validated", undefined, "Reviewed baseline", "low", "unverified", undefined, "validated-static", "static-validated", { kind: "curated-validated", label: "Curated-Validated" }],
     ["live-fed adapters keep live badge semantics even when evidence class is static-validated", "usdd-tron-dao-reserve", "usdd-data-platform", undefined, "Tracked vaults", "medium", "verified", 1_000, "dynamic-mix", "static-validated", { kind: "live", label: "Live" }],
-    ["single-asset adapters map to a proof badge", "pyusd-paypal", "single-asset", undefined, "Issuer reserves", "very-low", "not-applicable", undefined, "single-bucket", "weak-live-probe", { kind: "proof", label: "Proof" }],
+    ["single-asset adapters map to a proof badge", "jpyc-jpyc", "single-asset", undefined, "Issuer reserves", "very-low", "not-applicable", undefined, "single-bucket", "weak-live-probe", { kind: "proof", label: "Proof" }],
     ["Liquity v1 system collateral adapters map to a live badge", "lusd-liquity", "liquity-v1", "live-reserves:lusd-liquity", "ETH", "very-low", "not-applicable", undefined, "single-bucket", "independent", { kind: "live", label: "Live" }],
   ] as const)("%s", async (_label, stablecoinId, adapterKey, breakerKey, sliceName, risk, freshnessMode, sourceTimestamp, sourceModel, evidenceClass, badge) => {
     const db = makeReservesDb({
@@ -392,7 +394,11 @@ describe("live-reserves-store", () => {
   });
 
   describe("adapter reliability availability", () => {
-    const rows = [{ adapterKey: "infinifi", attempts: 4, ok: 3, degraded: 1, degradedByDesign: 0, error: 0, skipped: 0, successRate: 0.75 }];
+    const zero = { count: 0, rate: 0 };
+    const rows = [{
+      adapterKey: "infinifi", attempts: 4, ok: 3, degraded: 1, degradedByDesign: 0, error: 0, skipped: 0, successRate: 0.75,
+      failureBreakdown: { transport: zero, evidence: { count: 1, rate: 0.25 }, staleness: zero, other: zero },
+    }];
     const overview = async (memo: typeof rows | null) => {
       vi.resetModules();
       const { computeReserveCompositionOverview: read } = await import("../live-reserves/store-overview");
@@ -411,7 +417,7 @@ describe("live-reserves-store", () => {
       expect(await overview([])).toMatchObject({ adapterReliability: [], adapterReliabilityAvailability: { status: "available" } });
       const populated = await overview(rows);
       expect(populated.adapterReliabilityAvailability).toEqual({ status: "available", computedAt: 1000 });
-      expect(populated.adapterReliability).toEqual([expect.objectContaining({ adapterKey: "infinifi", attempts: 4, ok: 3 })]);
+      expect(ReserveCompositionOverviewSchema.parse(populated).adapterReliability).toEqual(rows);
     });
     it("emits available empty evidence for a zero configured cohort", async () => {
       vi.mocked(getConfiguredLiveReserveCoins).mockReturnValueOnce([]);
@@ -501,7 +507,7 @@ describe("live-reserves-store", () => {
     const warn = (code: string) => ({ code, message: code, severity: "warning", effect: "degraded" } as const);
     const inspect = (warnings = "[]", row = {}, state = {}, now = 1_200) => loadPublishedReserveScoringEvidence(
       mockD1([queryRows("reserve_composition", [reserveCompositionRow({
-        attempt_id: attemptId, warnings, warning_count: 1, metadata: JSON.stringify({ freshnessMode: "not-applicable" }), ...row,
+        attempt_id: attemptId, warnings, warning_count: 1, metadata: JSON.stringify(verified), ...row,
       })])]),
       new Map([[id, reserveSyncStateInput(attemptId, { lastStatus: "degraded", ...state })]]), [id], now,
     );
@@ -521,7 +527,7 @@ describe("live-reserves-store", () => {
       for (const [extra, now, operational] of [[[], 1_200, 0], [[warn("new-failure")], 1_200, 1], [[], 1_000_000, 1]] as const) {
         const raw = { warnings: JSON.stringify([...warnings, ...extra]), warning_count: 1 + extra.length };
         const overview = await readOverview(mockD1([
-          queryRows("reserve_composition", [reserveCompositionRow({ ...raw, metadata: JSON.stringify({ freshnessMode: "not-applicable" }) })]),
+          queryRows("reserve_composition", [reserveCompositionRow({ ...raw, metadata: JSON.stringify(verified) })]),
           queryRows("reserve_sync_state", [reserveSyncRow({ ...raw, last_status: "degraded" })]),
         ]), now);
         expect([overview.degradedCoins, overview.healthDegradedCoins]).toEqual([1, operational]);
@@ -649,6 +655,9 @@ describe("live-reserves-store", () => {
     ]);
 
     const scoringMap = await loadFreshIndependentLiveReserveMap(db, now + 100);
+    const prov = scoringMap.provenanceById.get(independentVerified!.coin.id);
+    expect(prov).toMatchObject({ source: independentVerified!.coin.liveReservesConfig!.adapter, fetchedAt: now });
+    expect(prov).not.toHaveProperty("admission");
     expect(scoringMap.get(independentVerified!.coin.id)).toEqual([{ name: "Verified independent reserves", pct: 100, risk: "low" }]);
     expect(scoringMap.get(independentLatestState!.coin.id)).toEqual([{ name: "Latest-state reserves", pct: 100, risk: "medium" }]);
     expect(scoringMap.has(independentUnverified!.coin.id)).toBe(false);

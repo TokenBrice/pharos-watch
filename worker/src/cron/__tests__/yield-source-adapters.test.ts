@@ -300,6 +300,11 @@ describe("fetchHashnoteUsycSource", () => {
   });
 });
 
+const prices = (id: string) => new Map([[id, {
+  price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+  priceObservedAtMode: "upstream" as const, priceUpdatedAt: null,
+}]]);
+
 describe("fetchLiquityV2StabilityPoolSource", () => {
   const TEST_START_SEC = 1_800_000_000;
 
@@ -411,7 +416,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       stubBranchRpc(config, values);
 
       const totalDeposits = values.reduce((total, branch) => total + Number(branch.deposits), 0);
-      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS);
+      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS, prices(config.stablecoinId));
 
       // B11/D8 — the missing stamp made these rows `source-freshness-unknown` and the
       // coin unscorable; keep it pinned so a dropped field fails here instead.
@@ -445,7 +450,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       const activeInterest = values
         .filter((_branch, index) => index !== shutdownIndex)
         .reduce((total, branch) => total + Number(branch.yearlyInterest), 0);
-      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS);
+      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS, prices(config.stablecoinId));
 
       expect(result?.currentApy).toBeCloseTo(75 * activeInterest / totalDeposits, 10);
       expect(result?.sourceTvlUsd).toBe(totalDeposits);
@@ -933,7 +938,7 @@ describe("fetchCurveScrvusdCurrentRateSource", () => {
       "0x2d632692": 1776150466n,
     });
 
-    const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS);
+    const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS, prices("crvusd-curve"));
 
     expect(result).toEqual(
       expect.objectContaining({

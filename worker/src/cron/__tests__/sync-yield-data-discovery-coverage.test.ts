@@ -56,6 +56,10 @@ import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 const readCaches = (rows: Parameters<typeof installYieldCacheReader>[1]) => installYieldCacheReader(vi.mocked(getCache), rows);
+const lusdCache = (now = nowSecs()) => cacheRow({ peggedAssets: [{
+  id: "lusd-liquity", symbol: "LUSD", circulating: { peggedUSD: 10_000_000 },
+  price: 0.99, priceSource: "coingecko", priceObservedAt: now, priceObservedAtMode: "upstream",
+}] }, now);
 const breakersOpen = () => vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
 const rateDerivedConfigs = () => yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
 /** Registers a generic exchangeRate read for id 100; callers empty the list again. */
@@ -508,7 +512,7 @@ describe("syncYieldData", () => {
 
   it("adds conservative B.Protocol LQTY-only APR for LUSD and keeps lending as an alternative source", async () => {
     const db = makeDb();
-    mockHealthyRiskFreeRateCache();
+    readCaches({ stablecoins: lusdCache() });
 
     vi.mocked(getChainRpc).mockReturnValue(makeEthereumRpcMap().get("ethereum"));
 
@@ -560,6 +564,7 @@ describe("syncYieldData", () => {
     expect(maxActiveRpcCalls).toBe(1);
 
     const bprotocolRow = published(db, "lusd-liquity", "onchain:lusd-liquity");
+    expect(bprotocolRow).toMatchObject({ source_tvl_usd: expect.closeTo(12_605_977.61, 2) });
     expect(bprotocolRow?.yield_source).toBe("B.Protocol Stability Pool (LQTY only)");
     expect(bprotocolRow?.yield_type).toBe("lending-vault");
     expect(bprotocolRow?.data_source).toBe("onchain");
@@ -1369,7 +1374,7 @@ describe("syncYieldData", () => {
       }),
     ], { createDb: yieldMockD1 });
 
-    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
+    readCaches({ stablecoins: lusdCache(nowSec), risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
     breakersOpen();
     const testChainRpcs = useEthereumRpcs();
     mockFetch([

@@ -4,6 +4,7 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
+import { runWithOverloadRetry } from "../d1-overload-retry";
 import { beginLiveReserveCheckpoint } from "../reserve-checkpoint";
 import { ACCEPTED_RESERVE_GENERATION_KEY, acceptedReserveMetadataMap, assessConsumedRedemptionReserves, CONSUMED_RESERVE_CARRY_FORWARD_SEC, consumedReserveInput, loadAcceptedReserveGeneration, sealAcceptedReserveGeneration } from "../accepted-reserve-generation";
 import { assessReserveSnapshotFreshness, evaluateLiveReserveAdmission } from "../live-reserves/store-snapshot-state";
@@ -43,7 +44,8 @@ async function harness(slot = CLOCK, fetchedAt = CLOCK - 60) {
     status: Parameters<typeof sealAcceptedReserveGeneration>[4]["status"],
     completedAt = CLOCK,
     checkpoint = identity,
-  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt);
+    options?: Parameters<typeof sealAcceptedReserveGeneration>[6],
+  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt, options);
   return { sqlite, db, ids, seal };
 }
 
@@ -64,6 +66,39 @@ function consumedBinding(generation: Parameters<typeof consumedReserveInput>[0],
 
 describe("producer-owned accepted reserve generations", () => {
   afterEach(() => { for (const sqlite of openDatabases.splice(0)) sqlite.close(); });
+
+  it("checks a lost seal acknowledgement before replay", async () => {
+    const h = await harness();
+    const batch = h.db.batch.bind(h.db);
+    const spy = vi.spyOn(h.db, "batch").mockImplementationOnce(async (statements) => {
+      await batch(statements);
+      throw Error("Network connection lost");
+    });
+    expect(await h.seal("ok")).toEqual(await loadAcceptedReserveGeneration(h.db));
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("only schedules waits that fit the D1 budget", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const ms of [20_000, 5_000, 10]) {
+        const error = Error("resources consumed within a 10 second window");
+        const fn = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(1);
+        const onRetryWait = vi.fn();
+        const pending = runWithOverloadRetry(fn, 1, undefined, {
+          waitOutResourceWindow: true, deadlineMs: Date.now() + ms, onRetryWait,
+        });
+        if (ms === 10) {
+          await expect(pending).rejects.toBe(error);
+          expect(onRetryWait).not.toHaveBeenCalled();
+        } else {
+          await vi.runAllTimersAsync();
+          expect(await pending).toBe(1);
+          expect(onRetryWait.mock.calls[0][1].waitedOutWindow).toBe(ms === 20_000);
+        }
+      }
+    } finally { vi.useRealTimers(); }
+  });
 
   it("seals a complete metadata census with retained successes and explicit absence", async () => {
     const h = await harness();
@@ -135,6 +170,12 @@ describe("producer-owned accepted reserve generations", () => {
     }));
     const accepted = await h.seal("degraded");
     expect(accepted?.members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(0);
+  });
+
+  it("tags deadline expiry as reseal-eligible reserve-seal-deadline", async () => {
+    const h = await harness();
+    await expect(h.seal("ok", CLOCK, undefined, { deadlineMs: Date.now() - 1 }))
+      .rejects.toMatchObject({ code: "reserve-seal-deadline:load-cohort" });
   });
 
   it.each([
@@ -561,7 +602,7 @@ describe("reserve feed review policy", () => {
     await check(s, review, null, history(review, {}, true));
     const r = { ...review, warningCodes: ["same"] };
     for (const effect of ["degraded", "fatal", "invalid"]) {
-      const db = history(r, { warnings: JSON.stringify([{ code: "same", effect }]) });
+      const db = history(r, { warning_count: 1, warnings: JSON.stringify([{ code: "same", message: "same", effect }]) });
       await check(s, r, effect === "degraded" ? r : null, db);
     }
   });

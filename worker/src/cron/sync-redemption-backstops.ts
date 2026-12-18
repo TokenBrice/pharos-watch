@@ -45,6 +45,7 @@ import { mapWithConcurrency } from "../lib/concurrency";
 import { fnv1aHash } from "../lib/hash";
 import type { EvmRpcOptions } from "../lib/evm-rpc";
 import { safeErrorMessage } from "../lib/safe-error-message";
+import { withExitExecutionTiming } from "../lib/exit-execution/runtime";
 import { EvmCodeIdentityError } from "../lib/evm-code-identity-error";
 
 const MISSING_CAPACITY_OK_RATIO = 0.01;
@@ -184,13 +185,18 @@ export async function syncRedemptionBackstops(
   reportProgress?: CronProgressReporter,
 ): Promise<CronResult> {
   throwIfAborted(signal);
-  const now = Math.floor(Date.now() / 1000);
+  const startedAt = Date.now();
+  const now = Math.floor(startedAt / 1000);
+  const inputFailure = (reason: string) => createCronResult({
+    status: "error",
+    metadata: { reason, latencySummary: { loadInputsMs: Date.now() - startedAt } },
+  });
   await reportProgress?.({ stage: "loading-redemption-reserves" });
   let acceptedReserveGeneration;
   try {
     acceptedReserveGeneration = await loadAcceptedReserveGeneration(db);
   } catch (error) {
-    return createCronResult({ status: "error", metadata: { reason: error instanceof AcceptedReserveViewError ? error.reason : "accepted-reserve-view-unavailable" } });
+    return inputFailure(error instanceof AcceptedReserveViewError ? error.reason : "accepted-reserve-view-unavailable");
   }
 
   await reportProgress?.({ stage: "loading-redemption-stablecoins" });
@@ -198,10 +204,7 @@ export async function syncRedemptionBackstops(
     mode: "strict",
   });
   if (!hasUsableStablecoinsPayload(stablecoinsCache)) {
-    return createCronResult({
-      status: "error",
-      metadata: { reason: `stablecoins-cache:${stablecoinsCache.reason}` },
-    });
+    return inputFailure(`stablecoins-cache:${stablecoinsCache.reason}`);
   }
   const supplyMaxAgeSec = STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC;
   const supplyUpdatedAt = stablecoinsCache.updatedAt;
@@ -212,10 +215,7 @@ export async function syncRedemptionBackstops(
     supplyUpdatedAt > now ||
     now - supplyUpdatedAt > supplyMaxAgeSec
   ) {
-    return createCronResult({
-      status: "error",
-      metadata: { reason: "stablecoins-cache:invalid-supply-generation" },
-    });
+    return inputFailure("stablecoins-cache:invalid-supply-generation");
   }
 
   const configuredIds = getConfiguredRedemptionBackstopIds();
@@ -278,13 +278,14 @@ export async function syncRedemptionBackstops(
     }
   }
 
+  const resolveStartedAt = Date.now();
   let completedCount = 0;
   let lastReportedCount = 0;
   let lastProgressAtMs = Date.now();
   let progressReporting = Promise.resolve();
 
   await reportProgress?.({ stage: "resolving-redemption-backstops", itemsDone: 0, itemsTotal: configuredIds.length });
-  const results = await mapWithConcurrency(configuredIds, REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY, async (stablecoinId) => {
+  const resolveRoute = async (stablecoinId: string) => {
     let resolved: RedemptionBackstopEntry | null = null;
     let failed = false;
     let failureReason: RouteFailureReason | null = null;
@@ -350,7 +351,10 @@ export async function syncRedemptionBackstops(
       await progressReporting;
     }
     return { snapshot: resolved, failed, failureReason, directObserverAttempted, directObserverConsumed };
-  }, { signal });
+  };
+  const { value: results, elapsedMs: exitExecutionMs } = await withExitExecutionTiming(() =>
+    mapWithConcurrency(configuredIds, REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY, resolveRoute, { signal }),
+  );
   throwIfAborted(signal);
   await reportProgress?.({ stage: "publishing-redemption-backstops", itemsDone: configuredIds.length, itemsTotal: configuredIds.length });
   throwIfAborted(signal);
@@ -384,6 +388,23 @@ export async function syncRedemptionBackstops(
     // Rebuild disclosures against explicit failed members before final admission.
   }
   throwIfAborted(signal);
+  const latencySummary = {
+    loadInputsMs: resolveStartedAt - startedAt,
+    resolveRoutesMs: Date.now() - resolveStartedAt,
+    exitExecutionMs,
+  };
+  const coverageOutcomeCounts: Record<string, number> = {};
+  const sourceFailures: Record<string, number> = {};
+  const exitExecutionFailures: Record<string, number> = {};
+  for (const { failureReason } of results) {
+    if (failureReason) sourceFailures[failureReason.code] = (sourceFailures[failureReason.code] ?? 0) + 1;
+  }
+  for (const { resolutionState, executionRouteFailures } of snapshots) {
+    coverageOutcomeCounts[resolutionState] = (coverageOutcomeCounts[resolutionState] ?? 0) + 1;
+    for (const { responsibility } of executionRouteFailures ?? []) {
+      exitExecutionFailures[responsibility] = (exitExecutionFailures[responsibility] ?? 0) + 1;
+    }
+  }
   const failedIds = configuredIds.filter((_id, index) => results[index].failed);
   const directObserverAttemptedCount = results.filter((result) => result.directObserverAttempted).length;
   const directObserverConsumedCount = results.filter((result) => result.directObserverConsumed && !result.failed).length;
@@ -453,12 +474,12 @@ export async function syncRedemptionBackstops(
   const allowedMissingCapacityCount = getAllowedMissingCapacityCount(runtimeCapacityConfiguredCount);
   const missingCapacityWithinTolerance = runtimeMissingCapacityCount <= allowedMissingCapacityCount;
   const hasNoActiveConfiguredRows = configuredIds.length > 0 && activeConfiguredCount === 0;
-  const hasBlockingUnresolved = failedIds.length > 0 || criticalUnresolvedCount > 0;
+  const blockingReason = failedIds.length > 0 || criticalUnresolvedCount > 0
+    ? "unresolved-backstop-routes"
+    : hasNoActiveConfiguredRows ? "no-active-configured-rows" : null;
   // The capacity coverage floor is an input-evidence condition over runtime
-  // missing capacity: the sync wrote every snapshot it could resolve, so it
-  // travels as quality, not a degraded run.
+  // missing capacity. Partial gaps are quality findings on admitted runs.
   const capacityCoverageFloorBreached = !missingCapacityWithinTolerance;
-  const hasDegradedSyncSignal = hasBlockingUnresolved || liquidityStale || hasNoActiveConfiguredRows;
   const runMetadata: CronMetadataRecord & RedemptionReserveRunMetadata = {
     reserveViewSchemaVersion: 2,
     reserveGenerationId: acceptedReserveGeneration.generationId,
@@ -493,7 +514,15 @@ export async function syncRedemptionBackstops(
     liquidityStale,
     routeStatusProducer: REDEMPTION_ROUTE_STATUS_PRODUCER.model,
     routeStatusProducerFetches: directObserverAttemptedCount > 0,
+    latencySummary,
+    coverageOutcomeCounts,
+    sourceFailures,
+    ...(Object.keys(exitExecutionFailures).length > 0 ? { exitExecutionFailures } : {}),
     directObserverAttemptedCount,
+    // Bound direct evidence retains its source clock even if a market incident overrides the status.
+    directObserverSucceededCount: results.filter((result) =>
+      result.directObserverAttempted && !result.failed && result.snapshot?.sourceTimestamp != null,
+    ).length,
     directObserverConsumedCount,
     directObserverUnavailableCount: results.filter((result) =>
       result.directObserverAttempted && (!result.directObserverConsumed || result.failed),
@@ -542,13 +571,34 @@ export async function syncRedemptionBackstops(
       : {}),
   };
 
+  // Keep the accepted generation on systemic failure. Impairment alone
+  // is a legitimate adverse observation and must still be published.
+  if (resolvedCount === 0 && (blockingReason || runtimeMissingCapacityCount > 0)) {
+    return createCronResult({
+      status: "error",
+      itemCount: 0,
+      productivity: { productive: false },
+      metadata: {
+        ...runMetadata,
+        synced: 0,
+        writeStatus: "held",
+        reason: blockingReason ?? "no-resolved-backstop-capacity",
+      },
+    });
+  }
+
+  const writeStartedAt = Date.now();
+  // rpcOptions.deadlineMs bounds observer RPCs; do not starve the fenced D1
+  // completion write with an RPC-stage deadline. Cancellation still flows via signal.
   const writeResult = await upsertRedemptionBackstopSnapshots(db, snapshots, {
+    signal,
     expectedCount: configuredIds.length,
     metadata: runMetadata,
   });
   throwIfAborted(signal);
 
   Object.assign(runMetadata, {
+    latencySummary: { ...latencySummary, writeSnapshotMs: Date.now() - writeStartedAt },
     snapshotRunId: writeResult.runId,
     attemptedCount: writeResult.attemptedCount,
     runRowsWrittenCount: writeResult.runRowsWrittenCount,
@@ -566,38 +616,17 @@ export async function syncRedemptionBackstops(
     ...(writeResult.warnings.length > 0 ? { writeWarnings: writeResult.warnings } : {}),
   });
 
-  const hasZeroResolvedCapacityFailure = resolvedCount === 0 && missingCapacityCount > 0;
   const hasPostWriteDegradation = preloadWarnings.length > 0 || writeResult.warnings.length > 0;
-  // `impaired` rows are intentional market-evidence signals (e.g. severe
-  // active depegs), not sync failures: they are excluded from
-  // criticalUnresolvedCount above and never degrade run status on their own.
-  const status: CronResult["status"] =
-    resolvedCount === 0 && (hasBlockingUnresolved || hasZeroResolvedCapacityFailure || hasNoActiveConfiguredRows)
-      ? "error"
-      : hasDegradedSyncSignal || hasPostWriteDegradation
-        ? "degraded"
-        : "ok";
-
-  if (status !== "ok") {
-    runMetadata.reason = hasBlockingUnresolved
-      ? "unresolved-backstop-routes"
-      : hasNoActiveConfiguredRows
-        ? "no-active-configured-rows"
-        : hasZeroResolvedCapacityFailure
-          ? "no-resolved-backstop-capacity"
-          : liquidityStale
-            ? "liquidity-evidence-stale"
-            : "post-write-warnings";
-  }
-
+  const degradedReason = blockingReason ?? (liquidityStale ? "liquidity-evidence-stale"
+    : hasPostWriteDegradation ? "post-write-warnings" : null);
   return createCronResult({
-    status,
+    status: degradedReason ? "degraded" : "ok",
     itemCount: snapshots.length,
     productivity: { productive: writeResult.runRowsWrittenCount > 0 },
     metadata: {
       ...runMetadata,
       ...(writeResult.runRowsWrittenCount > 0 ? { outputPublishedAt: now } : {}),
-      reason: typeof runMetadata.reason === "string" ? runMetadata.reason : "backstops-published",
+      reason: degradedReason ?? "backstops-published",
     },
   });
 }

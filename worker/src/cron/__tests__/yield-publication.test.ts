@@ -183,6 +183,19 @@ describe("yield current-row conflict updates", () => {
     expect(await readYieldRankingsCoinCache(db, xgld.id)).toBeNull();
   });
 
+  it("checks the larger rollback value before touching the accepted generation", async () => {
+    const { db, readLegacy } = rankingsFixture();
+    await publishRankings(db, 100, []);
+    const batch = vi.spyOn(db, "batch");
+    const row = { dataSource: "rate-derived", warningSignals: [], provenance: { sourceFetchedAt: 100 }, padding: "" };
+    const payload = { rankings: [row], publication: { generationId: "200" } };
+    row.padding = "x".repeat(1_950_000 - JSON.stringify(payload).length);
+    const result = await publishRankings(db, 200, [row]);
+    expect(result.publicationStats.largestPayloadBytes).toBeGreaterThan(1_950_000);
+    expect(batch).not.toHaveBeenCalled();
+    expect(readLegacy().publication.generationId).toBe("100");
+  });
+
   it("publishes the USTBL product fetch to rollback readers and the Friday fixing to current readers", async () => {
     const { db, readLegacy, readCurrent } = rankingsFixture();
     const friday = Date.parse("2026-03-13T00:00:00Z") / 1000;
@@ -723,6 +736,26 @@ describe("publishYieldCoordinatorResults", () => {
     const yieldDataInsert = history.find(hasSql("INSERT INTO yield_data"));
     const rows = parseJsonBind<Array<{ publication_state: string }>>(yieldDataInsert);
     expect(rows[0]?.publication_state).toBe("published");
+  });
+
+  it("warns on UTF-8 bytes without suppressing cleanup, then refuses a larger generation before CAS", async () => {
+    const db = makePublicationDb();
+    const previewRankingsPayload = buildPayloadWithObservedAt(startSec);
+    previewRankingsPayload.rankings[0]!.name = "\u20ac".repeat(410_000);
+    const result = await publishFixture({ db, previewRankingsPayload });
+    const value = db.getHistory().find(hasSql("INSERT INTO cache"))!.binds[1] as string;
+    expect(result).toMatchObject({ cacheWriteSkipped: false, publicationStats: {
+      oversize: true, largestPayloadBytes: new TextEncoder().encode(value).byteLength,
+    } });
+    expect(db.getHistory().some(hasSql("publication-generation-retention-delete"))).toBe(true);
+
+    previewRankingsPayload.rankings[0]!.name = "\u20ac".repeat(650_000);
+    const next = makePublicationDb();
+    expect(await publishFixture({ db: next, previewRankingsPayload })).toMatchObject({
+      cacheWriteSkipped: true, casSkipped: false, skipReason: "yield-publication:payload-too-large",
+    });
+    expect(next.getHistory().some(hasSql("INSERT INTO cache"))).toBe(false);
+    expect(next.getHistory().some(hasSql("SET state = 'failed'"))).toBe(true);
   });
 
   it("keeps a committed publication when retention is deferred", async () => {

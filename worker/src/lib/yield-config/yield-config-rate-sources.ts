@@ -19,6 +19,7 @@ function erc4626Rate(
   shareDecimals: 6 | 18,
   assetDecimals: number,
   tvlDecimals: number | null,
+  tvlAsset?: { assetCoinId: string; expectedAssetAddress: string },
 ): OnChainRateConfig {
   const config: OnChainRateConfig = {
     stablecoinId,
@@ -28,7 +29,7 @@ function erc4626Rate(
     decimals: assetDecimals,
     inputAmount: ONE_SHARE_INPUT[shareDecimals],
   };
-  if (tvlDecimals != null) config.tvlRead = { kind: "erc4626-total-assets", decimals: tvlDecimals };
+  if (tvlDecimals != null) config.tvlRead = { kind: "erc4626-total-assets", decimals: tvlDecimals, ...tvlAsset };
   return config;
 }
 
@@ -112,7 +113,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   },
   erc4626Rate("hyperusdca-hyperithm", "monad", "0x78999cc96d2ba0341588c60ccb0e91c6c33cf371", 18, 6, 6),
   erc4626Rate("gusdcq-galaxy", "ethereum", "0x91600e31fbedc72433d4a57f16639cfe661be7d8", 18, 6, 6),
-  erc4626Rate("susdc-spark-v1", "ethereum", "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe", 18, 6, 6),
+  erc4626Rate("susdc-spark-v1", "ethereum", "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe", 18, 6, 6, {
+    assetCoinId: "usdc-circle", expectedAssetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  }),
   // EURCV-denominated totalAssets is not USD TVL.
   erc4626Rate("steakeurcv-steakhouse", "ethereum", "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f", 18, 18, null),
   erc4626Rate("bbqusdc-steakhouse-v2", "ethereum", "0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757", 18, 6, 6),
@@ -125,7 +128,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("sparkusdc-spark", "base", "0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a", 18, 6, 6),
   erc4626Rate("kpkusdcyield-kpk", "ethereum", "0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13", 18, 6, 6),
   // USDat-denominated credit-vault NAV includes preferred-note gains and losses.
-  erc4626Rate("susdat-saturn", "ethereum", "0xd166337499e176bbc38a1fbd113ab144e5bd2df7", 18, 6, 6),
+  erc4626Rate("susdat-saturn", "ethereum", "0xd166337499e176bbc38a1fbd113ab144e5bd2df7", 18, 6, 6, {
+    assetCoinId: "usdat-saturn", expectedAssetAddress: "0x23238f20b894f29041f48d88ee91131c395aaa71",
+  }),
   erc4626Rate("fliteusd-fluid", "ethereum", "0x273da948aca9261043fbdb2a857bc255ecc29012", 18, 6, 6),
   // ZCHF-denominated totalAssets is not USD TVL.
   erc4626Rate("svzchf-frankencoin", "ethereum", "0xe5f130253ff137f9917c0107659a4c5262abf6b0", 18, 18, null),

@@ -7,7 +7,9 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { sha256Hex } from "./hash";
-import { executeAtomicBatch } from "./db";
+import { isD1DeadlineExpiredError, isRetriableD1OverloadError, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { publishFencedAtomicBatch } from "./fenced-atomic-publish";
+import { logWorkerEvent } from "./structured-log";
 import { hasFatalReserveWarnings } from "./live-reserves/store-shared";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { ReserveSnapshotMetadataRecord } from "./live-reserves/store-shared";
@@ -36,12 +38,47 @@ async function decodeAcceptedReserveGeneration(value: string): Promise<AcceptedR
   } catch { throw new AcceptedReserveViewError("accepted-reserve-view-invalid"); }
 }
 
-export async function loadAcceptedReserveGeneration(db: D1Database): Promise<AcceptedReserveGeneration> {
+interface ReserveReadOptions extends OverloadRetryOptions {
+  signal?: AbortSignal;
+}
+
+function readSealRow(db: D1Database, options: ReserveReadOptions, maxRetries = 3) {
+  return runWithOverloadRetry(() => db.prepare("SELECT value FROM cache WHERE key = ?")
+    .bind(ACCEPTED_RESERVE_GENERATION_KEY).first<{ value: string }>(), maxRetries, options.signal, options);
+}
+
+export async function loadAcceptedReserveGeneration(db: D1Database, options: ReserveReadOptions = {}): Promise<AcceptedReserveGeneration> {
   let row: { value: string } | null;
-  try { row = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(ACCEPTED_RESERVE_GENERATION_KEY).first<{ value: string }>(); }
-  catch { throw new AcceptedReserveViewError("accepted-reserve-view-unavailable"); }
+  try { row = await readSealRow(db, options); }
+  catch (error) {
+    logWorkerEvent({ scope: "lib", event: "accepted-reserve-load-failed", message: "Failed to load accepted reserve generation", error });
+    if (options.signal?.aborted) throw error;
+    throw new AcceptedReserveViewError("accepted-reserve-view-unavailable");
+  }
   if (!row) throw new AcceptedReserveViewError("accepted-reserve-view-unavailable");
   return decodeAcceptedReserveGeneration(row.value);
+}
+
+class ReserveSealError extends Error {
+  readonly code: string;
+  constructor(phase: string, cause: unknown) {
+    super(`reserve-seal:${phase}: ${String(cause)}`, { cause });
+    const prefix = isRetriableD1OverloadError(cause)
+      ? "reserve-seal-overload"
+      : isD1DeadlineExpiredError(cause)
+        ? "reserve-seal-deadline"
+        : "reserve-seal";
+    this.code = `${prefix}:${phase}`;
+  }
+}
+
+async function sealPhase<T>(phase: string, options: ReserveReadOptions, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof ReserveSealError || options.signal?.aborted) throw error;
+    throw new ReserveSealError(phase, error);
+  }
 }
 
 interface ProjectedMemberRow {
@@ -54,15 +91,29 @@ interface ProjectedMemberRow {
 }
 
 /** Only the lease-owned producer may publish. The child and acceptance share one D1 transaction. */
-export async function sealAcceptedReserveGeneration(db: D1Database, identity: ScheduledCheckpointIdentity, queueHash: string, memberIds: readonly string[], result: CronResult, completedAtSec = Math.floor(Date.now() / 1000)): Promise<AcceptedReserveGeneration | null> {
+export async function sealAcceptedReserveGeneration(
+  db: D1Database,
+  identity: ScheduledCheckpointIdentity,
+  queueHash: string,
+  memberIds: readonly string[],
+  result: CronResult,
+  completedAtSec = Math.floor(Date.now() / 1000),
+  options: { signal?: AbortSignal; deadlineMs?: number } = {},
+): Promise<AcceptedReserveGeneration | null> {
   if (identity.scheduleKey !== "fourHourlyReserveSync" || identity.job !== "sync-live-reserves" || (result.status !== "ok" && result.status !== "degraded")) return null;
-  const rows = await db.prepare(`WITH cohort AS (SELECT value AS stablecoin_id FROM json_each(?))
+  const retry: ReserveReadOptions = {
+    ...options, waitOutResourceWindow: true,
+    onRetryWait: (delayMs, { attempt, waitedOutWindow }) =>
+      logWorkerEvent({ scope: "lib", level: "warn", event: "reserve-seal-retry", job: identity.job,
+        message: "Waiting to retry reserve seal", metadata: { slotStartedAt: identity.slotStartedAt, delayMs, attempt, waitedOutWindow } }),
+  };
+  const rows = await sealPhase("load-cohort", retry, () => runWithOverloadRetry(() => db.prepare(`WITH cohort AS (SELECT value AS stablecoin_id FROM json_each(?))
     SELECT cohort.stablecoin_id, c.fetched_at, c.source, c.attempt_id, c.metadata, c.warnings, c.warning_count,
       c.adapter_source_model, c.adapter_evidence_class, c.config_fingerprint,
       CASE WHEN json_valid(c.slices) AND json_type(c.slices) = 'array' THEN json_array_length(c.slices) ELSE NULL END AS slice_count,
       s.last_success_at, s.last_success_attempt_id, s.last_attempt_id, s.last_attempted_at, s.last_status, s.metadata AS state_metadata, s.warnings AS state_warnings
     FROM cohort LEFT JOIN reserve_composition c USING (stablecoin_id) LEFT JOIN reserve_sync_state s USING (stablecoin_id)
-    ORDER BY cohort.stablecoin_id`).bind(JSON.stringify(memberIds)).all<ProjectedMemberRow>();
+    ORDER BY cohort.stablecoin_id`).bind(JSON.stringify(memberIds)).all<ProjectedMemberRow>(), 3, retry.signal, retry));
   if (rows.results.length !== memberIds.length || new Set(rows.results.map((row) => row.stablecoin_id)).size !== memberIds.length || rows.results.some((row) => !memberIds.includes(row.stablecoin_id))) throw new Error("accepted reserve member census mismatch");
   const content: Omit<AcceptedReserveGeneration, "contentSha256"> = {
     schemaVersion: 2, generationId: `reserve:${identity.slotStartedAt}:${queueHash}`,
@@ -106,8 +157,7 @@ export async function sealAcceptedReserveGeneration(db: D1Database, identity: Sc
   const binds = [identity.scheduleKey, identity.slotStartedAt, identity.job, identity.attemptNo, identity.executionGeneration, identity.invocationId, queueHash, memberIds.length];
   // Validate the entire prior envelope, not just its root clock. Exact-value CAS
   // repairs invalid acceptance; a concurrent older root may still be superseded.
-  const prior = await db.prepare("SELECT value FROM cache WHERE key = ?")
-    .bind(ACCEPTED_RESERVE_GENERATION_KEY).first<{ value: string }>();
+  const prior = await sealPhase("load-prior", retry, () => readSealRow(db, retry));
   let replacePrior = true;
   if (prior) {
     try {
@@ -117,16 +167,41 @@ export async function sealAcceptedReserveGeneration(db: D1Database, identity: Sc
       if (!(error instanceof AcceptedReserveViewError)) throw error;
     }
   }
-  const results = await executeAtomicBatch(db, [
-    db.prepare(`UPDATE worker_scheduled_checkpoints SET child_dispositions_json = json_set(child_dispositions_json, '$."sync-live-reserves"', 'completed'), updated_at = ? WHERE ${fence} AND json_extract(child_dispositions_json, '$."sync-live-reserves"') IN ('running', 'completed')`).bind(completedAtSec, ...binds),
-    db.prepare(`INSERT INTO cache (key, value, updated_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM worker_scheduled_checkpoints WHERE ${fence} AND json_extract(child_dispositions_json, '$."sync-live-reserves"') = 'completed')
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-      WHERE (cache.value = ? AND ? = 1)
-        OR CASE WHEN json_valid(cache.value) THEN json_extract(cache.value, '$.root.slotStartedAt') < json_extract(excluded.value, '$.root.slotStartedAt') ELSE 0 END`).bind(ACCEPTED_RESERVE_GENERATION_KEY, JSON.stringify(envelope), completedAtSec, ...binds, prior?.value ?? null, replacePrior ? 1 : 0),
-  ], { returnResults: true });
-  if (results[0].meta.changes !== 1) return null;
-  // Single-root idempotency and delayed replays deliberately retain the newer seal.
-  return loadAcceptedReserveGeneration(db);
+  const serialized = JSON.stringify(envelope);
+  const encoder = new TextEncoder();
+  const envelopeBytes = encoder.encode(serialized).byteLength;
+  const priorEnvelopeBytes = prior ? encoder.encode(prior.value).byteLength : null;
+  logWorkerEvent({
+    scope: "lib", level: Math.max(envelopeBytes, priorEnvelopeBytes ?? 0) > 1_000_000 ? "warn" : "info",
+    event: "reserve-seal-bytes", job: identity.job, message: "Reserve seal UTF-8 bind sizes",
+    metadata: { generationId: envelope.generationId, envelopeBytes, priorEnvelopeBytes },
+  });
+  const readback = (allowPastDeadline = false) => sealPhase("readback-seal", retry, async () => {
+    const readOptions = allowPastDeadline ? { ...retry, deadlineMs: undefined, waitOutResourceWindow: false } : retry;
+    const row = await readSealRow(db, readOptions, allowPastDeadline ? 1 : 3);
+    return row ? decodeAcceptedReserveGeneration(row.value) : null;
+  });
+  const published = await sealPhase("seal-batch", retry, () => publishFencedAtomicBatch<AcceptedReserveGeneration | "acknowledged">(db, {
+    ...retry,
+    buildStatements: () => [
+      db.prepare(`UPDATE worker_scheduled_checkpoints SET child_dispositions_json = json_set(child_dispositions_json, '$."sync-live-reserves"', 'completed'), updated_at = ? WHERE ${fence} AND json_extract(child_dispositions_json, '$."sync-live-reserves"') IN ('running', 'completed')`).bind(completedAtSec, ...binds),
+      db.prepare(`INSERT INTO cache (key, value, updated_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM worker_scheduled_checkpoints WHERE ${fence} AND json_extract(child_dispositions_json, '$."sync-live-reserves"') = 'completed')
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+        WHERE (cache.value = ? AND ? = 1)
+          OR CASE WHEN json_valid(cache.value) THEN json_extract(cache.value, '$.root.slotStartedAt') < json_extract(excluded.value, '$.root.slotStartedAt') ELSE 0 END`).bind(ACCEPTED_RESERVE_GENERATION_KEY, serialized, completedAtSec, ...binds, prior?.value ?? null, replacePrior ? 1 : 0),
+    ],
+    committed: ([checkpoint]) => checkpoint.meta.changes === 1 ? "acknowledged" : null,
+    verifyCommitted: async () => {
+      const served = await readback(true);
+      return served?.generationId === envelope.generationId && served.contentSha256 === envelope.contentSha256 ? served : null;
+    },
+  }));
+  // Only an acknowledged checkpoint update may accept an older replay's
+  // retained same-root or newer seal instead of this exact generation.
+  if (published !== "acknowledged") return published;
+  const served = await readback(true);
+  if (!served) throw new AcceptedReserveViewError("accepted-reserve-view-unavailable");
+  return served;
 }
 
 export function acceptedReserveMetadataMap(envelope: AcceptedReserveGeneration, now: number): Map<string, ReserveSnapshotMetadataRecord> {

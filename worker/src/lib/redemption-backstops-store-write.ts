@@ -7,9 +7,15 @@ import { RedemptionReserveRunMetadataSchema } from "@shared/types/reserve-input"
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixMillisecondsToUtcDay } from "@shared/lib/time-buckets";
 import { runWithOverloadRetry } from "./d1-overload-retry";
-import { batchExecute } from "./db";
+import { chunkArray, executeAtomicBatch } from "./db";
+import { publishFencedAtomicBatch } from "./fenced-atomic-publish";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { mentoFpmmIds, withholdMentoMarketPhase } from "./redemption-backstop-capacity/mento-phase";
+
+interface WriteBudget {
+  signal?: AbortSignal;
+  deadlineMs?: number;
+}
 
 export type RedemptionBackstopSnapshotRecord = RedemptionBackstopSnapshotEntry;
 
@@ -25,6 +31,7 @@ export interface RedemptionBackstopRunRetentionResult {
 
 const REDEMPTION_BACKSTOP_RUN_RETENTION_SEC = 14 * DAY_SECONDS;
 const REDEMPTION_BACKSTOP_RUN_RETENTION_BATCH_SIZE = 100;
+const REDEMPTION_BACKSTOP_ORPHAN_ROW_BATCH_SIZE = 500;
 /** Daily history has no current reader; retained 90 days for future track-record use (owner ruling 2026-07-22). */
 const REDEMPTION_BACKSTOP_HISTORY_RETENTION_SEC = 90 * DAY_SECONDS;
 const REDEMPTION_BACKSTOP_HISTORY_RETENTION_BATCH_SIZE = 500;
@@ -278,6 +285,7 @@ async function updateRedemptionBackstopRunMetadata(
   db: D1Database,
   runId: string,
   metadata: Record<string, unknown>,
+  budget: WriteBudget,
 ): Promise<void> {
   await runWithOverloadRetry(() =>
     db
@@ -287,7 +295,7 @@ async function updateRedemptionBackstopRunMetadata(
           WHERE run_id = ?`,
       )
       .bind(JSON.stringify(metadata), runId)
-      .run(),
+      .run(), 3, budget.signal, budget,
   );
 }
 
@@ -382,44 +390,40 @@ function prunableRedemptionBackstopRunsSubquery(): string {
            LIMIT ?`;
 }
 
-/** Delete run rows whose snapshot manifest no longer exists. Bounded per
- * distinct orphan run id (not per scanned row): the candidate set comes from a
- * covering-index DISTINCT scan instead of a full table walk with a correlated
- * manifest probe per row, so an empty pass no longer reads ~28k rows. No
- * INDEXED BY: the shadowed run-id index is queued for an operated drop and
- * the planner falls back to the (snapshot_run_id, stablecoin_id) primary key. */
+/** Find orphan ids via covering-index DISTINCT, then seek just the bounded
+ * rowids. The composite primary key also covers both reads if the redundant
+ * run-id index is dropped. An empty pass never probes a manifest per row. */
 async function deleteOrphanRedemptionBackstopRunRowsBatch(
   db: D1Database,
-  args: { batchSize: number },
+  args: { batchSize: number } & WriteBudget,
 ): Promise<number> {
   const result = await runWithOverloadRetry(() =>
     db
       .prepare(
         `DELETE FROM redemption_backstop_run_rows
-          WHERE snapshot_run_id IN (
-            SELECT rr.snapshot_run_id
-              FROM (
-                SELECT DISTINCT snapshot_run_id
-                  FROM redemption_backstop_run_rows
-              ) AS rr
-             WHERE NOT EXISTS (
-               SELECT 1
-                 FROM redemption_backstop_runs AS manifest
-                WHERE manifest.run_id = rr.snapshot_run_id
+          WHERE rowid IN (
+            SELECT rowid FROM redemption_backstop_run_rows
+             WHERE snapshot_run_id IN (
+               SELECT rr.snapshot_run_id
+                 FROM (SELECT DISTINCT snapshot_run_id FROM redemption_backstop_run_rows) AS rr
+                WHERE NOT EXISTS (
+                  SELECT 1 FROM redemption_backstop_runs AS manifest
+                   WHERE manifest.run_id = rr.snapshot_run_id
+                )
+                LIMIT ?
              )
-             ORDER BY rr.snapshot_run_id ASC
              LIMIT ?
           )`,
       )
-      .bind(args.batchSize)
-      .run(),
+      .bind(args.batchSize, args.batchSize)
+      .run(), 3, args.signal, args,
   );
   return Number(result.meta?.changes ?? 0);
 }
 
 async function deleteRedemptionBackstopHistoryBatch(
   db: D1Database,
-  args: { cutoffDate: number; batchSize: number },
+  args: { cutoffDate: number; batchSize: number } & WriteBudget,
 ): Promise<number> {
   const result = await runWithOverloadRetry(() =>
     db
@@ -434,14 +438,14 @@ async function deleteRedemptionBackstopHistoryBatch(
           )`,
       )
       .bind(args.cutoffDate, args.batchSize)
-      .run(),
+      .run(), 3, args.signal, args,
   );
   return Number(result.meta?.changes ?? 0);
 }
 
 async function deleteRedemptionBackstopRunsBatch(
   db: D1Database,
-  args: { cutoff: number; preserveRunId: string; batchSize: number },
+  args: { cutoff: number; preserveRunId: string; batchSize: number } & WriteBudget,
 ): Promise<number> {
   const result = await runWithOverloadRetry(() =>
     db
@@ -450,7 +454,7 @@ async function deleteRedemptionBackstopRunsBatch(
           WHERE run_id IN (${prunableRedemptionBackstopRunsSubquery()})`,
       )
       .bind(args.cutoff, args.preserveRunId, args.batchSize)
-      .run(),
+      .run(), 3, args.signal, args,
   );
   return Number(result.meta?.changes ?? 0);
 }
@@ -464,9 +468,7 @@ export async function pruneRedemptionBackstopRunRetention(
     preserveRunId: string;
     batchSize?: number;
     maxBatches?: number;
-    deadlineMs?: number;
-    signal?: AbortSignal;
-  },
+  } & WriteBudget,
 ): Promise<RedemptionBackstopRunRetentionResult> {
   const nowSec = input.nowSec ?? Math.floor(Date.now() / 1000);
   const retentionSec = input.retentionSec ?? REDEMPTION_BACKSTOP_RUN_RETENTION_SEC;
@@ -478,6 +480,7 @@ export async function pruneRedemptionBackstopRunRetention(
   let batchesProcessed = 0;
   let truncated = false;
   const warnings: string[] = [];
+  const budget = { signal: input.signal, deadlineMs: input.deadlineMs };
   const stopBeforeNextBatch = () => {
     const shouldStop =
       batchesProcessed >= maxBatches ||
@@ -491,6 +494,7 @@ export async function pruneRedemptionBackstopRunRetention(
     for (;;) {
       if (stopBeforeNextBatch()) break;
       const deletedRuns = await deleteRedemptionBackstopRunsBatch(db, {
+        ...budget,
         cutoff,
         preserveRunId: input.preserveRunId,
         batchSize,
@@ -505,12 +509,13 @@ export async function pruneRedemptionBackstopRunRetention(
   }
 
   try {
+    const orphanBatchSize = input.batchSize ?? REDEMPTION_BACKSTOP_ORPHAN_ROW_BATCH_SIZE;
     for (;;) {
       if (stopBeforeNextBatch()) break;
-      const deletedRows = await deleteOrphanRedemptionBackstopRunRowsBatch(db, { batchSize });
+      const deletedRows = await deleteOrphanRedemptionBackstopRunRowsBatch(db, { ...budget, batchSize: orphanBatchSize });
       batchesProcessed += 1;
       runRowsDeletedCount += deletedRows;
-      if (deletedRows < batchSize) break;
+      if (deletedRows < orphanBatchSize) break;
     }
   } catch (error) {
     const message = toErrorMessage(error);
@@ -523,6 +528,7 @@ export async function pruneRedemptionBackstopRunRetention(
     for (;;) {
       if (stopBeforeNextBatch()) break;
       const deletedHistory = await deleteRedemptionBackstopHistoryBatch(db, {
+        ...budget,
         cutoffDate: historyCutoff,
         batchSize: REDEMPTION_BACKSTOP_HISTORY_RETENTION_BATCH_SIZE,
       });
@@ -535,6 +541,7 @@ export async function pruneRedemptionBackstopRunRetention(
     warnings.push(`Daily-history retention prune failed: ${message}`);
   }
 
+  if (input.signal?.aborted || (input.deadlineMs != null && Date.now() >= input.deadlineMs)) truncated = true;
   if (truncated) {
     warnings.push("Retention prune truncated by its per-invocation work budget; stale rows remain eligible");
   }
@@ -553,6 +560,7 @@ export async function pruneRedemptionBackstopRunRetention(
 async function countRunRows(
   db: D1Database,
   runId: string,
+  budget: WriteBudget,
 ): Promise<{ rowCount: number; minUpdatedAt: number | null; maxUpdatedAt: number | null }> {
   const row = await runWithOverloadRetry(() =>
     db
@@ -564,7 +572,7 @@ async function countRunRows(
           WHERE snapshot_run_id = ?`,
       )
       .bind(runId)
-      .first<{ row_count: number | null; min_updated_at: number | null; max_updated_at: number | null }>(),
+      .first<{ row_count: number | null; min_updated_at: number | null; max_updated_at: number | null }>(), 3, budget.signal, budget,
   );
   return {
     rowCount: Number(row?.row_count ?? 0),
@@ -582,7 +590,7 @@ export async function upsertRedemptionBackstopSnapshots(
     runId?: string;
     retentionSec?: number;
     nowSec?: number;
-  },
+  } & WriteBudget,
 ) {
   if (records.length === 0) {
     return {
@@ -607,6 +615,8 @@ export async function upsertRedemptionBackstopSnapshots(
     RedemptionReserveRunMetadataSchema.shape.stablecoinsInput.parse(options.metadata.stablecoinsInput);
   }
   const runId = options?.runId ?? createRedemptionBackstopRunId();
+  const budget = { signal: options?.signal, deadlineMs: options?.deadlineMs };
+  const retry = { ...budget, waitOutResourceWindow: true };
   const startedAt = Math.floor(Date.now() / 1000);
   const snapshotDate = bucketUnixMillisecondsToUtcDay(Date.now()) / 1000;
   const expectedCount = options?.expectedCount ?? records.length;
@@ -638,7 +648,7 @@ export async function upsertRedemptionBackstopSnapshots(
           writeStatus: "running",
           writePhase,
         }),
-      }).run(),
+      }).run(), 3, budget.signal, retry,
     );
     runStarted = true;
 
@@ -649,9 +659,11 @@ export async function upsertRedemptionBackstopSnapshots(
     }
     // Run rows are the immutable snapshot source. They must be complete before
     // the run can become readable.
-    runRowsWrittenCount = await batchExecute(db, runRowStatements, 30);
+    for (const batch of chunkArray(runRowStatements, 30)) {
+      runRowsWrittenCount += await executeAtomicBatch(db, batch, retry);
+    }
 
-    const rowCount = await countRunRows(db, runId);
+    const rowCount = await countRunRows(db, runId, retry);
     runRowsWrittenCount = rowCount.rowCount;
     if (rowCount.rowCount !== records.length) {
       throw new Error(`Redemption backstop run ${runId} wrote ${rowCount.rowCount}/${records.length} immutable rows`);
@@ -663,37 +675,50 @@ export async function upsertRedemptionBackstopSnapshots(
     writePhase = "complete-manifest";
     // Copy this run's bounded cohort and admit it in one transaction so failed
     // publication cannot destroy previous daily closes or expose an interim run.
-    const [history, completion] = await runWithOverloadRetry(() => db.batch([
-      buildHistoryUpsert(db, snapshotDate, runId),
-      buildRunCompleteUpdate(db, {
-        runId,
-        completedAt: Math.floor(Date.now() / 1000),
-        writtenCount: rowCount.rowCount,
-        minUpdatedAt,
-        maxUpdatedAt,
-        metadata: buildWriteMetadata(options?.metadata, {
+    const publishedCount = await publishFencedAtomicBatch(db, {
+      ...retry,
+      buildStatements: () => [
+        buildHistoryUpsert(db, snapshotDate, runId),
+        buildRunCompleteUpdate(db, {
           runId,
-          attemptedCount,
-          expectedCount,
-          runRowsWrittenCount: rowCount.rowCount,
-          historyWrittenCount: rowCount.rowCount,
-          retentionRunRowsDeletedCount,
-          retentionRunsDeletedCount,
-          writeStatus: "completed",
-          writePhase,
+          completedAt: Math.floor(Date.now() / 1000),
+          writtenCount: rowCount.rowCount,
+          minUpdatedAt,
+          maxUpdatedAt,
+          metadata: buildWriteMetadata(options?.metadata, {
+            runId,
+            attemptedCount,
+            expectedCount,
+            runRowsWrittenCount: rowCount.rowCount,
+            historyWrittenCount: rowCount.rowCount,
+            retentionRunRowsDeletedCount,
+            retentionRunsDeletedCount,
+            writeStatus: "completed",
+            writePhase,
+          }),
         }),
-      }),
-    ]));
-    if ((completion.meta?.changes ?? 0) <= 0) {
+      ],
+      committed: ([history, completion]) => completion.meta.changes === 1 ? history.meta.changes : null,
+      verifyCommitted: async () => {
+        const readOptions = { ...retry, deadlineMs: undefined, waitOutResourceWindow: false };
+        const completed = await runWithOverloadRetry(() => db.prepare(
+          `SELECT written_count FROM redemption_backstop_runs
+            WHERE run_id = ? AND status = 'completed' AND completed_at IS NOT NULL
+              AND expected_count = ? AND written_count = ?`,
+        ).bind(runId, expectedCount, rowCount.rowCount).first<{ written_count: number }>(), 1, budget.signal, readOptions);
+        return completed?.written_count ?? null;
+      },
+    });
+    if (publishedCount == null) {
       throw new Error(`Failed to mark redemption backstop run ${runId} completed`);
     }
-
-    historyWrittenCount = Number(history.meta?.changes ?? 0);
+    historyWrittenCount = publishedCount;
 
     const warnings: string[] = [];
     writePhase = "retention";
     try {
       const retention = await pruneRedemptionBackstopRunRetention(db, {
+        ...budget,
         preserveRunId: runId,
         retentionSec: options?.retentionSec,
         nowSec: options?.nowSec,
@@ -726,6 +751,7 @@ export async function upsertRedemptionBackstopSnapshots(
           writeStatus: warnings.length > 0 ? "completed-with-warnings" : "completed",
           writePhase,
         }),
+        budget,
       );
     } catch (error) {
       const message = toErrorMessage(error);

@@ -1,11 +1,11 @@
 import { hasAccountableBookEvidence } from "./accountable-evidence";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { isEthenaStatusClockAdmissible, readNewestReserveTimestamp } from "./source-clocks";
-import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { AcceptedReserveSnapshot } from "@shared/types/accepted-reserve-generation";
 import type {
-  LiveReserveAdapterValidationPolicy,
+  LiveReserveAdapterKey,
   LiveReserveAdmissionRejectionCode,
   LiveReserveSnapshotMetadata,
   ReserveFreshnessView,
@@ -52,14 +52,16 @@ export function hasConsistentSnapshotState(
 export function hasScoringEligibleLiveReserveFreshness(
   metadata: LiveReserveSnapshotMetadata,
   now = Math.floor(Date.now() / 1000),
+  fetchedAt = now,
+  adapter?: LiveReserveAdapterKey,
 ): boolean {
-  if (metadata.diag?.invalidFreshness === true) return false;
-  if (metadata.freshnessMode === "not-applicable") return true;
-  return metadata.freshnessMode === "verified"
-    && typeof metadata.sourceTimestamp === "number"
-    && Number.isFinite(metadata.sourceTimestamp)
-    && metadata.sourceTimestamp > 0
-    && metadata.sourceTimestamp <= now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
+  const { freshnessMode, sourceTimestamp } = metadata;
+  if (metadata.diag?.invalidFreshness === true || (freshnessMode !== "verified" && freshnessMode !== "not-applicable")) return false;
+  const allowed = adapter && getLiveReserveAdapterValidationPolicy(adapter)?.allowedFreshnessModes;
+  if (allowed?.length && !allowed.includes(freshnessMode)) return false;
+  if (sourceTimestamp === undefined) return freshnessMode === "not-applicable";
+  return Number.isFinite(sourceTimestamp) && sourceTimestamp > 0
+    && sourceTimestamp <= Math.min(now, fetchedAt) + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
 }
 
 export function hasUncertainWriteState(syncState: ReserveSyncStateRecord | null | undefined): boolean {
@@ -134,8 +136,7 @@ export function assessReserveSnapshotFreshness(
   const sourceTimestamp = record.metadata.sourceTimestamp;
   if (typeof sourceTimestamp !== "number" || !Number.isFinite(sourceTimestamp)) return fetch;
   const config = coin.liveReservesConfig;
-  const adapter = config && getLiveReserveAdapterDefinition(config.adapter);
-  const validation: LiveReserveAdapterValidationPolicy | undefined = adapter && "validation" in adapter ? adapter.validation : undefined;
+  const validation = config && getLiveReserveAdapterValidationPolicy(config.adapter);
   const { sourceAgeBudgetSec, sourceAgeBudgetCap } = resolveLiveReserveSourceAgeBudget(
     config?.scoring?.maxSourceAgeSec, validation?.maxSourceAgeSec, fetchFreshnessSec,
   );
@@ -181,7 +182,8 @@ export function evaluateLiveReserveAdmission(
       record.metadata, config.params?.bucket === "exposure_split", record.fetchedAt,
     ))) reasons.push("inconsistent-snapshot");
   if (config) {
-    if (typeof record.configFingerprint !== "string"
+    if (record.source !== config.adapter
+      || typeof record.configFingerprint !== "string"
       || !/^[a-f0-9]{64}$/.test(record.configFingerprint)
       || record.configFingerprint !== computeLiveReserveConfigFingerprint(config)) {
       reasons.push("config-mismatch");
@@ -194,7 +196,7 @@ export function evaluateLiveReserveAdmission(
   const newest = readNewestReserveTimestamp(record.metadata, config?.adapter);
   if (freshness?.staleReasons.includes("invalid-fetch-clock")
     || newest === null || (newest !== undefined && newest > record.fetchedAt + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC)
-    || !hasScoringEligibleLiveReserveFreshness(record.metadata, now)) reasons.push("invalid-freshness");
+    || !hasScoringEligibleLiveReserveFreshness(record.metadata, now, record.fetchedAt, config?.adapter)) reasons.push("invalid-freshness");
   // An expired reviewed mix degrades the snapshot at read time too, before the
   // next attempt stamps its `stale-source-data` warning.
   if (hasFatalReserveWarnings(record.warnings)

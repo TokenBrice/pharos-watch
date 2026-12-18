@@ -280,6 +280,7 @@ export interface ParsedYieldSupplementalRunOutcome {
   degradedFamilyReasons: Record<string, string>;
   familySnapshotHashes: Partial<Record<SupplementalSourceFamilyKey, string>>;
   familyCacheResults?: Partial<Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>>;
+  degradedCatchUpAttemptedAt?: Partial<Record<SupplementalSourceFamilyKey, number>>;
 }
 
 export function parseYieldSupplementalRunOutcomeDetailed(
@@ -324,7 +325,14 @@ export function parseYieldSupplementalRunOutcomeDetailed(
         }
       }
     }
-    return { degradedFamilies, degradedFamilyReasons, familySnapshotHashes, familyCacheResults };
+    const degradedCatchUpAttemptedAt: Partial<Record<SupplementalSourceFamilyKey, number>> = {};
+    if (isRecord(parsed.degradedCatchUpAttemptedAt)) {
+      for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
+        const ts = parsed.degradedCatchUpAttemptedAt[family];
+        if (typeof ts === "number" && Number.isSafeInteger(ts) && ts > 0) degradedCatchUpAttemptedAt[family] = ts;
+      }
+    }
+    return { degradedFamilies, degradedFamilyReasons, familySnapshotHashes, familyCacheResults, degradedCatchUpAttemptedAt };
   } catch (err) {
     logWorkerEventArgs("handler", "warn",
       `[yield-sync] Failed to parse supplemental run outcome: ${toErrorMessage(err)}`,

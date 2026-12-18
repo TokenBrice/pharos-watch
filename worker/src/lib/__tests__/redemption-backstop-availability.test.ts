@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import {
@@ -9,6 +9,7 @@ import {
   type ActiveDepegAvailabilityRow,
   type EvaluatedOpenIncident,
 } from "../redemption-backstop/availability";
+import { mergeRedemptionRouteStatus } from "../redemption-backstop/route-status";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import type { ReserveSnapshotMetadataRecord } from "../live-reserves/store";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
@@ -242,15 +243,35 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     expect(result.has("susds-sky")).toBe(false);
   });
 
-  it("prefers the wrapper's own direct depeg over the inherited parent entry", async () => {
+  it.each([true, false])("retains both incidents despite live-open evidence (own price known: %s)", async (known) => {
     const result = await incidentAvailability([
       { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
       { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
-    ], [["usds-sky", -3100], ["susds-sky", -4200]]);
-    const variant = result.get("susds-sky");
-    expect(variant?.activeDepegBps).toBe(4200);
-    expect(variant?.activeDepegStartedAt).toBe(2_000_000);
-    expect(variant?.routeStatusReason).toContain("fresh authoritative current deviation");
+    ], known ? [["usds-sky", -3100], ["susds-sky", -4200]] : [["usds-sky", -3100]]);
+    const variant = result.get("susds-sky")!;
+    expect(variant).toMatchObject({
+      outputImpairedDependencyId: "usds-sky", activeDepegBps: 3100,
+      ownAssetIncident: { activeDepegStartedAt: 2_000_000, routeStatus: known ? "degraded" : "unknown" },
+    });
+    expect(mergeRedemptionRouteStatus({
+      staticEvidence: { routeStatus: "unknown", routeStatusSource: "static-config" },
+      liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" },
+      severeMarketImplied: variant, allowSevereMarketOpenException: true,
+    })).toMatchObject({ impaired: true, routeStatus: "degraded", notes: [variant.ownAssetIncident!.routeStatusReason, variant.routeStatusReason] });
+  });
+
+  it("keeps severe own-asset verdict over uncertain output while still blocking live-open", async () => {
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
+      { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
+    ], [["susds-sky", -4200]]);
+    const variant = result.get("susds-sky")!;
+    expect(variant).toMatchObject({ routeStatus: "degraded", activeDepegBps: 4200, outputImpairedDependencyId: "usds-sky" });
+    expect(mergeRedemptionRouteStatus({
+      staticEvidence: { routeStatus: "unknown", routeStatusSource: "static-config" },
+      liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" },
+      severeMarketImplied: variant, allowSevereMarketOpenException: true,
+    })).toMatchObject({ impaired: true, routeStatus: "degraded" });
   });
 
   it("does not impair routes for severe upside depegs", async () => {
@@ -334,9 +355,11 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
       }, { fetchedAt: now - 60, ...(state === "rejected" ? { admission: {
         eligible: false, reasons: ["config-mismatch"], freshness: null,
       } } : {}) });
+      const metadataById = new Map([["cusd-cap", snapshot]]);
+      const read = vi.spyOn(metadataById, "get");
       const result = await loadSevereActiveDepegAvailabilityMap(db, REVIEW_DATE,
-        observations([["usdc-circle", -3000]]),
-        { metadataById: new Map([["cusd-cap", snapshot]]), now });
+        observations([["usdc-circle", -3000]]), { metadataById, now });
+      expect(read).not.toHaveBeenCalledWith("reusd-re-protocol");
       expect(result.get("cusd-cap")).toMatchObject({
         routeStatus: "degraded", outputImpairedDependencyId: "usdc-circle",
       });

@@ -316,6 +316,7 @@ export type ReserveCoinSyncStatus = "synced" | "failed" | "skipped";
 export interface ReserveCoinSyncResult {
   breakerKey: string;
   status: ReserveCoinSyncStatus;
+  attemptStatus?: ReserveSyncStateRecord["lastStatus"];
   breakerOutcome?: boolean;
   /** Present only after this attempt's canonical composition was confirmed authoritative. */
   publishedAt?: number;
@@ -633,6 +634,7 @@ export async function syncReserveCoin(args: {
           return timedResult({
             breakerKey,
             status: "synced",
+            attemptStatus: "degraded",
             breakerOutcome: true,
             warningMessages: attemptWarnings.map((warning) => `${coin.id}:${warning.code}`),
             hasWarnings: true,
@@ -706,6 +708,7 @@ export async function syncReserveCoin(args: {
     return timedResult({
       breakerKey,
       status: "synced",
+      attemptStatus: successState.lastStatus,
       breakerOutcome: true,
       publishedAt: compositionRecord.fetchedAt,
       warningMessages,

@@ -9,6 +9,7 @@ import {
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
 } from "@shared/types/safety-score-cache-keys";
+import { summarizeRedemptionGenerationSkew } from "../safety-score-v9/capture";
 import { assessReserveFetchFreshness } from "../live-reserves/store-snapshot-state";
 import { makeRedemptionWriteRecord } from "./redemption-backstops-store.test-support";
 import type * as SnapshotModule from "../report-cards-snapshot";
@@ -131,9 +132,15 @@ describe("V9 consumed reserve scoring-clock admission", () => {
   });
   it.each([[59, "current"], [60, "current"], [61, "current"]] as const)("reassesses 47h59m evidence %s seconds later as %s", async (delta, state) => {
     fixture(RUN + delta);
+    const id = "iusd-infinifi";
+    (await mocks.inputs()).liveReserveProvenanceMap.set(id, { source: "fixture", fetchedAt: RUN, attemptId: "later" });
     const { input } = await buildNativeSafetyScoreV9Capture(mockD1());
     expect(input.v9PublicationInputHealth.redemption).toMatchObject({ state, generationId: "redemption:actual", updatedAtSec: RUN });
     expect(input.inputFreshness.redemptionBackstops.ageSeconds).toBe(delta);
+    expect(input.liveReserveProvenanceMap[id].attemptId).toBe("later");
+    expect(summarizeRedemptionGenerationSkew(input)).toMatchObject({
+      skewSec: delta, redemptionGenerationId: "redemption:actual", affectedAssetCount: 1, differingReserveAttempts: 1,
+    });
     expect(Object.keys(input.redemptionBackstopMap).length).toBe(state === "current" ? 1 : 0);
   });
   it("uses unavailable for incompatible bindings while retaining actual run diagnostics", async () => {

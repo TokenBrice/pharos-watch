@@ -1,6 +1,4 @@
 import { logCronEvent } from "../../lib/cron-logger";
-import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { loadStablecoinsCache } from "../../lib/stablecoins-cache";
 import {
   isFixedDecimalDeployment,
 } from "@shared/lib/deployment-amounts";
@@ -41,6 +39,7 @@ import {
   createOptionalRpcFamilyTelemetry,
   fetchAaveV3SupplyRates,
   fetchCompoundV3SupplyRates,
+  loadYieldPriceEvidence,
   type AaveV3RateTarget,
   type OptionalRpcFamilyTelemetry,
   OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT,
@@ -587,7 +586,9 @@ async function runCompoundFamily(
   const { value, status } = await runOptionalSupplementalFamily(
     "Compound V3 supplemental family",
     context.signal,
-    () => fetchCompoundV3SupplyRates([...COMPOUND_V3_COMETS], context.signal, context.chainRpcs),
+    async () => fetchCompoundV3SupplyRates(
+      [...COMPOUND_V3_COMETS], context.signal, context.chainRpcs, await loadYieldPriceEvidence(context),
+    ),
     {
       results: [],
       telemetry: createOptionalRpcFamilyTelemetry(0),
@@ -619,16 +620,9 @@ async function runCompoundFamily(
 async function runAaveFamily(
   context: SupplementalSourceFamilyContext,
 ): Promise<SupplementalSourceFamilyResult> {
-  const stablecoins = context.db ? await loadStablecoinsCache(context.db, { mode: "lenient" }) : null;
-  context.signal?.throwIfAborted();
-  const prices = new Map(
-    stablecoins && stablecoins.kind !== "error" && stablecoins.payload &&
-    stablecoins.updatedAt != null && Number.isSafeInteger(stablecoins.updatedAt) &&
-    stablecoins.updatedAt > 0 && stablecoins.updatedAt <= context.startSec &&
-    context.startSec - stablecoins.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
-      ? stablecoins.payload.peggedAssets.map((asset) => [asset.id, asset] as const)
-      : [],
-  );
+  // Aave runs immediately in the stablecoins producer tail and retains strict
+  // use-time quote freshness (rejecting delayed :25-slot reads).
+  const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
   const targets = buildAaveTargets(context.startSec).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),

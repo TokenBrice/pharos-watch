@@ -181,6 +181,30 @@ export interface NativeSafetyScoreV9Capture {
   measuredRouteOverlay: V9MeasuredRouteOverlay;
 }
 
+/** Diagnostics only. Count consumed rows after quarantine, never lender-book availability markers. */
+export function summarizeRedemptionGenerationSkew(input: NativeSafetyScoreV9Input) {
+  const { updatedAtSec, generationId } = input.v9PublicationInputHealth.redemption;
+  const skewSec = updatedAtSec == null ? null : input.clockSec - updatedAtSec;
+  const rows = Object.values(input.redemptionBackstopMap);
+  let comparedReserveAssets = 0;
+  let differingReserveAttempts = 0;
+  let reserveGenerationId: string | null = null;
+  for (const row of rows) {
+    if (!row.reserveInput) continue;
+    reserveGenerationId = row.reserveInput.generationId;
+    const attemptId = input.liveReserveProvenanceMap[row.stablecoinId]?.attemptId;
+    if (attemptId == null || row.reserveInput.attemptId == null) continue;
+    comparedReserveAssets++;
+    if (attemptId !== row.reserveInput.attemptId) differingReserveAttempts++;
+  }
+  return {
+    captureGenerationId: input.baseInputGenerationId, scoringClockSec: input.clockSec,
+    redemptionGenerationId: generationId, redemptionUpdatedAtSec: updatedAtSec, reserveGenerationId,
+    skewSec, affectedAssetCount: skewSec == null ? null : skewSec === 0 ? 0 : rows.length,
+    comparedReserveAssets, differingReserveAttempts: comparedReserveAssets ? differingReserveAttempts : null,
+  };
+}
+
 function freshnessAtClock(
   entry: ReportCardsInputFreshness["dexLiquidity"],
   clockSec: number,

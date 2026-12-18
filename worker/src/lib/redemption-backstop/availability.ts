@@ -8,6 +8,7 @@ import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { REDEMPTION_SEVERE_ACTIVE_DEPEG_BPS } from "@shared/lib/report-card-active-depeg";
 import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID, type WorkerRuntimeStablecoinMeta } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getRedemptionBackstopConfig, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { hasUnusedLiveRedemptionTelemetry } from "@shared/lib/redemption-backstop-configs/policies";
 import { ReferenceAdmissionSchema } from "@shared/types/reference-admission";
 import type { StablecoinData } from "@shared/types/supply";
 import type { RedemptionRouteStatus, RedemptionRouteStatusSource } from "@shared/types/redemption";
@@ -29,7 +30,7 @@ export interface RedemptionCurrentDepegObservation {
   currentDeviationBps: number;
 }
 
-export interface RedemptionRouteAvailability {
+interface MarketIncident {
   routeStatus: Extract<RedemptionRouteStatus, "degraded" | "unknown">;
   routeStatusSource: Extract<RedemptionRouteStatusSource, "market-implied">;
   routeStatusReason: string;
@@ -37,6 +38,11 @@ export interface RedemptionRouteAvailability {
   activeDepegBps?: number;
   activeDepegStartedAt: number;
   activeDepegDirection: "below";
+}
+
+export interface RedemptionRouteAvailability extends MarketIncident {
+  /** When both incidents apply, the payout incident owns the route verdict. */
+  ownAssetIncident?: MarketIncident;
   outputImpairedShare?: number;
   outputImpairedDependencyId?: string;
 }
@@ -293,11 +299,11 @@ export async function loadSevereActiveDepegAvailabilityMap(
   }
 
   for (const meta of WORKER_ACTIVE_STABLECOINS) {
-    if (result.has(meta.id)) continue;
     const config = getRedemptionBackstopConfig(meta.id);
     if (!config) continue;
 
-    const valuation = reserveEvidence && config.outputAssetType === "stable-basket"
+    const valuation = reserveEvidence && config.outputAssetType === "stable-basket" &&
+      (config.capacityModel.kind === "reserve-sync-metadata" || !hasUnusedLiveRedemptionTelemetry(meta.id))
       ? readRedemptionBackstopLiveMetadata(meta.id, reserveEvidence.metadataById.get(meta.id), reserveEvidence.now).v9OutputValuation
       : null;
     const currentValuation = reserveEvidence && valuation && valuation.observedAt <= reserveEvidence.now &&
@@ -307,10 +313,18 @@ export async function loadSevereActiveDepegAvailabilityMap(
     if (!evaluation) continue;
 
     const { incidentRow, dependencyId } = evaluation;
+    const ownAssetIncident = result.get(meta.id);
     const dependencySymbol = getTrackedSymbol(dependencyId);
     const isParentImpairment = meta.variantOf === dependencyId || meta.pegReferenceId === dependencyId;
     if (evaluation.evidenceState === "uncertain") {
+      if (ownAssetIncident?.routeStatus === "degraded") {
+        // Keep the confirmed severe own-asset verdict instead of downgrading it
+        // to unknown, while still blocking a live-open override via the output dependency.
+        result.set(meta.id, { ...ownAssetIncident, outputImpairedDependencyId: dependencyId });
+        continue;
+      }
       result.set(meta.id, {
+        ...(ownAssetIncident ? { ownAssetIncident } : {}),
         routeStatus: "unknown",
         routeStatusSource: "market-implied",
         routeStatusReason:
@@ -333,12 +347,13 @@ export async function loadSevereActiveDepegAvailabilityMap(
         ? " Modeled output dependency weights sum above 100% of supply (over-leveraged composition); the impaired output share is clamped at 100%."
         : "";
     result.set(meta.id, {
+      ...(ownAssetIncident ? { ownAssetIncident } : {}),
       routeStatus: "degraded",
       routeStatusSource: "market-implied",
       routeStatusReason:
         (isParentImpairment
-          ? `Output asset impairment: parent ${dependencySymbol} has a fresh authoritative current downside deviation of ${activeDepegBps} bps on an incident started ${formatIsoDate(incidentRow.started_at)}; wrapper redemption requires current live-open evidence before it can score.${outputImpairedShare === undefined ? ` ${impairedOutputDescription}.` : ""}`
-          : `Output asset impairment: ${dependencySymbol} has a fresh authoritative current downside deviation of ${activeDepegBps} bps on an incident started ${formatIsoDate(incidentRow.started_at)}; ${impairedOutputDescription} until current live-open evidence is available.`) +
+          ? `Output asset impairment: parent ${dependencySymbol} has a fresh authoritative current downside deviation of ${activeDepegBps} bps on an incident started ${formatIsoDate(incidentRow.started_at)}; wrapper redemption score withheld.${outputImpairedShare === undefined ? ` ${impairedOutputDescription}.` : ""}`
+          : `Output asset impairment: ${dependencySymbol} has a fresh authoritative current downside deviation of ${activeDepegBps} bps on an incident started ${formatIsoDate(incidentRow.started_at)}; ${impairedOutputDescription} and the redemption score is withheld.`) +
         overLeveragedMarker,
       routeStatusReviewedAt,
       activeDepegBps,

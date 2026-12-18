@@ -16,6 +16,7 @@ import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import { INTENTIONAL_GAP_REASONS } from "../../lib/yield-config/yield-config-rate-sources";
 import type { ParsedYieldBenchmarkRegistry } from "./benchmarks";
+import type { YieldPriceMap } from "./sources-rpc";
 import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY, TRACKED_OPTIONAL_SOURCE_REGISTRY_BY_ID } from "./sources-optional";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
@@ -110,6 +111,7 @@ export async function resolveTrackedYieldSources(params: {
   riskFreeRates: ParsedYieldBenchmarkRegistry;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  prices?: YieldPriceMap;
   coingeckoApiKey?: string | null;
   onOptionalSourceOutcome?: (outcome: { label: string; outcome: "failed" | "timeout" }) => void;
 }): Promise<YieldResolutionResult> {
@@ -343,6 +345,7 @@ export async function resolveTrackedYieldSources(params: {
         startSec: params.startSec,
         signal: params.signal,
         chainRpcs: params.chainRpcs,
+        prices: params.prices,
         coingeckoApiKey: params.coingeckoApiKey,
         onOutcome: params.onOptionalSourceOutcome,
       });
@@ -370,6 +373,7 @@ export async function resolveTrackedYieldSources(params: {
       startSec: params.startSec,
       signal: params.signal,
       chainRpcs: params.chainRpcs,
+      prices: params.prices,
       coingeckoApiKey: params.coingeckoApiKey,
       onOutcome: params.onOptionalSourceOutcome,
     });

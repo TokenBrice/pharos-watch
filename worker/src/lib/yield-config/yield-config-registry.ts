@@ -51,6 +51,9 @@ export interface OnChainRateConfig {
   tvlRead?: {
     kind: "erc4626-total-assets";
     decimals: number;
+    /** Reviewed underlying asset for vaults whose reserve adapter is not `erc4626-single-asset`. */
+    assetCoinId?: string;
+    expectedAssetAddress?: string;
   };
 }
 
@@ -74,6 +77,20 @@ export type YieldStrategyKind =
   | "auto-discovery-override"
   | "quarantined"
   | "intentional-gap";
+
+// Ownership outside the active holder loop. These declarations do not enable dispatch.
+// The RPC collector still reads sthUSD until wrapper dispatch is separated.
+export const NON_HOLDER_YIELD_SOURCES = {
+  "deterministic-onchain:thusd-theo": "dormant-pending-wrapper-dispatch",
+  "variant-pool:thusd-theo": "dormant-pending-wrapper-dispatch",
+  "variant-pool:usdh-hermetica": "dormant-pending-wrapper-dispatch",
+  "native-pool:fxusd-f-x-protocol": "dormant-pending-wrapper-dispatch",
+  "native-pool:usn-noon": "dormant-pending-wrapper-dispatch",
+  "native-pool:yzusd-yuzu": "linked-receipt:syzusd-yuzu",
+  "price-derived:usda-avalon": "dormant-frozen",
+  "price-derived:usdb-blast": "dormant-frozen",
+} as const satisfies Record<`${YieldStrategyKind}:${string}`,
+  "dormant-pending-wrapper-dispatch" | "dormant-frozen" | `linked-receipt:${string}`>;
 
 export interface YieldStrategyDescriptor {
   kind: YieldStrategyKind;

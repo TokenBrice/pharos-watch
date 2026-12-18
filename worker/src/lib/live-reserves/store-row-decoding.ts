@@ -9,10 +9,8 @@ import {
   LIVE_RESERVE_WARNING_EFFECT_VALUES,
   LIVE_RESERVE_FRESHNESS_MODE_VALUES,
   MALFORMED_REDEMPTION_TELEMETRY,
-  type LiveReserveEvidenceClass,
   type LiveReserveFreshnessMode,
   type LiveReserveSnapshotMetadata,
-  type LiveReserveSourceModel,
   type LiveReserveWarning,
 } from "@shared/types/live-reserves";
 import { ReserveSliceSchema, type ReserveSlice } from "@shared/types/reserves";
@@ -250,29 +248,6 @@ function parseSlicesStrict(
   return { slices };
 }
 
-function resolveSnapshotSourceModel(
-  row: ReserveCompositionRow,
-  fallbackAdapterKey: string,
-): LiveReserveSourceModel | null {
-  if (row.adapter_source_model && LIVE_RESERVE_SOURCE_MODEL_VALUES.includes(row.adapter_source_model as LiveReserveSourceModel)) {
-    return row.adapter_source_model as LiveReserveSourceModel;
-  }
-  return getLiveReserveAdapterDefinition(fallbackAdapterKey)?.sourceModel ?? null;
-}
-
-function resolveSnapshotEvidenceClass(
-  row: ReserveCompositionRow,
-  fallbackAdapterKey: string,
-): LiveReserveEvidenceClass | null {
-  if (
-    row.adapter_evidence_class &&
-    LIVE_RESERVE_EVIDENCE_CLASS_VALUES.includes(row.adapter_evidence_class as LiveReserveEvidenceClass)
-  ) {
-    return row.adapter_evidence_class as LiveReserveEvidenceClass;
-  }
-  return getLiveReserveAdapterDefinition(fallbackAdapterKey)?.evidenceClass ?? null;
-}
-
 export function parseReserveCompositionRow(
   row: ReserveCompositionRow,
   syncState: ReserveSyncStateRecord | null,
@@ -315,14 +290,20 @@ export function parseReserveCompositionRow(
     };
   }
 
-  const adapterSourceModel = resolveSnapshotSourceModel(row, fallbackAdapterKey);
-  const adapterEvidenceClass = resolveSnapshotEvidenceClass(row, fallbackAdapterKey);
-  if (adapterSourceModel === null || adapterEvidenceClass === null) {
+  // Only absent legacy fields may inherit registry provenance, as at sealing.
+  const fallback = getLiveReserveAdapterDefinition(fallbackAdapterKey);
+  const adapterSourceModel = LIVE_RESERVE_SOURCE_MODEL_VALUES.find(
+    (model) => model === (row.adapter_source_model ?? fallback?.sourceModel),
+  );
+  const adapterEvidenceClass = LIVE_RESERVE_EVIDENCE_CLASS_VALUES.find(
+    (evidence) => evidence === (row.adapter_evidence_class ?? fallback?.evidenceClass),
+  );
+  if (!adapterSourceModel || !adapterEvidenceClass) {
     return {
       record: null,
       issue: {
         code: "unknown-adapter-source",
-        message: `stored reserve snapshot references unknown adapter "${fallbackAdapterKey}"`,
+        message: `stored reserve snapshot has unknown provenance for adapter "${fallbackAdapterKey}"`,
       },
     };
   }

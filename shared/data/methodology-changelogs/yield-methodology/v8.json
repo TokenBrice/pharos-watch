@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.68",
+    "title": "USD valuation from admitted prices and chain-scoped yield pool matching",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "On-chain yield readers value deposit TVL with independently admitted USD prices and reviewed deployment decimals (returning unavailable rather than raw token quantities when unpriced), LUSD's B.Protocol reward APR divides USD rewards by USD-valued TVL, Liquity V2 labels explicitly note APR, and pool matching is scoped per chain with explicit-pin underlying identity checks and fail-closed duplicate ownership detection.",
+    "impact": [
+      "Compound V3, ERC-4626 `totalAssets`, LUSD B.Protocol, BOLD/Liquity V2 and scrvUSD readers (`worker/src/cron/yield-sync/sources-rpc.ts` and `sources-optional-onchain.ts`) now convert token quantities using explicit deployment decimals and independently admitted USD prices (`loadYieldPriceEvidence`, evaluating per-source quote budgets at the admitted `stablecoins` generation clock with wall-clock future rejection so `:55`/`:25` consumers retain fresh-at-publish quotes inside `STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC`, while Aave V3 retains its strict use-time quote clock on the quarter-hourly producer tail); missing prices omit LUSD (APR denominator) and Compound V3 rows and leave `sourceTvlUsd` null on ERC-4626, BOLD and scrvUSD instead of treating raw token counts as USD. Liquity V2 Stability Pool labels carry an explicit ` - APR` suffix in `OPTIONAL_YIELD_SOURCES.bold` (simple interest unchanged).",
+      "Dynamic pool matching (`resolve-pools.ts`, `yield-helpers.ts`) scopes both address sets and symbol-uniqueness checks per chain (mapping DeFiLlama `\"Hyperliquid L1\"` pools whose `underlyingTokens` are all 20-byte EVM addresses to `hyperevm`), preventing cross-chain address collisions while allowing symbol fallback on chains where a ticker is unique. Explicit pool pins verify `underlyingTokens` identity, and duplicate `(chain, address)` Morpho/optional-source owners fail closed (`optional-source-identity.ts`).",
+      "Full, summary, coin and history endpoints share unified publication freshness admission checking generation, status, schema and all three clocks, and publication enforces a pre-commit 1,950,000-byte UTF-8 hard cap while decoupling the 1,200,000-byte advisory from retention cleanup. PYS weights and freshness budgets are unchanged. Provisional activation is 2026-12-18 00:00:00 UTC (1797552000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.67",
     "title": "Check benchmark dates before replacement",
     "date": "2026-12-18",
