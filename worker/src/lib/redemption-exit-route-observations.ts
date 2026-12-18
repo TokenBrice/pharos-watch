@@ -484,7 +484,7 @@ export function buildRedemptionExitRouteObservation(
 // delivery, unverified conversion rails and unmeasured eligible Trove debt
 // cannot establish a same-request fill. Keep the eventual profile without
 // inventing a slower SLA. Independent live observations bypass this fallback.
-const UNPROVEN_ATOMIC_SUPPLY_ROUTES = new Set([
+export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
   "xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "usbd-bima",
 ]);
 

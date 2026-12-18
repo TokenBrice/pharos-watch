@@ -18,7 +18,7 @@ import { parseSnapshotMetadata, parseWarningsStrict } from "./live-reserves/stor
 import { decodeLiveReserveRedemptionTelemetry, LiveReserveDiagnosticsSchema, type ReserveSyncStatus } from "@shared/types/live-reserves";
 import type { ScheduledCheckpointIdentity } from "./scheduled-checkpoint-primitives";
 import type { CronResult } from "./cron-logger";
-import { evaluateRedemptionCapacityEvidenceAdmission, readRedemptionBackstopLiveMetadata } from "./redemption-backstop/live-metadata";
+import { createRedemptionEvidenceIndex } from "./redemption-backstop/live-metadata";
 
 export const ACCEPTED_RESERVE_GENERATION_KEY = "live-reserves:accepted-generation:v2";
 export class AcceptedReserveViewError extends Error {
@@ -218,17 +218,21 @@ export function acceptedReserveMetadataMap(envelope: AcceptedReserveGeneration, 
   return map;
 }
 
-export function consumedReserveInput(envelope: AcceptedReserveGeneration, stablecoinId: string, record: ReserveSnapshotMetadataRecord): ConsumedReserveInput {
-  const snapshot = envelope.members.find((member) => member.stablecoinId === stablecoinId)?.snapshot;
-  if (!snapshot || !record.admission?.freshness) throw new Error("selected reserve input has no admission identity");
-  const freshness = record.admission.freshness;
-  const capacityAdmission = evaluateRedemptionCapacityEvidenceAdmission(stablecoinId, record, freshness.assessedAt);
-  const telemetry = decodeLiveReserveRedemptionTelemetry(snapshot.metadata);
-  const live = capacityAdmission.independentNestedEvidence
-    ? readRedemptionBackstopLiveMetadata(stablecoinId, record, freshness.assessedAt) : null;
+export function consumedReserveInput(
+  envelope: AcceptedReserveGeneration,
+  stablecoinId: string,
+  record: ReserveSnapshotMetadataRecord,
+  evidenceFor?: ReturnType<typeof createRedemptionEvidenceIndex>,
+): ConsumedReserveInput {
+  const clock = record.admission?.freshness?.assessedAt;
+  if (clock == null) throw new Error("selected reserve input has no admission identity");
+  const selected = (evidenceFor ?? createRedemptionEvidenceIndex(envelope, new Map([[stablecoinId, record]]), clock))(stablecoinId);
+  if (!selected || selected.record !== record) throw new Error("selected reserve input has no admission identity");
+  const { snapshot, observation, freshness } = selected;
+  const live = observation.admission.independentNestedEvidence ? observation.live : null;
   // Preserve the composition verdict verbatim. Only separately admitted exact
   // on-chain redemption evidence may carry a second, capacity-scoped clock.
-  const redemption = telemetry.status === "valid" ? telemetry.telemetry : null;
+  const redemption = observation.telemetry;
   const redemptionCapacityEvidence = live?.canUseCapacity && redemption?.sourceTimestamp != null &&
     Number.isSafeInteger(redemption.sourceTimestamp) && redemption.sourceTimestamp > 0 &&
     redemption.blockNumber != null && Number.isSafeInteger(redemption.blockNumber) && redemption.blockNumber > 0 &&

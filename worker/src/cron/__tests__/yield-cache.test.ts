@@ -11,7 +11,7 @@ import {
   parseYieldSupplementalSourcesCache,
   getDefaultDeterministicOnChainHealthState,
   parseDeterministicOnChainHealthState,
-  isYieldRelevantDlPool,
+  createYieldRelevantDlPoolPredicate,
   type DeterministicOnChainHealthState,
 } from "../yield-sync/cache";
 import { buildNextDeterministicOnChainHealthState } from "../yield-sync/state";
@@ -449,6 +449,8 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 });
 
 describe("isYieldRelevantDlPool", () => {
+  const isYieldRelevantDlPool: ReturnType<typeof createYieldRelevantDlPoolPredicate> = (pool) =>
+    createYieldRelevantDlPoolPredicate()(pool);
   // A decoy outside YIELD_VARIANT_MAP: only the pool-id branches can retain these rows.
   const nonVariantSymbol = "untracked-pool";
 

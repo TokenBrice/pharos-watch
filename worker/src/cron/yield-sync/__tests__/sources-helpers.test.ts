@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { fetchHermeticaStakingSource, fetchMetalXSource } from "../sources-optional-native-p3";
 import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-rate-sources";
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
@@ -282,5 +284,79 @@ describe("runTimedOptionalSource", () => {
     expect(onOutcome.mock.calls).toEqual([[{ label: "fixture source", outcome: "timeout" }]]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("pinned native yield", () => {
+  const signal = new AbortController().signal;
+  const now = 1797616264;
+  const pin = 419842012;
+  const timestamp = "2026-12-18T17:47:51.500";
+  const underlying_symbol = { sym: "6,XMD", contract: "xmd.token" };
+  const amount = (n: string) => ({ contract: "xmd.token", quantity: n + " XMD" });
+  const delta = (table: string, data: unknown) => ({
+    last_indexed_block: pin, deltas: [{
+      table, data, timestamp, present: 1, scope: "lending.loan", block_num: pin - 52,
+      code: table === "accounts" ? "xmd.token" : "lending.loan", primary_key: table === "markets" ? "1145919564" : "4476248",
+    }],
+  });
+  const info = {
+    chain_id: "384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0",
+    last_irreversible_block_num: pin, last_irreversible_block_time: "2026-12-18T17:48:17.500",
+  };
+  const market = delta("markets", {
+    underlying_symbol, share_symbol: { sym: "6,LXMD", contract: "shares.loan" }, stable_loans_enabled: false,
+    total_variable_borrows: amount("1284465.577264"), total_stable_borrows: amount("0.000000"),
+    total_reserves: amount("35432.322559"), variable_accrual_time: timestamp, reserve_factor: 0.2,
+    variable_interest_model: { base_rate_half_second: 0, slope_half_second: 7.9365e-10, jump_slope_half_second: 1.269841e-8, kink: 0.9 },
+  });
+  const run = (start = now, score = 61) => fetchMetalXSource(start, signal, prices("xmd-metal-dollar", 0.9747270015787918), score);
+  it("compounds the Metal X borrow rate before utilization and reserves at one irreversible block", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    for (const body of [info, market, delta("accounts", { amount: 323364.324118, symbol: "XMD" }),
+      delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })]) {
+      fetch.mockResolvedValueOnce(Response.json(body));
+    }
+    const source = await run();
+    expect(source?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect(source?.sourceTvlUsd).toBeCloseTo(1532658.3773, 3);
+    expect(source?.chain).toBe("xpr");
+    expect(source?.sourceObservedAt).toBe(Date.parse(timestamp + "Z") / 1000 - 0.5);
+    for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("before=419842012&limit=1");
+  });
+
+  it("rejects stale, incomplete, unindexed and unavailable XPR reads", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    expect(await run(now, 49)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(Response.json(info));
+    await expect(run(now + 86400)).rejects.toThrow("clock");
+    for (const body of [{ ...market, last_indexed_block: pin - 1 }, { deltas: [] }]) {
+      fetch.mockResolvedValueOnce(Response.json(info)).mockResolvedValueOnce(Response.json(body));
+      await expect(run()).rejects.toThrow("invalid-response");
+    }
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(run()).rejects.toThrow("invalid-response");
+  });
+
+  it("binds sUSDh to its Stacks tip and rejects the empty-reserve par fallback", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const tip = "ab".repeat(32);
+    const read = (balance: string, rows: Record<string, number>[] = []) => {
+      fetch.mockResolvedValueOnce(Response.json({ canonical: true, height: 9754084, block_time: now - 12, index_block_hash: "0x" + tip }));
+      for (const result of ["0x0703", "0x03", ...["7acac41", balance, "692a2fd8d03b"].map((s) => "0x0701" + s.padStart(32, "0"))]) {
+        fetch.mockResolvedValueOnce(Response.json({ okay: true, result }));
+      }
+      return fetchHermeticaStakingSource(now, signal, prices("usdh-hermetica", 1), 50,
+        mockD1([{ match: "FROM yield_history", rows }]));
+    };
+    expect(await read("8768258bc0c1")).toMatchObject({
+      observationKind: "anchor-only", sourceObservedAt: now - 12, exchangeRate: 1.28756801, sourceTvlUsd: 1488813.76264385,
+    });
+    for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("?tip=" + tip);
+    const prior = now - 12 - 7 * 86400;
+    expect(await read("8768258bc0c1", [{ exchange_rate: 1.287, source_observed_at: prior }]))
+      .toMatchObject({ comparisonAnchorObservedAt: prior, currentApy: expect.closeTo(2.329, 1) });
+    await expect(read("0")).rejects.toThrow("unreconciled");
   });
 });

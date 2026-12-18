@@ -119,47 +119,64 @@ function buildSourcePairValues(pairs: readonly YieldHistorySourcePair[]): {
   };
 }
 
+// Both point lookups seek one published row per requested key. Keep the
+// index, cutoff and projection coupled to the kind of lookup.
+async function readPreviousPoints(
+  db: D1Database,
+  request: { kind: "best"; ids: readonly string[] } | { kind: "tvl"; pairs: readonly YieldHistorySourcePair[]; limit: number },
+  cutoffSec: number,
+  exclusion: ReturnType<typeof buildSuppressedYieldHistoryExclusion>,
+  signal?: AbortSignal,
+): Promise<YieldHistorySnapshotRow[]> {
+  throwIfAborted(signal);
+  const values = request.kind === "best"
+    ? { sql: request.ids.map(() => "(?)").join(", "), binds: request.ids }
+    : buildSourcePairValues(request.pairs);
+  const best = request.kind === "best";
+  const columns = best ? "stablecoin_id" : "stablecoin_id, source_key";
+  const projection = best
+    ? `/* pharos:yield-sync:previous-best-point */
+         p.stablecoin_id, p.source_key, p.recorded_at, p.is_best, p.apy, p.apy_base, p.source_tvl_usd, p.data_source, p.yield_source, p.yield_type, p.exchange_rate`
+    : "/* pharos:yield-sync:previous-tvl */ p.stablecoin_id, p.source_key, p.source_tvl_usd, p.recorded_at";
+  const predicate = best
+    ? "h.is_best = 1 AND h.recorded_at < ?"
+    : "h.source_key = requested.source_key AND h.recorded_at <= ? AND h.source_tvl_usd IS NOT NULL";
+  const result = await readOutlastingResourceWindow(() => db
+    .prepare(
+      `WITH requested(${columns}) AS (VALUES ${values.sql})
+       SELECT ${projection}
+       FROM yield_history p
+       WHERE p.rowid IN (
+         SELECT (
+           SELECT h.rowid
+             FROM yield_history h INDEXED BY ${best ? "idx_yield_hist_best" : "idx_yield_hist_coin_source"}
+            WHERE h.stablecoin_id = requested.stablecoin_id
+              AND ${predicate}
+              AND (h.publication_state IS NULL OR h.publication_state = 'published')
+              AND ${exclusion.sql}
+            ORDER BY h.recorded_at DESC, h.rowid DESC
+            LIMIT 1
+         ) FROM requested
+       )${best ? "" : " ORDER BY p.stablecoin_id ASC, p.source_key ASC LIMIT ?"}`,
+    )
+    .bind(...values.binds, cutoffSec, ...exclusion.binds, ...(best ? [] : [request.limit]))
+    .all<YieldHistorySnapshotRow>(), signal);
+  return (result.results ?? []).filter((row) => !isSuppressedYieldHistoryRow(row.stablecoin_id, row.source_key));
+}
+
 async function loadPreviousBestRowsForChunk(
   db: D1Database,
   idChunk: readonly string[],
   startSec: number,
+  exclusion: ReturnType<typeof buildSuppressedYieldHistoryExclusion>,
   signal?: AbortSignal,
 ): Promise<YieldHistorySnapshotRow[]> {
-  throwIfAborted(signal);
-  const exclusion = buildSuppressedYieldHistoryExclusion("h");
-  const rows: YieldHistorySnapshotRow[] = [];
+  const rowById = new Map<string, YieldHistorySnapshotRow>();
   const seekChunkSize = Math.max(1, D1_MAX_BOUND_PARAMETERS - exclusion.binds.length - 1);
-  for (const coinChunk of chunkArray(idChunk, seekChunkSize)) {
-    throwIfAborted(signal);
-    const result = await readOutlastingResourceWindow(() => db
-      .prepare(
-        `WITH requested(stablecoin_id) AS (VALUES ${coinChunk.map(() => "(?)").join(", ")})
-         SELECT /* pharos:yield-sync:previous-best-point */
-           p.stablecoin_id, p.source_key, p.recorded_at, p.is_best, p.apy, p.apy_base, p.source_tvl_usd, p.data_source, p.yield_source, p.yield_type, p.exchange_rate
-         FROM yield_history p
-         WHERE p.rowid IN (
-           SELECT (
-             SELECT h.rowid
-               FROM yield_history h INDEXED BY idx_yield_hist_best
-              WHERE h.stablecoin_id = requested.stablecoin_id
-                AND h.is_best = 1
-                AND h.recorded_at < ?
-                AND (h.publication_state IS NULL OR h.publication_state = 'published')
-                AND ${exclusion.sql}
-              ORDER BY h.recorded_at DESC, h.rowid DESC
-              LIMIT 1
-           ) FROM requested
-         )`,
-      )
-      .bind(...coinChunk, startSec, ...exclusion.binds)
-      .all<YieldHistorySnapshotRow>(), signal);
-    appendRows(rows, result.results ?? []);
+  for (const ids of chunkArray(idChunk, seekChunkSize)) {
+    const rows = await readPreviousPoints(db, { kind: "best", ids }, startSec, exclusion, signal);
+    for (const row of rows) rowById.set(row.stablecoin_id, row);
   }
-  const rowById = new Map(
-    rows
-      .filter((row) => !isSuppressedYieldHistoryRow(row.stablecoin_id, row.source_key))
-      .map((row) => [row.stablecoin_id, row]),
-  );
   return idChunk.flatMap((stablecoinId) => {
     const row = rowById.get(stablecoinId);
     return row ? [row] : [];
@@ -206,6 +223,7 @@ export async function loadYieldHistorySnapshots(
     });
   };
 
+  const exclusion = buildSuppressedYieldHistoryExclusion("h");
   await reportProgress(0, 0);
 
   for (const [chunkIndex, idChunk] of idChunks.entries()) {
@@ -267,51 +285,23 @@ export async function loadYieldHistorySnapshots(
 
     const prevTvlChunkRows: YieldHistorySnapshotRow[] = [];
     if (!previousTvlRowsTruncated && requestedPairs.length > 0) {
-      const currentExclusion = buildSuppressedYieldHistoryExclusion("h");
       const previousTvlPairChunkSize = Math.max(
         1,
         Math.floor(
-          (D1_MAX_BOUND_PARAMETERS - currentExclusion.binds.length - 2) / 2,
+          (D1_MAX_BOUND_PARAMETERS - exclusion.binds.length - 2) / 2,
         ),
       );
       for (const pairChunk of chunkArray(requestedPairs, previousTvlPairChunkSize)) {
-        const pairValues = buildSourcePairValues(pairChunk);
         const remainingPreviousTvlRows = Math.max(
           0,
           maxPreviousTvlRows - prevTvlRows.length - prevTvlChunkRows.length,
         );
-        const prevTvlResult = await readOutlastingResourceWindow(() => db
-          .prepare(
-            `WITH requested(stablecoin_id, source_key) AS (VALUES ${pairValues.sql})
-             SELECT /* pharos:yield-sync:previous-tvl */
-               p.stablecoin_id, p.source_key, p.source_tvl_usd, p.recorded_at
-             FROM yield_history p
-             WHERE p.rowid IN (
-               SELECT (
-                 SELECT h.rowid
-                   FROM yield_history h INDEXED BY idx_yield_hist_coin_source
-                  WHERE h.stablecoin_id = requested.stablecoin_id
-                    AND h.source_key = requested.source_key
-                    AND h.recorded_at <= ?
-                    AND h.source_tvl_usd IS NOT NULL
-                    AND (h.publication_state IS NULL OR h.publication_state = 'published')
-                    AND ${currentExclusion.sql}
-                  ORDER BY h.recorded_at DESC, h.rowid DESC
-                  LIMIT 1
-               ) FROM requested
-             )
-             ORDER BY p.stablecoin_id ASC, p.source_key ASC
-             LIMIT ?`,
-          )
-          .bind(
-            ...pairValues.binds,
-            sevenDaysAgoSec,
-            ...currentExclusion.binds,
-            remainingPreviousTvlRows + 1,
-          )
-          .all<YieldHistorySnapshotRow>(), options.signal);
-        const filteredRows = (prevTvlResult.results ?? []).filter(
-          (row) => !isSuppressedYieldHistoryRow(row.stablecoin_id, row.source_key),
+        const filteredRows = await readPreviousPoints(
+          db,
+          { kind: "tvl", pairs: pairChunk, limit: remainingPreviousTvlRows + 1 },
+          sevenDaysAgoSec,
+          exclusion,
+          options.signal,
         );
         appendRows(
           prevTvlChunkRows,
@@ -330,6 +320,7 @@ export async function loadYieldHistorySnapshots(
       db,
       idChunk,
       startSec,
+      exclusion,
       options.signal,
     );
 

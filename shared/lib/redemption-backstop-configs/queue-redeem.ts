@@ -1,5 +1,5 @@
 import type { RedemptionBackstopConfig } from "./shared";
-import { defineRecordEntries, finalizeBackstopRegistry } from "./factory";
+import { createRedemptionConfigBuilders, defineRecordEntries, finalizeBackstopRegistry } from "./factory";
 import {
   cloneRedemptionBackstopConfig,
   documentedBoundSupplyFull,
@@ -27,9 +27,10 @@ const REVIEWED_WRAPPER_QUEUE_AT = REVIEWED_WRAPPER_WAVE_AT;
 const REVIEWED_PHASE_4_COVERAGE_AT = "2026-05-10";
 const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 
-function defineQueueRedeemConfig(overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig { return { ...queueRedeemBase, ...overrides }; }
-
-function defineReviewedQueueRedeemConfig(reviewedAt: string, overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig { return { ...queueRedeemBase, ...documentedBoundSupplyFull(reviewedAt), ...overrides }; }
+const {
+  define: defineQueueRedeemConfig,
+  reviewed: defineReviewedQueueRedeemConfig,
+} = createRedemptionConfigBuilders(queueRedeemBase);
 
 /** syrupUSDC and syrupUSDT share this 3-element docs[]; their cost/notes prose
  *  diverges and stays inline at each entry. */

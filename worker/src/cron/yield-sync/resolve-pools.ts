@@ -17,7 +17,7 @@ import { EXPLICIT_YIELD_SOURCE_POOL_MAP, type ExplicitYieldPoolConfig } from "..
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { buildYieldIdentityLookups, canUseSymbolOnlyYieldMatch, getTrackedContracts, resolveYieldCandidateStablecoinId } from "./identity";
-import { isSupplementalVaultYieldSource } from "./family-registry";
+import { isSupplementalVaultYieldSource, resolveYieldSourceKeyRoute } from "./family-registry";
 
 export function buildDlChainFilter(
   meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">,
@@ -86,7 +86,7 @@ function maybeAddVariant(
     baseSymbol: candidateSymbol,
     variantSymbol: pool.symbol,
     poolId: pool.pool,
-    chain: pool.chain,
+    chain: resolvedVenueChain(pool),
     project: pool.project,
     tvlUsd: pool.tvlUsd,
     apy: pool.apy,
@@ -383,6 +383,7 @@ function matchesExplicitYieldPool(
   }
   const chain = resolvePoolChain(pool);
   if (!chain || (expectedChain && chain !== expectedChain)) return false;
+  if (config.requireSafetyScore && (!pool.stablecoin || pool.underlyingTokens?.length !== 1)) return false;
   if (!pool.underlyingTokens?.length) return true;
   if (pool.underlyingTokens.some((token) => !token.trim())) return false;
 
@@ -481,6 +482,7 @@ export function appendOptionalYieldCandidate(input: AppendOptionalYieldCandidate
 function appendResolvedYieldCandidates(
   resolved: ResolvedYieldEntry[],
   entries: ResolvedYieldCandidate[],
+  safetyScores: Map<string, SafetyScoreSnapshot> | null,
   stablecoinSupplyById: Map<string, number>,
   stablecoinSupplyMapState: StablecoinSupplyMapState,
 ): void {
@@ -492,6 +494,13 @@ function appendResolvedYieldCandidates(
   const trackedMorphoVaultKeys = new Set<string>(Object.values(MORPHO_NET_YIELD_SOURCES).map(({ supplementalSourceKey }) => supplementalSourceKey));
 
   for (const entry of entries) {
+    if (entry.yield.sourceKey.endsWith(":v2") && resolveYieldSourceKeyRoute(entry.yield.sourceKey)?.family === "morpho") {
+      const score = entry.stablecoinId ? safetyScores?.get(entry.stablecoinId)?.score : undefined;
+      if (score == null || !Number.isFinite(score) || score < MIN_SAFETY_SCORE_FOR_YIELD) {
+        blockedDrops += 1;
+        continue;
+      }
+    }
     // Tracked Morpho vaults reach the deposit asset through linked projection.
     if (trackedMorphoVaultKeys.has(entry.yield.sourceKey)) continue;
     if (
@@ -609,12 +618,17 @@ function appendExplicitPoolSources(
   dlPools: DlPool[],
   stablecoinSupplyById: Map<string, number>,
   stablecoinSupplyMapState: StablecoinSupplyMapState,
+  safetyScores: ReadonlyMap<string, SafetyScoreSnapshot> | null,
 ): void {
   for (const [stablecoinId, configs] of Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP)) {
     const meta = getActiveStablecoinMeta(stablecoinId);
     if (!meta) continue;
 
     for (const config of configs) {
+      if (config.requireSafetyScore) {
+        const score = safetyScores?.get(stablecoinId)?.score;
+        if (score == null || !Number.isFinite(score) || score < MIN_SAFETY_SCORE_FOR_YIELD) continue;
+      }
       if (isAlreadyResolved(resolved, stablecoinId, config.poolId)) {
         continue;
       }
@@ -791,17 +805,28 @@ export function appendPoolFamilyYieldSources(params: {
   appendResolvedYieldCandidates(
     params.resolved,
     params.supplementalCandidates,
+    params.safetySnapshotAvailable ? params.safetyScores : null,
     params.stablecoinSupplyById,
     params.stablecoinSupplyMapState,
   );
 
   if (params.dlPools.length === 0) return;
 
+  // Native and variant matches are already in resolved. Apply the same venue
+  // identity before linked projections copy them, leaving provider inputs intact.
+  const poolsById = new Map(params.dlPools.map((pool) => [pool.pool, pool]));
+  for (const { yield: source } of params.resolved) {
+    if (source?.dataSource !== "defillama" || source.sourcePool !== source.sourceKey) continue;
+    const pool = poolsById.get(source.sourceKey);
+    if (pool) source.chain = resolvedVenueChain(pool);
+  }
+
   appendExplicitPoolSources(
     params.resolved,
     params.dlPools,
     params.stablecoinSupplyById,
     params.stablecoinSupplyMapState,
+    params.safetySnapshotAvailable ? params.safetyScores : null,
   );
 
   const reservedExplicitPoolIds = buildReservedYieldPoolIds();

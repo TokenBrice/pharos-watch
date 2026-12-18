@@ -61,6 +61,7 @@ export function resolvePoolChain(
   availableChains?: { has(chain: string): boolean },
 ): string {
   const chain = normalizeChainId(pool.chain) ?? "";
+  if (chain === "rsk") return "rootstock";
   // DeFiLlama labels HyperEVM pools "Hyperliquid L1" (`hyperliquid`) while emitting
   // 20-byte EVM addresses (native Hyperliquid L1 spot token IDs are 16-byte).
   if (

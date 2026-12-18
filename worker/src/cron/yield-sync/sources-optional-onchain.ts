@@ -32,6 +32,7 @@ export interface LiquityV2SpSourceConfig {
   /** Log-event prefix so each deployment keeps its own operator-visible events. */
   eventPrefix: string;
   sourceLabel: string;
+  yieldType: NonNullable<ResolvedYield["yieldType"]>;
   collateralRegistry: string;
   branches: readonly { activePool: string; stabilityPool: string }[];
 }
@@ -44,6 +45,7 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
   chain: "ethereum",
   eventPrefix: "liquity-v2",
   sourceLabel: OPTIONAL_YIELD_SOURCES.bold.yieldSource,
+  yieldType: OPTIONAL_YIELD_SOURCES.bold.yieldType,
   collateralRegistry: "0xf949982b91c8c61e952b3ba942cbbfaef5386684",
   branches: [
     {
@@ -58,6 +60,23 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
       activePool: "0x9074d72cc82dad1e13e454755aa8f144c479532f",
       stabilityPool: "0xd442e41019b7f5c4dd78f50dc03726c446148695",
     },
+  ],
+};
+
+// Flare 77154141: all four ActivePools returned the tracked CDP, a
+// 75% SP_YIELD_SPLIT and these stabilityPool() addresses.
+export const ENOSYS_SP_CONFIG: LiquityV2SpSourceConfig = {
+  stablecoinId: OPTIONAL_YIELD_SOURCES.enosys.stablecoinId,
+  chain: "flare",
+  eventPrefix: "enosys",
+  sourceLabel: OPTIONAL_YIELD_SOURCES.enosys.yieldSource,
+  yieldType: OPTIONAL_YIELD_SOURCES.enosys.yieldType,
+  collateralRegistry: "0x9474206bc035d03d142264fd9913d1d51246d3ac",
+  branches: [
+    { activePool: "0x65c378bf4a68491436c84d8da020b14fefe03d17", stabilityPool: "0x2c817f7159c08d94f09764086330c96bb3265a2f" },
+    { activePool: "0xe4fc0543990128612d8112c90cdecc252165d255", stabilityPool: "0x0dd6daab4cb9a0ba6707cf59dbfbc28cc33ca24a" },
+    { activePool: "0x6988515b4e69ab8afa56e6079a1787f5a0a71be7", stabilityPool: "0x3faec256dcfdb9eba882b5f71e020fa128081f56" },
+    { activePool: "0x8fc9996d9b7c88f84e21fccf46397ce534a2b17b", stabilityPool: "0xe6b23b97a9058b88e6d068d57d8a69fb07ab2a61" },
   ],
 };
 
@@ -294,11 +313,11 @@ export async function fetchLiquityV2StabilityPoolSource(
 
   throwIfAborted(signal);
   const results = await fetchEvmRpcBatch(config.chain, calls, { chainRpcs, signal });
-  if (results === null) return null;
+  if (!results || results.length !== calls.length) return null;
 
   const values: bigint[] = [];
   for (const result of results) {
-    if (typeof result !== "string" || !/^0x[0-9a-fA-F]+$/.test(result)) return null;
+    if (typeof result !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(result)) return null;
     values.push(BigInt(result));
   }
 
@@ -336,7 +355,7 @@ export async function fetchLiquityV2StabilityPoolSource(
   const apr =
     Number(LIQUITY_V2_SP_YIELD_SPLIT_PERCENT * totalAggWeightedDebtSumRaw)
     / Number(totalDepositsRaw * 10n ** 18n);
-  // Both interest and principal are BOLD. The documented conservative return
+  // Both interest and principal use the same debt token. The documented conservative return
   // assumes no reinvestment, so the one-year yield equals the simple APR.
   if (!Number.isFinite(apr) || apr <= 0) return null;
 
@@ -350,7 +369,8 @@ export async function fetchLiquityV2StabilityPoolSource(
     exchangeRate: null,
     sourceKey: buildOnChainSourceKey(config.stablecoinId),
     yieldSource: config.sourceLabel,
-    yieldType: OPTIONAL_YIELD_SOURCES.bold.yieldType,
+    yieldType: config.yieldType,
+    ...(config.yieldType === "lending-opportunity" ? { chain: config.chain } : {}),
     // B11 — see fetchBprotocolLqtyOnlySource: the missing stamp made
     // lusd-liquity, bold-liquity and bd-basedollar permanently unscored.
     sourceObservedAt: startSec,

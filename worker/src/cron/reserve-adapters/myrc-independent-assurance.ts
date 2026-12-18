@@ -1,9 +1,8 @@
 import type { IndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
-import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { AdapterFn } from "./types";
 import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
-import { fetchIndependentAssuranceReserves } from "./independent-assurance";
+import { bindAssuranceProfile } from "./independent-assurance";
 import { monthNumberFromLabel } from "./report-date";
 
 export async function verifyMyrcIndexJson(json: string, manifest: IndependentAssuranceManifest): Promise<NewerUnreviewedReport | null> {
@@ -72,16 +71,16 @@ export const MYRC_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
     },
   },
   reconciliation: ASSURANCE_RECONCILIATION_TOLERANCES.MYRC,
-  isReportCandidate: () => false,
-  reportDateFromCandidate: () => null,
+  discovery: "json",
   indexHeaders: { Accept: "application/json" },
-  verifyIndexJson: verifyMyrcIndexJson,
+  verifyIndex: verifyMyrcIndexJson,
 };
+
+const fetchMyrc = bindAssuranceProfile("myrc-independent-assurance", MYRC_INDEPENDENT_ASSURANCE_PROFILE);
 
 export const fetchMyrcIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
   if (coin.id !== "myrc-blox") throw new Error("myrc-independent-assurance: unexpected coin identity");
-  const params = parseLiveReserveAdapterParams("myrc-independent-assurance", config.params);
-  const result = await fetchIndependentAssuranceReserves(coin, config, signal, MYRC_INDEPENDENT_ASSURANCE_PROFILE, params, ctx);
+  const result = await fetchMyrc(coin, config, signal, ctx);
   return {
     ...result,
     metadata: {

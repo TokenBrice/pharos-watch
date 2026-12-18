@@ -1,10 +1,10 @@
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
 
 const AUDD_ASSURANCE_PATH = /^\/documents\/assurance\/(20\d{2})-(0[1-9]|1[0-2])-agreed-upon-procedures\.pdf$/i;
 
-export function isAuddAssurancePath(href: string): boolean {
+function isAuddAssurancePath(href: string): boolean {
   return AUDD_ASSURANCE_PATH.test(new URL(href, "https://www.audd.digital").pathname);
 }
 
@@ -13,7 +13,9 @@ export function isAuddAssurancePath(href: string): boolean {
 // assurance conclusion"), so the adapter publishes through the
 // static-validated / issuer-attested descriptor rather than the independent
 // class of its AUDX sibling.
-export const AUDD_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const AUDD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
+  deduplicateByUrl: isAuddAssurancePath,
   adapterName: "audd-independent-assurance",
   product: "AUDD",
   profile: "audd-v1",

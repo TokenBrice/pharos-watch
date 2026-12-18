@@ -644,10 +644,10 @@ async function fetchLiquityV2MechanismMetrics(
  * Debt-bound audit (2026-12-18). LUSD uses entire-system debt with a
  * protocol-priced TCR/MCR status gate. Mezo and USDFC use that gate only
  * for status: gross native ActivePool debt cannot prove eligible Trove debt.
- * BOLD additionally requires each TroveManager's redeemability flag here.
+ * BOLD and Quill also require each TroveManager's redeemability flag.
  * None of these checks simulates a holder fill.
  *
- * NECT and Quill lack mechanismMetrics in the fingerprinted reserve params.
+ * NECT lacks mechanismMetrics in the fingerprinted reserve params.
  * A clean sunset/shutdown read alone leaves status unknown. A disabled
  * branch degrades the route even when other debt remains. At Scroll block
  * 36893168 the registered Quill pools reported ~28431 USDQ across enabled

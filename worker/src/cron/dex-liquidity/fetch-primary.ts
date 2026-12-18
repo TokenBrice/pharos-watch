@@ -7,7 +7,7 @@ import { setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
-import { buildDlStablecoinPoolsCache, isDlStablecoinPoolsCacheRow } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate } from "../yield-sync/cache";
 import { normalizeDexSymbol, trackedSideBalanceRatio } from "../../lib/dex-cron-constants";
 import type {
   LlamaPool,
@@ -237,7 +237,7 @@ export async function fetchDataSources(
           // the same unavailable pin ids as a direct fetch instead of the pin vanishing
           // here and reading as dead (R2/R6).
           try {
-            const minimalPools = rawPools.filter(isDlStablecoinPoolsCacheRow).map((p) => ({
+            const minimalPools = rawPools.filter(createDlStablecoinPoolsCacheRowPredicate()).map((p) => ({
               pool: p.pool,
               chain: p.chain,
               project: p.project,

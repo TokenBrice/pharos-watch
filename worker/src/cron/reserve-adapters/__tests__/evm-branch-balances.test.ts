@@ -981,6 +981,29 @@ describe("branch multichain and receipt observations", () => {
     return (result.metadata?.details as { branchObservations: Array<Record<string, unknown>> }).branchObservations[0];
   }
 
+  it("reconciles both pUSD supplies and preserves the bridge and measured micro-USDC difference", async () => {
+    const { debtContract, branches } = readBranchBalanceParams(TRACKED_META_BY_ID.get("pusd-plume")!.liveReservesConfig!, "evm-branch-balances");
+    const run = (supply: AdapterRpcValue, age = 600, extra: AdapterNetworkSpec["rpc"] = {}) => runAdapter("evm-branch-balances", "pusd-plume", {
+      nowSec: 1797616243,
+      network: { block: { number: 100, timestamp: 1797616243 - age }, rpc: {
+        [`ethereum:${debtContract}:totalSupply()`]: 15195573933n, [`plume:${debtContract}:totalSupply()`]: supply,
+        [`${debtContract}:decimals()`]: 6n,
+        ...branchRpc({
+          balances: Object.fromEntries(branches.map((b, i) => [b.token.address, [27633670259n, 654806337789n, 630726575930n][i]])),
+          decimals: Object.fromEntries(branches.map((b) => [b.token.address, 6n])),
+        }),
+        ...extra,
+      } },
+    });
+    const { result } = await run(1297971011695n);
+    expect(result.metadata?.details?.nominalReconciliation).toMatchObject({ shortfallRaw: "1650", liabilityRaw: "1313166585628" });
+    expect(result.slices.filter((s) => s.intermediary)).toMatchObject([{ risk: "medium", intermediary: { kind: "bridge", verified: true } }]);
+    await expect(run(1297971011696n)).rejects.toThrow("nominal reconciliation");
+    await expect(run(null)).rejects.toThrow("plume liability");
+    await expect(run(1n, 601)).rejects.toThrow("block clock");
+    await expect(run(1n, 0, { "eth_getBlockByNumber:0x64": () => ({ hash: word(1n) }) })).rejects.toThrow("observation block");
+  });
+
   it("aggregates holdings using each chain's pinned block", async () => {
     const { result, network } = await runOpt([optBranch("USDT"), optBranch("USDC", "base")], {
       rpc: { [`optimism:${token}:${BALANCE_OF_SELECTOR}`]: 75_000_000n, [`base:${token}:${BALANCE_OF_SELECTOR}`]: 25_000_000n, [`${token}:decimals()`]: 6n },

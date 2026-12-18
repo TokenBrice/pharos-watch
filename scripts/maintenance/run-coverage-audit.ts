@@ -9,12 +9,17 @@
  *
  *   npm run audit:coverage -- --domain=<domain> [audit args...]
  *   npm run audit:coverage -- --all
+ *   npm run audit:coverage -- --domain=yield --replay agents/yield-coverage-audit.json
+ *
+ * Weekly yield replay uses a saved monthly report. Recheck its published
+ * queue against local venue reviews without fetching pools or writing D1.
  *
  * Every argument after the domain selector is forwarded verbatim to the
  * underlying audit (for example `--enforce`, `--check`, `--json`,
  * `--report <path>`), so no analysis behaviour is lost.
  */
 
+import { readFileSync } from "node:fs";
 import {
   createExecutionUnit,
   createSpawnCommand,
@@ -25,7 +30,7 @@ import {
   type SpawnCommand,
 } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
 
 export const DOMAIN_SCRIPTS = {
   "redemption-backstops": "scripts/ci/check-redemption-backstops.ts",
@@ -40,6 +45,7 @@ export const DOMAIN_SCRIPTS = {
 type Domain = keyof typeof DOMAIN_SCRIPTS;
 export interface ParsedCoverageAuditArgs {
   help: boolean;
+  yieldReplay?: true;
   domains: Domain[];
   forwarded: string[];
 }
@@ -47,13 +53,15 @@ export interface ParsedCoverageAuditArgs {
 const DOMAINS = Object.keys(DOMAIN_SCRIPTS) as Domain[];
 
 function isDomain(value: string): value is Domain {
-  return value in DOMAIN_SCRIPTS;
+  return Object.hasOwn(DOMAIN_SCRIPTS, value);
 }
 
 function usage(): string {
   return [
     "Usage: npm run audit:coverage -- --domain=<domain> [audit args...]",
     "       npm run audit:coverage -- --all",
+    "       npm run audit:coverage -- --domain=yield --replay <yield-coverage-audit.json> [--as-of YYYY-MM-DD] [--json]",
+    "Weekly offline replay rechecks a saved report against local venue reviews. Excluded from --all.",
     "",
     "Domains:",
     ...DOMAINS.map((domain) => `  ${domain.padEnd(21)} ${DOMAIN_SCRIPTS[domain]}`),
@@ -97,13 +105,17 @@ export function parseCoverageAuditArgs(argv: readonly string[]): ParsedCoverageA
     throw new Error("--all runs every audit with its default arguments; drop the extra arguments.");
   }
   if (!all && domains.length === 0) {
-    throw new Error(`Pass --domain=<${DOMAINS.join("|")}> or --all.`);
+    throw new Error(`Pass --domain=<yield|${DOMAINS.join("|")}> or --all.`);
   }
 
   const selected = all ? [...DOMAINS] : domains;
+  if (selected.includes("yield")) {
+    if (selected.length > 1) throw new Error("Run yield replay separately.");
+    return { help: false, yieldReplay: true, domains: [], forwarded };
+  }
   const unknown = selected.filter((domain) => !isDomain(domain));
   if (unknown.length > 0) {
-    throw new Error(`Unknown coverage audit domain(s): ${unknown.join(", ")}. Known: ${DOMAINS.join(", ")}`);
+    throw new Error(`Unknown coverage audit domain(s): ${unknown.join(", ")}. Known: yield, ${DOMAINS.join(", ")}`);
   }
 
   return { help: false, domains: selected.filter(isDomain), forwarded };
@@ -113,6 +125,48 @@ export interface RunCoverageAuditOptions {
   runCommandImpl?: CommandImplementation<SpawnCommand>;
   log?: (message: string) => void;
   error?: (message: string) => void;
+}
+
+async function replayYieldAudit(argv: readonly string[], log: (message: string) => void): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: { replay: { type: "string" }, "as-of": { type: "string" }, json: { type: "boolean" } },
+  });
+  const path = requireCliString(values.replay, "--replay");
+  const { z } = await import("zod");
+  const { YieldHealthSummarySchema } = await import("@shared/types/status/yield-liquidity");
+  const { isValidIsoDateOnly } = await import("@shared/types/date-primitives");
+  const { findStaleVenueRiskScores, resolveReviewedYieldRiskConfig } = await import("@shared/lib/yield-source-risk-registry");
+  const queue = YieldHealthSummarySchema.shape.coverageAudit;
+  const report = z.object({
+    reportedAt: z.number().int().positive(),
+    operatorQueue: queue.pick({ headlineGaps: true, recommendationCandidates: true }),
+    queueTotals: queue.shape.queueTotals,
+  }).parse(JSON.parse(readFileSync(path, "utf8")));
+  const asOf = values["as-of"] ?? new Date().toISOString().slice(0, 10);
+  if (!isValidIsoDateOnly(asOf)) throw new Error("--as-of must be a valid YYYY-MM-DD date");
+  const reportedAt = new Date(report.reportedAt * 1000).toISOString();
+  if (reportedAt.slice(0, 10) > asOf) throw new Error("Audit report is newer than the replay date");
+
+  // Published rows are samples. Preserve producer totals, including unknown
+  // legacy totals, and keep the uncapped registry scan separate.
+  const staleVenueRiskScores = findStaleVenueRiskScores(Date.parse(asOf));
+  const nowReviewed = report.operatorQueue.recommendationCandidates.flatMap((item) => {
+    if (item.kind !== "venue-risk-config-missing" || !item.project) return [];
+    const review = resolveReviewedYieldRiskConfig(item.project);
+    return review && review.reviewedAt <= asOf ? [item.project] : [];
+  });
+  const replay = {
+    reportedAt, asOf, queueTotals: report.queueTotals ?? null,
+    publishedSample: report.operatorQueue, nowReviewed, staleVenueRiskScores,
+  };
+  if (values.json) return log(JSON.stringify(replay, null, 2));
+  log(`Yield audit from ${reportedAt} replayed for ${asOf} UTC`);
+  log(`Published sample (full visible total: ${report.queueTotals?.totalItemCount ?? "unknown"})`);
+  for (const row of [...report.operatorQueue.headlineGaps, ...report.operatorQueue.recommendationCandidates]) {
+    log(`- ${row.id}  ${row.detail}`);
+  }
+  log(`Previously missing venues now reviewed: ${nowReviewed.join(", ") || "none in sample"}`);
+  log(`Overdue registry reviews: ${staleVenueRiskScores.map((row) => row.protocol).join(", ") || "none"}`);
 }
 
 async function runDomain(
@@ -145,6 +199,10 @@ export async function runCoverageAudit(
   let parsed: ParsedCoverageAuditArgs;
   try {
     parsed = parseCoverageAuditArgs(argv);
+    if (parsed.yieldReplay) {
+      await replayYieldAudit(parsed.forwarded, options.log ?? console.log);
+      return 0;
+    }
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : String(caught);
     (options.error ?? console.error)(message);

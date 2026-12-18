@@ -1,7 +1,7 @@
+import { observerFields, queueCapacity } from "./executable-redemption-observer-helpers";
 import { parseAbi } from "viem/utils";
 import type { EvmRpcOptions } from "../../evm-rpc";
 import type { ReserveObservationContext } from "../../reserve-observation/types";
-import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionReadClient, type ExecutableRedemptionObservation } from "./executable-redemption-read-client";
 
 const SHARE = "0xd166337499e176bbc38a1fbd113ab144e5bd2df7";
@@ -24,9 +24,7 @@ const ABI = parseAbi([
   "function isBlacklisted(address) view returns (bool)", "function ownerOf(uint256) view returns (address)",
   "function requests(uint256) view returns (uint256,uint256,uint256,uint256,uint8)",
 ]);
-function field(label: string, contract: string, functionName: string, args?: readonly unknown[]) {
-  return abiObservation({ label, contract, abi: ABI, functionName, args });
-}
+const field = observerFields(ABI);
 export interface SaturnQueueRequestIdentity { tokenId: bigint; owner: string }
 
 /** Optional exact owner claim diagnostics; never an aggregate or new-holder throughput certificate. */
@@ -79,9 +77,9 @@ export async function observeSaturnV2Queue(
   }
   const paused = Boolean(s["share-paused"] || s["queue-paused"] || s["queue-frozen"]);
   return {
-    capacityRaw: 0n, capacityState: "unquantified", capacitySource: "saturn-v2-operator-queue-diagnostic-only",
-    settlementBoundUnproven: true, underlyingDecimals: 6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain",
-    routeStatusSource: "onchain", routeStatus: paused ? "paused" : "open",
+    ...queueCapacity(!paused, "unquantified"),
+    capacitySource: "saturn-v2-operator-queue-diagnostic-only",
+    underlyingDecimals: 6,
     routeStatusReason: paused ? "Saturn request/claim lane has an observed pause or frozen paying queue" : "Operator-priced processing has no new-holder completion bound",
     feeBps: fee, holderEligibility: "any-holder", outputAssetKeys: ["usdat-saturn"], blockNumber, sourceTimestamp: blockTimestamp,
     sourceUrls: ["https://saturncredit.gitbook.io/saturn-docs/solution/susdat-overview", "https://sourcify.dev/server/v2/contract/1/0x2b7074cf6681382b70e239063931ebe83c0f4e0a?fields=sources,abi,runtimeMatch", "https://sourcify.dev/server/v2/contract/1/0xdaf6f8523d7a707d173a12041e1523fdf1373f23?fields=sources,abi,runtimeMatch"], diagnostics,

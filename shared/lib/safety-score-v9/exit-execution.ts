@@ -10,6 +10,7 @@ import { stableJsonStringifyV1 } from "../stable-json";
 import reviewedModels from "../../data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { exitRawUsd, requestedExitRawInput } from "./exit-execution-units";
 
+export const CHF_INTRADAY_REFERENCE_SUFFIX = "+fx-admission:peggedCHF";
 const EXIT_EXECUTION_FX_LEG_SOURCE_PATTERN = /\+fx-rates:(pegged[A-Z]+)$/;
 const EXIT_EXECUTION_CERTIFICATE_PRODUCER_CADENCE_SEC =
   V9_EVIDENCE_PRODUCER_INTERVAL_SEC["sync-redemption-backstops"];
@@ -118,7 +119,11 @@ function assessExitExecutionPriceLegFreshness(
       closureStartSec,
     };
   }
-  if (ageSec > budgetSec) {
+  // A live admission is session-bound. Only cached fixings qualify for
+  // the separate FX closure budget, even if capture preceded Friday close.
+  const session = leg.sourceId.endsWith(CHF_INTRADAY_REFERENCE_SUFFIX)
+    ? getReferenceSessionState("fx", clockSec) : null;
+  if (ageSec > budgetSec || (session && (!session.open || leg.observedAtSec < session.sessionOpenedAtSec))) {
     return {
       status: "stale",
       reason: "execution-price-stale",
@@ -330,6 +335,11 @@ export function admitExitExecutionCertificate(args: {
   if (certificate.inputReference.decimals !== review.producer.inputDecimals ||
       point.outputs.some((leg) => leg.decimals !== review.producer.outputDecimals || leg.deployment !== outputDeployment)) {
     return unavailable("execution-output-deployment-mismatch", "method-unsupported");
+  }
+  if (review.identity.outputAssetKeys.includes("zchf-frankencoin") &&
+      (point.outputs.length !== 1 || !point.outputs[0]!.sourceId.endsWith(CHF_INTRADAY_REFERENCE_SUFFIX) &&
+        !point.outputs[0]!.sourceId.endsWith("+fx-rates:peggedCHF"))) {
+    return unavailable("execution-price-reference-unavailable");
   }
   if (certificate.inputReference.assetKey !== args.assetId ||
       certificate.inputReference.deployment !== certificate.identity.deployment ||

@@ -3,7 +3,7 @@ import type { RedemptionBackstopProviderId } from "@shared/lib/redemption-backst
 import type { RedemptionBackstopEntry, RedemptionCapacityProfile } from "@shared/types/redemption";
 import type { ReserveSnapshotMetadataRecord } from "../live-reserves/store";
 import type { RedemptionRouteAvailability } from "../redemption-backstop/availability";
-import type { RedemptionBackstopLiveMetadata } from "../redemption-backstop/live-metadata";
+import type { RedemptionReserveEvidence } from "../redemption-backstop/live-metadata";
 import type { EvmRpcOptions } from "../evm-rpc";
 import type { StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
@@ -53,7 +53,7 @@ export interface RedemptionBackstopBuildOptions {
   signal?: AbortSignal;
   reserveSnapshotMetadata?: ReserveSnapshotMetadataRecord | null;
   reserveInput?: ConsumedReserveInput;
-  redemptionLiveMetadata?: RedemptionBackstopLiveMetadata;
+  reserveEvidence?: RedemptionReserveEvidence;
   routeAvailability?: RedemptionRouteAvailability | null;
   rpcOptions?: EvmRpcOptions;
   stablecoinsCache?: StablecoinsCacheLoadResult;

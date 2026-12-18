@@ -8,9 +8,24 @@ export interface ExplicitYieldPoolConfig {
   expectedProject?: string;
   expectedSymbol?: string;
   expectedChain?: string;
+  requireSafetyScore?: true;
   minApy?: number;
   minTvlUsd?: number;
 }
+
+const SAFETY_GATED_EXPLICIT_YIELD_POOLS = {
+  "usdrif-rif": [{
+    poolId: "d86e11df-150e-5266-9a31-28512b0fada9",
+    // The LayerBank adapter reports liquidityRate / 1e27 as a simple annual
+    // rate. Preserve its base/reward split without additional compounding.
+    yieldSource: "LayerBank V3 (Rootstock) - APR",
+    yieldType: "lending-opportunity",
+    expectedProject: "layerbank",
+    expectedSymbol: "USDRIF",
+    expectedChain: "rootstock",
+    requireSafetyScore: true,
+  }],
+} satisfies Record<string, ExplicitYieldPoolConfig[]>;
 
 /**
  * Exact-pool curated yield venues for tracked assets that should stay outside
@@ -20,6 +35,7 @@ export interface ExplicitYieldPoolConfig {
 // holder exchange-rate APY diverged at 7d (9.82% vs 4.11%) and 30d (4.86% vs 2.92%).
 // See yield-opportunity-exclusions.ts for the reviewed sBOLD hold.
 export const EXPLICIT_YIELD_SOURCE_POOL_MAP: Record<string, ExplicitYieldPoolConfig[]> = {
+  ...SAFETY_GATED_EXPLICIT_YIELD_POOLS,
   "usdp-parallel": [
     {
       poolId: "ca014c85-aeac-58df-8652-ec90e8bccf00",

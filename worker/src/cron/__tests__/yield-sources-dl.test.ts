@@ -17,7 +17,7 @@ import { getCache } from "../../lib/db-cache";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
-import { buildDlStablecoinPoolsCache, isDlStablecoinPoolsCacheRow, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
@@ -97,7 +97,7 @@ describe("loadDlStablecoinPools", () => {
       const { exposure: _exposure, ...noExposure } = makeDlYieldPool({ pool: "no-exposure" });
       const rows = [makeDlYieldPool({ pool: "valid" }), { ...malformed, tvlUsd: null }, noExposure, { symbol: "anonymous" }];
       if (mode === "dex-cache") {
-        const data = rows.filter(isDlStablecoinPoolsCacheRow);
+        const data = rows.filter(createDlStablecoinPoolsCacheRowPredicate());
         vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data }), updatedAt: nowSec });
       } else {
         vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data: rows } });

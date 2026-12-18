@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "product": "USDA",
+  "profile": "usda-v1",
+  "officialIndexUrl": "https://www.anzens.com/attestation",
+  "reportUrl": "https://anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com/proof-of-reserves/2026/The%20Network%20Firm_Anzens_USDA%20Proof%20of%20Reserves_2026-11.pdf",
+  "reportSha256": "dcaf76c1cc97d0c71f51dd8f0b6d5acdfbb2d302ef5bb7a5b5c70bcc4f70d3b8",
+  "reportByteLength": 402626,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:00Z",
+  "reportTimeZone": "UTC",
+  "attestor": "The Network Firm LLP",
+  "engagement": "AICPA reasonable assurance examination of Anzens, Inc. management assertions over USDA circulation and reserve fair values",
+  "conclusion": "unmodified",
+  "unit": "USD",
+  "assets": [
+    {
+      "code": "ustb",
+      "label": "Invesco Short Duration U.S. Government Securities Fund (86851T204), fair value",
+      "amount": "2951274"
+    },
+    {
+      "code": "cash",
+      "label": "U.S. Dollars",
+      "amount": "1519000"
+    }
+  ],
+  "liabilities": [
+    {
+      "code": "cardano",
+      "label": "USDA issued and in circulation on Cardano",
+      "amount": "3929099"
+    }
+  ],
+  "reportedAssetTotal": "4470274",
+  "computedAssetTotal": "4470274",
+  "reportedLiabilityTotal": "3929099",
+  "extraction": {
+    "tool": "Poppler pdftotext -layout",
+    "parserVersion": "26.12.0",
+    "normalizedTextSha256": "82cd5c4d0bf74f0325932ca7afd4961dfda4d64c2798e4d3b5dab60e030be1c1",
+    "pageCount": 5
+  },
+  "assuranceTier": "independent-assurance"
+}

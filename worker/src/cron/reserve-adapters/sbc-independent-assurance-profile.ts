@@ -1,5 +1,5 @@
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
 
 // Brale publishes MCCPA's monthly SBC reserve attestations on
@@ -19,7 +19,8 @@ function sbcReportDate(href: string): string | null {
   return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!);
 }
 
-export const SBC_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const SBC_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: "sbc-independent-assurance",
   product: "SBC",
   profile: "sbc-v1",

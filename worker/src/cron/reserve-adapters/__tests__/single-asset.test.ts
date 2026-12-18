@@ -1007,12 +1007,15 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
   });
 
   it("reads direct WrappedMToken M balance as live redemption capacity", async () => {
-    const { result } = await runWrapper(
+    const { result, network } = await runWrapper(
       "wm-m0",
       baseConfig(),
       wrapperNetwork({ "https://rpc.example": { supply: 80_000_000_000000n, balance: 81_000_000_000000n } }),
     );
 
+    expect(network.fetchSpy).toHaveBeenCalledTimes(2);
+    expect(network.rpcCalls).toHaveLength(5);
+    expect(network.rpcCalls.every(c => c.viaMulticall && c.block !== "latest")).toBe(true);
     expect(result.slices).toEqual([
       { sourceKey: "m0-wrapper-underlying:m", name: "M token held by wrapper", pct: 100, risk: "very-low", coinId: "m-m0", depType: "wrapper" },
     ]);
@@ -1035,6 +1038,15 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
       },
     });
     expect(result.metadata?.deployments).toBeUndefined();
+  });
+
+  it("replays unavailable aggregates at the same block and rejects oversized words", async () => {
+    const spec = wrapperNetwork({ ethereum: { supply: 10n, balance: 10n } });
+    const { network } = await runWrapper("wm-m0", baseConfig(), { ...spec, multicall: false });
+    expect(new Set(network.rpcCalls.map(c => c.block)).size).toBe(1);
+    expect(network.rpcCalls[0].block).not.toBe("latest");
+    spec.rpc![`ethereum:${WRAPPER}:0x18160ddd`] = `${word(10)}${word(0).slice(2)}`;
+    await expect(runWrapper("wm-m0", baseConfig(), spec)).rejects.toThrow(/totalSupply/);
   });
 
   it("verifies an M extension route through SwapFacility", async () => {
@@ -1261,65 +1273,5 @@ describe("adaptSuperstateLiquidity", () => {
     });
     expect(result.metadata).not.toHaveProperty("apiLiquidityUsd");
     expect(result.warnings ?? []).toEqual([]);
-  });
-});
-
-const YIELD_MANAGER = "0xa230285d5683c74935ad14c446e137c8c8828438";
-const USDB = "0x4300000000000000000000000000000000000003";
-const TOTAL_VALUE_SELECTOR = "0xd4c3eea0";
-const TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
-const DECIMALS_SELECTOR = "0x313ce567";
-const NOW_SEC = 1_788_912_032;
-
-// usdb-blast is frozen, so replay the adapter against its archived config.
-const USDB_COIN = {
-  id: "usdb-blast",
-  name: "USDB Blast",
-  symbol: "USDB",
-  liveReservesConfig: {
-    adapter: "blast-usdb-yield-manager",
-    version: 1,
-    semantics: "single-asset",
-    breakerScope: "usdb-blast",
-    inputs: { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" } },
-    params: {
-      yieldManagerAddress: YIELD_MANAGER,
-      supplyChain: "blast",
-      supplyTokenAddress: USDB,
-      rpcUrl: "https://ethereum-rpc.publicnode.com",
-      supplyRpcUrl: "https://rpc.blast.io",
-    },
-  },
-} as unknown as StablecoinMeta;
-
-describe("fetchBlastUsdbYieldManagerReserves", () => {
-  it("publishes the share price without a coverage claim when manager value falls below supply", async () => {
-    const { result } = await runAdapter("blast-usdb-yield-manager", USDB_COIN, {
-      network: {
-        rpc: {
-          [`ethereum:${YIELD_MANAGER}:${TOTAL_VALUE_SELECTOR}`]: 98n * 10n ** 18n,
-          [`${USDB}:${TOTAL_SUPPLY_SELECTOR}`]: 100n * 10n ** 18n,
-          [`${USDB}:${DECIMALS_SELECTOR}`]: 18n,
-        },
-      },
-      nowSec: NOW_SEC,
-    });
-
-    expectWarnings(result, []);
-    expect(result.metadata).not.toHaveProperty("collateralizationRatio");
-    expect(result.metadata?.details?.sharePrice).toBeCloseTo(0.98, 6);
-  });
-
-  it("fails closed when supply decimals drift", async () => {
-    await expect(runAdapter("blast-usdb-yield-manager", USDB_COIN, {
-      network: {
-        rpc: {
-          [`ethereum:${YIELD_MANAGER}:${TOTAL_VALUE_SELECTOR}`]: 120n * 10n ** 18n,
-          [`${USDB}:${TOTAL_SUPPLY_SELECTOR}`]: 100n * 10n ** 18n,
-          [`${USDB}:${DECIMALS_SELECTOR}`]: 6n,
-        },
-      },
-      nowSec: NOW_SEC,
-    })).rejects.toThrow(/unexpected supply decimals/);
   });
 });

@@ -270,18 +270,18 @@ async function loadReserveAdapterAlertAttempts(
     const inClause = buildInClause(batch);
     const rows = await runWithOverloadRetry(() => db.prepare(
       `WITH ranked AS (
-         SELECT stablecoin_id, attempted_at, status,
-                json_extract(metadata, '$.failureCategory') AS failure_category,
-                json_extract(metadata, '$.sourceTimestamp') AS source_timestamp,
-                json_extract(metadata, '$.freshnessMode') AS freshness_mode,
+         SELECT id,
                 ROW_NUMBER() OVER (
                   PARTITION BY stablecoin_id ORDER BY attempted_at DESC, id DESC
                 ) AS rn
            FROM reserve_sync_attempt_history
           WHERE stablecoin_id IN (${inClause.sql})
        )
-       SELECT stablecoin_id, attempted_at, status, failure_category, source_timestamp, freshness_mode
-         FROM ranked
+       SELECT stablecoin_id, attempted_at, status,
+              json_extract(metadata, '$.failureCategory') AS failure_category,
+              json_extract(metadata, '$.sourceTimestamp') AS source_timestamp,
+              json_extract(metadata, '$.freshnessMode') AS freshness_mode
+         FROM ranked JOIN reserve_sync_attempt_history USING (id)
         WHERE rn <= ?
         ORDER BY stablecoin_id ASC, rn ASC`,
     ).bind(...inClause.binds, RESERVE_ALERT_ATTEMPT_SCAN_LIMIT).all<ReserveAdapterAlertAttemptRow>());
@@ -344,7 +344,7 @@ export async function runReservePostSyncWatchdog(
     fallbackCoinCount = drift.fallbackCoins.length;
     if (drift.driftCoins.length > 0) {
       const driftSummary = drift.driftCoins
-        .map((entry) => `${entry.id}: live=${entry.liveScore}, curated=${entry.curatedScore} (Δ${entry.delta})`)
+        .map((entry) => `${entry.id}: live=${entry.liveScore}, curated=${entry.curatedScore} (\u0394${entry.delta})`)
         .join("\n");
       logWorkerEventArgs("handler", "warn", `[live-reserves] Collateral drift detected:\n${driftSummary}`);
       firedRuleIds.push("reserve-collateral-drift");
@@ -431,7 +431,7 @@ export async function runReservePostSyncWatchdog(
         compositionCensus = { observedCoins: evaluation.observedCoins, findings: evaluation.findings };
         if (evaluation.findings.length > 0) {
           const summary = evaluation.findings
-            .map((entry) => `${entry.stablecoinId}: ${entry.added.length} added, ${entry.removed.length} removed, share Δ${entry.shareDriftPct}pt`)
+            .map((entry) => `${entry.stablecoinId}: ${entry.added.length} added, ${entry.removed.length} removed, share \u0394${entry.shareDriftPct}pt`)
             .join("\n");
           logWorkerEventArgs("handler", "warn", `[live-reserves] Composition census drift detected:\n${summary}`);
           firedRuleIds.push("reserve-composition-census-drift");

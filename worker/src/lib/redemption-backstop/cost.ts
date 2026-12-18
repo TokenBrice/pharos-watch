@@ -86,12 +86,14 @@ export function resolveCostScenarioScores(
 /** A non-USD fee component without a fresh fiat reference scores at the fallback, never at a guessed rate. */
 export const REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE = "redemption-cost-fiat-reference-unavailable";
 
+type LiveFeeEvidence = Pick<RedemptionBackstopLiveMetadata, "canUseFee" | "redemptionFeeBps" | "updatedAt" | "feeReason">;
+
 function resolveRedemptionCost(
   stablecoinId: string,
   costModel: RedemptionCostModel,
   reserveSnapshotMetadata?: ReserveSnapshotMetadataRecord | null,
   now = Math.floor(Date.now() / 1000),
-  liveMetadata?: RedemptionBackstopLiveMetadata,
+  liveMetadata?: LiveFeeEvidence,
   fiatReferences?: RedemptionFiatReferenceContext,
 ): ResolvedRedemptionCost {
   const feeConfidence = resolveFeeConfidence(costModel);
@@ -207,7 +209,7 @@ export function resolveRedemptionStaticFields(
   },
   reserveSnapshotMetadata?: ReserveSnapshotMetadataRecord | null,
   now = Math.floor(Date.now() / 1000),
-  liveMetadata?: RedemptionBackstopLiveMetadata,
+  liveMetadata?: LiveFeeEvidence,
   fiatReferences?: RedemptionFiatReferenceContext,
 ): RedemptionStaticFields {
   const {

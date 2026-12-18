@@ -571,17 +571,6 @@ const fxParamsSchema = z
   })
   .strict();
 
-const blastUsdbYieldManagerParamsSchema = z
-  .object({
-    yieldManagerAddress: EvmAddressSchema,
-    supplyChain: z.string(),
-    supplyTokenAddress: EvmAddressSchema,
-    supplyRpcUrl: AbsoluteUrlSchema,
-    fallbackSupplyRpcUrl: AbsoluteUrlSchema.optional(),
-    ...OptionalEvmRpcFields,
-  })
-  .strict();
-
 const chainlinkNavParamsSchema = z
   .object({
     navScope: z.enum(["native-fund-share", "portfolio"]),
@@ -2166,6 +2155,13 @@ const issuerAttestedReportParamsSchema = z.discriminatedUnion("product", [
 
 // BRLA: Notion-hosted transparency index; runtime resolves the reviewed UHY
 // report through pinned loadPageChunk/getSignedFileUrls block identity.
+export const usdaAssuranceParamsSchema = z.object({
+  product: z.literal("USDA"),
+  profile: z.literal("usda-v1"),
+  indexHost: z.literal("www.anzens.com"),
+  reportHosts: z.tuple([z.literal("anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com")]),
+}).strict();
+
 const brlaAssuranceParamsSchema = z
   .object({
     product: z.literal("BRLA"),
@@ -2481,7 +2477,6 @@ const ADAPTER_DECLARATIONS = {
     audxAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V3,
   ),
-  "blast-usdb-yield-manager": declareAdapter(blastUsdbYieldManagerParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1),
   // BRLA's official report index is the Notion transparency page fetched as
   // HTML (host/reachability gate); the pinned evidence is the Notion
   // loadPageChunk/getSignedFileUrls record maps plus the reviewed PDF bytes.
@@ -2698,10 +2693,8 @@ const ADAPTER_DECLARATIONS = {
     europAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V2,
     {
-      // Schuman's official report discovery source is now its WordPress media API.
-      // Retain the HTML kind for already-generated catalog artifacts during clean
-      // cutover; source entries use JSON and the adapter validates that media index.
-      primaryInputKinds: ["http-html", "http-json"],
+      // Schuman's official report discovery source is its WordPress media API (JSON).
+      primaryInputKinds: ["http-json"],
       // Schuman's reviewed reports are quarterly and land up to 49 days after
       // quarter end. See LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC.
       validation: LAGGED_QUARTERLY_ATTESTATION_VALIDATION,
@@ -3099,6 +3092,7 @@ const ADAPTER_DECLARATIONS = {
     validation: VERIFIED_ONLY_VALIDATION,
   }),
   "sbc-independent-assurance": declareAdapter(sbcAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2),
+  "usda-independent-assurance": declareAdapter(usdaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3),
   "solstice-attestation": declareAdapter(noParamsSchema, HTTP_PROTOCOL_V1, {
     // v2 requires the selected reserve point's own clock, never envelope time.
     configValidation: CONFIG_PROTOCOL_V2,

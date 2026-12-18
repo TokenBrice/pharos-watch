@@ -33,6 +33,17 @@ function erc4626Rate(
   return config;
 }
 
+function stakingVault(
+  id: string, chain: string, contract: string, expectedAssetAddress: string,
+  decimals: 6 | 18, venueProtocol: string, yieldSource: string, returnDenomination?: string,
+): OnChainRateConfig {
+  return {
+    ...erc4626Rate(id, chain, contract, decimals, decimals, decimals, { assetCoinId: id, expectedAssetAddress }),
+    wrapper: { venueProtocol, yieldSource },
+    ...(returnDenomination ? { returnDenomination } : {}),
+  };
+}
+
 /**
  * Tier 1: On-chain exchange rate sources.
  * These produce the highest-fidelity APY by reading vault exchange rates directly.
@@ -50,8 +61,23 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("susn-noon", "ethereum", "0xE24a3DC889621612422A64E6388927901608B91D", 18, 18, 18),
   // ERC-4626 over USD T-bill exposure; no pinned DL pool.
   erc4626Rate("thbill-theo", "ethereum", "0x5FA487BCa6158c64046B2813623e20755091DA0b", 6, 6, 6),
-  // sthUSD ERC-4626 vault over thUSD (convertToAssets(1e6) = 1017821 at block 26088438); no pinned DL pool.
-  erc4626Rate("thusd-theo", "ethereum", "0xa808bc9775cb41c52c7842f8b50427fe7a770326", 6, 6, 6),
+  // Non-holder receipts. asset(), one share, totalAssets() and deposit access
+  // reviewed 2026-12-18 at Ethereum 26658845-6 and BSC 140108271.
+  stakingVault("thusd-theo", "ethereum", "0xa808bc9775cb41c52c7842f8b50427fe7a770326",
+    "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3", 6, "theo-network-thusd", "Theo staking (sthUSD)"),
+  stakingVault("satusd-river", "bsc", "0x03d9c4e4bc5d3678a9076cac50db0251d8676872",
+    "0xb4818bb69478730ef4e33cc068dd94278e2766cb", 18, "river-omni-cdp", "River staking (satUSD+)"),
+  stakingVault("tbrl-tenbin", "ethereum", "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+    "0x4c1b46adb8877e389171ec6ef67b385094c0afad", 18, "tenbin", "Tenbin staking (stBRL)", "BRL"),
+  // Yearn 3.0.4 disallows a zero receiver. Nonzero maxDeposit is unlimited.
+  stakingVault("usg-tangent", "ethereum", "0xf17d6f98a5c6eaa99d149079984119e0a4ef6900",
+    "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1", 18, "tangent-finance", "Tangent savings (sUSG)"),
+  // Savings V3 only. V2 has a different exchange-rate history.
+  stakingVault("deuro-deuro", "ethereum", "0x75beb37a3c86ee4c38931e2a9319e078da612979",
+    "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea", 18, "deuro", "dEURO Savings V3 (svDEURO)", "EUR"),
+  // Reviewed 2026-12-18 at BSC 140108218; 7-day cooldownDuration, paused() reverts.
+  stakingVault("usdu-unitas", "bsc", "0x385c279445581a186a4182a5503094ebb652ec71",
+    "0xea953ea6634d55dac6697c436b1e81a679db5882", 18, "unitas", "Unitas savings (sUSDu)"),
   erc4626Rate("susdc-spark", "ethereum", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 6, null),
   erc4626Rate("susdt-spark", "ethereum", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 6, null),
   erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, null),
@@ -191,12 +217,13 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // no rate selector; the Aster Earn wrapper (the reserve adapter's earnAddress,
   // whose asUSDF() returns the tracked share) reports exchangePrice() as USDF
   // per asUSDF in 18 decimals: exact and padded calls both returned
-  // 1073245009786282940 (1.073245). No totalAssets, so no USD TVL read.
+  // 1073245009786282940 (1.073245). TVL excludes the unvested USDF balance.
   {
     stablecoinId: "asusdf-astherus",
     chain: "bsc",
     contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
     selector: "0x9e65741e",
+    tvlRead: { kind: "astherus-net-usdf", decimals: 18, assetCoinId: "usdf-astherus" },
     decimals: 18,
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
@@ -302,12 +329,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-05-19",
     note: "pre-launch stability-pool yield with no reliable runtime APY source yet",
   },
-  "hbd-hive": {
-    code: "source-family-adapter-unimplemented",
-    since: "2026-06-21",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. Hive RPC returned a protocol-set savings rate (hbd_interest_rate) of 800 bps at head block 112290226, and DefiLlama lists no HBD pool. Coverage awaits a reviewed Hive savings-rate reader with a freshness check against the observed head block.",
-  },
   "pusd-polaris": {
     code: "no-public-yield-source",
     since: "2026-04-14",
@@ -330,12 +351,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "pre-launch",
     since: "2026-09-29",
     note: "pre-launch yield-bearing gold asset with no published token contract or runtime yield source yet",
-  },
-  // https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm
-  "jltxx-jpmorgan": {
-    code: "issuer-distributed-yield",
-    since: "2026-10-03",
-    note: "JLTXX reinvests daily dividends in same-class shares; the stable $1 NAV feed does not measure distributions, and no reviewed dividend-return adapter consumes the issuer's quoted fund yield",
   },
   "wylds-hastra": {
     code: "pre-launch",

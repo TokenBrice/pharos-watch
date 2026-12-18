@@ -11,6 +11,7 @@ import {
   type IndependentAssuranceManifest as Manifest,
   type IndependentAssuranceProduct,
 } from "@shared/lib/independent-assurance";
+import { NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
   AUDM_INDEPENDENT_ASSURANCE_PROFILE as AUDM_PROFILE,
@@ -20,6 +21,7 @@ import {
   fetchIndependentAssuranceAdapter as fetchAdapter,
   fetchIndependentAssuranceReserves as fetchReserves,
   INDEPENDENT_ASSURANCE_ADAPTERS,
+  isEuropReportCandidate,
   straitsxIndependentAssuranceProfile as straitsxProfile,
   verifyIndependentAssuranceReport,
 } from "../independent-assurance";
@@ -29,6 +31,7 @@ import { AUDD_INDEPENDENT_ASSURANCE_PROFILE as AUDD_PROFILE } from "../audd-inde
 import { BRLA_NOTION_PIN as pin, buildBrlaReserveSlices, fetchAndVerifyBrlaPdf, verifyBrlaNotionDiscovery } from "../brla-independent-assurance";
 import { CADD_INDEPENDENT_ASSURANCE_PROFILE as CADD_PROFILE } from "../cadd-independent-assurance-profile";
 import { collectPdfAnchors } from "../helpers";
+import { fetchUsdaIndependentAssuranceReserves, USDA_INDEPENDENT_ASSURANCE_PROFILE } from "../usda-independent-assurance";
 import { getReserveAdapter } from "../index";
 import type { IndependentAssuranceProfile } from "../independent-assurance-types";
 import { USDGO_INDEPENDENT_ASSURANCE_PROFILE as USDGO_PROFILE } from "../usdgo-transparency";
@@ -265,6 +268,40 @@ describe("independent-assurance manifest framework", () => {
     const fetchMock = installFetch(options);
     await expect(verify()).rejects.toThrow(error);
     expect(((await fetchMock.mock.results[call]!.value) as Response).bodyUsed).toBe(true);
+  });
+
+  it.each(["IDR", "COP", "MXN"])("admits %s report amounts without assuming a token conversion", (unit) => {
+    const report = ManifestSchema.parse({ ...manifest(), unit });
+    expect(report.unit).toBe(unit);
+    expect(report.nativeQuantityBasis).toBeUndefined();
+  });
+
+  it("reconciles Anzens at the examined minute and retains keyed USTB and cash classifications", async () => {
+    const coin = ACTIVE_STABLECOINS.find((entry) => entry.id === "usda-anzens")!;
+    const reviewed = getManifest("USDA");
+    const config = coin.liveReservesConfig!;
+    expect(config.adapter).toBe(USDA_INDEPENDENT_ASSURANCE_PROFILE.adapterName);
+    pinManifest({ ...reviewed, ...pdfPin() });
+    expect(coin.liveReservesConfig?.scoring?.maxSourceAgeSec).toBe(NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC);
+    const html = anchor(reviewed.reportUrl, "Download latest report") + anchor(reviewed.reportUrl, "November");
+    stubReviewedFetch(reviewed, html, PDF_BYTES);
+    const read = () => fetchUsdaIndependentAssuranceReserves(coin, config, sig());
+    await expect(fetchUsdaIndependentAssuranceReserves(coin, {
+      ...config, inputs: { primary: { kind: "http-json", url: reviewed.officialIndexUrl } },
+    }, sig())).rejects.toThrow("http-html");
+    const result = await read();
+    expect(result.metadata).toMatchObject({
+      sourceTimestamp: Date.parse("2026-11-30T23:59:00Z") / 1000,
+      collateralizationRatio: 4470274 / 3929099,
+    });
+    expect(result.slices.map((row) => ({ ...row, pct: Number(row.pct.toFixed(8)) }))).toEqual(coin.reserves);
+    const newer = anchor(reviewed.reportUrl.replace("2026-11", "2026-12"), "December");
+    stubReviewedFetch(reviewed, html + newer, PDF_BYTES);
+    expect((await read()).warnings?.[0]?.code).toBe("newer-unreviewed-report");
+    stubReviewedFetch(reviewed, html + anchor(reviewed.reportUrl + "?revision=2", "November"), PDF_BYTES);
+    await expect(read()).rejects.toThrow("duplicated");
+    await expect(fetchUsdaIndependentAssuranceReserves({ ...coin, id: "usda-avalon" }, config, sig()))
+      .rejects.toThrow("identity");
   });
 
   it("rejects an oversized index page before parsing it", async () => {
@@ -504,8 +541,8 @@ describe("independent-assurance manifest framework", () => {
   it("treats a differently separated Salvus attestation letter as an EUROP report candidate", async () => {
     const letter = "https://schuman.io/wp-content/uploads/2026/10/2026.09.30-Schuman-_-Salvus-Attestation_Letter-Signed-All.pdf";
     const auditorReport = "https://schuman.io/wp-content/uploads/2026/10/2026.10.01-Salvus-Rapport_Commissiaires_Comptes.pdf";
-    expect(EUROP_PROFILE.isReportCandidate(letter, "")).toBe(true);
-    expect(EUROP_PROFILE.isReportCandidate(auditorReport, "")).toBe(false);
+    expect(isEuropReportCandidate(letter)).toBe(true);
+    expect(isEuropReportCandidate(auditorReport)).toBe(false);
     await expect(verifyEurop(letter, auditorReport))
       .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-09-30", reportUrl: letter } });
   });
@@ -761,7 +798,7 @@ describe("assurance adapter descriptor provenance", () => {
           evidenceClass: independent ? "independent" : "static-validated",
           sourceOriginClass: independent ? "independent-assurance" : "issuer-attested",
         });
-        expect(definition!.primaryInputKinds).toContain("http-html");
+        expect(definition!.primaryInputKinds).toContain(coin.liveReservesConfig.inputs.primary.kind);
       }
       expect(boundCoins, `no active coin is bound to ${adapterKey}`).toBeGreaterThan(0);
     }

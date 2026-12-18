@@ -728,7 +728,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     ],
     notes: [
       "Payout identity reviewed 2026-09-30: Plume's pUSD docs specify native USDC redemption and no fiat conversion within Plume.",
-      "Route is modeled as the documented 1:1 issuer redemption rail into USDC; the single-asset reserve adapter remains reserve-detail telemetry only and is no longer treated as live redeemable-capacity evidence",
+      "The documented 1:1 issuer route pays USDC. Vault composition and nominal supply reconciliation do not measure live redeemable capacity.",
     ],
   },
   "usdpt-western-union": {

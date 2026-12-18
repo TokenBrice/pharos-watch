@@ -5,6 +5,7 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { makeChainRpcs } from "../../../test-helpers/chain-rpc-fixtures.test-support";
 import {
   STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY,
   TRACKED_OPTIONAL_SOURCE_REGISTRY,
@@ -72,6 +73,22 @@ describe("tracked optional source registry coverage", () => {
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("gates standalone enosys on a finite safetyScore >= 50 without fetching", async () => {
+    const enosys = STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === OPTIONAL_YIELD_SOURCES.enosys.sourceKey)!;
+    const chainRpcs = makeChainRpcs(["flare"]);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 500 }));
+    try {
+      for (const safetyScore of [undefined, 49, Number.NaN, 101]) {
+        expect(await enosys.run({ db: mockD1(), startSec: 1_797_616_000, chainRpcs, safetyScore })).toBeNull();
+      }
+      expect(fetchSpy).not.toHaveBeenCalled();
+      await enosys.run({ db: mockD1(), startSec: 1_797_616_000, chainRpcs, safetyScore: 50 });
+      expect(fetchSpy).toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
     }
   });
 });

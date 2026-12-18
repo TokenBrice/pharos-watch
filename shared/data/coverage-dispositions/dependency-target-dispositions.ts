@@ -315,6 +315,12 @@ export const DEPENDENCY_ADAPTER_MAPPING_REVIEWS: readonly DependencyAdapterMappi
     sourceFiles: ["worker/src/cron/reserve-adapters/usdai-proof-of-reserves.ts"],
     rationale: "Maps exact liquid reserve token codes PYUSD, USDC, USDT and M0 aliases to canonical tracked assets, leaving hardware-loan DEAL exposure unlinked.",
   },
+  adapterReview(
+    "usda-independent-assurance",
+    "worker/src/cron/reserve-adapters/usda-independent-assurance.ts",
+    "Only the examined Invesco book-entry shares under CUSIP 86851T204 map to ustb-superstate as collateral. The USD cash at BitGo is unlinked. Both weights come from the November 30 USDA fair-value schedule.",
+    "2026-12-18",
+  ),
   {
     adapter: "attestation-pdf-index",
     reviewer: "pharos-live-reserve-upgrade",

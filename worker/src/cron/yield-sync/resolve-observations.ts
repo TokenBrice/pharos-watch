@@ -5,7 +5,7 @@ import type { DlPool, ResolvedYieldEntry, SafetyScoreSnapshot, YieldResolutionRe
 import { resolveYieldTypeLabel } from "./source-risk";
 import { YIELD_VARIANT_CHILD_VENUE_PROTOCOLS } from "@shared/lib/yield-source-risk-registry";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
-import { isBlockedYieldOpportunitySource, matchAllDlPools } from "../yield-helpers";
+import { isBlockedYieldOpportunitySource, matchAllDlPools, selectVariantDlPool } from "../yield-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import { getPriceDerivedApy } from "./state";
 import { LAYER3_EXCLUDED_VENUE_PROJECTS } from "../../lib/yield-config/yield-config-lending-protocols";
@@ -20,10 +20,11 @@ import type { YieldPriceMap } from "./sources-rpc";
 import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY, TRACKED_OPTIONAL_SOURCE_REGISTRY_BY_ID } from "./sources-optional";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
-import { isPriceDerivedYieldEligible } from "../../lib/yield-config/yield-config-registry";
+import { MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
+import { isPriceDerivedYieldEligible, isStandaloneYieldOpportunity } from "../../lib/yield-config/yield-config-registry";
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { buildWeightedYieldPoolGroupSource, deriveOnChainRateObservation, deriveBenchmarkRateYield } from "./resolve-returns";
-import { buildDlChainFilter, getTrackedContractAddresses, buildReservedYieldPoolIds } from "./resolve-pools";
+import { buildDlChainFilter, getTrackedContractAddresses, buildReservedYieldPoolIds, getActiveStablecoinMeta } from "./resolve-pools";
 
 function buildConfigByStablecoinId<T extends { stablecoinId: string }>(configs: readonly T[]): Map<string, T> {
   const byId = new Map<string, T>();
@@ -65,38 +66,86 @@ export async function loadTier1PrevRateRows(
   // Newest published rate at or before the anchor, one row per coin, ties
   // resolved by rowid DESC. Driving from the id list keeps each coin to index
   // seeks; ranking the whole 30-day partition read ~124k rows per run.
-  const result = await runWithOverloadRetry(() => db
-    .prepare(
-      `SELECT /* pharos:yield-sync:tier1-previous-rate */
-         h.stablecoin_id, h.exchange_rate, h.recorded_at
-       FROM json_each(?) AS ids
-       JOIN yield_history h ON h.rowid = (
-         SELECT h2.rowid
-           FROM yield_history h2
-          WHERE h2.stablecoin_id = ids.value
-            AND h2.recorded_at = (
-              SELECT MAX(h3.recorded_at)
-                FROM yield_history h3
-               WHERE h3.stablecoin_id = ids.value
-                 AND h3.recorded_at <= ?
-                 AND h3.exchange_rate > 0
-                 AND (h3.publication_generation_id IS NULL OR h3.publication_state = 'published')
-            )
-            AND h2.exchange_rate > 0
-            AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
-          ORDER BY h2.rowid DESC
-          LIMIT 1
-       )`,
-    )
-    .bind(JSON.stringify(candidateIds), sevenDaysAgoSec)
-    .all<{ stablecoin_id: string; exchange_rate: number | null; recorded_at: number }>(),
-    3, signal, { waitOutResourceWindow: true });
-  for (const row of result.results ?? []) {
-    if (tier1PrevRateRows.has(row.stablecoin_id)) continue;
-    tier1PrevRateRows.set(row.stablecoin_id, {
-      exchangeRate: row.exchange_rate,
-      recordedAt: row.recorded_at,
-    });
+  const regularIds: string[] = [];
+  const standaloneIds: string[] = [];
+  for (const id of candidateIds) {
+    if (isStandaloneYieldOpportunity(id, "deterministic-onchain")) standaloneIds.push(id);
+    else regularIds.push(id);
+  }
+  const collectRows = (
+    rows: Array<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }> | undefined,
+  ) => {
+    for (const row of rows ?? []) {
+      if (tier1PrevRateRows.has(row.stablecoin_id)) continue;
+      // A different receipt projected onto the same base cannot seed this vault.
+      if (isStandaloneYieldOpportunity(row.stablecoin_id, "deterministic-onchain")
+        && row.source_key !== buildOnChainSourceKey(row.stablecoin_id)) continue;
+      tier1PrevRateRows.set(row.stablecoin_id, {
+        exchangeRate: row.exchange_rate,
+        recordedAt: row.recorded_at,
+      });
+    }
+  };
+  if (regularIds.length > 0) {
+    const result = await runWithOverloadRetry(() => db
+      .prepare(
+        `SELECT /* pharos:yield-sync:tier1-previous-rate */
+           h.stablecoin_id, h.source_key, h.exchange_rate, h.recorded_at
+         FROM json_each(?) AS ids
+         JOIN yield_history h ON h.rowid = (
+           SELECT h2.rowid
+             FROM yield_history h2
+            WHERE h2.stablecoin_id = ids.value
+              AND h2.recorded_at = (
+                SELECT MAX(h3.recorded_at)
+                  FROM yield_history h3
+                 WHERE h3.stablecoin_id = ids.value
+                   AND h3.recorded_at <= ?
+                   AND h3.exchange_rate > 0
+                   AND (h3.publication_generation_id IS NULL OR h3.publication_state = 'published')
+              )
+              AND h2.exchange_rate > 0
+              AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
+            ORDER BY h2.rowid DESC
+            LIMIT 1
+         )`,
+      )
+      .bind(JSON.stringify(regularIds), sevenDaysAgoSec)
+      .all<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }>(),
+      3, signal, { waitOutResourceWindow: true });
+    collectRows(result.results);
+  }
+  if (standaloneIds.length > 0) {
+    const standalonePairs = standaloneIds.map((id) => ({ id, key: buildOnChainSourceKey(id) }));
+    const result = await runWithOverloadRetry(() => db
+      .prepare(
+        `SELECT /* pharos:yield-sync:tier1-previous-rate */
+           h.stablecoin_id, h.source_key, h.exchange_rate, h.recorded_at
+         FROM json_each(?) AS ids
+         JOIN yield_history h ON h.rowid = (
+           SELECT h2.rowid
+             FROM yield_history h2
+            WHERE h2.stablecoin_id = json_extract(ids.value, '$.id')
+              AND h2.source_key = json_extract(ids.value, '$.key')
+              AND h2.recorded_at = (
+                SELECT MAX(h3.recorded_at)
+                  FROM yield_history h3
+                 WHERE h3.stablecoin_id = json_extract(ids.value, '$.id')
+                   AND h3.source_key = json_extract(ids.value, '$.key')
+                   AND h3.recorded_at <= ?
+                   AND h3.exchange_rate > 0
+                   AND (h3.publication_generation_id IS NULL OR h3.publication_state = 'published')
+              )
+              AND h2.exchange_rate > 0
+              AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
+            ORDER BY h2.rowid DESC
+            LIMIT 1
+         )`,
+      )
+      .bind(JSON.stringify(standalonePairs), sevenDaysAgoSec)
+      .all<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }>(),
+      3, signal, { waitOutResourceWindow: true });
+    collectRows(result.results);
   }
   return tier1PrevRateRows;
 }
@@ -108,6 +157,7 @@ export async function resolveTrackedYieldSources(params: {
   dlPools: DlPool[];
   onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }>;
   safetyScores: Map<string, SafetyScoreSnapshot>;
+  safetySnapshotAvailable?: boolean;
   riskFreeRates: ParsedYieldBenchmarkRegistry;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -128,15 +178,32 @@ export async function resolveTrackedYieldSources(params: {
       dlPoolByPoolId.set(pool.pool, pool);
     }
   }
+  // Only reviewed strategies join the non-holder cohort. In particular a
+  // missing vault or DL match cannot turn into a base-token yield estimate.
+  const holders = new Set(ACTIVE_YIELD_BEARING_STABLECOINS.map(({ id }) => id));
+  const standalone = new Set([
+    ...ON_CHAIN_RATE_CONFIGS.flatMap(({ stablecoinId, wrapper }) =>
+      wrapper && isStandaloneYieldOpportunity(stablecoinId, "deterministic-onchain") ? [stablecoinId] : []),
+    ...Object.keys(YIELD_VARIANT_MAP).filter((id) => isStandaloneYieldOpportunity(id, "variant-pool")),
+  ]);
+  const dispatch = [...ACTIVE_YIELD_BEARING_STABLECOINS];
+  for (const id of standalone) {
+    if (holders.has(id)) continue;
+    const meta = getActiveStablecoinMeta(id);
+    const score = params.safetySnapshotAvailable !== false ? params.safetyScores.get(id)?.score : undefined;
+    if (meta && !meta.flags.yieldBearing && score != null && Number.isFinite(score) && score >= MIN_SAFETY_SCORE_FOR_YIELD) {
+      dispatch.push(meta);
+    }
+  }
   const tier1CandidateIds: string[] = [];
-  for (const meta of ACTIVE_YIELD_BEARING_STABLECOINS) {
+  for (const meta of dispatch) {
     if (onChainRateConfigById.has(meta.id) && params.onChainRates.has(meta.id)) {
       tier1CandidateIds.push(meta.id);
     }
   }
   const tier1PrevRateRows = await loadTier1PrevRateRows(params.db, tier1CandidateIds, params.sevenDaysAgoSec, params.signal);
 
-  for (const meta of ACTIVE_YIELD_BEARING_STABLECOINS) {
+  for (const meta of dispatch) {
     if (params.signal?.aborted) {
       throw params.signal.reason instanceof Error
         ? params.signal.reason
@@ -148,9 +215,11 @@ export async function resolveTrackedYieldSources(params: {
     const morphoNetConfig = morphoNetConfigById.get(id);
     const comparisonPoolId = morphoNetConfig?.corroboratingPoolId;
     let hasAnySource = false;
+    const holder = holders.has(id);
     const rateConfig = onChainRateConfigById.get(id);
     const morphoFallbackChain = morphoNetConfig ? rateConfig?.chain : undefined;
-    const onChainRate = rateConfig ? params.onChainRates.get(id) : undefined;
+    const onChainRate = holder || (rateConfig?.wrapper && isStandaloneYieldOpportunity(id, "deterministic-onchain"))
+      ? params.onChainRates.get(id) : undefined;
     // B26 — a zero or non-finite read is a failed read, not a 0% observation.
     // Publishing it would write `exchange_rate: 0` (the next run's anchor) plus an
     // `apy: 0` seed row; the lane stays unresolved and the other lanes still run.
@@ -167,7 +236,7 @@ export async function resolveTrackedYieldSources(params: {
         ? prevRow
         : undefined;
       tier1PrevRates.set(id, prevRow?.exchangeRate ?? null);
-      const nativePoolId = YIELD_POOL_MAP[id] ?? null;
+      const nativePoolId = holder ? YIELD_POOL_MAP[id] ?? null : null;
       const sourceTvlUsd = resolveMeasuredSourceTvlUsd({
         nativePoolId,
         dlPoolByPoolId,
@@ -186,6 +255,16 @@ export async function resolveTrackedYieldSources(params: {
       });
       if (observation.source) {
         const source = observation.source;
+        if (rateConfig.wrapper) {
+          source.yieldType = "lending-opportunity";
+          source.yieldSource = rateConfig.wrapper.yieldSource;
+          source.chain = rateConfig.chain;
+          source.venueProtocol = rateConfig.wrapper.venueProtocol;
+          source.sourceRisk = { deploymentPlace: "native-wrapper" };
+        } else if (rateConfig.tvlRead?.kind === "astherus-net-usdf") {
+          // Canonical venue slug for linked-variant projection onto USDF (unreviewed until rated).
+          source.project = "aster-usdf";
+        }
         resolved.push({ id, symbol, yield: morphoFallbackChain ? { ...source, chain: morphoFallbackChain } : source });
         const anchor = source.comparisonAnchorObservedAt;
         const staleMorphoAnchor = morphoNetConfig && anchor != null
@@ -198,7 +277,7 @@ export async function resolveTrackedYieldSources(params: {
     const alreadyResolvedKeys = new Set(
       resolved.flatMap((entry) => entry.id === id && entry.yield != null ? [entry.yield.sourceKey] : []),
     );
-    const weightedPoolGroup = YIELD_WEIGHTED_POOL_GROUPS[id];
+    const weightedPoolGroup = holder ? YIELD_WEIGHTED_POOL_GROUPS[id] : undefined;
     const weightedPoolGroupSource = weightedPoolGroup
       ? buildWeightedYieldPoolGroupSource(weightedPoolGroup, params.dlPools)
       : null;
@@ -211,27 +290,35 @@ export async function resolveTrackedYieldSources(params: {
       hasAnySource = true;
     }
 
-    const dlSources = matchAllDlPools(id, symbol, params.dlPools, YIELD_POOL_MAP, YIELD_VARIANT_MAP, {
+    // Keep the actual layer through resolution. A base-symbol fallback after
+    // a variant miss has no claim to the receipt's label or deployment.
+    const resolvedWrapper = Boolean(rateConfig?.wrapper && hasAnySource);
+    const variant = holder || (!resolvedWrapper && isStandaloneYieldOpportunity(id, "variant-pool"))
+      ? YIELD_VARIANT_MAP[id]
+      : undefined;
+    const wrapperPool = variant ? selectVariantDlPool(variant, params.dlPools, {
+      isExcluded: (pool) => reservedExplicitPoolIds.has(pool.pool) || LAYER3_EXCLUDED_VENUE_PROJECTS.has(pool.project.trim().toLowerCase()),
+    }).selected : null;
+    const holderPools = holder ? matchAllDlPools(id, symbol, params.dlPools, YIELD_POOL_MAP, {}, {
       chainFilter: buildDlChainFilter(meta),
       contractAddresses: getTrackedContractAddresses(meta),
       reservedPoolIds: reservedExplicitPoolIds,
-      skipBaseSymbolFallback: rateConfig != null,
-    });
-    for (const dlPool of dlSources) {
+      skipBaseSymbolFallback: rateConfig != null || wrapperPool != null,
+    }) : [];
+    const dlSources = holderPools.map(({ pool }) => ({ fullPool: dlPoolByPoolId.get(pool), isVariantPool: false }));
+    if (wrapperPool) dlSources.push({ fullPool: wrapperPool, isVariantPool: true });
+    for (const { fullPool, isVariantPool } of dlSources) {
       if (
-        weightedPoolGroupMemberIds.has(dlPool.pool) ||
-        alreadyResolvedKeys.has(dlPool.pool) ||
-        !Number.isFinite(dlPool.apy)
+        !fullPool ||
+        weightedPoolGroupMemberIds.has(fullPool.pool) ||
+        alreadyResolvedKeys.has(fullPool.pool) ||
+        !Number.isFinite(fullPool.apy) ||
+        isBlockedYieldOpportunitySource({ project: fullPool.project, pool: fullPool.pool })
       ) {
         continue;
       }
 
-      const fullPool = dlPoolByPoolId.get(dlPool.pool);
-      if (!fullPool || isBlockedYieldOpportunitySource({ project: fullPool.project, pool: fullPool.pool })) continue;
-
-      const variant = YIELD_VARIANT_MAP[id];
-      const isNativePool = dlPool.pool === YIELD_POOL_MAP[id];
-      const isVariantPool = variant != null && !isNativePool;
+      const isNativePool = fullPool.pool === YIELD_POOL_MAP[id];
       const venueProject = fullPool.project.trim().toLowerCase();
       // Layer 3 has only a base-symbol/address guess, never a curated holder
       // identity. A match inside a lending venue is a deposit market that holds
@@ -262,19 +349,22 @@ export async function resolveTrackedYieldSources(params: {
           exchangeRate: null,
           sourceKey: fullPool.pool,
           sourceObservedAt: null,
-          yieldSource: isVariantPool ? variant.yieldSource : undefined,
+          yieldSource: isVariantPool ? variant?.yieldSource : undefined,
+          ...(isVariantPool ? { sourceRisk: { deploymentPlace: "native-wrapper" as const } } : {}),
           yieldType: resolveYieldTypeLabel({
             id,
             dataSource: "defillama",
-            explicitType: isVariantPool ? variant.yieldType : undefined,
+            explicitType: isVariantPool ? variant?.yieldType : undefined,
           }),
           project: fullPool.project,
           chain: fullPool.chain,
         },
       });
-      alreadyResolvedKeys.add(dlPool.pool);
-      if (dlPool.pool !== comparisonPoolId) hasAnySource = true;
+      alreadyResolvedKeys.add(fullPool.pool);
+      if (fullPool.pool !== comparisonPoolId) hasAnySource = true;
     }
+
+    if (!holder) continue;
 
     const allDlSourcesZero = hasAnySource
       && resolved
@@ -374,6 +464,9 @@ export async function resolveTrackedYieldSources(params: {
       signal: params.signal,
       chainRpcs: params.chainRpcs,
       prices: params.prices,
+      safetyScore: params.safetySnapshotAvailable !== false
+        ? params.safetyScores.get(entry.stablecoinId)?.score
+        : undefined,
       coingeckoApiKey: params.coingeckoApiKey,
       onOutcome: params.onOptionalSourceOutcome,
     });

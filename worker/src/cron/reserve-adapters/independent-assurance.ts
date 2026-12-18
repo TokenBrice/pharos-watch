@@ -10,7 +10,6 @@ import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-ass
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import {
-  getLiveReserveAdapterDefinition,
   parseLiveReserveAdapterParams,
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
@@ -20,24 +19,23 @@ import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-
 import { collectPdfAnchors, normalizeSlices } from "./helpers";
 import { fetchBinaryResponseWithRetry, fetchTextResponseWithRetry } from "./request";
 import type { AdapterContext, AdapterFn, AdapterResult } from "./types";
-import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile, IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
 import { sleepWithSignal } from "../../lib/abort";
 import { NEWER_UNREVIEWED_REPORT_WARNING_CODE } from "../../lib/live-reserves/store-shared";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 import { AGORA_INDEPENDENT_ASSURANCE_PROFILE } from "./agora-independent-assurance-profile";
 import { ANCHORAGE_ASSURANCE_PROFILES } from "./anchorage-independent-assurance-profile";
-import { AUDD_INDEPENDENT_ASSURANCE_PROFILE, isAuddAssurancePath } from "./audd-independent-assurance-profile";
+import { AUDD_INDEPENDENT_ASSURANCE_PROFILE } from "./audd-independent-assurance-profile";
 import { CADD_INDEPENDENT_ASSURANCE_PROFILE } from "./cadd-independent-assurance-profile";
 import { FDUSD_INDEPENDENT_ASSURANCE_PROFILE } from "./fdusd-independent-assurance-profile";
 import { RLUSD_INDEPENDENT_ASSURANCE_PROFILE } from "./rlusd-independent-assurance-profile";
 import { SBC_INDEPENDENT_ASSURANCE_PROFILE } from "./sbc-independent-assurance-profile";
+import {
+  assertReportEvidence, isPdfHref, MAX_REPORT_INDEX_BYTES, REPORT_INDEX_TIMEOUT_MS, reportEvidenceMode,
+} from "./independent-assurance-index";
 
 const MAX_PDF_BYTES = 4 * 1024 * 1024;
-// Reviewed issuer indexes run under 300 KB; bound the anchor parser's input far
-// below the shared 16 MiB transport default.
-const MAX_INDEX_BYTES = 1024 * 1024;
-const INDEX_TIMEOUT_MS = 15_000;
 const AUDX_MAX_RETRY_WAIT_MS = 3_000;
 const PDF_MAGIC = "%PDF-";
 
@@ -59,7 +57,9 @@ function audxReportDate(href: string, text: string): string | null {
   const year = Number(monthYear[2]);
   return formatDate(year, month, lastDayOfMonth(year, month)!);
 }
-export const AUDX_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const AUDX_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
+  retryAfter429: true,
   adapterName: "audx-independent-assurance", product: "AUDX", profile: "audx-v1", requiredAssetCodes: ["designated-bank-accounts"], classifications: {
     "designated-bank-accounts": { name: "Australian-dollar reserves in designated bank accounts", risk: "very-low", assetClass: "bank-deposit", issuerOrObligor: "Undisclosed Australian financial institutions", riskFactors: ["counterparty", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
   },
@@ -80,6 +80,10 @@ function europReportDate(href: string): string | null {
   return formatDate(year, month, lastDayOfMonth(year, month)!);
 }
 
+export function isEuropReportCandidate(href: string): boolean {
+  return /(?:SALVUS.*Attestation.*(?:EUROP|Letter)|Attestation.*(?:number|nombre).*EUROP)/i.test(decodeURIComponent(href));
+}
+
 function verifyEuropMediaIndex(json: string, manifest: IndependentAssuranceManifest): NewerUnreviewedReport | null {
   let parsed: unknown;
   try {
@@ -93,7 +97,7 @@ function verifyEuropMediaIndex(json: string, manifest: IndependentAssuranceManif
   const candidates = (parsed as unknown[]).flatMap((entry): Array<{ url: string; date: string }> => {
     if (!entry || typeof entry !== "object" || !("source_url" in entry)) return [];
     const sourceUrl = entry.source_url;
-    if (typeof sourceUrl !== "string" || !/(?:SALVUS.*Attestation.*(?:EUROP|Letter)|Attestation.*(?:number|nombre).*EUROP)/i.test(decodeURIComponent(sourceUrl))) return [];
+    if (typeof sourceUrl !== "string" || !isEuropReportCandidate(sourceUrl)) return [];
     const date = europReportDate(sourceUrl);
     return date ? [{ url: sourceUrl, date }] : [];
   });
@@ -120,10 +124,9 @@ export const EUROP_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
     "cash-equivalents": { name: "Euro cash equivalents held at regulated financial institutions (instruments undisclosed)", risk: "low", assetClass: "other", issuerOrObligor: "Societe Generale S.A. and Banking Circle S.A.; underlying instruments undisclosed", riskFactors: ["credit", "duration", "liquidity", "custody", "counterparty", "concentration"], liquidityHorizon: "unknown" },
   },
   reconciliation: ASSURANCE_RECONCILIATION_TOLERANCES.EUROP,
-  isReportCandidate: (href) => /(?:SALVUS.*Attestation.*(?:EUROP|Letter)|Attestation.*(?:number|nombre).*EUROP)/i.test(decodeURIComponent(href)),
-  reportDateFromCandidate: europReportDate,
   indexHeaders: { Accept: "application/json" },
-  verifyIndexJson: async (json, manifest) => verifyEuropMediaIndex(json, manifest),
+  discovery: "json",
+  verifyIndex: verifyEuropMediaIndex,
 };
 function straitsxReportDate(href: string, text: string): string | null {
   const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
@@ -144,7 +147,8 @@ function straitsxReportDate(href: string, text: string): string | null {
   return formatDate(year, month, labelDate[1] ? 15 : lastDayOfMonth(year, month)!);
 }
 
-const STRAITSX_PROFILE_BASE: Omit<IndependentAssuranceProfile, "product" | "requiredAssetCodes" | "isReportCandidate" | "reportDateFromCandidate"> = {
+const STRAITSX_PROFILE_BASE: Omit<HtmlAssuranceProfile, "product" | "requiredAssetCodes" | "isReportCandidate" | "reportDateFromCandidate"> = {
+  discovery: "html-anchor",
   adapterName: "straitsx-independent-assurance",
   profile: "straitsx-v1",
   classifications: {
@@ -153,7 +157,7 @@ const STRAITSX_PROFILE_BASE: Omit<IndependentAssuranceProfile, "product" | "requ
     "fixed-deposits": { name: "Fixed deposits", risk: "very-low", assetClass: "bank-deposit", issuerOrObligor: "Undisclosed safeguarding institution", riskFactors: ["counterparty", "custody", "liquidity"], liquidityHorizon: "unknown" },
   },
 };
-export function straitsxIndependentAssuranceProfile(product: "XSGD" | "XUSD"): IndependentAssuranceProfile {
+export function straitsxIndependentAssuranceProfile(product: "XSGD" | "XUSD"): HtmlAssuranceProfile {
   return {
     ...STRAITSX_PROFILE_BASE,
     product,
@@ -187,7 +191,8 @@ export function brlvReportDate(href: string): string | null {
   }
   return null;
 }
-export const BRLV_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const BRLV_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: "issuer-attested-report", product: "BRLV", profile: "brlv-v1",
   requiredAssetCodes: ["treasury-bonds", "cash-equivalents"],
   classifications: {
@@ -228,7 +233,8 @@ function audmReportDate(href: string, text: string): string | null {
   }
   return null;
 }
-export const AUDM_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const AUDM_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: "issuer-attested-report", product: "AUDM", profile: "audm-v1",
   requiredAssetCodes: ["cash"],
   classifications: {
@@ -243,26 +249,27 @@ type AssuranceAdapterKey = {
   [K in keyof LiveReserveAdapterParamsByKey]: LiveReserveAdapterParamsByKey[K] extends AssuranceParams ? K : never;
 }[keyof LiveReserveAdapterParamsByKey];
 
-function bindAssuranceProfile<K extends AssuranceAdapterKey>(
+export function bindAssuranceProfile<K extends AssuranceAdapterKey>(
   adapter: K,
-  resolveProfile: (params: LiveReserveAdapterParamsByKey[K]) => IndependentAssuranceProfile,
+  binding: IndependentAssuranceProfile | ((params: LiveReserveAdapterParamsByKey[K]) => IndependentAssuranceProfile),
 ): AdapterFn {
   return (coin, config, signal, ctx) => {
     const params = parseLiveReserveAdapterParams(adapter, config.params);
-    return fetchIndependentAssuranceReserves(coin, config, signal, resolveProfile(params), params, ctx);
+    const profile = typeof binding === "function" ? binding(params) : binding;
+    return fetchIndependentAssuranceReserves(coin, config, signal, profile, params, ctx);
   };
 }
 
 export const INDEPENDENT_ASSURANCE_ADAPTERS = {
-  "agora-independent-assurance": bindAssuranceProfile("agora-independent-assurance", () => AGORA_INDEPENDENT_ASSURANCE_PROFILE),
+  "agora-independent-assurance": bindAssuranceProfile("agora-independent-assurance", AGORA_INDEPENDENT_ASSURANCE_PROFILE),
   "anchorage-independent-assurance": bindAssuranceProfile("anchorage-independent-assurance", (params) => ANCHORAGE_ASSURANCE_PROFILES[params.product]),
-  "audd-independent-assurance": bindAssuranceProfile("audd-independent-assurance", () => AUDD_INDEPENDENT_ASSURANCE_PROFILE),
-  "cadd-independent-assurance": bindAssuranceProfile("cadd-independent-assurance", () => CADD_INDEPENDENT_ASSURANCE_PROFILE),
-  "fdusd-independent-assurance": bindAssuranceProfile("fdusd-independent-assurance", () => FDUSD_INDEPENDENT_ASSURANCE_PROFILE),
-  "rlusd-independent-assurance": bindAssuranceProfile("rlusd-independent-assurance", () => RLUSD_INDEPENDENT_ASSURANCE_PROFILE),
-  "sbc-independent-assurance": bindAssuranceProfile("sbc-independent-assurance", () => SBC_INDEPENDENT_ASSURANCE_PROFILE),
-  "audx-independent-assurance": bindAssuranceProfile("audx-independent-assurance", () => AUDX_INDEPENDENT_ASSURANCE_PROFILE),
-  "europ-independent-assurance": bindAssuranceProfile("europ-independent-assurance", () => EUROP_INDEPENDENT_ASSURANCE_PROFILE),
+  "audd-independent-assurance": bindAssuranceProfile("audd-independent-assurance", AUDD_INDEPENDENT_ASSURANCE_PROFILE),
+  "cadd-independent-assurance": bindAssuranceProfile("cadd-independent-assurance", CADD_INDEPENDENT_ASSURANCE_PROFILE),
+  "fdusd-independent-assurance": bindAssuranceProfile("fdusd-independent-assurance", FDUSD_INDEPENDENT_ASSURANCE_PROFILE),
+  "rlusd-independent-assurance": bindAssuranceProfile("rlusd-independent-assurance", RLUSD_INDEPENDENT_ASSURANCE_PROFILE),
+  "sbc-independent-assurance": bindAssuranceProfile("sbc-independent-assurance", SBC_INDEPENDENT_ASSURANCE_PROFILE),
+  "audx-independent-assurance": bindAssuranceProfile("audx-independent-assurance", AUDX_INDEPENDENT_ASSURANCE_PROFILE),
+  "europ-independent-assurance": bindAssuranceProfile("europ-independent-assurance", EUROP_INDEPENDENT_ASSURANCE_PROFILE),
   "straitsx-independent-assurance": bindAssuranceProfile("straitsx-independent-assurance", (params) => straitsxIndependentAssuranceProfile(params.product)),
 } as const;
 
@@ -376,14 +383,13 @@ function normalizeUrl(value: string, base: string): string {
   return new URL(value, base).href;
 }
 
-function collectReportCandidates(html: string, indexUrl: string, profile: IndependentAssuranceProfile): ReportCandidate[] {
+function collectReportCandidates(html: string, indexUrl: string, profile: HtmlAssuranceProfile): ReportCandidate[] {
   const candidates = collectPdfAnchors(html)
-    .filter((anchor) => /\.pdf(?:[?#]|$)/i.test(anchor.href) && profile.isReportCandidate(anchor.href, anchor.text))
+    .filter((anchor) => isPdfHref(anchor.href) && profile.isReportCandidate(anchor.href, anchor.text))
     .map((anchor) => ({ url: normalizeUrl(anchor.href, indexUrl), text: anchor.text }));
   const unique = new Map<string, ReportCandidate>();
   for (const candidate of candidates) {
-    // AUDD links the same modern PDF in its summary and monthly archive.
-    const identity = profile.product === "AUDD" && isAuddAssurancePath(candidate.url)
+    const identity = profile.deduplicateByUrl?.(candidate.url)
       ? candidate.url : `${candidate.url}\n${candidate.text}`;
     unique.set(identity, candidate);
   }
@@ -391,15 +397,15 @@ function collectReportCandidates(html: string, indexUrl: string, profile: Indepe
 }
 
 
-async function fetchIndexHtml(
+async function fetchIndexBody(
   url: string,
   indexHost: string,
   profile: IndependentAssuranceProfile,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<string> {
-  const retry429 = profile === AUDX_INDEPENDENT_ASSURANCE_PROFILE;
-  const deadlineMs = Math.min(Date.now() + INDEX_TIMEOUT_MS, ctx?.attemptDeadlineMs ?? Infinity);
+  const retry429 = profile.retryAfter429 === true;
+  const deadlineMs = Math.min(Date.now() + REPORT_INDEX_TIMEOUT_MS, ctx?.attemptDeadlineMs ?? Infinity);
   const timeout = retry429 ? createTimeoutSignal({
     timeoutMs: Math.max(0, deadlineMs - Date.now()),
     timeoutReason: new DOMException("AUDX index deadline exceeded", "TimeoutError"),
@@ -407,14 +413,14 @@ async function fetchIndexHtml(
   }) : undefined;
   const indexSignal = timeout?.signal ?? signal;
   let retryAfterMs = Infinity;
-  const readIndex = () => fetchTextResponseWithRetry(url, indexSignal, INDEX_TIMEOUT_MS, ctx, {
+  const readIndex = () => fetchTextResponseWithRetry(url, indexSignal, REPORT_INDEX_TIMEOUT_MS, ctx, {
     headers: {
       Accept: "text/html,application/xhtml+xml",
       "User-Agent": "Mozilla/5.0 Pharos reserve verifier",
       ...profile.indexHeaders,
     },
     maxRetries: 0,
-    maxResponseBytes: MAX_INDEX_BYTES,
+    maxResponseBytes: MAX_REPORT_INDEX_BYTES,
     validateResponse: (res) => {
       assertAllowedHost(res.url || url, [indexHost], "index response");
       if (retry429 && res.status === 429) {
@@ -501,29 +507,30 @@ export async function verifyIndependentAssuranceReport(args: {
     throw new Error(`independent-assurance: index host ${index.hostname} is not reviewed for this profile`);
   }
   assertAllowedHost(args.manifest.reportUrl, args.reportHosts, "reviewed PDF");
-  const html = await fetchIndexHtml(args.indexUrl, args.indexHost, args.profile, args.signal, args.ctx);
+  const body = await fetchIndexBody(args.indexUrl, args.indexHost, args.profile, args.signal, args.ctx);
   let newerUnreviewedReport: NewerUnreviewedReport | null = null;
   let undatedIndexReportCandidates: UndatedIndexReportCandidate[] = [];
-  if (args.profile.verifyIndexJson) {
-    newerUnreviewedReport = await args.profile.verifyIndexJson(html, args.manifest, args.signal, args.ctx) ?? null;
+  const { profile } = args;
+  if ("verifyIndex" in profile) {
+    newerUnreviewedReport = await profile.verifyIndex(body, args.manifest, args.signal, args.ctx);
   } else {
-    const prepared = args.profile.prepareIndexHtml
-      ? await args.profile.prepareIndexHtml(html, args.signal, args.ctx, args.manifest)
-      : html;
+    const prepared = profile.prepareIndexHtml
+      ? await profile.prepareIndexHtml(body, args.signal, args.ctx, args.manifest)
+      : body;
     const discoveryHtml = typeof prepared === "string" ? prepared : prepared.html;
     if (typeof prepared !== "string") newerUnreviewedReport = prepared.newerUnreviewedReport;
-    const candidates = collectReportCandidates(discoveryHtml, args.indexUrl, args.profile);
+    const candidates = collectReportCandidates(discoveryHtml, args.indexUrl, profile);
     const manifestUrl = normalizeUrl(args.manifest.reportUrl, args.indexUrl);
     const datedCandidates = candidates.map((candidate) => ({
       ...candidate,
-      date: args.profile.reportDateFromCandidate(candidate.url, candidate.text),
+      date: profile.reportDateFromCandidate(candidate.url, candidate.text),
     }));
-    const isRlusdPolicy = args.profile.adapterName === RLUSD_INDEPENDENT_ASSURANCE_PROFILE.adapterName;
+    const reviewedMonth = profile.datePolicy === "reviewed-month";
     const undatedCandidates = datedCandidates.filter((candidate) => candidate.date == null);
     // Only RLUSD scopes dating to the reviewed candidate (owner decision,
     // PLAN §4.5); every other profile keeps any undated entry fatal, and names
     // the ambiguity before the reviewed-artifact checks.
-    if (!isRlusdPolicy && undatedCandidates.length > 0) {
+    if (!reviewedMonth && undatedCandidates.length > 0) {
       throw new Error("independent-assurance: ambiguous report date on official index");
     }
     // The reviewed artifact alone is evidence. It must be present exactly once,
@@ -531,7 +538,7 @@ export async function verifyIndependentAssuranceReport(args: {
     // that period; every other entry is discovery signal only.
     const reviewedCandidates = datedCandidates.filter((candidate) => candidate.url === manifestUrl);
     const duplicateReviewedDate = datedCandidates.some(
-      (candidate) => candidate.url !== manifestUrl && (isRlusdPolicy
+      (candidate) => candidate.url !== manifestUrl && (reviewedMonth
         ? candidate.date?.slice(0, 7) === args.manifest.reportDate.slice(0, 7)
         : candidate.date === args.manifest.reportDate),
     );
@@ -725,17 +732,13 @@ export async function fetchIndependentAssuranceReserves(
     throw new Error(`independent-assurance: coin ${coin.id} is not ${profile.product}`);
   }
   const primary = config.inputs.primary;
-  if (primary.kind !== "http-html" && primary.kind !== "http-json") {
-    throw new Error(`${profile.adapterName} adapter requires an http-html or http-json primary input`);
+  const expectedInput = profile.discovery === "json" ? "http-json" : "http-html";
+  if (primary.kind !== expectedInput) {
+    throw new Error(`${profile.adapterName} adapter requires an ${expectedInput} primary input`);
   }
 
   const manifest = getIndependentAssuranceManifest(profile.product);
-  if (manifest.assuranceTier !== "independent-assurance") {
-    const descriptor = getLiveReserveAdapterDefinition(config.adapter);
-    if (descriptor?.evidenceClass !== "static-validated" || descriptor.sourceOriginClass !== "issuer-attested") {
-      throw new Error(`independent-assurance: ${manifest.assuranceTier} reports require a static-validated/issuer-attested adapter`);
-    }
-  }
+  assertReportEvidence(config.adapter, reportEvidenceMode(manifest));
   if (manifest.profile !== profile.profile) {
     throw new Error(`independent-assurance: manifest profile drifted for ${profile.product}`);
   }

@@ -8,7 +8,6 @@ import {
   fetchBinaryWithRetry as fetchBinaryBodyWithRetry,
   fetchTextWithRetry as fetchTextBodyWithRetry,
   fetchWithRetry as fetchRawResponseWithRetry,
-  DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES,
 } from "../../lib/fetch-retry";
 import { USER_AGENT } from "../../lib/constants";
 import { cancelResponseBodyQuietly } from "../../lib/response-body";
@@ -27,7 +26,21 @@ const NEUTRAL_ADAPTER_HEADERS = {
   "User-Agent": USER_AGENT,
   "Accept-Language": "en-US,en;q=0.9",
 };
-const DEFAULT_ADAPTER_MAX_RESPONSE_BYTES = DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES;
+// Decoded byte ceilings. Reviewed adapters may supply a more specific limit.
+// Captured indexes are < 0.5 MiB and reviewed PDFs < 3 MiB. JSON dashboards
+// can include entire position timelines, unlike the small RPC replies.
+const BODY_CAPS = {
+  json: 8 * 1024 * 1024,
+  text: 4 * 1024 * 1024,
+  document: 4 * 1024 * 1024,
+  rpc: 2 * 1024 * 1024,
+} as const;
+
+function isJsonRpc(body: unknown): boolean {
+  const first: unknown = Array.isArray(body) ? (body as readonly unknown[])[0] : body;
+  return first != null && typeof first === "object" && "jsonrpc" in first && first.jsonrpc === "2.0";
+}
+
 export const REQUEST_CACHE_MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 export const REQUEST_CACHE_MAX_ENTRY_BYTES = 4 * 1024 * 1024;
 
@@ -203,7 +216,7 @@ function serializeHeadersForCache(headers: Headers): string {
 
 function serializeRetryOptionsForCache(options?: { maxRetries?: number; maxResponseBytes?: number }): string {
   if (options?.maxRetries == null && options?.maxResponseBytes == null) return "";
-  return `:${options?.maxRetries ?? 2}:${options?.maxResponseBytes ?? DEFAULT_ADAPTER_MAX_RESPONSE_BYTES}`;
+  return `:${options?.maxRetries ?? 2}:${options?.maxResponseBytes ?? "default"}`;
 }
 
 export function getCachedRequest<T>(
@@ -260,10 +273,11 @@ export async function fetchJsonWithRetry<T = unknown>(
   ctx?: AdapterContext,
   options?: JsonRetryOptions,
 ): Promise<T> {
-  const request = prepareJsonGet(url, signal, timeoutMs, options);
+  const maxResponseBytes = options?.maxResponseBytes ?? BODY_CAPS.json;
+  const request = prepareJsonGet(url, signal, timeoutMs, { ...options, maxResponseBytes });
   const { headers, redirect } = request;
   const factory = async (): Promise<CachedRequestValue<T>> => runAdapterIo(ctx, `json-get:${redactProviderUrls(url)}`, async () => {
-    const observation = createRequestBodyObserver(ctx, options?.maxResponseBytes ?? DEFAULT_ADAPTER_MAX_RESPONSE_BYTES);
+    const observation = createRequestBodyObserver(ctx, maxResponseBytes);
     const value = await request.execute<T>(observation.onBodyRead);
     return { value, cacheBytes: observation.intakeBytes == null ? null : 8 * observation.intakeBytes, basis: "intake-estimate" };
   });
@@ -283,10 +297,11 @@ export async function fetchJsonPostWithRetry<T = unknown>(
   ctx?: AdapterContext,
   options?: JsonRetryOptions,
 ): Promise<T> {
-  const request = prepareJsonPost(url, body, signal, timeoutMs, options);
+  const maxResponseBytes = options?.maxResponseBytes ?? (isJsonRpc(body) ? BODY_CAPS.rpc : BODY_CAPS.json);
+  const request = prepareJsonPost(url, body, signal, timeoutMs, { ...options, maxResponseBytes });
   const { headers, redirect, serializedBody } = request;
   const factory = async (): Promise<CachedRequestValue<T>> => runAdapterIo(ctx, `json-post:${redactProviderUrls(url)}`, async () => {
-    const observation = createRequestBodyObserver(ctx, options?.maxResponseBytes ?? DEFAULT_ADAPTER_MAX_RESPONSE_BYTES);
+    const observation = createRequestBodyObserver(ctx, maxResponseBytes);
     const value = await request.execute<T>(observation.onBodyRead);
     return { value, cacheBytes: observation.intakeBytes == null ? null : 8 * observation.intakeBytes, basis: "intake-estimate" };
   });
@@ -320,8 +335,9 @@ async function fetchTextResponse(
 ): Promise<CachedRequestValue<AdapterFetchResponse<string>>> {
   const maxRetries = options?.maxRetries ?? 2;
   const redirect = options?.redirect ?? "follow";
+  const maxResponseBytes = options?.maxResponseBytes ?? BODY_CAPS.text;
   return runAdapterIo(ctx, `text-get:${redactProviderUrls(url)}`, async () => {
-    const observation = createRequestBodyObserver(ctx, options?.maxResponseBytes ?? DEFAULT_ADAPTER_MAX_RESPONSE_BYTES);
+    const observation = createRequestBodyObserver(ctx, maxResponseBytes);
     const result = await fetchTextBodyWithRetry(
       url,
       {
@@ -331,7 +347,7 @@ async function fetchTextResponse(
       },
       maxRetries,
       {
-        ...fetchBodyOptions(timeoutMs, options?.maxResponseBytes, options?.validateResponse),
+        ...fetchBodyOptions(timeoutMs, maxResponseBytes, options?.validateResponse),
         onBodyRead: observation.onBodyRead,
       },
     );
@@ -402,7 +418,7 @@ export async function fetchBinaryResponseWithRetry(
   options?: TextRetryOptions,
 ): Promise<AdapterFetchResponse<Uint8Array>> {
   const maxRetries = options?.maxRetries ?? 2;
-  const maxResponseBytes = options?.maxResponseBytes ?? DEFAULT_ADAPTER_MAX_RESPONSE_BYTES;
+  const maxResponseBytes = options?.maxResponseBytes ?? BODY_CAPS.document;
   const redirect = options?.redirect ?? "follow";
   return runAdapterIo(ctx, `binary-get:${redactProviderUrls(url)}`, async () => {
     const observation = createRequestBodyObserver(ctx, maxResponseBytes);
@@ -447,7 +463,7 @@ export async function fetchBinaryPostWithRetry(
   options?: TextRetryOptions,
 ): Promise<Uint8Array> {
   const maxRetries = options?.maxRetries ?? 1;
-  const maxResponseBytes = options?.maxResponseBytes ?? DEFAULT_ADAPTER_MAX_RESPONSE_BYTES;
+  const maxResponseBytes = options?.maxResponseBytes ?? BODY_CAPS.rpc;
   const redirect = options?.redirect ?? "follow";
   return runAdapterIo(ctx, `binary-post:${redactProviderUrls(url)}`, async () => {
     const observation = createRequestBodyObserver(ctx, maxResponseBytes);

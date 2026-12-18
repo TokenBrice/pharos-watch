@@ -1,5 +1,19 @@
 [
   {
+    "version": "10.67",
+    "title": "USDA independent assurance, native-TRY iTRY, Plume pUSD branch balances, peggedCHF Exit FX and Quill v2",
+    "date": "2026-12-18",
+    "effectiveAt": 1797619200,
+    "summary": "Promotes Anzens USDA to `usda-independent-assurance` (70-day next-month tier, ZARU stays static-validated), adds native-TRY Accountable reporting for Brix iTRY (`itry-brix`), promotes Plume pUSD (`pusd-plume`) to `evm-branch-balances` with deployment-local supplies, adds `peggedCHF` FX valuation for `svzchf-frankencoin`'s enrolled `erc4626-instant` exit review, and upgrades Quill USDQ (`usdq-quill`) to `liquity-v2-branches` v2 with full branch `mechanismMetrics`.",
+    "impact": [
+      "Anzens USDA (`usda-anzens`) replaces its index-only check with `usda-independent-assurance` (v2, 70-day `HTTP_DISCLOSURE_ATTESTATION_V3`), verifying the November 30, 2026 Network Firm LLP examination and reconciling full Cardano liabilities (`3,929,099 USDA`) against reserve fair values (`$4,470,274`, Invesco book-entry holding keyed to `ustb-superstate` under CUSIP `86851T204`); ZARU remains static-validated.",
+      "Brix iTRY (`itry-brix`) moves onto `accountable` native-TRY accounting (custody-location split only, no fund look-through, reconciled within one kurus against `iTry` supply, bounded by the older of DLF NAV and dashboard clocks, zero unclocked USD/FX conversion; legacy USD books are unchanged). Plume pUSD (`pusd-plume`) moves onto `evm-branch-balances` v1 with deployment-local supplies on Ethereum and Plume (separately identifying bridged `USDC.e`, preserving the signed discrepancy up to the observed 1,650 micro-USDC cap).",
+      "Exit execution adds `peggedCHF` FX valuation (cached CHF retains its own FX digest/date/clock on the fx-rates path, matching `peggedEUR`; current-admission CHF binds the admitted intraday reference directly on the in-kind output leg with a session-bound freshness check and older market/FX clock) and enrolls `svzchf-frankencoin`'s reviewed `erc4626-instant` certificate. `usdq-quill` upgrades to v2 `mechanismMetrics` (requiring every branch shutdown/redeemability flag, keeping shut-down SCR in total liabilities while excluding it from available capacity; prior v1 fingerprints stay inadmissible until a v2 snapshot succeeds). Pillar weights and score ladders are unchanged. No fixed-clock replay is claimed; provisional activation is 2026-12-18 18:40:00 UTC (1797619200), and first accepted production publication remains a separate obligation."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.66",
     "title": "BRLA next-month assurance freshness tier and monthly PDF-index bindings",
     "date": "2026-12-18",

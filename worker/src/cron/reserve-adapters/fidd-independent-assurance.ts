@@ -5,7 +5,7 @@ import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import { fetchTextResponseWithRetry } from "./request";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 import type { AdapterContext, AdapterResult } from "./types";
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 
 const WIDEN_HOST = "fwc.widen.net";
 const FIDD_OCTOBER_2026_VIEWER_URL =
@@ -109,7 +109,7 @@ function assertWidenHost(value: string, label: string): void {
 
 export function fiddIndependentAssuranceProfile(
   viewerUrlPattern: string,
-): IndependentAssuranceProfile {
+): HtmlAssuranceProfile {
   // eslint-disable-next-line security/detect-non-literal-regexp -- reviewed adapter config from the tracked coin JSON; compiled once when the profile is built, never from user input.
   const viewerPattern = new RegExp(viewerUrlPattern, "i");
   return {

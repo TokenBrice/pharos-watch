@@ -843,6 +843,15 @@ describe("identifyCoverageGaps", () => {
     );
   });
 
+  it("suppresses only the installed Morpho family after a published vault match", () => {
+    const pools = [...protocolBasket("morpho-blue", "USDC", 6e6), ...protocolBasket("beefy", "USDT", 6e6, 4)];
+    const projects = (sourceKey: string) => identifyCoverageGaps(pools, new Set(), undefined, undefined, {
+      publishedVenueRows: [{ stablecoinId: "usdc-circle", venueProtocol: "morpho-blue", sourceKey, sourceTvlUsd: null }],
+    }).sourceFamilyAdapterRecommendations.map(({ project }) => project);
+    expect(projects("protocol-api:morpho-vault:ethereum:bad")).toEqual(["morpho-blue", "beefy"]);
+    expect(projects(`linked-variant:child:protocol-api:morpho-vault:ethereum:0x${"A".repeat(40)}`)).toEqual(["beefy"]);
+  });
+
   it("recommends high-confidence protocols with >$10M TVL and 3+ pools", () => {
     const dlPools = protocolBasket("rising-protocol", "USDC", 3_000_000);
     const gaps = identifyCoverageGaps(

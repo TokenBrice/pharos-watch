@@ -124,6 +124,7 @@ const CORPUS_NOT_REPLAYABLE_NAMES = [
   "audd-independent-assurance", "audx-independent-assurance", "brla-independent-assurance", "cadd-independent-assurance",
   "europ-independent-assurance", "fdusd-independent-assurance", "fidd-independent-assurance", "gemini-independent-assurance",
   "issuer-attested-report", "rlusd-independent-assurance", "sbc-independent-assurance",
+  "usda-independent-assurance",
   "straitsx-independent-assurance", "paxos-independent-assurance", "myrc-independent-assurance",
 ] as const;
 export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
@@ -138,12 +139,13 @@ export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
     "audx-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
     "europ-independent-assurance": "Hash-pinned issuer report: the replayable capture is the byte-pinned PDF plus its discovery index, not a JSON/HTML wire payload; owned by its adapter test file.",
     "straitsx-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
+    "usda-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
   },
 );
 
 const CORPUS_BACKLOG_NAMES = [
   "money-llamma", "hylo-solana", "3jane-usd3", "accountable", "anzen-usdz", "moc-doc", "moc-v3-buckets",
-  "astherus-earn-wrapper", "blast-usdb-yield-manager", "bridge-transparency", "cap-vault", "chainlink-nav",
+  "astherus-earn-wrapper", "bridge-transparency", "cap-vault", "chainlink-nav",
   "chronicle-nav", "chainlink-por", "circle-transparency", "collateral-positions-api", "crvusd", "curated-validated",
   "usdai-hub", "dola-inverse", "erc4626-single-asset", "escrow-balance", "evm-branch-balances", "parallelizer-balances",
   "xdai-bridge", "xpr-account-balances", "flying-tulip-ftusd", "frax-balance-sheet", "fx",

@@ -17,6 +17,7 @@ import MYRC from "./myrc.json"; MANIFEST_SOURCES.MYRC = MYRC;
 import RLUSD from "./rlusd.json"; MANIFEST_SOURCES.RLUSD = RLUSD;
 import PYUSD from "./pyusd.json"; MANIFEST_SOURCES.PYUSD = PYUSD;
 import SBC from "./sbc.json"; MANIFEST_SOURCES.SBC = SBC;
+import USDA from "./usda.json"; MANIFEST_SOURCES.USDA = USDA;
 import USDG from "./usdg.json"; MANIFEST_SOURCES.USDG = USDG;
 import USDGO from "./usdgo.json"; MANIFEST_SOURCES.USDGO = USDGO;
 import USDPT from "./usdpt.json"; MANIFEST_SOURCES.USDPT = USDPT;
