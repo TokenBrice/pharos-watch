@@ -594,7 +594,13 @@ describe("isYieldBenchmarkRatePlausible", () => {
     expect(isYieldBenchmarkRatePlausible("CHF", -0.05, -0.02)).toBe(true);
   });
 
-  it("always admits a move of at most 50 bp, including low levels and sign crossings", () => {
+  it.each([[0.0003, 0.0043, true], [-0.04, -0.005, true], [0.25, 0.05, false], [0.4, 0.004, false]])(
+    "checks CHF moves near zero (%s to %s)", (prev, next, ok) => {
+      expect(isYieldBenchmarkRatePlausible("CHF", next, prev)).toBe(ok);
+    },
+  );
+
+  it("admits ordinary moves of up to 50 bp, including sign crossings", () => {
     expect(isYieldBenchmarkRatePlausible("USD", 0.5, 1.0)).toBe(true);
     expect(isYieldBenchmarkRatePlausible("CAD", 0.5, 1.0)).toBe(true);
     expect(isYieldBenchmarkRatePlausible("AUD", 0.25, 0.75)).toBe(true);

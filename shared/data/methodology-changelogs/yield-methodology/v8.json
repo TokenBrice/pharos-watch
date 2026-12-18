@@ -7,7 +7,7 @@
     "summary": "Every benchmark provider must supply a fixing inside its observation window before replacing a retained market rate.",
     "impact": [
       "Only the Thursday euro fixing before Easter gets a sixth day to cover the closure and Tuesday collection.",
-      "Same-sign unit-scale changes are rejected even for moves of 50 basis points or less. Zero and small sign crossings remain eligible."
+      "A fivefold or larger change between same-sign rates fails when either rate has an absolute value of at least 0.25%. Smaller levels, zero and sign crossings remain eligible within 50 basis points."
     ],
     "commits": [],
     "reconstructed": false

@@ -382,7 +382,7 @@ export const YIELD_SECTION_CONTENT = defineMethodologySectionContent({
   title: "Yield Intelligence",
   markdownParagraphs: [
     "Yield Intelligence resolves stablecoin yield from direct on-chain reads, curated pools, protocol APIs, price-derived NAV movement, and rate-derived sources. The pipeline prefers precise sources and only uses fallback tiers when identity and exposure remain unambiguous.",
-    "Benchmark refreshes reject expired fixings and same-sign unit shifts of fivefold or more, even at low rates. The Thursday euro fixing before Easter gets one extra day of coverage. Selected sources age on their own cadence, and benchmark comparisons use comparable annual-rate conventions and product-specific inputs. Gold-denominated returns remain visible without USD excess or PYS.",
+    "Benchmark refreshes reject expired fixings. A fivefold or larger change between same-sign rates is rejected only if at least one rate has an absolute value of 0.25% or more. The Thursday euro fixing before Easter gets one extra day of coverage. Selected sources age on their own cadence, and benchmark comparisons use comparable annual-rate conventions and product-specific inputs. Gold-denominated returns remain visible without USD excess or PYS.",
     YIELD_POOL_DELIVERY_PARAGRAPH,
     YIELD_REVIEWED_HOLD_DESCRIPTION,
     MORPHO_NET_YIELD_DESCRIPTION,

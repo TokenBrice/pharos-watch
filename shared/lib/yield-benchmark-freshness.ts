@@ -64,6 +64,8 @@ function isMexicoPlacementHoliday(daySec: number): boolean {
 /**
  * TARGET closes on Good Friday and Easter Monday. Allow the Thursday fixing
  * through Tuesday, when publication resumes and the daily fetch runs.
+ * ECB compounded €STR rules §3 n.5 equate reference and publication dates.
+ * EST.B.EU000A2QQF32.CR TIME_PERIOD jumps from 2026-04-02 to 2026-04-07.
  * Banxico dates SF43936 by weekly placement: Thursday, or the nearest banking
  * day (prefer the earlier one) if Thursday is closed. The grace allows the daily
  * benchmark fetch to see the next effective placement.
@@ -113,18 +115,14 @@ export function isYieldBenchmarkFixingEffective(
  * outside a broad band (-10..20, 100 for TRY/RUB), so a publisher that changes
  * units or column meaning while staying in range (4.3 -> 0.43) would otherwise
  * publish as a current benchmark. High-rate keys (policy rates that can move by
- * whole points) get a wider band; the unit-scale window below still catches a
- * silent 10x/0.1x rescale for every key.
+ * whole points) get a wider band. All keys share the unit-scale guard.
  */
 const YIELD_BENCHMARK_MAX_RELATIVE_CHANGE: Record<YieldBenchmarkKey, number> = Object.fromEntries(
   YIELD_BENCHMARK_KEY_VALUES.map((key) => [key, YIELD_BENCHMARK_DEFINITIONS[key].maxRelativeChange]),
 ) as Record<YieldBenchmarkKey, number>;
 
-/**
- * Ratios only a unit change produces, whatever the key's own band. The bounds
- * are unconditional so a wide policy-rate band cannot admit a 100x
- * percent->fraction drift.
- */
+// Ratios become unstable near zero. Require at least one level of 25 bp or more.
+const UNIT_SCALE_MIN_ABSOLUTE_RATE = 0.25;
 const UNIT_SCALE_RATIO_MAX = 0.2;
 const UNIT_SCALE_RATIO_INVERSE_MIN = 5;
 /**
@@ -132,7 +130,7 @@ const UNIT_SCALE_RATIO_INVERSE_MIN = 5;
  * 50 bp covers ordinary central-bank steps at low or zero levels, including a
  * sign crossing. Only larger moves are graded against the key's relative band.
  */
-const RATE_ABSOLUTE_MOVE_ALWAYS_PLAUSIBLE = 0.5;
+const RATE_ABSOLUTE_MOVE_ALLOWANCE = 0.5;
 /** A later fixing within this relative tolerance can confirm a rejected level. */
 const RATE_CONFIRMATION_RELATIVE_TOLERANCE = 0.05;
 
@@ -180,11 +178,11 @@ export function assessYieldBenchmarkRate(
     return { accepted: true, rejection: null, confirmedLevelShift: false };
   }
   const ratio = rate / previousMarketRate;
-  // Even a sub-50 bp move can be a unit change. Preserve zero and sign crossings.
-  if (ratio > 0 && isUnitScaleRatio(ratio)) {
+  if (ratio > 0 && isUnitScaleRatio(ratio)
+    && Math.max(Math.abs(rate), Math.abs(previousMarketRate)) >= UNIT_SCALE_MIN_ABSOLUTE_RATE) {
     return { accepted: false, rejection: "unit-scale", confirmedLevelShift: false };
   }
-  if (Math.abs(rate - previousMarketRate) <= RATE_ABSOLUTE_MOVE_ALWAYS_PLAUSIBLE) {
+  if (Math.abs(rate - previousMarketRate) <= RATE_ABSOLUTE_MOVE_ALLOWANCE) {
     return { accepted: true, rejection: null, confirmedLevelShift: false };
   }
   if (ratio <= 0) {
