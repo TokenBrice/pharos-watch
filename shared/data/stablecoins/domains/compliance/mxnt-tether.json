@@ -19,7 +19,7 @@
     "issuerDomicile": "El Salvador",
     "foreignExceptionStatus": "unknown",
     "reserveDisclosurePresent": true,
-    "reserveDisclosureUrl": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+    "reserveDisclosureUrl": "https://assets.ctfassets.net/vyse88cgwfbl/7nQYtcoP9GxIUFSyro2dGK/8d0521470b9e99c8c0831019cabea4ee/ISAE_3000R_-_Opinion_Tether_International_Financial_Figure_30-09-2026.pdf",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
     "references": [
@@ -98,9 +98,9 @@
         "sourceDate": "2025-05-19"
       }
     ],
-    "notes": "Reviewed 2026-10-07. Tether International, S.A. de C.V. is the exact current issuer in the February 26, 2026 terms. MXN tokens are redeemable for one Mexican peso per token, less fees, by eligible verified customers. The published June 30, 2026 BDO report is aggregate quarterly reasonable assurance over shared fiat-token reserves; it does not establish dedicated MXNT reserves or monthly attestations. No MXNT-specific GENIUS approval, application, intent or foreign exception was located. Tether statements concerning USDT GENIUS readiness and Anchorage-issued USA₮ do not establish MXNT intent or authorization. Current issuer licensing claims concern Salvadoran CNAD registration. GENIUS remains pre-effective; expected January 18, 2027 effectiveness and separate July 18, 2028 general DASP restriction do not establish current foreign registration. The optional enforcement finding is omitted: current terms identify the issuer as formerly Tether International Limited, which was a respondent in the CFTC October 15, 2021 USDT reserve-disclosure settlement. That historical issuer action does not establish a GENIUS action or MXNT issuance prohibition.",
+    "notes": "Reviewed 2026-12-18. Tether International, S.A. de C.V. is the current issuer in the February 26, 2026 terms. The published September 30, 2026 BDO report is aggregate quarterly reasonable assurance over shared fiat-token reserves; it does not establish dedicated MXNT reserves or monthly attestations. No MXNT-specific GENIUS approval, application, intent or foreign exception was located; USDT readiness statements and Anchorage-issued USA₮ do not establish MXNT intent or authorization. Current issuer licensing claims concern Salvadoran CNAD registration. GENIUS remains pre-effective; January 18, 2027 effectiveness and the July 18, 2028 general DASP restriction do not establish current foreign registration. The optional enforcement finding is omitted; the former Tether International Limited was a respondent in the CFTC October 15, 2021 USDT reserve-disclosure settlement.",
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "daspOfferSaleStatus": "not-yet-restricted",
     "licensingRegulator": "CNAD, El Salvador; stablecoin issuer EME-0003 in the regulator registry (not U.S. GENIUS permission)",
     "negativeEvidenceReview": {

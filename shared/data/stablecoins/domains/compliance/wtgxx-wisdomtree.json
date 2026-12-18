@@ -1,5 +1,23 @@
 {
   "id": "wtgxx-wisdomtree",
+  "mica": {
+    "status": "out-of-scope",
+    "reviewedAt": "2026-12-18",
+    "references": [
+      {
+        "label": "MiCA Article 2(4)(a): financial instruments excluded from scope",
+        "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-2-scope"
+      },
+      {
+        "label": "WisdomTree WTGXX factsheet: digital representations of registered money market fund shares (accessed 2026-12-18)",
+        "url": "https://www.wisdomtree.com/-/media/us-media-files/documents/resource-library/fund-fact-sheets/digital/wtgxx.pdf"
+      },
+      {
+        "label": "WisdomTree Digital Trust prospectus dated November 1, 2025, as revised August 14, 2026 (SEC EDGAR Form 497): SEC-registered Investment Company Act fund and Rule 2a-7 government money market fund (accessed 2026-12-18)",
+        "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926010324/wtd812262497.htm"
+      }
+    ]
+  },
   "genius": {
     "applicability": "excluded-security",
     "applicabilityBasis": {
@@ -31,6 +49,13 @@
           "sourceKind": "issuer-filing",
           "accessedAt": "2026-10-07",
           "sourceDate": "2026-08-14"
+        },
+        {
+          "label": "WisdomTree Digital Trust Form 485BPOS, WTGXX prospectus dated November 1, 2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm",
+          "sourceKind": "issuer-filing",
+          "sourceDate": "2026-10-27",
+          "accessedAt": "2026-12-18"
         }
       ]
     },
@@ -84,10 +109,17 @@
         "url": "https://www.wisdomtreeconnect.com/digital-funds/money-market/wtgxx",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "WisdomTree Digital Trust Form 485BPOS, WTGXX prospectus dated November 1, 2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm",
+        "sourceKind": "issuer-filing",
+        "sourceDate": "2026-10-27",
+        "accessedAt": "2026-12-18"
       }
     ],
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "reserveDisclosureUrl": "https://www.wisdomtree.com/-/media/us-media-files/documents/resource-library/fund-fact-sheets/digital/wtgxx.pdf"
   }
 }

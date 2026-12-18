@@ -9,7 +9,7 @@
       },
       {
         "label": "MGP-19 proposal: transfer issuance governance of the JPYm CDP branch and all 15 Mento stable assets to Celo Governance (2026-08-21)",
-        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139"
+        "url": "https://forum.celo.org/t/mgp-19-bringing-mento-stable-asset-issuance-home-to-celo-governance/13750"
       },
       {
         "label": "CGP-253 proxy vote for MGP-19: JPYm among the 15 Mento stable assets whose upgrade authority moves to Celo Governance (2026-08-24)",
@@ -80,7 +80,7 @@
     "reserveDisclosureUrl": "https://reserve.mento.org/",
     "redemptionPolicyPresent": false,
     "monthlyAttestationPresent": false,
-    "notes": "As of 2026-10-07, bounded regulator and issuer searches located no JPYm/Mento-specific GENIUS PPSI approval, state qualification, official application, foreign registration/comparability decision, issuer-announced GENIUS route or public enforcement action. issuerEntity uses Mento Protocol as a factual protocol-family attribution, preserving the mento Safety Score issuer key; it does not identify a legal person, statutory GENIUS issuer or fiat-redemption obligor. The legal issuer, domicile and pathway remain unresolved. Mento Labs GmbH is described in protocol sources as an infrastructure/operations provider, not established as JPYm's fixed-fiat redemption issuer. Current governance includes upgrade/admin controls; the 2024 issuerless analysis is not conclusive and MGP-19 is a proposal, not proven execution. The protocol dashboard is public collateral disclosure, not evidence of GENIUS-compliant reserve composition or monthly independent attestation. Public CDP collateral-redemption documentation is present, but no public issuer 1:1 fiat-redemption policy was located. redemptionPolicyPresent is false under the tracker's fixed-fiat policy definition; the USDm collateral-redemption mechanism remains documented. DASP status is a pre-effective assessment, conditional on scope, not permission or compliance. Treasury distinguishes foreign lawful-order conditions at effectiveness from the broader July 18 2028 DASP restriction.",
+    "notes": "JPYm uses a USDm-backed CDP. Redemption returns collateral. The November 18 follow-up confirms that MGP-19 passed on September 8, 2026. Celo Governance controls issuance across all 15 assets. AP Reserve Foundation stewards the reserve and Mento Labs GmbH provides technical services. Mento Protocol denotes the protocol family. A legal issuer owing fixed monetary redemption remains unidentified.",
     "references": [
       {
         "label": "GENIUS Act statutory text",
@@ -182,16 +182,16 @@
       },
       {
         "label": "MGP-18: proposed Mento V2 deprecation",
-        "url": "https://forum.mento.org/t/mgp-18-mento-v2-deprecation/137",
+        "url": "https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07",
-        "sourceDate": "2026-08-17"
+        "accessedAt": "2026-12-18",
+        "sourceDate": "2026-08-18"
       },
       {
         "label": "MGP-19: proposed issuance, reserve stewardship and operating roles",
-        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "url": "https://forum.celo.org/t/mgp-19-bringing-mento-stable-asset-issuance-home-to-celo-governance/13750",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07",
+        "accessedAt": "2026-12-18",
         "sourceDate": "2026-08-21"
       },
       {
@@ -211,30 +211,27 @@
         "url": "https://docs.mento.org/mento-v3/build/deployments/addresses.md",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "MGP-19 governance follow-up",
+        "url": "https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-11-18",
+        "accessedAt": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "https://www.occ.gov/topics/charters-and-licensing/digital-assets-licensing-applications/index-digital-assets-licensing-applications.html",
-        "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-3.html",
-        "https://www.govinfo.gov/content/pkg/FR-2026-03-02/html/2026-04089.htm",
-        "https://www.govinfo.gov/content/pkg/FR-2026-09-29/html/2026-19860.htm",
-        "https://www.govinfo.gov/content/pkg/FR-2026-09-30/html/2026-19966.htm",
-        "https://www.dfs.ny.gov/apps_and_licensing/virtual_currency_businesses",
-        "https://home.treasury.gov/news/press-releases/sb0435",
-        "https://home.treasury.gov/news/press-releases/sb0605",
-        "https://www.fincen.gov/news/enforcement-actions",
-        "https://www.mento.org/stablecoins",
-        "https://reserve.mento.org/",
-        "https://www.mento.org/blog/highlights-from-the-micar-workshop",
-        "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
-        "Independent query, 2026-10-07: \"Mento\" (\"GENIUS\" OR \"PPSI\" OR \"stablecoin\") (site:occ.gov OR site:federalreserve.gov OR site:fdic.gov OR site:ncua.gov OR site:dfs.ny.gov OR site:home.treasury.gov). No relevant token-issuer authorization hit.",
-        "Independent query, 2026-10-07: (GHSm OR JPYm OR KESm OR XOFm OR ZARm OR \"Mento Labs\") (\"GENIUS Act\" OR \"PPSI\" OR \"foreign registration\" OR \"redemption policy\"). No qualifying route or fixed-fiat issuer policy located.",
-        "Independent query, 2026-10-07: \"Mento\" stablecoin (enforcement OR sanctions OR \"MiCA\" OR \"issuer\"). No relevant public token-specific action located."
+        "https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293",
+        "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-65.html",
+        "91 FR 67000 and 91 FR 82356",
+        "NYDFS virtual currency register and federal regulator searches",
+        "MGP-19 follow-up and Mento V3 documentation",
+        "OCC digital asset licensing table"
       ],
-      "summary": "The opened OCC bank licensing table, GENIUS proposals, Federal Reserve proposal, Treasury foreign/issuance proposal, SCRC procedure, NYDFS entity/coin lists, issuer documents and bounded public regulator/enforcement searches did not identify JPYm, Mento Labs GmbH, Mento Protocol Foundation or AP Reserve Foundation as an approved GENIUS issuer, official applicant, state-qualified issuer or registered foreign exception for this token. The OCC bank tracker is not exhaustive and proposals are not licensing registers; this is a dated negative-public-evidence result, not proof of illegality or no private application. No GENIUS issuer-intent announcement or token-specific public enforcement action located.",
+      "summary": "No public GENIUS approval, state qualification, application, waiver, foreign registration or enforcement action was found for JPYm or Mento. The OCC table lists 15 pending digital asset applicants and does not cover all PPSI filings.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC GENIUS Act proposed rule",
@@ -292,7 +289,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "issuerEntity": "Mento Protocol"
   }
 }

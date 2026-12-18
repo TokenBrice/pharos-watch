@@ -45,8 +45,8 @@
           "label": "USDD terms of use",
           "url": "https://docs.usdd.io/legals/terms-of-use",
           "sourceKind": "issuer-disclosure",
-          "sourceDate": "2026-07-22",
-          "accessedAt": "2026-10-07"
+          "sourceDate": "2026-11-16",
+          "accessedAt": "2026-12-18"
         }
       ]
     },
@@ -60,7 +60,7 @@
     "reserveDisclosureUrl": "https://usdd.io/data",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
-    "notes": "The existing issuerEntity TRON DAO Reserve is preserved as the protocol reserve/issuer identity; no separate incorporated legal issuer or GENIUS route is inferred. The official data page and API disclose crypto and stablecoin collateral, not proof of permitted GENIUS reserve compliance. Public PSM swap procedures support redemptionPolicyPresent, but they do not establish unconditional cash redemption. No monthly independent CPA reserve examination was located; live issuer reserve data is not such an attestation. Issuer terms restrict U.S. access, but this is not a GENIUS authorization or foreign exception. No GENIUS-specific public action was found in the bounded search; actions against related persons or different tokens are not attributed to USDD. Opened primary sources still support pre-effective treatment and not-yet-restricted DASP status, not a conclusion that every U.S. activity is otherwise lawful.",
+    "notes": "Review 2026-12-18. Existing issuerEntity TRON DAO Reserve is preserved as the protocol reserve/issuer identity; no separate incorporated legal issuer or GENIUS route is inferred from the November 16, 2026 terms, which are provided by USDD Tech Limited (BVI) and no longer list the United States among restricted regions (they include U.S. arbitration). Official data/API disclose crypto and stablecoin collateral; PSM swaps support redemptionPolicyPresent but not unconditional cash redemption; live reserve data is not a monthly independent CPA examination. No GENIUS authorization, foreign exception or GENIUS-specific public action was found in the bounded search; pre-effective treatment and not-yet-restricted DASP status remain supported, not a conclusion that every U.S. activity is lawful.",
     "references": [
       {
         "label": "OCC GENIUS Act NPRM (Bulletin 2026-3)",
@@ -105,8 +105,8 @@
         "label": "USDD terms of use",
         "url": "https://docs.usdd.io/legals/terms-of-use",
         "sourceKind": "issuer-disclosure",
-        "sourceDate": "2026-07-22",
-        "accessedAt": "2026-10-07"
+        "sourceDate": "2026-11-16",
+        "accessedAt": "2026-12-18"
       },
       {
         "label": "USDD protocol overview",
@@ -195,7 +195,7 @@
       ],
       "summary": "No public GENIUS PPSI approval, state-qualified approval, named official application, foreign-exception registration or GENIUS-specific warning/revocation for TRON DAO Reserve / USDD was located in the opened sources and named searches. The independent verifier retrieved the OCC digital-assets application tracker through direct HTTP and inspected its public table; no matching applicant was listed. This bank-licensing tracker is not a comprehensive GENIUS approval register, and the bounded negative review is not proof that no application or authorization exists. The opened federal implementation sources describe proposals; the SCRC procedural final rule is not a final primary federal PPSI rule. No foreign qualification is inferred from issuer geography or ordinary licensing.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC GENIUS Act NPRM (Bulletin 2026-3)",
@@ -280,6 +280,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }
