@@ -1,11 +1,45 @@
 import { z } from "zod";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import { USER_AGENT } from "../../lib/constants";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { fetchJsonWithRetry, fetchTextWithRetry } from "../../lib/fetch-retry";
+import { JPMORGAN_JLTXX_PUBLISHER_URL, parseJpmorganNav } from "../reserve-adapters/jpmorgan-nav";
 import { computeApyFromRate, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import { getFiniteNumber, OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
+
+export async function fetchJpmorganJltxxSource(
+  { sourceKey, yieldSource, yieldType }: Required<Pick<ResolvedYield, "sourceKey" | "yieldSource" | "yieldType">>,
+  signal?: AbortSignal,
+): Promise<ResolvedYield | null> {
+  const result = await fetchTextWithRetry(JPMORGAN_JLTXX_PUBLISHER_URL, {
+    signal, redirect: "manual", headers: { "User-Agent": USER_AGENT },
+  }, 0, { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, maxResponseBytes: 128 * 1024 });
+  if (!result?.response.ok) return null;
+
+  // The reserve parser validates Token Class 4397, NAV, assets and the dealing
+  // date. Let its failure reach the timed optional-source boundary.
+  const { metadata } = parseJpmorganNav(result.body, unixNowSec());
+  const nav = metadata?.navPerToken;
+  const sourceObservedAt = metadata?.sourceTimestamp;
+  if (typeof nav !== "number" || typeof sourceObservedAt !== "number") return null;
+  const rows = result.body.split(/\r?\n/).filter((line) => line.startsWith("- **Daily Distribution Rate"));
+  if (rows.length !== 1) return null;
+  const distribution = /^- \*\*Daily Distribution Rate As of (\d{2})\/(\d{2})\/(\d{4})\*\*: (0\.\d{1,9})$/.exec(rows[0]);
+  if (!distribution) return null;
+  const [, month, day, year, amount] = distribution;
+  if (`${year}-${month}-${day}` !== metadata?.details?.dealingDate) return null;
+
+  // Reinvest the per-share cash distribution at transaction NAV each day.
+  // The rounded daily yield and standardized 7 Day SEC Yield are not inputs.
+  const apy = 100 * Math.expm1(365 * Math.log1p(Number(amount) / nav));
+  if (!isDeterministicApyWithinSanityBounds(apy)) return null;
+  return {
+    sourceKey, yieldSource, yieldType, currentApy: apy, apyBase: apy, apyReward: null,
+    sourcePool: null, sourceTvlUsd: null, dataSource: "protocol-api", exchangeRate: null,
+    sourceObservedAt, comparisonAnchorObservedAt: null,
+  };
+}
 
 function annualizeNavReturn(rateNow: number, ratePrev: number, days: number) {
   const apy = computeApyFromRate(rateNow, ratePrev, days);
