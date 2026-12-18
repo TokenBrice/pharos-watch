@@ -138,6 +138,7 @@ describe("processPoolMetrics", () => {
     });
     expect(pool.extra?.measuredExecutionTarget).toBeUndefined();
   });
+
   it.each([
     { ratio: null, measured: false },
     { ratio: 0, measured: true },
@@ -193,6 +194,7 @@ describe("processPoolMetrics", () => {
       sqlite.close();
     }
   });
+
   it("retains same-pair UUID deployments and counts identical provider repeats once per coin and globally", () => {
     const first = makePool({ pool: "10000000-0000-4000-8000-000000000000", project: "uniswap-v3",
       underlyingTokens: ["0xusdc", "0xusdt"], poolMeta: "0.01%" });
@@ -223,6 +225,7 @@ describe("processPoolMetrics", () => {
       tvlUsd: pool.tvl, reading: pool.reading,
     })), { asOfSec: 1000, maxObservationAgeSec: 72 * 3600 }).totalVolume24hUsd).toBe(20_000);
   });
+
   it("indexes exact v3 fee tiers of admitted rows per credited coin, treating non-string poolMeta as unavailable", () => {
     const healthy = makePool({ pool: "10000000-0000-4000-8000-000000000000", project: "uniswap-v3",
       underlyingTokens: ["0xusdc", "0xusdt"], poolMeta: "0.01%" });
@@ -236,6 +239,7 @@ describe("processPoolMetrics", () => {
     expect([...concentratedFeeTiers.byCoinPair].map(([key, tiers]) => [key.split("|")[0], [...tiers]]))
       .toEqual(["usdc-circle", "usdt-tether"].map((id) => [id, [[100, [null]]]]));
   });
+
   it.each(["tvlUsd", "volumeUsd1d", "poolMeta"] as const)("quarantines conflicting provider %s in either arrival order", (field) => {
     const first = makePool({ pool: "same-provider-uuid", project: "uniswap-v3", poolMeta: "0.01%" });
     const conflict = { ...first, [field]: field === "poolMeta" ? "0.05%" : 200_000 };
@@ -256,6 +260,7 @@ describe("processPoolMetrics", () => {
         new Map([["usdc-circle", 200_000]]), new Map([["usdc-circle", 100_000]])).reason).toBe("material-pool-rejections");
     }
   });
+
   it("quarantines conflicting physical Curve aliases before attributing either coin", () => {
     const address = "0xabc0000000000000000000000000000000000000";
     const tokens = ["0xusdc", "0xusdt"];
@@ -274,6 +279,7 @@ describe("processPoolMetrics", () => {
       })]);
     }
   });
+
   it.each([true, false])("keeps poolsPro-attached sUSDat twins distinct (NG observed: %s)", async (ngObserved) => {
     const large = "0x04710a7b238386da58efad8b65e150e5e17aa522";
     const small = "0x6206ca315c2fcdd2a857b47efb285aa12c529a7a";
@@ -312,6 +318,7 @@ describe("processPoolMetrics", () => {
       { poolId: `ethereum:${small}`, tvlUsd: ngObserved ? 4_549 : 13_401 },
     ]);
   });
+
   it("keeps exact native Curve identity and excludes inflated two-token discovery duplicates", async () => {
     const now = 1_710_000_000;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
