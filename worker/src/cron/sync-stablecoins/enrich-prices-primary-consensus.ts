@@ -42,7 +42,7 @@ import type {
   PrimaryDexPriceSources,
   PrimaryDexRows,
 } from "./enrich-prices-primary-provider-collection";
-import { isUsableGeckoId, type PeggedAsset, type PriceValidationStats, type PrimaryPriceResult } from "./enrich-prices-shared";
+import { recordRejectedQuote, isUsableGeckoId, type PeggedAsset, type PriceValidationStats, type PrimaryPriceResult } from "./enrich-prices-shared";
 
 const VUSD_PRIMARY_DEX_AGGREGATE_ID = "vusd-virtue";
 
@@ -116,6 +116,11 @@ export function buildPrimaryConsensusResults(params: {
         cgVolumeUnavailableCount++;
         params.stats.cgVolumeUnavailable = (params.stats.cgVolumeUnavailable ?? 0) + 1;
       } else if (microVolCheck.status === "rejected") {
+        recordRejectedQuote(params.stats.rejectedSevereQuotes ??= [], {
+          stablecoinId: asset.id, price: cgPrice, referencePrice: microVolCheck.referencePrice,
+          deviationBps: Math.round(microVolCheck.deviationBps), volume24hUsd: microVolCheck.volume24hUsd,
+          observedAt: cgQuote.observedAt, reason: microVolCheck.reason,
+        });
         cgPrice = null;
         cgRejectedCount++;
         params.stats.cgMicroVolumeRejected = (params.stats.cgMicroVolumeRejected ?? 0) + 1;
