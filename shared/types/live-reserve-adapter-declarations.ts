@@ -2485,7 +2485,11 @@ const ADAPTER_DECLARATIONS = {
   // BRLA's official report index is the Notion transparency page fetched as
   // HTML (host/reachability gate); the pinned evidence is the Notion
   // loadPageChunk/getSignedFileUrls record maps plus the reviewed PDF bytes.
-  "brla-independent-assurance": declareAdapter(brlaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2),
+  // Notion file blocks for July-October 2026 appeared 24, 16, 16 and 16 days
+  // after month-end. Use the next-month budget from the report balance clock.
+  "brla-independent-assurance": declareAdapter(brlaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3, {
+    configValidation: CONFIG_ATTESTATION_V3,
+  }),
   "cadd-independent-assurance": declareAdapter(caddAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3),
   // Live issuer balance-sheet feed (cash + Treasury vs on-chain liability) with
   // measured composition and a verified observation timestamp. The evidence

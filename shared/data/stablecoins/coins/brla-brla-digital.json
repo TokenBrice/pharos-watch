@@ -86,7 +86,7 @@
   "governanceQuality": "single-entity",
   "liveReservesConfig": {
     "adapter": "brla-independent-assurance",
-    "version": 2,
+    "version": 3,
     "semantics": "attestation-mix",
     "breakerScope": "brla-brla-digital",
     "display": {

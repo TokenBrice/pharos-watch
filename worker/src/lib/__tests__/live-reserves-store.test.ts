@@ -234,6 +234,8 @@ describe("live-reserves-store", () => {
 
   it.each([
     ["fdusd-first-digital", "fdusd-independent-assurance", 36 * 86400, 60, false],
+    ["brla-brla-digital", "brla-independent-assurance", NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC, 60, false],
+    ["brla-brla-digital", "brla-independent-assurance", NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC + 1, 60, true],
     ["xsgd-straitsx", "straitsx-independent-assurance", 63 * 86400, 60, false],
     ["xsgd-straitsx", "straitsx-independent-assurance", NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC, 60, false],
     ["xsgd-straitsx", "straitsx-independent-assurance", NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC + 1, 60, true],
