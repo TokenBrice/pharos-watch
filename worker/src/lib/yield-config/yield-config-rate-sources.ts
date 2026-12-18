@@ -229,7 +229,6 @@ export const RATE_DERIVED_CONFIGS: RateDerivedConfig[] = [
   { stablecoinId: "buidl-blackrock", spreadBps: 20, label: "T-bill proxy (net of 0.20% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "cgusd-cygnus-finance", spreadBps: 35, label: "T-bill proxy (net of 0.35% protocol fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "ylds-figure", spreadBps: 50, label: "T-bill proxy (net of 0.50% fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "susd-solayer", spreadBps: 0, label: "T-bill proxy", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "wtgxx-wisdomtree", spreadBps: 25, label: "T-bill proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "ustbl-spiko", spreadBps: 10, label: "T-bill proxy (net of 0.10% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "eutbl-spiko", spreadBps: 15, label: "EUR T-bill proxy (net of 0.15% fee)", benchmarkCurrency: "EUR", benchmarkOverrideKey: "EUR" },
@@ -306,15 +305,17 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     nextReviewAt: "2027-02-26",
     note: "Reviewed 2026-11-28. Aave AIP-507 ended stkGHO.v1 emissions on 2026-07-26. The position remains slashable and subject to a withdrawal cooldown. Reopen on verified emissions reactivation.",
   },
+  "susd-solayer": {
+    code: "accrual-ended",
+    since: "2026-12-18",
+    nextReviewAt: "2027-01-02",
+    evidenceUrl: "https://x.com/solayer_labs/status/2080010441087222114",
+    note: "Solayer ended sUSD yield accrual on 2026-09-30 and set 2026-12-31 as the last day for self-serve withdrawals.",
+  },
   "thgold-theo": {
     code: "pre-launch",
     since: "2026-09-29",
     note: "pre-launch yield-bearing gold asset with no published token contract or runtime yield source yet",
-  },
-  "trusd-tori": {
-    code: "pre-launch",
-    since: "2026-04-14",
-    note: "pre-launch asset with no reliable runtime yield source yet",
   },
   // https://www.matrixdock.com/stbt
   "stbt-matrixdock": {
