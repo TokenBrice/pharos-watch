@@ -272,10 +272,10 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       primaryDriver: "source-risk",
     });
     expect(sourceState.sourceCoverage.yieldStructuredRows).toBe(1);
-    if (reason == null) {
-      expect(registerSourceFailure).not.toHaveBeenCalled();
-    } else {
-      expect(registerSourceFailure).toHaveBeenCalledTimes(1);
+    expect(registerSourceFailure.mock.calls.map(([source]) => source)).toEqual([
+      "dex-liquidity", "mint-burn-hourly", ...(reason == null ? [] : ["yield-rankings-freshness"]),
+    ]);
+    if (reason != null) {
       expect(registerSourceFailure).toHaveBeenCalledWith("yield-rankings-freshness", expect.stringContaining(reason));
     }
   });

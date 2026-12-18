@@ -44,6 +44,7 @@ import {
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import {
+  buildWorkerCatalogArtifacts,
   buildWorkerStablecoinCatalog,
   renderWorkerStablecoinCatalog,
 } from "../build-data/generate-worker-stablecoin-catalog";
@@ -565,10 +566,10 @@ const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const decode = (row: PackedRecord) => gunzipSync(Buffer.from(row[2], "base64"), {
   maxOutputLength: row[1],
 }).toString("utf8");
-const restore = (row: PackedRecord) => {
+const restore = (row: PackedRecord, blob: Buffer) => {
   const record = JSON.parse(decode(row));
   for (const [field, packed] of Object.entries(row[3] ?? {})) {
-    record[field] = JSON.parse(gunzipSync(Buffer.from(packed[1], "base64"), {
+    record[field] = JSON.parse(gunzipSync(blob.subarray(packed[1], packed[1] + packed[2]), {
       maxOutputLength: packed[0],
     }).toString("utf8"));
   }
@@ -601,12 +602,12 @@ describe("lossless Worker full catalog generator", () => {
       id: "fixture", blacklistabilityReview: review, mintAuthority: { evidence: review.evidence, paths: [review] },
       bridgeRouteRisk: { routes: [review] }, oracleRisk: { paths: [review] }, genius: { issuerEntity: "Fixture", sources: review.sources },
     };
-    const artifact = buildWorkerStablecoinCatalog([record]);
-    expect(artifact.version).toBe(2);
+    const { catalog: artifact, blob } = buildWorkerCatalogArtifacts([record]);
+    expect(artifact.version).toBe(3);
     expect(JSON.parse(decode(artifact.coins[0]))).toEqual({
       ...record, blacklistabilityReview: null, mintAuthority: null, bridgeRouteRisk: null, oracleRisk: null, genius: null,
     });
-    expect(restore(artifact.coins[0])).toEqual(record);
+    expect(restore(artifact.coins[0], blob)).toEqual(record);
     expect(record.blacklistabilityReview.evidence).toBe(review.evidence);
     expect(artifact.maxUncompressedBytes).toBeGreaterThanOrEqual(Buffer.byteLength(review.evidence));
     expect(renderWorkerStablecoinCatalog([record])).toBe(renderWorkerStablecoinCatalog([record]));
@@ -619,12 +620,12 @@ describe("lossless Worker full catalog generator", () => {
 
   it("matches every canonical source record and serialized hash without lifecycle normalization", () => {
     const records = JSON.parse(readFileSync(new URL("../../shared/data/stablecoins/coins.generated.json", import.meta.url), "utf8"));
-    const artifact = buildWorkerStablecoinCatalog(records);
+    const { catalog: artifact, blob } = buildWorkerCatalogArtifacts(records);
     expect(artifact.coins).toHaveLength(records.length);
     artifact.coins.forEach((row, index) => {
       expect(row[0]).toBe(records[index].id);
-      expect(hash(JSON.stringify(restore(row)))).toBe(hash(JSON.stringify(records[index])));
-      expect(restore(row)).toEqual(records[index]);
+      expect(hash(JSON.stringify(restore(row, blob)))).toBe(hash(JSON.stringify(records[index])));
+      expect(restore(row, blob)).toEqual(records[index]);
     });
   });
 

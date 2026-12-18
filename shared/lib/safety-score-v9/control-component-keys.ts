@@ -39,7 +39,7 @@ export function v9DeploymentMintComponentKey(controlKeys: readonly string[]): st
 const V9_NATIVE_MINT_COMPONENT_KEY = "mint";
 
 /** The native mint component of a published control breakdown, or null when none is published. */
-export function findV9NativeMintComponent<T extends { kind: string; key: string }>(
+export function findV9NativeMintComponent<T extends { kind: string; key?: string }>(
   components: readonly T[] | null | undefined,
 ): T | null {
   return components?.find((component) => component.kind === "mint" && component.key === V9_NATIVE_MINT_COMPONENT_KEY) ?? null;

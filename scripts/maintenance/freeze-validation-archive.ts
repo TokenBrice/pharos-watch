@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { z } from "zod";
 import { compareCodeUnits } from "@shared/lib/compare";
-import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
+import { GENIUS_REGIME_STATE, MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
 import {
   GENIUS_APPLICABILITY_VALUES,
   GENIUS_AUTHORIZATION_STATUS_VALUES,
@@ -60,7 +60,6 @@ const REQUIRED_BASELINE_ENDPOINT_ROLES = ["peg-summary", "dex-liquidity", "repor
 
 export const VALIDATION_ARCHIVE_PREFIX = "pinned/validation/";
 export const PRE_CLIFF_BASELINE_MAX_DATE = "2026-12-31" as const;
-export const MICA_CLIFF_EVENT_DATE = "2027-01-08" as const;
 export const GENIUS_CLIFF_EVENT_DATE = "2027-01-18" as const;
 /** Minimum seconds past 23:59:59Z before a completed UTC day may be rolled. */
 export const ROLL_DAY_END_GRACE_SEC = 15 * 60;

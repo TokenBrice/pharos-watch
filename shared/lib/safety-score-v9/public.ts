@@ -1,3 +1,4 @@
+import { collectV9PublicCauseGapIds } from "../../types/safety-score-v9-public-cause-gaps";
 import { V9_QUALITY_PILLARS as PILLARS } from "../../types/safety-score-v9-quality-pillars";
 import { z } from "zod";
 import { strFromU8, strToU8 } from "fflate";
@@ -1612,10 +1613,7 @@ export function createSafetyScoreV9ResponseProjector(): V9PublicResponseProjecto
       // and the envelope rejects a dangling id (R1: never publish it).
       let documentationCauseGaps: string[] | undefined;
       if (args.documentationCauseGaps !== undefined) {
-        const resolvable = new Set<string>(foreignCauseGaps);
-        for (const card of cards) {
-          for (const gapId of card.localCauseGaps) resolvable.add(`${card.id}:gap:${gapId}`);
-        }
+        const resolvable = collectV9PublicCauseGapIds({ cards, foreignCauseGaps });
         documentationCauseGaps = uniqueSorted(args.documentationCauseGaps.filter((id) => resolvable.has(id)));
       }
       const commonModeGroups = args.commonModeGroups === undefined

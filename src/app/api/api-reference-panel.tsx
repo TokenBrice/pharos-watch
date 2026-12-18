@@ -1,3 +1,4 @@
+import { resolvePublicDocHref } from "@shared/lib/public-docs";
 import type { ComponentProps } from "react";
 import { Globe, KeyRound, ShieldCheck } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -169,7 +170,13 @@ const inlineMarkdownComponents = {
   p: ({ children }: ComponentProps<"p">) => <>{children}</>,
   // Blocks render inside a <p>; a markdown blockquote must not nest a block element.
   blockquote: ({ children }: ComponentProps<"blockquote">) => <>{children}</>,
-  a: markdownLinkComponent({ httpOnly: true }),
+  a: markdownLinkComponent({
+    resolveHref: (href) => href?.startsWith("#")
+      ? href.replace(/^#get-api/, "#get-api-").replace("_meta", "meta")
+      : href?.startsWith("./")
+      ? resolvePublicDocHref(href) ?? `https://github.com/TokenBrice/pharos-watch/blob/main/docs/${href.slice(2)}`
+      : href && /^(https?:|#|\/)/.test(href) ? href : undefined,
+  }),
   code: InlineCode,
   strong: ({ children }: ComponentProps<"strong">) => (
     <strong className="font-semibold text-foreground">{children}</strong>

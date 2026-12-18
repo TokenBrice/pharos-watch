@@ -85,6 +85,10 @@ function fixture(product: string): string {
 }
 
 const PDF = "%PDF-1.7 scoped assurance fixture";
+function mockManifest(manifest: ReturnType<typeof getIndependentAssuranceManifest>) {
+  vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+}
+
 const PDF_SHA = createHash("sha256").update(PDF).digest("hex");
 const NEWER_PDF = "https://framerusercontent.com/assets/September2026Unreviewed.pdf";
 
@@ -94,7 +98,7 @@ describe("Paxos product assurance", () => {
   it.each(CASES)("$product admits the reviewed selection, reconciles liabilities and degrades on a newer report", async (row) => {
     const original = assurance.getIndependentAssuranceManifest(row.product);
     const manifest = { ...original, reportByteLength: PDF.length, reportSha256: PDF_SHA };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+    mockManifest(manifest);
     const page = fixture(row.product);
     const archive = PAXOS_REVIEWED_REPORT_ARCHIVE[row.product];
     const selection = readPaxosReportSelection(page);
@@ -149,7 +153,7 @@ describe("Paxos product assurance", () => {
     const tampered = `${PDF} `;
     const original = assurance.getIndependentAssuranceManifest("PYUSD");
     const manifest = { ...original, reportByteLength: gate === "length" ? PDF.length : tampered.length, reportSha256: PDF_SHA };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+    mockManifest(manifest);
     const row = CASES[1];
     const network = installAdapterNetwork({
       html: {
@@ -535,7 +539,7 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
   it.each([false, true])("validates the bound coin through index, PDF and reconciliation with fixed deposits=%s", async (withDeposit) => {
     const coin = ACTIVE_STABLECOINS.find((candidate) => candidate.id === "fdusd-first-digital");
     if (!coin?.liveReservesConfig) throw new Error("missing FDUSD config");
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({
+    mockManifest({
       ...reviewed,
       assets: withDeposit ? [
         reviewed.assets[0],
@@ -783,32 +787,34 @@ const olderEntry = (date = "2026-09-30T05:00:00Z"): FixtureEntry => ({
 
 describe("Gemini Contentful attestation index verification", () => {
   const manifest = assurance.getIndependentAssuranceManifest("GUSD");
+  const verifyEntries = (...entries: Parameters<typeof contentfulIndex>[0]) =>
+    verifyGeminiContentfulIndex(contentfulIndex(entries), manifest);
+
+  function expectBindingFailure(...entries: Parameters<typeof contentfulIndex>[0]) {
+    expect(() => verifyEntries(...entries)).toThrow("reviewed report entry is duplicated or differs");
+  }
 
   it("fails closed when the reviewed-date entry URL differs from the reviewed manifest", () => {
     const drift = reviewedEntry("https://assets.ctfassets.net/jg6lo9a2ukvr/7m6P0Or1IDsjF8Nj71yoOY/aff37499c0d462e444c5e614ed065e79/Resigned_Report.pdf");
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([drift]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expectBindingFailure(drift);
   });
 
   it("rejects a duplicated reviewed-date entry", () => {
     const twin = { ...reviewedEntry(), assetId: "7m6P0Or1IDsjF8Nj71yoOY-twin", url: REVIEWED_URL };
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(), twin]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expectBindingFailure(reviewedEntry(), twin);
   });
 
   it("orders offset-formatted reports by instant rather than lexical date", () => {
     const later = { ...reviewedEntry(), date: "2026-10-31T00:30:00-05:00" };
-    expect(verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(), later]), manifest))
+    expect(verifyEntries(reviewedEntry(), later))
       .toEqual({ reportDate: "2026-10-31T05:30:00.000Z", reportUrl: later.url });
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([later]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expectBindingFailure(later);
   });
 
   it("accepts an equivalent reviewed instant but rejects equivalent reviewed-entry ties", () => {
     const equivalent = { ...reviewedEntry(), date: "2026-10-31T01:00:00-04:00" };
-    expect(verifyGeminiContentfulIndex(contentfulIndex([equivalent]), manifest)).toBeNull();
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(), equivalent]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expect(verifyEntries(equivalent)).toBeNull();
+    expectBindingFailure(reviewedEntry(), equivalent);
   });
 
   it("rejects an index with an unresolvable PDF asset or invalid content", () => {
@@ -818,7 +824,7 @@ describe("Gemini Contentful attestation index verification", () => {
   });
 
   it("rejects an older September examination when the reviewed October report is missing", () => {
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([olderEntry()]), manifest))
+    expect(() => verifyEntries(olderEntry()))
       .toThrow("reviewed report missing");
   });
 
@@ -830,12 +836,12 @@ describe("Gemini Contentful attestation index verification", () => {
   });
 
   it("rejects a malformed report date", () => {
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([{ ...reviewedEntry(), date: "not-a-date" }]), manifest))
+    expect(() => verifyEntries({ ...reviewedEntry(), date: "not-a-date" }))
       .toThrow("unparseable report date");
   });
 
   it("rejects a non-HTTPS asset instead of accepting a reviewed date alone", () => {
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(REVIEWED_URL.replace("https:", "http:"))]), manifest))
+    expect(() => verifyEntries(reviewedEntry(REVIEWED_URL.replace("https:", "http:"))))
       .toThrow("non-HTTPS asset URL");
   });
 });
@@ -845,26 +851,35 @@ describe("Gemini GUSD independent assurance", () => {
 
   const coin = gusd as StablecoinMeta;
 
-  it("verifies the reviewed Contentful entry and emits reconciled reserve slices", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-03T21:00:00Z"));
+  const reviewedPdf = "%PDF-1.7 scoped assurance fixture";
+  const fetchGemini = () => fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000));
+
+  function installGemini({ body, newer = false }: { body?: string; newer?: boolean } = {}) {
     const original = assurance.getIndependentAssuranceManifest("GUSD");
-    const pdf = "%PDF-1.7 scoped assurance fixture";
-    const manifest = { ...original, reportByteLength: pdf.length, reportSha256: createHash("sha256").update(pdf).digest("hex") };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+    const manifest = { ...original, reportByteLength: reviewedPdf.length, reportSha256: hash(reviewedPdf) };
+    mockManifest(manifest);
+    const entries = [olderEntry(), body === undefined ? reviewedEntry(manifest.reportUrl) : reviewedEntry()];
+    if (newer) {
+      entries.push({ date: "2026-11-30T05:00:00Z", assetId: "november", url: "https://assets.ctfassets.net/november.pdf" });
+    }
+    const report = body ?? reviewedPdf;
     const network = installAdapterNetwork({
       json: {
-        [manifest.officialIndexUrl]: contentfulIndex([olderEntry(), reviewedEntry(manifest.reportUrl)]),
+        [manifest.officialIndexUrl]: contentfulIndex(entries),
         [manifest.reportUrl]: {
-          body: pdf,
-          headers: {
-            "content-type": "application/pdf",
-            "content-length": String(pdf.length),
-          },
+          body: report,
+          headers: { "content-type": "application/pdf", "content-length": String(report.length) },
         },
       },
     });
+    return { original, manifest, network };
+  }
 
-    const result = await fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000));
+  it("verifies the reviewed Contentful entry and emits reconciled reserve slices", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-03T21:00:00Z"));
+    const { original, manifest, network } = installGemini();
+
+    const result = await fetchGemini();
     expect(network.requests.map((request) => request.url)).toEqual([
       manifest.officialIndexUrl,
       manifest.reportUrl,
@@ -888,18 +903,9 @@ describe("Gemini GUSD independent assurance", () => {
   });
 
   it("publishes the reviewed report degraded when the official index gains a newer unreviewed entry", async () => {
-    const original = assurance.getIndependentAssuranceManifest("GUSD");
-    const pdf = "%PDF-1.7 scoped assurance fixture";
-    const manifest = { ...original, reportByteLength: pdf.length, reportSha256: createHash("sha256").update(pdf).digest("hex") };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
-    installAdapterNetwork({
-      json: {
-        [manifest.officialIndexUrl]: contentfulIndex([olderEntry(), reviewedEntry(manifest.reportUrl), { date: "2026-11-30T05:00:00Z", assetId: "november", url: "https://assets.ctfassets.net/november.pdf" }]),
-        [manifest.reportUrl]: { body: pdf, headers: { "content-type": "application/pdf", "content-length": String(pdf.length) } },
-      },
-    });
+    installGemini({ newer: true });
 
-    const result = await fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000));
+    const result = await fetchGemini();
     expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-10-30T17:00:00-04:00") / 1000);
     expect(result.warnings).toContainEqual(expect.objectContaining({
       code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining("2026-11-30T05:00:00.000Z"),
@@ -910,24 +916,8 @@ describe("Gemini GUSD independent assurance", () => {
     { label: "byte length", body: "%PDF-1.7 shortened", error: "PDF byte length" },
     { label: "artifact hash", body: "%PDF-1.7 scoped assurance fixturf", error: "PDF SHA-256" },
   ])("rejects a reviewed-index PDF with corrupt $label", async ({ body, error }) => {
-    const original = assurance.getIndependentAssuranceManifest("GUSD");
-    const reviewedPdf = "%PDF-1.7 scoped assurance fixture";
-    const manifest = {
-      ...original,
-      reportByteLength: reviewedPdf.length,
-      reportSha256: createHash("sha256").update(reviewedPdf).digest("hex"),
-    };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
-    installAdapterNetwork({
-      json: {
-        [manifest.officialIndexUrl]: contentfulIndex([olderEntry(), reviewedEntry()]),
-        [manifest.reportUrl]: {
-          body,
-          headers: { "content-type": "application/pdf", "content-length": String(body.length) },
-        },
-      },
-    });
-    await expect(fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000)))
+    installGemini({ body });
+    await expect(fetchGemini())
       .rejects.toThrow(error);
   });
 });
@@ -971,7 +961,7 @@ async function fetchReport() {
 
 describe("MYRC hash-pinned examination", () => {
   beforeEach(() => {
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(artifactManifest);
+    mockManifest(artifactManifest);
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -1083,7 +1073,7 @@ describe("MYRC hash-pinned examination", () => {
 
   it("rejects aggregate liability mismatch and retains observed reserve shortfall as measured bad state", async () => {
     expect(() => reconcileIndependentAssuranceManifest({ ...manifest, liabilities: [{ ...manifest.liabilities[0], amount: "1800903.75" }] }, MYRC_INDEPENDENT_ASSURANCE_PROFILE.reconciliation)).toThrow();
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({ ...artifactManifest,
+    mockManifest({ ...artifactManifest,
       liabilities: [{ ...manifest.liabilities[0], amount: "1801000" }], reportedLiabilityTotal: "1801000",
     });
     installReport();
@@ -1093,13 +1083,13 @@ describe("MYRC hash-pinned examination", () => {
   });
 
   it("rejects a new unclassified positive asset and an AUP report through the independent binding", async () => {
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({ ...artifactManifest,
+    mockManifest({ ...artifactManifest,
       assets: [...manifest.assets, { code: "unreviewed", label: "New asset", amount: "1" }],
       computedAssetTotal: "1800904.77", reportedAssetTotal: "1800904.77",
     });
     installReport({ index: index.map((row, i) => i === 0 ? { ...row, reservedAmount: 180090477 } : row) });
     await expect(fetchReport()).rejects.toThrow(/unknown positive asset/);
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({ ...artifactManifest, assuranceTier: "agreed-upon-procedures", conclusion: "agreed-upon-procedures" });
+    mockManifest({ ...artifactManifest, assuranceTier: "agreed-upon-procedures", conclusion: "agreed-upon-procedures" });
     await expect(fetchReport()).rejects.toThrow();
     expect(IndependentAssuranceManifestSchema.safeParse({ ...manifest, assuranceTier: "independent-assurance", conclusion: "agreed-upon-procedures" }).success).toBe(false);
   });
@@ -1128,7 +1118,7 @@ function verify(index = html, manifest = fixtureManifest, body = pdf) {
 /** Run the registered adapter against the fixture manifest so discovery
  *  outcomes resolve past the real report's byte/SHA gates. */
 async function fetchAdapter(index = html) {
-  vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(fixtureManifest);
+  mockManifest(fixtureManifest);
   const { coin, config } = resolveAdapterCoin("rlusd-independent-assurance", "rlusd-ripple");
   installAdapterNetwork({ html: {
     [rlusdReviewed.officialIndexUrl]: index,
@@ -1138,6 +1128,10 @@ async function fetchAdapter(index = html) {
 }
 
 describe("rlusd-independent-assurance", () => {
+  function signedReport(month: string) {
+    return `https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(${month})_Final%20Signed.pdf`;
+  }
+
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 
@@ -1187,7 +1181,7 @@ describe("rlusd-independent-assurance", () => {
     // The October filename dates the archive month. The reviewed PDF dates the observation.
     expect(profile.reportDateFromCandidate!(rlusdReviewed.reportUrl, "")).toBe("2026-10-30");
     expect(profile.reportDateFromCandidate!(
-      "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf",
+      signedReport("Nov"),
       "",
     )).toBeNull();
   });
@@ -1208,10 +1202,10 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("still surfaces a newer year-less report filed under a later archive heading", async () => {
-    const november = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf";
+    const november = signedReport("Nov");
     await expect(verify(`${html}<div class="mb-4 text-heading2">2026</div><div class="grid"><a href="${november}">Nov</a></div>`))
       .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: november } });
-    const january = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Jan)_Final%20Signed.pdf";
+    const january = signedReport("Jan");
     await expect(verify(`${html}<div class="mb-4 text-heading2">2027</div><div class="grid"><a href="${january}">Jan</a></div>`))
       .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2027-01-31", reportUrl: january } });
   });
@@ -1248,7 +1242,7 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("warns instead of throwing when a month-only artifact has no enclosing archive year", async () => {
-    const monthOnly = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf";
+    const monthOnly = signedReport("Nov");
     await expect(verify(`${html}<a href="${monthOnly}">Nov</a>`)).resolves.toMatchObject({
       undatedIndexReportCandidates: [{ reportUrl: monthOnly, label: "Nov" }],
     });

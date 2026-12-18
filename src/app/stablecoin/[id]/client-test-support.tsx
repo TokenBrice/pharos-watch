@@ -60,6 +60,12 @@ export const createDetailLazySectionsMock = async () => {
   return {
     ...Object.fromEntries(placeholders.map((name) => [name, DetailSectionPlaceholder])),
     ...createContagionSnapshotMock(),
+    ...await import("@/components/stablecoin-detail/backing-metrics-card"),
+    ...await import("@/components/stablecoin-detail/bridging-card"),
+    ...await import("@/components/stablecoin-detail/failure-scenario/failure-scenario-module"),
+    ...await import("@/components/stablecoin-detail/freeze-seizure-card"),
+    ...await import("@/components/stablecoin-detail/mint-authority-section"),
+    ...await import("@/components/stablecoin-detail/oracle-liquidation-section"),
     RedemptionRouteSection: (p: ComponentProps<typeof RedemptionRouteSection>) => p.entry
       ? <section id="redemption" data-testid="redemption-route-section" data-freshness-updated-at={p.freshness?.dataUpdatedAt}>{p.entry.stablecoinId}</section>
       : <RedemptionRouteSection {...p} />,

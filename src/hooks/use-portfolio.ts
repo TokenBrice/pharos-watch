@@ -21,6 +21,7 @@ import { parseStringSearchParam } from "@/lib/url-storage-codecs";
 
 interface PortfolioState {
   initialized: boolean;
+  invalidRevision?: string;
   holdings: PortfolioHolding[];
   totalUsd: number;
   isFromUrl: boolean;
@@ -75,10 +76,8 @@ export function usePortfolio(
     local ? readPortfolioRevision : noRevision,
     noRevision,
   );
-  const holdings = useMemo(
-    () => urlHoldings ?? decodePortfolioRevision(revision).holdings,
-    [urlHoldings, revision],
-  );
+  const decoded = useMemo(() => decodePortfolioRevision(revision), [revision]);
+  const holdings = urlHoldings ?? decoded.holdings;
 
   // A null URL state switches back to the live local snapshot, while an
   // explicitly cleared shared portfolio stays URL-owned.
@@ -162,6 +161,7 @@ export function usePortfolio(
 
   return {
     initialized,
+    invalidRevision: local && revision != null && decoded.status === "invalid" ? revision : undefined,
     holdings: initialized ? holdings : [],
     totalUsd: initialized ? totalUsd : 0,
     isFromUrl: initialized && isFromUrl,

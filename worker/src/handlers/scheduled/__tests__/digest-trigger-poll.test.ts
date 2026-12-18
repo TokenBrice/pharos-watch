@@ -1,3 +1,4 @@
+import { queueTwitterDigestDelivery } from "../../../lib/twitter-digest-ledger";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import type { ScheduledRuntimeContext } from "../context";
 import { makeScheduledRuntime } from "../../../test-helpers/scheduled-runtime.test-support";
@@ -644,7 +645,7 @@ describe("runDigestTriggerPollSlot", () => {
     }
   });
 
-  it("runs an explicit weekly request after the automatic cap without calling the daily generator", async () => {
+  it.each(["missing", "published", "queued"])("handles explicit weekly after the cap (%s)", async (state) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
     const requestedAt = Date.now() / 1_000;
@@ -653,7 +654,12 @@ describe("runDigestTriggerPollSlot", () => {
       seedRun(slot, slot);
     }
     seedIntent(buildIntent("manual-weekly", { kind: "weekly", requestedAt, nextAttemptAt: requestedAt }));
-    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
+    if (state !== "missing") fixture.sqlite.prepare(`INSERT INTO daily_digest (generated_at,digest_text,input_data,digest_meta)
+      VALUES (?, 'weekly', '{}', '{"type":"weekly"}')`).run(requestedAt);
+    if (state === "queued") await queueTwitterDigestDelivery(fixture.db, "weekly-recap:twitter-sent:2026-10-12", null, requestedAt);
+    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
+    if (state !== "published") vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
     runLeasedCron.mockImplementation(runLeasedJob);
     const runtime = buildRuntime();
     runtime.slotStartedAt = requestedAt;
@@ -661,8 +667,9 @@ describe("runDigestTriggerPollSlot", () => {
     const summary = await runDigestTriggerPollSlot(runtime);
 
     expect(runLeasedCron).toHaveBeenCalledWith("weekly-recap", expect.any(Function));
-    expect(generateWeeklyRecap).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
+    expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
+    expect(generateWeeklyRecap).toHaveBeenCalledTimes(Number(state !== "published"));
+    if (state !== "published") expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
     expect(generateDailyDigest).not.toHaveBeenCalled();
     expect(resumeDailyDigestDelivery).not.toHaveBeenCalled();
     expect(readCache(CLEARED_INTENT_KEY)).toMatchObject({ kind: "weekly", state: "succeeded", attempts: 1 });

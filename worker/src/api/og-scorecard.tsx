@@ -158,7 +158,7 @@ export async function handleScorecardOg(db: D1Database, id: string): Promise<Res
     }
     metadata.imageSha256 = sha256HexFromBytes(image);
     const remaining = Math.min(metadata.asOfSec, metadata.publishedAtSec) + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - assessedAt;
-    const maxAge = Math.max(0, Math.min(60, remaining - 1));
+    const maxAge = Math.max(0, Math.min(300, remaining - 1));
     return new Response(image as Uint8Array<ArrayBuffer>, { headers: {
       "Content-Type": "image/png", "Cache-Control": `public, max-age=${maxAge}, s-maxage=${maxAge}`,
       "X-Content-Type-Options": "nosniff",

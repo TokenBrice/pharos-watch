@@ -227,17 +227,17 @@ describe("RecentFreezesCard authoritative totals", () => {
     expect(screen.getByRole("list", { name: "Latest valued freezes, newest first" })).toBeTruthy();
     expect(screen.getByText("<$1")).toBeTruthy(); expect(screen.queryByText("$0")).toBeNull(); expect(screen.getByText("2 freezes")).toBeTruthy();
   });
-  it("uses freeze-only summary windows when a release and later freezes saturate the 200-row page", () => {
+  it("uses freeze-only summary windows when a release and later freezes saturate the 12-row page", () => {
     const nowSec = Math.floor(UPDATED_AT / 1000);
     const pageEvents = [
       { amountUsdAtEvent: 1, eventType: "unblacklist", id: "release", stablecoin: "USDC", stablecoinId: "usdc-circle", timestamp: nowSec - 1 },
-      ...Array.from({ length: 199 }, (_, i) => ({ amountUsdAtEvent: 10, eventType: "blacklist", id: `freeze-${i}`, stablecoin: "USDC", stablecoinId: "usdc-circle", timestamp: nowSec - i - 2 })),
+      ...Array.from({ length: 11 }, (_, i) => ({ amountUsdAtEvent: 10, eventType: "blacklist", id: `freeze-${i}`, stablecoin: "USDC", stablecoinId: "usdc-circle", timestamp: nowSec - i - 2 })),
     ];
     m.blEvents.mockReturnValue(queryFor("ready", { events: pageEvents }, { events: [] }));
     m.blSummary.mockReturnValue(queryFor("ready", makeFreezeSummary(200, 123_456, 350, 456_789), freezeSummaryEmpty));
     render(<RecentFreezesCard />);
-    expect(m.blEvents).toHaveBeenCalledWith(expect.objectContaining({ limit: 200 }));
-    expect(screen.getByText("200 freezes")).toBeTruthy(); expect(screen.getByText("$123K")).toBeTruthy(); expect(screen.queryByText("199 freezes")).toBeNull();
+    expect(m.blEvents).toHaveBeenCalledWith(expect.objectContaining({ limit: 12 }));
+    expect(screen.getByText("200 freezes")).toBeTruthy(); expect(screen.getByText("$123K")).toBeTruthy(); expect(screen.queryByText("11 freezes")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "7d" }));
     expect(screen.getByText("350 freezes")).toBeTruthy(); expect(screen.getByText("$457K")).toBeTruthy();
   });

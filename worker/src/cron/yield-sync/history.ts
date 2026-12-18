@@ -307,6 +307,7 @@ async function deletePinnedRowids(params: {
       attempts += 1;
       return db
         .prepare(
+          // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
           `/* pharos:yield-sync:${statementTag} */
            DELETE FROM ${table}
             WHERE rowid IN (SELECT value FROM json_each(?) LIMIT ?)`,
@@ -323,6 +324,7 @@ async function deletePinnedRowids(params: {
     const remainingRow = await runWithOverloadRetry(
       () => db
         .prepare(
+          // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
           `/* pharos:yield-sync:${statementTag}:reconcile */
            SELECT COUNT(*) AS remaining
              FROM ${table}
@@ -377,6 +379,7 @@ export async function drainRowsBeforeCutoff(params: {
     const candidates = await runWithOverloadRetry(
       () => db
         .prepare(
+          // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
           `/* pharos:yield-sync:${statementTag}:candidates */
            SELECT rowid FROM ${table}
             WHERE ${timeColumn} < ? ${frozenClause}${eligibilityClause}

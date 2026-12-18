@@ -400,7 +400,7 @@ describe("Aero basic pool identity", () => {
     }));
     const slipstreamDl = buildPoolIdentity({
       chain: "base", protocol: "aero-slipstream", poolAddressOrId: "7b4c-uuid", tokenAddresses: tokens,
-      poolType: "aero-slipstream-5bp", isStable: true,
+      poolType: "aerodrome-slipstream-5bp", isStable: true,
     });
     expect(slipstreamDl.derivedMatchKey).not.toBe(defillama.derivedMatchKey);
     expect(getIdentityDedupReason(defillama, known, incomingCounts())).not.toBeNull();

@@ -314,6 +314,8 @@ export function memoizeApiKeyMonthlyUsage(
   nowSec: number,
 ): void {
   const memo = _ak.state.apiKeyMonthlyUsageById;
+  const current = memo.get(apiKeyId);
+  if (current && current.monthStartSec > monthStartSec) return;
   memo.delete(apiKeyId);
   memo.set(apiKeyId, { monthStartSec, usage, refreshedAtSec: nowSec });
   pruneOldestMapEntries(memo, API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES);

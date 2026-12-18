@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { mockD1 as createMockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { aggregateFlowCacheKey } from "../mint-burn-flow-cache-keys";
 import { persistDewsResults } from "../dews/persistence";
 import { computeDEWS } from "../dews";
 import { makeDewsInput } from "./dews.test-support";
@@ -192,12 +193,13 @@ describe("stress-signal current-row helpers", () => {
     const db = mockD1([ptrTbl(p, state === "read-failed" ? { first: null, throwError: new Error("D1 read failed") } : {}), { match: "", rows: [], allowUnused: true }]);
     const failures: string[] = [];
     const loaded = await loadDewsSourceState({ db, nowSec, registerSourceFailure: (s) => failures.push(s), registerMalformedPersistedInput: () => {} });
-    expect(failures).toEqual([]); expect(loaded.previousSignals.generationUnavailable).toBe(true);
+    expect(failures).toEqual(["dex-liquidity", "mint-burn-hourly"]); expect(loaded.previousSignals.generationUnavailable).toBe(true);
   });
 
   it("publishes over an unreadable accepted-generation pointer instead of holding forever", async () => {
     const { sqlite, db } = createLatestSchemaSqlite(), clock = Math.floor(Date.now() / 1000), invAt = clock - 1800;
     const ins = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    ins.run(aggregateFlowCacheKey(24), JSON.stringify({ gauge: {}, coins: [], chains: [] }), clock - 60);
     ins.run("dews:published-generation", JSON.stringify({ updatedAt: invAt, source: "compute-dews", publishStatus: "published", coverageVersion: 1 }), invAt);
     ins.run("stablecoins", JSON.stringify({ peggedAssets: [{ id: "usdt-tether", symbol: "USDT", pegType: "peggedUSD", price: 1, priceConfidence: "high", circulating: { peggedUSD: 100_000_000 }, circulatingPrevDay: { peggedUSD: 99_000_000 }, circulatingPrevWeek: { peggedUSD: 98_000_000 } }] }), clock - 60);
     sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, weighted_balance_ratio, avg_pool_stress, liquidity_score, total_tvl_usd, updated_at, methodology_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run("usdt-tether", "USDT", 0.8, 20, 80, 5_000_000, clock - 60, "3.2");
@@ -210,10 +212,10 @@ describe("stress-signal current-row helpers", () => {
     } finally { sqlite.close(); }
   });
 
-  it("keeps first-run bootstrap healthy when no accepted-generation pointer exists", async () => {
+  it("does not count an absent bootstrap pointer among missing dependencies", async () => {
     const failures: string[] = [];
     await loadDewsSourceState({ db: mockD1([ptrTbl(null), { match: "", rows: [], allowUnused: true }]), nowSec, registerSourceFailure: (s) => failures.push(s), registerMalformedPersistedInput: () => {} });
-    expect(failures).toEqual([]);
+    expect(failures).toEqual(["dex-liquidity", "mint-burn-hourly"]);
   });
 
   it("fails closed on same-count wrong identities in both latest and canonical fallback", async () => {

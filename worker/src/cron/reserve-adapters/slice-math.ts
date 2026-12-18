@@ -405,10 +405,12 @@ export function isReserveRisk(value: unknown): value is ReserveSlice["risk"] {
 }
 
 export function computeUnknownExposurePct(unknownValue: number, totalValue: number): number {
-  if (!Number.isFinite(unknownValue) || unknownValue <= 0 || !Number.isFinite(totalValue) || totalValue <= 0) {
-    return 0;
+  if (!Number.isFinite(unknownValue) || unknownValue < 0 || !Number.isFinite(totalValue) || totalValue <= 0) {
+    throw new Error("Invalid unknown exposure amount or denominator");
   }
-  return (unknownValue / totalValue) * 100;
+  const pct = (unknownValue / totalValue) * 100;
+  if (!Number.isFinite(pct)) throw new Error("Invalid unknown exposure percentage");
+  return pct;
 }
 
 export function buildUnknownExposureWarning({

@@ -128,6 +128,10 @@ Current rule: the March 24 long-tail transfer wave that inherited the blanket `2
 
 Events are also classified by `flow_type` (`standard`, `bridge_transfer`, `atomic_roundtrip`, or `protocol_internal`) so non-economic bridge transfers, same-tx roundtrip noise, and reviewed issuer-internal movements stay out of aggregate flow metrics.
 
+### SOFID, Axis USDx and PYUSDx coverage
+
+The extended lane scans SOFID and Axis USDx on Ethereum and MoonPay PYUSDx on Ethereum, Arbitrum and Base. Each starts at its verified proxy deployment and uses zero-address `Transfer` events with the 10,000-token presentation threshold. PYUSDx includes minted rewards and claimed yield. These are token supply movements, which can also include bridge activity. They do not establish net cash subscriptions. Each chain must independently pass publication admission.
+
 ### Open USD coverage review (2026-09-30)
 
 Open USD (`ousd-open-standard`, issued by Bridge) is distinct from Origin Dollar (`ousd-origin-protocol`). The [issuer's reserve page](https://reserves.bridge.xyz/ousd) binds its Ethereum, Base, Tempo and Solana deployments. The extended lane indexes Ethereum and Base with six decimals, canonical zero-address `Transfer` events and a 10,000-token dust threshold ($10,000 at peg). Both use explicit primary-contract configs and reviewed code-deployment bounds, rather than the default Ethereum coverage floor. Small test mints/burns remain accounting observations; the threshold hides them only from event presentation.

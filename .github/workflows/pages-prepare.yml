@@ -61,6 +61,7 @@ jobs:
             shared/data/stablecoins/coins.generated.json
             shared/data/stablecoins/coins.telegram-mini-app.generated.json
             shared/data/stablecoins/coins.worker-full.generated.json
+            worker/.generated/catalog.jsonl.gz
             shared/data/stablecoins/coins.worker-runtime.generated.json
             shared/data/stablecoins/legacy-llama-redirects.generated.json
             shared/data/stablecoins/report-card-registry-fingerprint.generated.ts

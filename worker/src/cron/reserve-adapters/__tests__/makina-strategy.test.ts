@@ -61,6 +61,12 @@ const REDEMPTION_STATE = {
 };
 
 describe("makina-strategy adapter", () => {
+  it("rejects a future position even when another position is older", () => {
+    const allocations = structuredClone(ALLOCATIONS_FIXTURE);
+    allocations.data.positions[0].updated_at = 4_000_000_000;
+    expect(() => adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(/future position/);
+  });
+
   it("replays October's stale allocation clocks and contradictory issuer AUM against pinned Machine authority", () => {
     const result = adaptMakinaStrategyReserves(OCTOBER_STRATEGY, OCTOBER_ALLOCATIONS, PARAMS, {
       ...REDEMPTION_STATE,
@@ -412,9 +418,9 @@ describe("makina-strategy adapter", () => {
       [`${MAKINA_USDC}:${encodeBalanceOfCallData(MAKINA_MACHINE)}`]: 10_000_000_000n,
       [`${MAKINA_USDC}:${encodeBalanceOfCallData(hub)}`]: 576_515n,
     } });
-    networkSpec.block = { number: blockNumber, timestamp: 1785311000 };
+    networkSpec.block = { number: blockNumber, timestamp: 1785317301 };
     const { result, network } = await runAdapter("makina-strategy", "dusd-dialectic", {
-      network: networkSpec, nowSec: 1785311000,
+      network: networkSpec, nowSec: 1785317301,
     });
     expect(result.metadata?.details).toMatchObject({
       reconciliationKind: "allocation-net-value-equals-onchain-machine-aum",
@@ -603,8 +609,8 @@ describe("makina-strategy adapter", () => {
 
 const CONVERT_TO_ASSETS_SELECTOR = "0x07a2d13a";
 const UNRELATED_ADDRESS = "0x9999999999999999999999999999999999999999";
-// Replay clock just after the oldest captured position update.
-const NOW_SEC = 1_785_265_103 + 600;
+// Replay clock just after both captured API envelopes.
+const NOW_SEC = 1_785_317_301;
 
 function convertToAssetsCalldata(lockedShares: bigint): string {
   return `${CONVERT_TO_ASSETS_SELECTOR}${lockedShares.toString(16).padStart(64, "0")}`;

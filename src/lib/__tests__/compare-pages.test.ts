@@ -55,8 +55,8 @@ const {
   buildStaticComparisonJsonLd,
 } = await import("@/lib/compare-pages");
 
-const NOW_SEC = Date.parse("2026-10-28T00:00:00Z") / 1_000;
-const PHYSICAL_EXPIRY_DAY_SEC = Date.parse("2026-12-30T00:00:00Z") / 1_000;
+const NOW_SEC = Date.parse("2026-12-19T00:00:00Z") / 1_000;
+const PHYSICAL_EXPIRY_DAY_SEC = Date.parse("2027-03-18T00:00:00Z") / 1_000;
 const DAY_SEC = 24 * 60 * 60;
 const USDC_USDG = "usdc-circle-vs-usdg-paxos";
 const USDT_USDC = "usdt-tether-vs-usdc-circle";
@@ -154,15 +154,15 @@ const REDEMPTION_FACTS: Record<
       "Ripple Mint charges no mint or redeem fees; applicable Customer Agreement conditions and standard bank/payment costs remain separate (reviewed 2026-10-07)",
   },
   "paxg-paxos": {
-    eligibility: "Verified customers (reviewed 2026-10-01)",
-    minimum: "430 PAXG deposit for a full bar; excess tokens returned (reviewed 2026-10-01)",
+    eligibility: "Verified customers (reviewed 2026-12-18)",
+    minimum: "430 PAXG deposit for a full bar; excess tokens returned (reviewed 2026-12-18)",
     feeBasis:
       "Standard tariff effective 2026-09-01: 12.5-50 bps on rolling-30-day net redemptions, plus 5 bps for in-kind gold conversion. Customer-specific pricing may override it; delivery, dealer, tax and bank costs are separate (reviewed 2026-10-09).",
   },
   "xaut-tether": {
-    eligibility: "Verified customers (reviewed 2026-10-01)",
-    minimum: "430 XAUT deposit for a full bar; excess tokens returned (reviewed 2026-10-01)",
-    feeBasis: "25 bps issuer redemption fee, plus delivery and applicable fees (reviewed 2026-10-01)",
+    eligibility: "Verified customers (reviewed 2026-12-18)",
+    minimum: "430 XAUT deposit for a full bar; excess tokens returned (reviewed 2026-12-18)",
+    feeBasis: "25 bps issuer redemption fee, plus delivery and applicable fees (reviewed 2026-12-18)",
   },
   "usde-ethena": {
     eligibility: "Whitelisted primary-market participants (reviewed 2026-03-23)",
@@ -520,7 +520,7 @@ describe("reviewed redemption evidence", () => {
     const page = getPage("paxg-paxos-vs-xaut-tether");
     const expiryDay = buildComparisonAtAGlanceRows(page, PHYSICAL_EXPIRY_DAY_SEC);
     expect(findRow(expiryDay, "Direct redemption eligibility")?.left).toBe(
-      "Verified customers (reviewed 2026-10-01)",
+      "Verified customers (reviewed 2026-12-18)",
     );
     expect(findRow(expiryDay, "Redemption minimum")?.left).toContain("430 PAXG");
     expect(findRow(expiryDay, "Redemption fee basis")?.right).toContain("25 bps issuer redemption fee");

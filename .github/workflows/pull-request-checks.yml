@@ -245,6 +245,7 @@ jobs:
         id: publish-workspace
         with:
           install-deps: "false"
+          setup-node: "false"
           cache-npm: "false"
           workspace-artifact: publish
 

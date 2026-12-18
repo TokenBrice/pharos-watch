@@ -406,6 +406,7 @@ export function buildRegistryBlocks(
       geniusStatus: compRecord?.genius?.authorizationStatus ?? null,
       geniusPathway: compRecord?.genius?.issuerPathway ?? null,
       geniusRegimeEffective,
+      ...(compRecord?.mica?.reviewedAt ? { micaReviewedAt: compRecord.mica.reviewedAt } : {}),
       reviewedAt: compRecord?.genius?.reviewedAt ?? null,
       unavailableReason: compRecord?.mica || compRecord?.genius ? null : "not-reviewed",
     },

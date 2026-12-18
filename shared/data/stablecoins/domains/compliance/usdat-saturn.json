@@ -158,7 +158,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "USDat is marketed for dollar payments and settlement, but its current controlled SwapFacility wraps/unwraps PYUSDx 1:1, not fiat currency or a bank deposit. Terms name an interface counterparty and deny fiat conversions without establishing a legal token issuer undertaking fixed monetary-value redemption. Payment intent is present; the statutory issuer/redemption limb remains unresolved, so applicability is unclear rather than automatically apparent from reserve backing.",
       "references": [

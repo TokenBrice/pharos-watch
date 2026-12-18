@@ -1,3 +1,4 @@
+import { pinnedBlockPlan } from "./evm-observation-plan";
 import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
@@ -41,6 +42,7 @@ export function adaptSuperstateLiquidity(
   ticker: string,
   onchainRedemptionIdleUsd: number,
   warnings: LiveReserveWarning[] = [],
+  observedBlock?: AdapterContext["observedBlock"],
 ): AdapterResult {
   // The issuer liquidity body is context only: its failure must not discard an
   // otherwise valid NAV composition or the on-chain RedemptionIdle capacity.
@@ -82,6 +84,7 @@ export function adaptSuperstateLiquidity(
       : {}),
     metadata: {
       ...(navResult.metadata ?? {}),
+      ...(observedBlock ? { observedBlock } : {}),
       superstateLiquidityTicker: ticker,
       ...(liquidityContext != null
         ? {
@@ -93,6 +96,10 @@ export function adaptSuperstateLiquidity(
       liquidityFreshnessSource: "same-run-onchain" as const,
       redemption: {
         capacityUsd: onchainRedemptionIdleUsd,
+        ...(observedBlock ? {
+          blockNumber: observedBlock.number,
+          sourceTimestamp: observedBlock.timestamp,
+        } : {}),
         capacityKind: "live-direct-bounded" as const,
         freshnessKind: "same-run-onchain" as const,
         routeStatus: "unknown" as const,
@@ -119,6 +126,7 @@ export async function fetchSuperstateLiquidityReserves(
   const input = requireOnchainInput(config.inputs.primary, "superstate-liquidity");
   const warnings: LiveReserveWarning[] = [];
 
+  const pin = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...chainlinkParams });
   const [navResult, payload, redemptionIdleBalanceRaw] = await Promise.all([
     fetchChainlinkNavCore(
       coin,
@@ -127,7 +135,7 @@ export async function fetchSuperstateLiquidityReserves(
         params: chainlinkParams,
       },
       signal,
-      ctx,
+      pin.ctx,
     ),
     fetchJsonWithRetry<unknown>(
       liquidityUrl,
@@ -161,7 +169,7 @@ export async function fetchSuperstateLiquidityReserves(
       USDC_ETHEREUM_ADDRESS,
       SUPERSTATE_REDEMPTION_IDLE_ADDRESS,
       signal,
-      ctx,
+      pin.ctx,
       params.rpcUrl,
       params.fallbackRpcUrl,
     ),
@@ -177,5 +185,6 @@ export async function fetchSuperstateLiquidityReserves(
     ticker,
     decimalNumberFromBigInt(redemptionIdleBalanceRaw, USDC_DECIMALS),
     warnings,
+    pin.observedBlock,
   );
 }
