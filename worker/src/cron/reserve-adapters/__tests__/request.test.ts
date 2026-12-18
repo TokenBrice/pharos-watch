@@ -264,6 +264,39 @@ describe("adapter request cache", () => {
     }));
   });
 
+  it.each([false, true])("drains failed sibling reads with bounded cleanup (timeout=%s)", async (timeout) => {
+    const coin = CONFIGURED_COINS.find(row => row.liveReservesConfig.adapter === "falcon")!;
+    const signal = new AbortController().signal;
+    const run = createReserveAdapterRunner({ signal, adapterCtx: {}, adapterTimeoutMs: 20, telemetry: createAdapterLatencyCollector() });
+    let drained = false;
+    const config = coin.liveReservesConfig;
+    await expect(run(coin, { ...config, inputs: { primary: config.inputs.primary } }, {
+      ...getReserveAdapter("falcon")!,
+      async fetch(_coin, _config, attempt, ctx) {
+        const sibling = ctx!.ioLimiter!.run("read", () => new Promise<never>((_, reject) => {
+          attempt.addEventListener("abort", () => setTimeout(() => { drained = true; reject(Error("late")); }, 1));
+        }));
+        const other = ctx!.ioLimiter!.run("other", () => timeout ? new Promise<never>(() => {}) : Promise.reject(Error("first")));
+        return Promise.all([sibling, other]).then(() => ({ slices: [] }));
+      },
+    })).rejects.toThrow(timeout ? "adapter-timeout" : "first");
+    expect(drained).toBe(true);
+    expect(signal.aborted).toBe(false);
+  });
+
+  it("isolates validated text reads from pending and retained cache entries", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("body")));
+    for (const read of [fetchTextWithRetry, fetchTextResponseWithRetry]) {
+      const args = ["https://issuer.example", new AbortController().signal, 1000, newRequestCtx()] as const;
+      await read(...args, { validateResponse: () => {} });
+      expect(args[3].requestCache.size).toBe(0);
+      const validateResponse = vi.fn();
+      await Promise.all([read(...args), read(...args, { validateResponse })]);
+      await read(...args, { validateResponse });
+      expect(validateResponse).toHaveBeenCalledTimes(2);
+    }
+  });
+
   it("keeps same-URL JSON GETs separate when Headers instances differ", async () => {
     const network = installAdapterNetwork({
       json: { "https://issuer.example/reserves": (request: Request) => ({ json: { origin: request.headers.get("origin") } }) },

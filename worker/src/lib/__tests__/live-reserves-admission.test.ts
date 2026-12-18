@@ -167,9 +167,13 @@ describe("live reserve admission", () => {
     expect((await computeReserveCompositionOverview(db, 1_200, resolveScheduledSlotPolicy("fourHourlyReserveSync"))).independentFreshEligible).toBe(0);
   });
 
-  it("accepts explicit verified timestamps through the future-skew boundary", async () => {
-    const db = fixture("hbd-hive", { freshnessMode: "verified", sourceTimestamp: 1_800 });
-    expect((await resolveReserveResult(db, "hbd-hive", 1_200))?.provenance?.scoringEligible).toBe(true);
+  it("checks source skew at fetch and requires a permitted mode even without warnings", async () => {
+    const id = "sbc-brale";
+    const eligible = async (metadata: Record<string, unknown>) =>
+      (await loadFreshIndependentLiveReserveMap(fixture(id, metadata), 2_100)).has(id);
+    expect(await eligible({ freshnessMode: "verified", sourceTimestamp: 1_600 })).toBe(true);
+    expect(await eligible({ freshnessMode: "verified", sourceTimestamp: 2_000 })).toBe(false);
+    expect(await eligible({ freshnessMode: "not-applicable" })).toBe(false);
   });
 
   it("rejects a changed config before detail, scoring, or redemption metadata use", async () => {
@@ -229,6 +233,8 @@ describe("live reserve admission", () => {
     };
     const sync = { lastSuccessAt: 1_100, lastSuccessAttemptId: null };
     expect(evaluateLiveReserveAdmission(record, sync, coin, 1_200).reasons).not.toContain("config-mismatch");
+    expect(evaluateLiveReserveAdmission({ ...record, source: "wrong-adapter" }, sync, coin, 1_200).reasons)
+      .toContain("config-mismatch");
     for (const legacyVersion of legacyVersions) {
       const legacyConfig = { ...config, version: legacyVersion };
       expect(LiveReservesConfigSchema.safeParse(legacyConfig).success).toBe(false);
@@ -385,11 +391,14 @@ describe("stored live reserve slice integrity", () => {
     expect(parsed.issue?.code).toBe(code);
   });
 
-  it("falls back to the adapter definition for source model and evidence class, failing closed on unknown adapters", () => {
-    const stored = { ...row([{ name: "Cash", pct: 100, risk: "low" }]), adapter_source_model: null, adapter_evidence_class: "nope" };
+  it("inherits missing provenance only, rejecting malformed values and unknown adapters", () => {
+    const stored = { ...row([{ name: "Cash", pct: 100, risk: "low" }]), adapter_source_model: null, adapter_evidence_class: null };
     const parsed = parseReserveCompositionRow(stored, null);
     expect(parsed.issue).toBeNull();
     expect(parsed.record).toMatchObject({ adapterSourceModel: expect.any(String), adapterEvidenceClass: expect.any(String) });
+    for (const key of ["adapter_evidence_class", "adapter_source_model"]) {
+      expect(parseReserveCompositionRow({ ...stored, [key]: "nope" }, null).record).toBeNull();
+    }
 
     const unknown = { ...stored, stablecoin_id: "not-tracked", source: "no-such-adapter" };
     expect(parseReserveCompositionRow(unknown, null).issue?.code).toBe("unknown-adapter-source");
@@ -400,7 +409,7 @@ describe("stored live reserve slice integrity", () => {
     const parsed = parseReserveCompositionRow(
       { ...row([{ name: "Cash", pct: 100, risk: "low" }]),
         config_fingerprint: computeLiveReserveConfigFingerprint(coin.liveReservesConfig!),
-        metadata: JSON.stringify({ freshnessMode: "not-applicable" }),
+        metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: 1_700_000_000 }),
         warnings: JSON.stringify([
           { code: "stale", message: "source lagging", effect: "fatal" },
           { code: "note", message: "fyi", severity: "info" },
@@ -772,6 +781,17 @@ describe("resolveReserveResult publishes the evaluator's freshness beside its ve
     expect(result?.provenance?.scoringEligible).toBe(false);
     expect(result?.provenance?.scoringRejectionReasons).toEqual(expect.arrayContaining(["stale", "invalid-freshness"]));
     expect(result?.sync?.freshness).toMatchObject({ fetchAgeSec: -1, staleReasons: ["invalid-fetch-clock"] });
+  });
+
+  it("keeps xGLD's upstream error alongside the retained snapshot rejection", async () => {
+    const id = "xgld-unitas";
+    const error = "primary:http-json: Accountable dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)";
+    const result = await resolveReserveResult(makeReservesDb({
+      composition: { stablecoin_id: id, source: "accountable" },
+      syncState: { stablecoin_id: id, adapter_key: "accountable", last_attempted_at: 1_100, last_status: "error", last_error: error },
+    }), id, 1_200);
+    expect(result?.sync?.lastError).toContain("snapshot rejected");
+    expect(result?.sync?.lastError).toContain(error);
   });
 
   it("describes the rejected generation on fallback responses with a null legacy attempt", async () => {
