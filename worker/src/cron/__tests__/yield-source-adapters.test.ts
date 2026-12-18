@@ -15,7 +15,7 @@ vi.mock("../../lib/fetch-retry", async (importOriginal) => ({
 import { fetchWithRetry } from "../../lib/fetch-retry";
 import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
-import { LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
+import { ENOSYS_SP_CONFIG, LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
 import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-optional-vaults";
 import { fetchHashnoteUsycSource, fetchReProtocolReusdSource } from "../yield-sync/sources-optional-nav";
 
@@ -309,6 +309,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
   const TEST_START_SEC = 1_800_000_000;
 
   const TEST_CHAIN_RPCS = new Map<string, ChainRpcConfig>([
+    ["flare", makeChainRpcConfig({ chainId: "flare", rpcUrls: ["https://rpc.example/flare"] })],
     [
       "base",
       makeChainRpcConfig({
@@ -408,6 +409,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
 
   describe.each([
     { name: "Liquity V2", config: LIQUITY_V2_SP_CONFIG },
+    { name: "Enosys", config: ENOSYS_SP_CONFIG },
   ])("($name)", ({ config }) => {
     afterEach(cleanupYieldSourceTest);
 
@@ -434,7 +436,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
           exchangeRate: null,
           sourceKey: `onchain:${config.stablecoinId}`,
           yieldSource: config.sourceLabel,
-          yieldType: "lending-vault",
+          yieldType: config === ENOSYS_SP_CONFIG ? "lending-opportunity" : "lending-vault",
         }),
       );
     });

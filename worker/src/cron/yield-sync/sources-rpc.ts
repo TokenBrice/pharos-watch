@@ -36,6 +36,8 @@ import {
 } from "../../lib/evm-rpc";
 import {
   encodeAddress,
+  encodeBalanceOfCallData,
+  PAUSED_SELECTOR,
   encodeUint256,
   TOTAL_SUPPLY_SELECTOR,
 } from "../../lib/evm-selectors";
@@ -441,8 +443,12 @@ type VaultAssetBinding =
 
 function vaultAssetEvidence(config: RateConfig, prices?: YieldPriceMap): VaultAssetBinding {
   if (!prices) return { status: "no-prices" };
-  if (config.tvlRead?.kind !== "erc4626-total-assets" ||
-      deploymentFor(config.stablecoinId, config.chain)?.address.toLowerCase() !== config.contract.toLowerCase()) {
+  if (config.tvlRead?.kind !== "erc4626-total-assets") return { status: "unbound" };
+  // The reviewed standalone receipt is not itself a tracked asset. Its
+  // underlying must be this exact base deployment, including decimals.
+  if (config.wrapper
+    ? config.tvlRead.assetCoinId !== config.stablecoinId || !config.tvlRead.expectedAssetAddress
+    : deploymentFor(config.stablecoinId, config.chain)?.address.toLowerCase() !== config.contract.toLowerCase()) {
     return { status: "unbound" };
   }
   let assetCoinId = config.tvlRead.assetCoinId;
@@ -494,6 +500,39 @@ function requestOptions(budget: RateBudget) {
   return remaining > 0 && !budget.signal.aborted
     ? { ...budget, timeoutMs: Math.min(ON_CHAIN_RATE_REQUEST_TIMEOUT_MS, remaining), maxRetries: 0 }
     : null;
+}
+
+// Aster Earn holds USDF directly. Only vested backing belongs to outstanding
+// shares. Keep identity, pause status and both operands in one optional batch.
+async function readAstherusNetBacking(
+  read: RateRead, chainRpcs: Map<string, ChainRpcConfig>, prices: YieldPriceMap | undefined, budget: RateBudget,
+): Promise<void> {
+  const { config } = read;
+  const assetId = config.tvlRead?.assetCoinId;
+  if (!assetId || WORKER_TRACKED_META_BY_ID.get(config.stablecoinId)?.variantOf !== assetId) return;
+  const asset = deploymentFor(assetId, config.chain);
+  const share = deploymentFor(config.stablecoinId, config.chain);
+  const evidence = prices?.get(assetId);
+  const options = requestOptions(budget);
+  if (!asset || !share || asset.decimals !== config.tvlRead?.decimals ||
+      !evidence || observedUsdPrice(evidence) == null || !options) return;
+  const earn = config.contract;
+  const calls = [
+    [earn, "0xb249b35d"], // USDF()
+    [earn, "0x1d30e266"], // asUSDF()
+    [earn, PAUSED_SELECTOR],
+    [asset.address, encodeBalanceOfCallData(earn)],
+    [earn, "0xe7c2a608"], // getUnvestedAmount()
+  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, "latest"] }));
+  const batch = await fetchEvmRpcBatchDetailed(config.chain, calls, {
+    ...options, chainRpcs, excludeSupplementalRpc: true,
+  }).catch(() => null);
+  if (!batch || batch.errors.length || batch.results.length !== calls.length ||
+      batch.results.some((value) => typeof value !== "string" || !/^0x[0-9a-f]{64}$/i.test(value))) return;
+  const [underlying, receipt, paused, balance, unvested] = batch.results.map(parseUint256Hex);
+  if (underlying !== BigInt(asset.address) || receipt !== BigInt(share.address) || paused !== 0n ||
+      balance == null || unvested == null || balance <= unvested) return;
+  read.tvl = { config, data: "", evidence, raw: balance - unvested };
 }
 
 async function readRateBatch(
@@ -624,8 +663,14 @@ export async function fetchOnChainRates(
         await readRateBatch(batch, rpc, etherscanApiKey, budget);
       }, { signal });
     await runBatches(batches);
+    for (const read of reads) {
+      if (read.raw && read.config.tvlRead?.kind === "astherus-net-usdf") {
+        await readAstherusNetBacking(read, chainRpcs, options.prices, budget);
+        signal?.throwIfAborted();
+      }
+    }
     await runBatches(batches.map((batch) => batch.flatMap((read) => {
-      if (!read.raw || !read.config.tvlRead) return [];
+      if (!read.raw || read.config.tvlRead?.kind !== "erc4626-total-assets") return [];
       const binding = vaultAssetEvidence(read.config, options.prices);
       if (binding.status === "unbound") {
         tvlBindingUnavailableCount++;
