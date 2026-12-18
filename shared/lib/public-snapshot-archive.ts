@@ -1,6 +1,5 @@
 // Content-addressed cold archive contract for public_snapshots gzip bodies.
 export const PUBLIC_SNAPSHOT_ARCHIVE_BUCKET = "pharos-public-snapshot-archive";
-export const PUBLIC_SNAPSHOT_ARCHIVE_BUCKET_NAME = PUBLIC_SNAPSHOT_ARCHIVE_BUCKET;
 export const PUBLIC_SNAPSHOT_ARCHIVE_OBJECT_PREFIX = "pinned/public-snapshots/v1/sha256/";
 export const PUBLIC_SNAPSHOT_ARCHIVE_MANIFEST_PREFIX = "manifests/";
 export const PUBLIC_SNAPSHOT_ARCHIVE_MAX_COMPRESSED_BYTES = 2_000_000;
@@ -43,7 +42,7 @@ export interface PublicSnapshotArchiveRow {
   manifest_sha256: string;
 }
 
-export function isNonNegativeSafeInteger(value: unknown): value is number {
+function isNonNegativeSafeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 

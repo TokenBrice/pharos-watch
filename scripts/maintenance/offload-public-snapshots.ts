@@ -841,9 +841,10 @@ async function runDeleteInline(values: Record<string, unknown>, deps: OffloadSna
       }
     }
     const batchDates = batch.map((row) => row.snapshot_date);
-    // pharos-allow-d1-scan: operator-gated batch delete of 1..5 validated snapshot_date primary keys (8 MiB cap, 50 rows/window).
-    // SAFETY: batchDates are validated calendar dates escaped by sqlString; table/column names are constants.
-    const deleteSql = `DELETE FROM public_snapshots WHERE snapshot_date IN (${batchDates.map((date) => sqlString(date)).join(", ")})`;
+    // Operator-gated batch delete of 1..5 validated snapshot_date primary keys (8 MiB cap, 50 rows/window).
+    // SAFETY: batchDates are validated calendar dates escaped by sqlString and batchDates.length is a bounded integer (1..5); table/column names are constants.
+    const dateList = batchDates.map((date) => sqlString(date)).join(", ");
+    const deleteSql = `DELETE FROM public_snapshots WHERE snapshot_date IN (SELECT snapshot_date FROM public_snapshots WHERE snapshot_date IN (${dateList}) ORDER BY snapshot_date LIMIT ${batchDates.length})`;
     await Promise.resolve(d1.executeStatements([deleteSql], "public-snapshot-delete-inline"));
     const remaining = selectRows<{ snapshot_date: string }>(d1, `SELECT snapshot_date FROM public_snapshots
       WHERE snapshot_date IN (${batchDates.map((date) => sqlString(date)).join(", ")})`);
