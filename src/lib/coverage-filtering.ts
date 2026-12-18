@@ -23,7 +23,7 @@ const FILTER_MATCHERS: Record<CoverageFilterKey, (row: CoverageRow) => boolean> 
     !row.statuses.safety.available,
   "missing-dex": (row) => row.statuses.dex.kind !== "data-unavailable" && !row.statuses.dex.available,
   "missing-live-reserves": (row) =>
-    row.statuses.reserves.kind !== "data-unavailable" && row.statuses.reserves.kind !== "live",
+    !["data-unavailable", "checking", "live"].includes(row.statuses.reserves.kind),
   "missing-flows": (row) => row.statuses.flows.kind !== "data-unavailable" && !row.statuses.flows.available,
   "missing-dependency": (row) => !row.statuses.dependency.available,
   "full-available": (row) => row.coverageCount === FULL_COVERAGE_COUNT,

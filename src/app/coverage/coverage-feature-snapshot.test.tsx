@@ -7,6 +7,7 @@ import type { CoverageFeatureSummary, CoverageStatus } from "@/lib/coverage";
 import { CoverageFeatureSnapshotRow } from "@/components/coverage/coverage-feature-snapshot";
 import { CoverageFeatureSnapshotCard } from "@/components/coverage/coverage-page-sections";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
+import { coverageLensFeatures } from "@/lib/coverage-features";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
 
 describe("CoverageFeatureSnapshotRow", () => {
@@ -244,8 +245,9 @@ describe("CoverageFeatureSnapshotRow", () => {
       buildCoverageRow({ ...base }),
       buildCoverageRow({ ...base, coin: makeStablecoinMeta({ id: "second" }) }),
     ]);
-    const { container } = render(<CoverageFeatureSnapshotRow summary={summary} />);
-
+    const reader = buildCoverageFeatureSummary(coverageLensFeatures(undefined)[0], [buildCoverageRow(base)]);
+    const { container } = render(<CoverageFeatureSnapshotRow summary={summary} lenses={[reader]} />);
+    expect(container.textContent).toContain("Reserve reader reach n/a");
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Reserve view coverage: data n/a 2");
     expect(container.textContent).toContain("of known cap");
     expect(container.textContent).not.toContain("not covered");

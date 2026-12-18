@@ -1,3 +1,4 @@
+import { formatCompactUsd } from "@shared/lib/format";
 import { Filter } from "lucide-react";
 import type { CoverageBreakdownItem, CoverageFeatureSummary } from "@/lib/coverage";
 import {
@@ -95,6 +96,7 @@ const BAR_LABELS: Partial<Record<string, string>> = {
 
 export interface CoverageFeatureSnapshotRowProps {
   summary: CoverageFeatureSummary;
+  lenses?: CoverageFeatureSummary[];
   onFilterFeature?: (filter: CoverageMatrixFilterKey) => void;
 }
 
@@ -130,6 +132,7 @@ function getStackedBarItems(summary: CoverageFeatureSummary): CoverageBreakdownI
 
 export function CoverageFeatureSnapshotRow({
   summary,
+  lenses,
   onFilterFeature,
 }: CoverageFeatureSnapshotRowProps) {
   const Icon = FEATURE_ICON[summary.feature.key];
@@ -267,6 +270,27 @@ export function CoverageFeatureSnapshotRow({
             </div>
           ))}
         </div>
+
+        {lenses?.length ? (
+          <dl className="mt-2 space-y-1.5 text-xs text-muted-foreground">
+            {lenses.map((lens) => (
+              <div key={lens.feature.label}>
+                <dt className="inline font-medium text-foreground">{lens.feature.label}</dt>{" "}
+                <dd className="inline">
+                  <span className="pharos-numeric">
+                    {lens.coveragePct == null ? "n/a" : (
+                      <>
+                        {lens.availableCount}/{lens.totalCount} · {lens.marketCapComplete ? "market cap" : "known market cap"}{" "}
+                        {lens.coveredMcapUsd == null ? "n/a" : formatCompactUsd(lens.coveredMcapUsd)}
+                      </>
+                    )}
+                  </span>
+                  <span className="block text-2xs">{lens.feature.description}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
 
         {hiddenSegmentCount > 0 ? (
           <DisclosurePanel

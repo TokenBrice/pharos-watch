@@ -97,7 +97,20 @@ const REDEMPTION_STATE_STATUS_PRESETS = {
   },
 } satisfies Record<string, CoverageStatusPreset>;
 
-function resolveRedemption(entry: RedemptionBackstopEntry | null | undefined, dataAvailable = true): CoverageStatus {
+interface RedemptionStatus extends CoverageStatus {
+  certifiedWithoutScore?: boolean;
+  eventualScored?: boolean;
+}
+
+export function hasCertifiedExitWithoutScore(status: RedemptionStatus): boolean {
+  return status.certifiedWithoutScore === true;
+}
+
+export function hasEventualScore(status: RedemptionStatus): boolean {
+  return status.eventualScored === true;
+}
+
+function resolveRedemption(entry: RedemptionBackstopEntry | null | undefined, dataAvailable = true): RedemptionStatus {
   if (!dataAvailable) {
     return createDataUnavailableStatus("Redemption backstop");
   }
@@ -106,6 +119,26 @@ function resolveRedemption(entry: RedemptionBackstopEntry | null | undefined, da
     return createPresetStatus(REDEMPTION_STATE_STATUS_PRESETS.none);
   }
 
+  const status = resolveBackstopStatus(entry);
+  // A request-sized certificate can coexist with an unquantified backstop.
+  // Count the asset once, regardless of how many deployments were observed.
+  const certifiedWithoutScore = entry.score === null && entry.capacityProfile?.exitRouteObservations?.some(
+    (route) => route.scoreEligible && route.executionCertificate != null && route.executableUsd > 0,
+  );
+  const eventualScored = entry.resolutionState === "resolved" && entry.capacitySemantics === "eventual-only"
+    && entry.score != null && status.kind !== "impaired";
+  if (eventualScored && status.kind === "resolved-unscored") {
+    return {
+      ...status,
+      eventualScored,
+      spokenLabel: "Resolved, eventual-only",
+      detail: "The route has a score for eventual redemption. Immediate capacity remains unproven.",
+    };
+  }
+  return { ...status, certifiedWithoutScore, eventualScored };
+}
+
+function resolveBackstopStatus(entry: RedemptionBackstopEntry): CoverageStatus {
   const routeStatus = entry.routeStatus ?? "unknown";
   if (
     entry.resolutionState === "impaired" ||

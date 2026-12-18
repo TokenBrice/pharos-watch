@@ -736,6 +736,8 @@ Behavior:
 
 `yieldHealth` is exposed on the admin `/api/status` payload and rendered by `YieldHealthCard` in the Pipeline lane. It does not read live upstreams and does not change yield scoring, source arbitration, methodology, or `/yield/` route behavior.
 
+The Pipeline yield panel shows the monthly `yield-coverage-audit` completion time and outcome from the admin snapshot’s `producerHeads`. This evidence survives the shorter `cron_runs` window, so an empty recent run list can coexist with a recorded audit. An unobserved producer is distinct from an unavailable history read. Completion and audit-cache freshness are independent.
+
 The [Yield Health threshold table](./runbooks/yield-health.md#threshold-table) owns the operator budgets, eligibility denominators, and per-surface escalation rules. This summary owns the status payload fields and their impact, not a second threshold table.
 
 | Field | Source and unavailable evidence | Status impact |
