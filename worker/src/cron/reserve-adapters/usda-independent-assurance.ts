@@ -1,4 +1,4 @@
-import { usdaAssuranceParamsSchema } from "@shared/data/live-reserves/independent-assurance/usda-params";
+import { usdaAssuranceParamsSchema } from "@shared/types/live-reserve-adapter-declarations";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth } from "./report-date";

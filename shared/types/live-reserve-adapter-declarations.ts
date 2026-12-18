@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { usdaAssuranceParamsSchema } from "../data/live-reserves/independent-assurance/usda-params";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey } from "./live-reserve-core";
 export type { LiveReserveAdapterKey } from "./live-reserve-core";
 import { DEPENDENCY_TYPE_VALUES } from "./dependency-types";
@@ -2156,6 +2155,13 @@ const issuerAttestedReportParamsSchema = z.discriminatedUnion("product", [
 
 // BRLA: Notion-hosted transparency index; runtime resolves the reviewed UHY
 // report through pinned loadPageChunk/getSignedFileUrls block identity.
+export const usdaAssuranceParamsSchema = z.object({
+  product: z.literal("USDA"),
+  profile: z.literal("usda-v1"),
+  indexHost: z.literal("www.anzens.com"),
+  reportHosts: z.tuple([z.literal("anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com")]),
+}).strict();
+
 const brlaAssuranceParamsSchema = z
   .object({
     product: z.literal("BRLA"),
