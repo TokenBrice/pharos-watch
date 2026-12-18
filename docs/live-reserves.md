@@ -51,6 +51,8 @@ Ripio's wARS, wBRL, wCOP and wMXN adapters use the issuer's current [wFIAT index
 
 FDUSD pins the November 30, 2026 report and requires Treasury bills and custody cash. BRLA pins the October 31, 2026 report and uses the five reported cash and cash-equivalent balances as separate institution exposures. Both compiler profiles reject unexpected fixed-deposit or repurchase-agreement rows, including headings split across lines or starting after a PDF page break. The adapters retain classifications for those sleeves in reviewed manifests, verify the pinned PDF bytes, and reconcile assets and liabilities exactly.
 
+BRLA uses the 70-day source-age limit for next-month disclosures. Avenia posted its July through October 2026 reports on Notion 16 to 24 days after month-end. The clock starts at the reported balance time.
+
 The October 31, 2026 StraitsX examinations include Monad circulation for both XSGD and XUSD. XUSD lists Polygon as POS. Each live check must find the reviewed PDF on the corresponding issuer page before verifying its bytes. An inaccessible index blocks publication even when the CDN serves the PDF.
 
 M0 measures snapshot lag against the latest indexed Ethereum MinterGateway collateral update and retains its direct on-chain collateral lower bound. Avant reconciles long and short perpetual positions as contextual observations and keeps whole-token composition unresolved.
