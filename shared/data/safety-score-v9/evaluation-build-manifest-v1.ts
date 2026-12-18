@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "8bea927726fb3db5da7c7a068d67a40249dc701c176cd6b19db39afd5a642ed6"
+      "sha256": "ca931096502972f2bd727c2f5540e0f7bff1a8b1651e63db96c6d3584cc07d31"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "4f285eb49c53eeab433ef0c888a90635ae4525e9ca52a96ce3f4d5d8912a8a70"
+      "sha256": "94687769a85e5603b62c24deec77491551f8b8a54b2fae88486bdf5f15005a4f"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "bdcaf789c969b6f59e36e5366385f9af9d0d2d01b4e7967224e73eb47b830336"
+      "sha256": "09c59704dc32630f0e08d7196540419a52138d0c3d33b93b09092c9b2b5ef777"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -390,7 +390,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts",
-      "sha256": "0289a4c18ff55cf32bccb99b9919882067e58362153d3a9a5a48076dd04de6dc"
+      "sha256": "383a5cc37e44f7a03abf3e3b26ec32365fd9861a4624da596c7316e0b4dc4b35"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/discovery-wave.ts",
@@ -1415,7 +1415,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-17-block-26649378-shock-coverage.json.gz"
     }
   ],
-  "digest": "75df15454a051ca1689a40da3f61a6d32c3d846acaaeda05927f7a92337d7c99"
+  "digest": "181876085ec91287e60f939997ad97a5f69265b71dba7746e022f6ae318e869c"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

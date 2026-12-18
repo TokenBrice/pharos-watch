@@ -289,10 +289,9 @@ describe("StablecoinDetailSeoContent", () => {
       for (const id of ["thbill-theo", "chfau-allunity", "usdpt-western-union", "rlusd-ripple"]) expect(qualified(id)).not.toMatch(/same-day|multiple days/);
 
       const usdz = getRedeemAnswer({ ...issuerRoute, holderEligibility: "any-holder" }, undefined, TRACKED_META_BY_ID.get("usdz-anzen")!);
-      expect(usdz.answer).toContain("its SPCT pool held under one cent of USDC");
-      expect(usdz.answer).not.toMatch(/any holder can redeem|same-day/);
+      expect(usdz.answer).toBeUndefined();
       const usdzSafety = usdz.items.find((i) => i.question === "Is USDz safe?")!.answer;
-      expect(usdzSafety).toContain("its pool holds under one cent of USDC, so it cannot pay out");
+      expect(usdzSafety).toContain("is a frozen Pharos archive");
       expect(usdzSafety).not.toContain("any holder can use");
 
       const { items, answer } = getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get("usdgo-osl")!);

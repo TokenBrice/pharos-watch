@@ -1107,36 +1107,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Ethereum proxy 0xAa48EcBC843cF7E9A29155D112b8Cb27902bD23C resolves to implementation 0x8852B132B72613a16f1E3960978a3d45c0A7c3C6 at block 26154449 (2026-10-09T11:07:35Z); its constructor binds catalog ftUSD 0xF7D85EC4E7710f71992752eac2111312e73E9C9C. USDC and USDT collateralInfo return enabled=true, decimals=6 and redeemFeeBps=7 at this pin. Sonic was not measured. See agents/curation-campaign/W4C07Tether-ftusd-fees.json for block hash, calldata and results; a current exact-notional producer quote is still required.",
     ],
   }),
-  "usdz-anzen": defineReviewedStablecoinRedeemConfig("2026-04-16", {
-    capacityModel: { kind: "reserve-sync-metadata" },
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    outputAssets: ["usdc-circle"],
-    costModel: documentedVariableFee(
-      "The verified USDz redeem() path deducts floor(amount * USDz.redeemFeeRate() / 1e8), then floor(the remainder * SPCT.redeemFeeRate() / 1e8), and floors the final USDC output by 1e12. Both public rates are mutable and must be read at the producer's common block with the existing reserve, identity and availability gates. Gas and rounding remain separate; the formula does not guarantee a zero fee or funded capacity.",
-      "formula",
-    ),
-    docs: [
-      sourceRef("Anzen Finance", "https://www.anzen.finance/", ["route"]),
-      sourceRefRouteCapacity("Anzen documentation", "https://docs.anzen.finance/"),
-      sourceRef("Anzen USDz overview", "https://docs.anzen.finance/usdz-101/overview", ["route", "fees"]),
-      sourceRef(
-        "USDz verified deployed source (Ethereum 0xa469b7ee...10067)",
-        "https://etherscan.io/address/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067#code",
-        ["route", "access", "capacity", "fees"],
-      ),
-      sourceRef(
-        "USDz verified redemption fee composition (reviewed 2026-10-05)",
-        "https://eth.blockscout.com/api/v2/smart-contracts/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
-        ["route", "fees"],
-      ),
-    ],
-    notes: [
-      "Access corrected 2026-08-12 from the deployed source rather than the docs: `redeem(uint256)` gates only on `whenNotPaused`, a collateral-rate modifier, sufficient SPCT reserve, and `require(!_blacklist[msg.sender])`. There is no holder whitelist, so the route is permissionless-onchain with a caller blacklist. The SPCT whitelist sits one level down and covers the USDz contract itself, which calls `spct.redeem()` — confirmed on-chain, where SPCT `isWhitelist()` reads true for the USDz contract and false for an ordinary address. Anzen's Qualified-Market-Maker framing describes the primary mint rail, not a restriction on who may call redeem.",
-      "Fresh reserve telemetry bounds the route at the USDC the payout path actually holds — `redeem()` pays USDC out of the USDz contract after pulling it from the SPCT pool, so the pool's own USDC is the depth — and withholds the whole surface when USDz's pinned `usdc()`, `spct()`, or `oracle()` identities stop resolving or `paused()` reads true. The documented-bound full-supply model is dropped with no fallback.",
-      "The redemption fee is read live rather than bounded statically: `redeem()` charges USDz's `redeemFeeRate()` first and SPCT's rate on the remainder, so the adapter composes the two against each contract's own coefficient and reports no fee at all when either rate is unreadable or out of range.",
-      "The first live read is an honest negative: at Ethereum mainnet on 2026-08-12 the SPCT pool held 6,695 raw USDC units — 0.006695 USDC, under a cent — against a USDz supply of 806,422.80. The source makes the ceiling exact rather than approximate, because `redeem()` requires `spct.reserveUSD() * 1e12 >= _amount`, capping any single redemption at 0.006695 USDz. The permissionless route is open and unpaused but is drained to a rounding error, so live-only capacity with no fallback is what keeps the route from being credited against a reserve it cannot pay.",
-    ],
-  }),
   "usdsc-startale": defineStablecoinRedeemConfig({
     outputAssets: ["m-m0"],
     capacityModel: { kind: "reserve-sync-metadata" },

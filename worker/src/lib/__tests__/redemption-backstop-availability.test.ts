@@ -589,19 +589,19 @@ describe("wave2 redemption exit-route embeds", () => {
   it.each([
     { feeCase: "a measured zero fee", feeBps: 0 },
     { feeCase: "an unquantified formula fee", feeBps: undefined },
-  ])("publishes an observation for successful Anzen reserve-sync with near-zero scoring capacity and $feeCase", async ({ feeBps }) => {
-    const config = getRedemptionBackstopConfig("usdz-anzen");
+  ])("publishes an observation for successful reserve-sync with near-zero scoring capacity and $feeCase", async ({ feeBps }) => {
+    const config = getRedemptionBackstopConfig("frxusd-frax");
     expect(config).toBeDefined();
 
     const entry = await buildRedemptionBackstopEntry(
       mockD1Strict([]),
-      "usdz-anzen",
+      "frxusd-frax",
       config!,
       806_422.8,
       0,
       now,
       {
-        reserveSnapshotMetadata: weakProbeSnapshot("usdz-anzen", "anzen-usdz", {
+        reserveSnapshotMetadata: weakProbeSnapshot("frxusd-frax", "frax-balance-sheet", {
           capacityUsd: 0.006695,
           capacityKind: "live-direct",
           freshnessKind: "same-run-onchain",
@@ -610,7 +610,7 @@ describe("wave2 redemption exit-route embeds", () => {
           routeStatus: "open",
           routeStatusSource: "onchain",
           ...(feeBps !== undefined ? { feeBps } : {}),
-          sourceUrls: ["https://docs.anzen.finance/usdz-101/overview"],
+          sourceUrls: ["https://docs.frax.com/frxusd/mint-and-redeem-overview"],
         }),
       },
     );
@@ -619,7 +619,7 @@ describe("wave2 redemption exit-route embeds", () => {
     expect(entry.immediateCapacityUsd).toBe(0.006695);
     expect(entry.capacityProfile?.scoringUsd).toBe(0.006695);
     expect(entry.capacityProfile?.exitRouteObservations?.[0]).toMatchObject({
-      routeId: "redemption:usdz-anzen:stablecoin-redeem",
+      routeId: "redemption:frxusd-frax:stablecoin-redeem",
       routeFamily: "protocol-redemption",
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
       evidenceKind: "onchain-contract-state",
