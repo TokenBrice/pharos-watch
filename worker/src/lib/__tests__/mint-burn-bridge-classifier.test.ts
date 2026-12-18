@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { classifyBridgeAwareBurnRows } from "../mint-burn-bridge-classifier";
-import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
+import { MINT_BURN_CONFIGS, type MintBurnLayerZeroOftBridgeDetectionConfig } from "../mint-burn-contracts";
 import { BRIDGE_TOPICS } from "../mint-burn-bridge-classifier-protocols";
 import { BRIDGE_RECEIPTS, makeBridgeRow, rebindReceipt, receiptConfig, receiptContext, receiptRows, type BridgeReceipt } from "./mint-burn-bridge-classifier.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -189,6 +189,20 @@ describe("receipt-bound bridge classification", () => {
       expect(rows.every((row) => row.flow_type === (unresolved ? "standard" : "bridge_transfer")), mutation).toBe(true);
       expect(rows.every((row) => unresolved ? row.bridge_review_reason != null : row.bridge_review_reason === null), mutation).toBe(true);
     }
+  });
+
+  it("maps zero-recipient OFT receives to the configured zeroRecipientAddress", () => {
+    const { fixture, config } = arrange("usdai-executor-receive");
+    const dead = `0x${"0".repeat(60)}dead`;
+    const detection: MintBurnLayerZeroOftBridgeDetectionConfig = {
+      ...(config.bridgeDetection as MintBurnLayerZeroOftBridgeDetectionConfig),
+      zeroRecipientAddress: dead,
+    };
+    logFor(fixture, BRIDGE_TOPICS.oftReceived).topics[2] = zero;
+    logFor(fixture, BRIDGE_TOPICS.transfer).topics[2] = dead;
+    const rows = receiptRows(fixture, config);
+    classifyBridgeAwareBurnRows(rows, detection, new Map([[fixture.transactionHash, receiptContext(fixture)]]));
+    expect(rows.map((row) => row.flow_type)).toEqual(["bridge_transfer"]);
   });
 
   it.each([["usdai-wrapped-mixed", 1, 0, 10000], ["native-burn", 0, 1, -10000], ["native-mint", 1, 0, 10000]] as const)("counts %s in hourly flows", async (name, mints, burns, net) => {

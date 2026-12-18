@@ -5,16 +5,14 @@
   "oneLiner": "USDz is Anzen's RWA dollar backed 1:1 by SPCT, a permissioned token representing a diversified portfolio of U.S. private-credit assets.",
   "status": "frozen",
   "frozenAt": "2026-12-18",
-  "windDownAnnouncedAt": "2026-12-15",
-  "windDownSourceUrl": "https://app.anzen.finance/",
   "obituary": {
     "causeOfDeath": "abandoned",
     "deathDate": "2026-12-15",
     "epitaph": "Anzen shut down USDz with under a cent left to redeem",
-    "obituary": "Anzen said on 2026-12-15 that it would cease all operations and shut down the USDz protocol. At Ethereum block 26655964 on 2026-12-18, USDz still had about 806,765 tokens on Ethereum, roughly 7.5M across Ethereum and Base, with paused() reading false, but the SPCT pool held only 6,595 raw USDC units (0.006595 USDC) as its redemption reserve, so redeem() cannot pay holders. The issuer's anzen.finance, app.anzen.finance and docs.anzen.finance domains all return NXDOMAIN, leaving secondary quotes near $0.18 on thin Aerodrome liquidity as the only market.",
+    "obituary": "Anzen said it would cease all operations and shut down the USDz protocol on 2026-12-15. At Ethereum block 26655964 on 2026-12-18, USDz still had about 806,765 tokens on Ethereum, roughly 7.5M across Ethereum and Base, with paused() reading false, but the SPCT pool held only 6,595 raw USDC units (0.006595 USDC) as its redemption reserve, so redeem() cannot pay holders. The issuer's anzen.finance, app.anzen.finance and docs.anzen.finance domains all return NXDOMAIN, leaving secondary quotes near $0.18 on thin Aerodrome liquidity as the only market.",
     "peakMcap": 129719560,
     "sourceUrl": "https://app.anzen.finance/",
-    "sourceLabel": "Anzen: shutdown notice"
+    "sourceLabel": "Anzen app (NXDOMAIN since 2026-12-17)"
   },
   "flags": {
     "backing": "rwa-backed",
