@@ -1205,6 +1205,7 @@
         "docs/mint-authority-scoring.md",
         "docs/process/report-cards-appendix.md",
         "docs/process/safety-score-curation-expiry-sweep.md",
+        "docs/process/safety-score-curation-pre-cliff-baseline.md",
         "docs/process/safety-score-equivalence-harness.md",
         "docs/process/safety-score-v9-readiness.md",
         "docs/process/report-cards-evidence-log.md",
@@ -1317,7 +1318,7 @@
           ]
         },
         {
-          "sources": ["docs/process/report-cards-appendix.md", "docs/process/report-cards-evidence-log.md", "shared/data/safety-score-v9/**", "docs/process/safety-score-curation-expiry-sweep.md", "docs/process/safety-score-equivalence-harness.md", "docs/process/safety-score-v9-readiness.md", "docs/process/shock-coverage-refresh.md", "docs/tape-page.md"],
+          "sources": ["docs/process/report-cards-appendix.md", "docs/process/report-cards-evidence-log.md", "shared/data/safety-score-v9/**", "docs/process/safety-score-curation-expiry-sweep.md", "docs/process/safety-score-curation-pre-cliff-baseline.md", "docs/process/safety-score-equivalence-harness.md", "docs/process/safety-score-v9-readiness.md", "docs/process/shock-coverage-refresh.md", "docs/tape-page.md"],
           "local": [
             { "path": "docs/report-cards.md", "anchor": "v10-model" },
             { "path": "docs/process/report-cards-appendix.md", "anchor": "scoped-evidence-and-exit-evaluation" },
@@ -1346,6 +1347,7 @@
         "docs/tape-page.md",
         {"path": "docs/process/safety-score-equivalence-harness.md", "anchor": "when-to-use-it"},
         {"path": "docs/process/safety-score-curation-expiry-sweep.md", "anchor": "1-capture-the-current-production-input"},
+        "docs/process/safety-score-curation-pre-cliff-baseline.md",
         "docs/process/safety-score-v9-readiness.md",
         "docs/process/shock-coverage-refresh.md",
         {"path": "docs/process/report-cards-evidence-log.md", "anchor": "reading-historical-reviews"},

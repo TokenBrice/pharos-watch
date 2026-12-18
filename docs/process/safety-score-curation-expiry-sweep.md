@@ -367,6 +367,8 @@ snapshot PR; the issue and retained registry artifact are its outputs.
 
 ## 4b. Renew before the boundary, then check and book the ledger sentinels
 
+See the [December 2026 baseline](./safety-score-curation-pre-cliff-baseline.md) for the 2027 cause `C` expiry counts and unresolved supply and redemption reviews.
+
 The same replay also drives the renewal clock. Two by-UTC-week views call the production
 resolvers of §4; both are optional flags on the existing CLI, and the default report
 stays byte-identical:
