@@ -45,6 +45,8 @@ const UNKNOWN_ERROR_CLASSES = new Set(["timeout", "network", "unknown"]);
 
 export interface ClaimedTelegramDelivery {
   id: number;
+  priority: number;
+  created_at: number;
   job_id: string;
   kind: TelegramJobKind;
   chat_id: string;
@@ -162,9 +164,10 @@ async function claimDueDeliveries(
       )
         AND state IN ('pending', 'retry')
       RETURNING id, job_id, kind, chat_id, seq, audience, method, body, options_json,
-                coin_ids, families, attempts, expires_at`,
+                coin_ids, families, attempts, expires_at, priority, created_at`,
   ).bind(owner, nowSec, jobId ?? null, limit, JSON.stringify(holdKinds)).all<ClaimedTelegramDelivery>();
   return (result.results ?? []).sort((a, b) =>
+    a.priority - b.priority || a.created_at - b.created_at ||
     a.job_id.localeCompare(b.job_id) || a.chat_id.localeCompare(b.chat_id) || a.seq - b.seq);
 }
 

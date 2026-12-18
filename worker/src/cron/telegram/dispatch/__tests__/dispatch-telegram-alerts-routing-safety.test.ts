@@ -1467,6 +1467,16 @@ describe("dispatchTelegramAlerts", () => {
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs").get()).toEqual({ count: 0 });
   });
 
+  it("keeps permanent chat errors off the shared transport breaker", async () => {
+    const harness = createBaseDispatchHarness();
+    seedActiveChats(harness, nowS(), "12345");
+    seedQueuedDelivery(harness, "broadcast", 0);
+    scriptTelegramDeliveries({ ok: false, blocked: false, retryable: false, permanentFailure: true,
+      retryAfterSec: null, statusCode: 400, errorClass: "bad_request", delivery: "permanent_failure" });
+    expect(JSON.parse((await dispatch(harness)).metadata).pendingDroppedPermanentFailure).toBe(1);
+    expect(mockRecordOutcome).toHaveBeenCalledWith(harness.db, CIRCUIT_SOURCE.TELEGRAM_API, true);
+  });
+
   it("publishes a retry-ceiling drop as a max-attempts fallback, not a permanent failure", async () => {
     const now = nowS();
     const harness = createBaseDispatchHarness();
@@ -1486,6 +1496,7 @@ describe("dispatchTelegramAlerts", () => {
 
     const metadata = JSON.parse((await dispatch(harness)).metadata);
 
+    expect(mockRecordOutcome).toHaveBeenCalledWith(harness.db, CIRCUIT_SOURCE.TELEGRAM_API, false);
     // The row really did exhaust transient retries rather than hit a permanent
     // Telegram rejection.
     expect(
