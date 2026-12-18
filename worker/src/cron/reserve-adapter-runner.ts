@@ -1,7 +1,9 @@
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { mergeAbortSignals } from "@shared/lib/abort-signals";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted } from "../lib/abort";
+import { retainUntilDeadline } from "../lib/cron-abort-settlement";
 import type { AdapterContext, AdapterResult, ReserveAdapterDefinition } from "./reserve-adapters/types";
 import type { AdapterLatencyCollector, AdapterLatencyStage } from "./sync-live-reserves-core";
 import {
@@ -15,17 +17,30 @@ import { createAdapterIoLimiter, RESERVE_ADAPTER_MAX_PARALLEL_IO } from "./reser
 /** Stamped by the fallback runner on a result read from `inputs.fallbacks` after the primary failed. */
 export const PRIMARY_FALLBACK_USED_WARNING_CODE = "primary-fallback-used";
 
+const ADAPTER_IO_DRAIN_MS = 100;
+
 function createAbortableAttemptSignal(
   parentSignal: AbortSignal,
   timeoutMs: number,
   reason = "adapter-timeout",
-): { signal: AbortSignal; cleanup: () => void } {
+) {
+  const controller = new AbortController();
+  const parent = mergeAbortSignals([parentSignal, controller.signal]);
   const timeout = createTimeoutSignal({
     timeoutMs,
     timeoutReason: new Error(reason),
-    parentSignal,
+    parentSignal: parent.signal,
   });
-  const cleanup = () => timeout.dispose();
+  const cleanup = async (failed: boolean, pendingIo: Set<Promise<unknown>>) => {
+    if (failed) controller.abort();
+    timeout.dispose();
+    parent.dispose();
+    // Promise.all can reject while other reads still own connections. Bound
+    // settlement so a transport ignoring cancellation cannot stall the run.
+    if (failed && pendingIo.size > 0) {
+      await retainUntilDeadline(Promise.allSettled(pendingIo), Date.now() + ADAPTER_IO_DRAIN_MS);
+    }
+  };
 
   return { signal: timeout.signal, cleanup };
 }
@@ -42,7 +57,10 @@ async function raceWithAbortSignal<T>(
   signal: AbortSignal,
   fallbackReason: string,
 ): Promise<T> {
-  if (signal.aborted) throw abortReason(signal, fallbackReason);
+  if (signal.aborted) {
+    void operation.catch(() => {});
+    throw abortReason(signal, fallbackReason);
+  }
 
   let cleanup = () => {};
   const abortPromise = new Promise<T>((_resolve, reject) => {
@@ -113,29 +131,30 @@ async function runAdapterAttempt(
   let ioCallCount = 0;
   let ioActivityBurstCount = 0;
   let activeIo = 0;
+  const pendingIo = new Set<Promise<unknown>>();
   let attemptErrored = true;
   const limiter = createAdapterIoLimiter(RESERVE_ADAPTER_MAX_PARALLEL_IO);
   const instrumentedLimiter = {
     run<T>(label: string, factory: () => Promise<T>, options?: { signal?: AbortSignal }): Promise<T> {
       ioCallCount += 1;
-      return limiter.run(label, () => {
+      const operation = limiter.run(label, async () => {
+        throwIfAborted(attemptSignal);
         if (activeIo === 0) ioActivityBurstCount += 1;
         activeIo += 1;
         try {
-          const operation = factory();
-          void operation.then(
-            () => { activeIo -= 1; },
-            () => { activeIo -= 1; },
-          );
-          return operation;
-        } catch (error) {
+          return await factory();
+        } finally {
           activeIo -= 1;
-          throw error;
         }
-      }, options);
+      }, { signal: options?.signal ?? attemptSignal });
+      pendingIo.add(operation);
+      const settled = () => pendingIo.delete(operation);
+      void operation.then(settled, settled);
+      return operation;
     },
   };
   try {
+    throwIfAborted(attemptSignal);
     const result = await raceWithAbortSignal(
       adapter.fetch(coin, config, attemptSignal, Object.assign({}, adapterCtx, {
         nowSec: Math.floor(startedMs / 1_000),
@@ -149,6 +168,7 @@ async function runAdapterAttempt(
     attemptErrored = false;
     return result;
   } finally {
+    await cleanup(attemptErrored, pendingIo);
     telemetry.recordAttempt({
       adapterKey: adapter.key,
       chain: classifyAdapterAttemptChain(config),
@@ -159,7 +179,6 @@ async function runAdapterAttempt(
       elapsedMs: Date.now() - startedMs,
       error: attemptErrored,
     });
-    cleanup();
   }
 }
 
