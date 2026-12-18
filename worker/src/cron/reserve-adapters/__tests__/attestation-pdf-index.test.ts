@@ -854,37 +854,49 @@ _As of 09/30/2026_
     const pair = (s: string) => [s, s];
     const recent = { form: ["N-MFP3", submissionType], reportDate: pair(reportDate), filingDate: pair("2026-10-01"),
       primaryDocument: pair("primary_doc.xml"), accessionNumber: ["0002071691-26-000002", "0002071691-26-000001"] };
-    const run = async (doc: string | { status: number }, body = md, ctx?: { db?: D1Database }, nowSec = dealingAt, extra?: Record<string, string>) => (await runAdapter("jpmorgan-nav", undefined, { nowSec, ctx, network: {
-      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: body, "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": doc, ...extra },
+    const run = async (doc: string | { status: number }, body = md, ctx?: { db?: D1Database }, nowSec = dealingAt) => (await runAdapter("jpmorgan-nav", undefined, { nowSec, ctx, network: {
+      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: body, "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": doc },
       json: { [`https://data.sec.gov/submissions/CIK${cik}.json`]: { cik, filings: { recent } } },
     } })).result;
     const ok = await run(xml);
     expect(ok.slices.map(s => s.pct)).toEqual([56.1, 43.9]);
     expect(ok.metadata).toMatchObject({ sourceTimestamp: dealingAt - 86400, newestSourceTimestamp: dealingAt });
-    // Malformed sibling with another seriesId in header is skipped before full XML parse.
+    // Malformed sibling with two other-series headers is skipped before full XML parse.
     const sibRecent = { form: pair(submissionType), reportDate: pair(reportDate), filingDate: pair("2026-10-01"),
       primaryDocument: pair("primary_doc.xml"), accessionNumber: ["0002071691-26-000003", "0002071691-26-000001"] };
     expect((await runAdapter("jpmorgan-nav", undefined, { nowSec: dealingAt, network: {
       html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: md,
-        "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000003/primary_doc.xml": "<edgarSubmission><seriesId>S000999999</seriesId><broken",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000003/primary_doc.xml": "<edgarSubmission><seriesClassInfo><seriesId>S000999999</seriesId></seriesClassInfo><seriesId>S000999999</seriesId><broken",
         "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": xml },
       json: { [`https://data.sec.gov/submissions/CIK${cik}.json`]: { cik, filings: { recent: sibRecent } } },
     } })).result.slices.map(s => s.pct)).toEqual([56.1, 43.9]);
+    // Unreadable amendment must not fall through to the superseded original filing.
+    expect((await runAdapter("jpmorgan-nav", undefined, { nowSec: dealingAt, network: {
+      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: md,
+        "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": () => { throw new Error("boom"); },
+        "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000002/primary_doc.xml": xml.replace(submissionType, "N-MFP3") },
+      json: { [`https://data.sec.gov/submissions/CIK${cik}.json`]: { cik, filings: { recent } } },
+    } })).result.warnings?.[0].effect).toBe("degraded");
     for (const status of [403, 429]) expect((await run({ status })).metadata?.details?.lookthroughStatus).toBe(`sec-http-${status}`);
-    // Carry valid retained v2 pair within 4,000,000 s (info warning); degrade once expired or mismatched.
+    // Carry valid retained v2 pair within 4,000,000 s (info warning); advance NAV clock & preserve original fetch time.
     const fp = computeLiveReserveConfigFingerprint(jltxx.liveReservesConfig as LiveReservesConfig);
-    const db = (fetchedAt = dealingAt, report = ok.metadata) => mockD1([{ match: "FROM reserve_composition", rows: [{
+    const db = (fetchedAt = dealingAt, report = ok.metadata, fingerprint = fp, warnings = "[]", warningCount = 0) => mockD1([{ match: "FROM reserve_composition", rows: [{
       stablecoin_id: "jltxx-jpmorgan", slices: JSON.stringify(ok.slices), fetched_at: fetchedAt, source: "jpmorgan-nav",
-      attempt_id: "a1", metadata: JSON.stringify(report), warning_count: 0, warnings: "[]",
-      adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent", config_fingerprint: fp,
+      attempt_id: "a1", metadata: JSON.stringify(report), warning_count: warningCount, warnings,
+      adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent", config_fingerprint: fingerprint,
     }] }]);
-    const carried = await run({ status: 429 }, md, { db: db() }, dealingAt + 86400);
+    const mdDay2 = md.replaceAll("10/01/2026", "10/02/2026");
+    const carried = await run({ status: 429 }, mdDay2, { db: db() }, dealingAt + 86400);
     expect(carried.slices).toEqual(ok.slices);
     expect(carried.warnings?.[0]).toMatchObject({ effect: "info", code: "jltxx-carried-sec-http-429" });
-    expect(carried.metadata).toMatchObject({ sourceTimestamp: dealingAt - 86400, newestSourceTimestamp: dealingAt, navObservedAt: dealingAt });
+    expect(carried.metadata).toMatchObject({ sourceTimestamp: dealingAt - 86400, newestSourceTimestamp: dealingAt + 86400, navObservedAt: dealingAt + 86400, details: { dealingDate: "2026-10-02", carriedFromFetchedAt: dealingAt } });
+    const chained = await run({ status: 429 }, md.replaceAll("10/01/2026", "10/03/2026"), { db: db(dealingAt + 86400, carried.metadata) }, dealingAt + 2 * 86400);
+    expect(chained.metadata?.details).toMatchObject({ lookthroughStatus: "carried", dealingDate: "2026-10-03", carriedFromFetchedAt: dealingAt });
     const carriedGap = await run(xml, md.replace("09/30", "10/01"), { db: db() });
     expect(carriedGap.metadata?.details?.lookthroughStatus).toBe("carried");
-    const expired = await run({ status: 429 }, md.replace("10/01/2026", "11/16/2026").replace("10/01/2026", "11/16/2026"),
+    expect((await run({ status: 429 }, md, { db: db(dealingAt, ok.metadata, "other-fp") })).warnings?.[0].effect).toBe("degraded");
+    expect((await run({ status: 429 }, md, { db: db(dealingAt, ok.metadata, fp, JSON.stringify([{ code: "x", message: "x", severity: "warning", effect: "degraded" }]), 1) })).warnings?.[0].effect).toBe("degraded");
+    const expired = await run({ status: 429 }, md.replaceAll("10/01/2026", "11/16/2026"),
       { db: db() }, Date.parse("2026-11-16T00:00:00Z") / 1000);
     expect(expired.warnings?.[0].effect).toBe("degraded");
     for (const r of [

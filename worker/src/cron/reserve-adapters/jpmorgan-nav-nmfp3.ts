@@ -245,18 +245,25 @@ export async function fetchJltxxPortfolio(
     }
   }
   const filings = candidates(await read(INDEX_URL, 512 * 1024), now);
+  const unreadableAmendmentDates = new Set<string>();
   for (const filing of filings.slice(0, 6)) {
     if (filing.reportDate < sectors.reportDate) break;
     let raw: string;
     try {
       raw = await read(filing.xmlUrl, 4 * 1024 * 1024);
     } catch (error) {
-      if (error instanceof PortfolioError && error.message === "sec-read") continue;
+      if (error instanceof PortfolioError && error.message === "sec-read") {
+        if (filing.form === "N-MFP3/A") unreadableAmendmentDates.add(filing.reportDate);
+        continue;
+      }
       throw error;
     }
     const header = raw.slice(0, 8192).replace(/<!--[\s\S]*?-->/g, "");
     const hints = [...header.matchAll(/<seriesId>(S\d{9})<\/seriesId>/g), ...header.matchAll(/<[A-Za-z0-9_.-]+:seriesId>(S\d{9})<\/[A-Za-z0-9_.-]+:seriesId>/g)];
-    if (hints.length === 1 && hints[0]![1] !== SERIES) continue;
+    if (hints.length > 0 && !hints.some((h) => h[1] === SERIES)) continue;
+    if (filing.form === "N-MFP3" && unreadableAmendmentDates.has(filing.reportDate)) {
+      throw new PortfolioError("sec-read");
+    }
     const submission = parseFiling(raw);
     const form = one(submission, "formData");
     const info = one(form, "generalInfo");

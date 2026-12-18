@@ -641,6 +641,7 @@ async function runAaveFamily(
     };
   }
 
+  const aaveStartedMs = Date.now();
   const { value, status } = targets.length > 0
     ? await runOptionalSupplementalFamily(
       "Aave V3 supplemental family",
@@ -649,9 +650,11 @@ async function runAaveFamily(
       { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
     )
     : { value: { results: [] as Awaited<ReturnType<typeof fetchAaveV3SupplyRates>>["results"], telemetry: createOptionalRpcFamilyTelemetry(0) }, status: "ok" as const };
-  // Probe pinned SomniaLend sequentially in its own bounded slot so it neither
-  // throttles Aave V3's 28s/3-wide pass nor inflates Aave's miss-ratio gate.
-  const somniaResults = includeSomnia && !context.signal?.aborted
+  // Probe pinned SomniaLend sequentially within the remaining 32s combined RPC
+  // envelope (leaving >=13s of the 45s Aave tail for D1 reads/publication) so it
+  // neither throttles Aave V3's 28s/3-wide pass nor inflates Aave's miss ratio.
+  const somniaBudgetMs = Math.min(10_000, Math.max(0, 32_000 - (Date.now() - aaveStartedMs)));
+  const somniaResults = includeSomnia && !context.signal?.aborted && somniaBudgetMs >= 2_000
     ? (await runOptionalSupplementalFamily(
       "SomniaLend supplemental reserve",
       context.signal,
@@ -659,7 +662,7 @@ async function runAaveFamily(
         [{ ...SOMNIALEND_RESERVE, usdPriceEvidence: prices.get(SOMNIALEND_RESERVE.stablecoinId) }],
         context.signal,
         context.chainRpcs,
-        { budgetMs: 10_000, maxConcurrency: 1 },
+        { budgetMs: somniaBudgetMs, maxConcurrency: 1 },
       ),
       { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
     )).value.results

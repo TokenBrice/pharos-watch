@@ -151,7 +151,7 @@ export async function fetchJpmorganNavReserves(
           ...metadata, sourceTimestamp: carried.portfolioDateSec, newestSourceTimestamp: metadata.navObservedAt,
           details: {
             ...carried.details, ...details, lookthroughStatus: "carried", carriedReason: error.message,
-            carriedFromFetchedAt: carried.fetchedAt, parentSourceKey: JPMORGAN_JLTXX_SOURCE_KEY,
+            carriedFromFetchedAt: typeof carried.details.carriedFromFetchedAt === "number" ? carried.details.carriedFromFetchedAt : carried.fetchedAt, parentSourceKey: JPMORGAN_JLTXX_SOURCE_KEY,
             timestampBasis: "UTC start of carried portfolio report date and issuer NAV dealing date",
           },
         },
