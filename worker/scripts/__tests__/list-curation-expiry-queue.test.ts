@@ -479,6 +479,12 @@ describe("buildCurationExpiryReport evidence families", () => {
 describe("evidence family boundary parity with production resolvers (canonical registries)", () => {
   const { boundaries, diagnostics } = enumerateEvidenceFamilyBoundaries(replayFixture(), defaultCurationExpirySources());
 
+  it("queues commodity reviews through the final UTC second of their expiry date", () => {
+    const rows = boundaries.filter((row) => row.family === "physical-to-usd");
+    expect(rows.some((row) => row.lastAdmittedSec === Date.parse("2027-02-25T23:59:59Z") / 1000
+      && row.controllingBudget === "physicalToUsd.reviewExpiresAt")).toBe(true);
+  });
+
   it("parses every canonical record without census diagnostics", () => {
     expect(diagnostics).toEqual([]);
   });

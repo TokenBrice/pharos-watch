@@ -182,7 +182,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/dex-deployment-coverage.ts",
-      "sha256": "8401853fd8f64435e4b3499738aba62541f8ef22879260e6a55ee8f2fa3f36d9"
+      "sha256": "6facc07fb02050e9f605afa3d508f1c1488b8e50634e61379deb969ece962e75"
     },
     {
       "path": "shared/lib/dex-soroban-identity.ts",
@@ -278,7 +278,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/physical-to-usd-exit.ts",
-      "sha256": "30031d9360ca84e006137f2802b635befe1a60eab05cde932229cc1addb5d002"
+      "sha256": "0f54f51acab317c65fe44aa207464145b3a670e6346b1db723178cb6cddf6708"
     },
     {
       "path": "shared/lib/pricing-source-policy.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-17-block-26649378-shock-coverage.json.gz"
     }
   ],
-  "digest": "6acdb3ececceee03436ba9701bf92b76517964e1085ee1714323469eda5dbb88"
+  "digest": "2b251f01275a589397d351a420d2292d72e6ef98980099e9499891576633a9d4"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

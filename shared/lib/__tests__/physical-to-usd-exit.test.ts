@@ -132,6 +132,9 @@ describe("physical-to-USD exit", () => {
     expect(evaluatePhysicalToUsdExit(config, reference, 1_000_000, clock)).toMatchObject({ netUsd: null, rejectionReason: "physical-lot-increment-missing" });
   });
   it("expires reviews and captured references fail closed", () => {
+    const end = Date.parse("2026-12-30T23:59:59Z") / 1000;
+    expect(evaluatePhysicalToUsdExit(terms(), { ...reference, observedAtSec: end }, 1_000_000, end).rejectionReason)
+      .not.toBe("physical-review-expired-or-invalid");
     const expired = evaluatePhysicalToUsdExit(terms(), { ...reference, observedAtSec: clock + 91 * 86400 }, 1_000_000, clock + 91 * 86400);
     expect(expired).toMatchObject({ grossUsd: null, rejectionReason: "physical-review-expired-or-invalid" });
     expect(score(expired).routes[0]?.score).toBeNull();

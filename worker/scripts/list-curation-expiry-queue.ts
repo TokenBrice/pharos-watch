@@ -32,6 +32,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
+import { physicalReviewWindow } from "@shared/lib/physical-to-usd-exit";
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import reserveBoundFactRegistry from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import supplyAttributionRegistry from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
@@ -271,6 +273,7 @@ export function renderCurationExpiryQueue(
 
 export type EvidenceFamily =
   | "execution-review"
+  | "physical-to-usd"
   | "supply-plan"
   | "supply-partition"
   | "supply-row-exclusion"
@@ -285,7 +288,7 @@ export type EvidenceFamily =
   | "assurance-report";
 
 export const EVIDENCE_FAMILIES: readonly EvidenceFamily[] = [
-  "execution-review", "supply-plan", "supply-partition", "supply-row-exclusion", "supply-native-single-route",
+  "execution-review", "physical-to-usd", "supply-plan", "supply-partition", "supply-row-exclusion", "supply-native-single-route",
   "mint-control", "bridge-control", "scoped-control-question", "transfer-review", "transfer-scope",
   "reserve-observation", "reserve-bound-fact", "assurance-report",
 ];
@@ -354,6 +357,7 @@ export interface ProducerRefreshedCensus {
 export interface CurationExpirySources {
   metaById: ReadonlyMap<string, Meta>;
   executionReviews: readonly unknown[];
+  redemptionConfigs?: Readonly<typeof REDEMPTION_BACKSTOP_CONFIGS>;
   supplyAttribution: {
     reviews?: readonly unknown[];
     providerChainPartitionReviews?: readonly unknown[];
@@ -383,6 +387,7 @@ export function defaultCurationExpirySources(): CurationExpirySources {
   return {
     metaById: ACTIVE_META_BY_ID,
     executionReviews: executionReviewRegistry.reviews,
+    redemptionConfigs: REDEMPTION_BACKSTOP_CONFIGS,
     supplyAttribution: supplyAttributionRegistry,
     economicPlanQuarantines: REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES,
     transferReviews: transferReviewRegistry.reviews,
@@ -764,6 +769,22 @@ function enumerateProjections(
       if (!digest) continue;
       routesByDigest.set(digest, [...(routesByDigest.get(digest) ?? []), { assetId: asset.assetId, scoreEligible: route.scoreEligible }]);
     }
+  }
+  for (const [assetId, config] of Object.entries(sources.redemptionConfigs ?? {})) {
+    const review = config.physicalToUsd;
+    if (!review) continue;
+    const { reviewed, expires, policyEnd } = physicalReviewWindow(review);
+    projections.push({
+      family: "physical-to-usd", assetId, scope: review.metal,
+      source: `REDEMPTION_BACKSTOP_CONFIGS/${assetId}/physicalToUsd`,
+      clocks: { reviewedAt: review.reviewedAt, reviewExpiresAt: review.reviewExpiresAt },
+      startSec: reviewed,
+      terms: [
+        { label: "physicalToUsd.reviewExpiresAt", atSec: expires, inclusive: true },
+        { label: "physicalToUsd.termsMaxAgeSec", atSec: policyEnd, inclusive: true },
+      ],
+      admission: () => ({ state: "admitted", reason: "physical terms review current, independent of market price" }),
+    });
   }
   sources.executionReviews.forEach((raw, index) => {
     const source = `exit-execution-model-reviews-v1.json#/reviews/${index}`;
