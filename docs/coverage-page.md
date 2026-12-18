@@ -39,8 +39,8 @@ Count and market-cap denominators name the full active or feature-eligible popul
 
 Secondary lenses use the same full-row summary and observed supply rules as the headlines. They do not enter the snapshot averages, insight tiles, headline counts or matrix filter definitions.
 
-- Reserve reader reach combines score-grade live, configured, curated-validated and proof rows. Checking is pending and leaves both the reader denominator and the No Reserves filter.
-- Certified Safety Exit highlights assets without a backstop score that have a positive, score-eligible `executionCertificate` observation under `capacityProfile.exitRouteObservations`. Multiple requests or deployments count once per asset. The dollar amount is the assets’ market cap. Each certificate applies only to its observed request size.
+- Reserve reader reach combines score-grade live, configured, curated-validated and proof rows. Checking is pending and sits outside both the reader denominator and the `Score-grade` and `No Reserves` matrix filters while remaining in the reserves headline denominator.
+- Certified Safety Exit highlights unimpaired assets without a backstop score that have a positive, score-eligible `executionCertificate` observation under `capacityProfile.exitRouteObservations`. Multiple requests or deployments count once per asset. The dollar amount is the assets’ market cap. Each certificate applies only to its observed request size.
 - Scored eventual-only counts resolved, unimpaired eventual routes with a non-null score, including low-confidence models. The heuristic badge keeps precedence. The Resolved badge announces “Resolved, eventual-only” for the scored subset and “Resolved, unscored” otherwise.
 - Yield eligibility retains every ranked asset plus unranked assets with the client registry’s `flags.yieldBearing`, excluding reviewed gaps among the latter. The public yield adapter manifest identifies explicit intentional gaps and assets with every strategy quarantined. A missing strategy alone cannot prove a reviewed gap. An unavailable or empty manifest leaves this lens n/a independently of the ranking headline.
 

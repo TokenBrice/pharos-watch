@@ -122,7 +122,7 @@ function resolveRedemption(entry: RedemptionBackstopEntry | null | undefined, da
   const status = resolveBackstopStatus(entry);
   // A request-sized certificate can coexist with an unquantified backstop.
   // Count the asset once, regardless of how many deployments were observed.
-  const certifiedWithoutScore = entry.score === null && entry.capacityProfile?.exitRouteObservations?.some(
+  const certifiedWithoutScore = entry.score === null && status.kind !== "impaired" && entry.capacityProfile?.exitRouteObservations?.some(
     (route) => route.scoreEligible && route.executionCertificate != null && route.executableUsd > 0,
   );
   const eventualScored = entry.resolutionState === "resolved" && entry.capacitySemantics === "eventual-only"

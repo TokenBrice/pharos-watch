@@ -50,7 +50,7 @@ const LAGGED_MONTHLY_EXAMINATION_SOURCE_MAX_AGE_SEC = 75 * DAY_SECONDS;
  *  FIDD 12-25 (6, 2026-02..07), AUDX 14-28 (6, 2026-02..07), Agora AUSD 27-32
  *  (3, 2026-05..07; its 2026-07 report was signed 2026-09-01), CAD Digital
  *  CADD 15-36 (6, 2026-03..08; oldest current report 67 days, 2026-09-05,
- *  added 2026-10-24). The newest
+ *  added 2026-10-24), Avenia BRLA 16-24 (4, 2026-07..10, added 2026-12-18). The newest
  *  report is therefore up to 63 days old (31-day month + 32-day worst case) the
  *  day before its successor lands, so the late-monthly 46.3-day cap degraded
  *  9-17 days of every healthy cycle and the warning fired on schedule rather

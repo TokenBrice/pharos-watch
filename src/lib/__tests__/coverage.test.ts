@@ -166,23 +166,28 @@ describe("coverage helpers", () => {
       scoringHorizon: "unknown" as const, capacityProfileConfidence: "heuristic" as const,
     });
     const eventual = mkRed({ capacitySemantics: "eventual-only", score: 0 });
-    const [gap, eligible] = CLIENT_ACTIVE_STABLECOINS.filter((c) => c.flags.yieldBearing);
+    const [gap, heldOnly, eligible] = CLIENT_ACTIVE_STABLECOINS.filter((c) => c.flags.yieldBearing);
     const rows = [
       row(gap.id, { coin: cfgCoin("live"), liveReserveFresh: true, redemptionEntry: eventual }),
       row(eligible.id, { coin: cfgCoin("live"), liveReserveFresh: false, redemptionEntry: mkRed({ ...eventual, modelConfidence: "low" }) }),
+      row(heldOnly.id, { coin: cfgCoin("live"), liveReserveFresh: false, redemptionEntry: mkRed({ score: null, resolutionState: "impaired", routeStatus: "paused", capacityProfile: profile(true) }) }),
       row("ranked", { coin: cfgCoin("proof"), hasYieldCoverage: true, redemptionEntry: mkRed({ score: null, capacityProfile: profile(true) }) }),
       row("other", { coin: cfgCoin("curatedValidated"), redemptionEntry: mkRed({ score: null, capacityProfile: profile(false) }) }),
       row("checking", { coin: cfgCoin("live"), redemptionEntry: mkRed({ capacityProfile: profile(true) }) }),
     ];
     expect(rows[0].statuses.redemption.spokenLabel).toBe("Resolved, eventual-only");
-    expect(rows[2].statuses.redemption.spokenLabel).toBe("Resolved, unscored");
-    const lenses = coverageLensFeatures([{ stablecoinId: gap.id, lifecycle: "intentional-gap" }]);
+    expect(rows[3].statuses.redemption.spokenLabel).toBe("Resolved, unscored");
+    const lenses = coverageLensFeatures([
+      { stablecoinId: gap.id, lifecycle: "intentional-gap" },
+      { stablecoinId: heldOnly.id, lifecycle: "quarantined" },
+    ]);
     expect(lenses.map((f) => {
       const s = buildSummary(f, rows);
       return [s.availableCount, s.totalCount, s.coveredMcapUsd];
-    })).toEqual([[4, 4, 400], [1, 5, 100], [2, 5, 200], [1, 2, 100]]);
-    for (const key of ["reserves", "redemption", "yield"] as const) match(sum(key, rows), { availableCount: 1, totalCount: 5 });
+    })).toEqual([[5, 5, 500], [1, 6, 100], [2, 6, 200], [1, 2, 100]]);
+    for (const key of ["reserves", "redemption", "yield"] as const) match(sum(key, rows), { availableCount: 1, totalCount: 6 });
     expect(buildSummary(coverageLensFeatures(undefined)[3], rows).coveragePct).toBeNull();
+    expect(coverageLensFeatures(undefined, true)[3].description).toBe("Loading yield adapter manifest.");
   });
 
   it("labels an expired adverse route status instead of echoing its machine code", () => {

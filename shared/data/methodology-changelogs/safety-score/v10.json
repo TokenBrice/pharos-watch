@@ -1,5 +1,18 @@
 [
   {
+    "version": "10.66",
+    "title": "BRLA next-month assurance freshness tier and monthly PDF-index bindings",
+    "date": "2026-12-18",
+    "effectiveAt": 1797615000,
+    "summary": "Moves `brla-independent-assurance` (v3) from the 46.3-day late-monthly tier to the existing 70-day next-month disclosure tier based on Avenia's measured 16-24 day publication lag, and records curated-validated `attestation-pdf-index` bindings (70-day per-coin cap) for Anzens USDA and ZARU for attribution.",
+    "impact": [
+      "`brla-independent-assurance` uses `HTTP_DISCLOSURE_ATTESTATION_V3` (`NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC`, 70 days from the report balance clock) instead of the 46.3-day late-monthly tier, matching the v10.34 precedent for CADD and other month-end publishers. Avenia posted its July through October 2026 reports 24, 16, 16 and 16 days after month-end; the pinned October 31, 2026 report remains unchanged (48 days old at review, expiring 2027-01-09 23:59:59 UTC) and becomes admissible again for Backing once deployed.",
+      "Curation recorded for attribution: `usda-anzens` and `zaru-blocktower` now bind to their November 30, 2026 reports through `attestation-pdf-index` (`static-validated`, `non-independent`, 70-day `scoring.maxSourceAgeSec` matching USDU and ZARsc; November reports were signed 14-15 days after month-end and ZARU's September report landed 42 days late). Pillar weights, scoring ladders and evidence-class gates are unchanged. No fixed-clock replay is claimed; provisional activation is 2026-12-18 17:30:00 UTC (1797615000), and first accepted production publication remains a separate obligation."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.65",
     "title": "Vault redemption confidence and evidence expiry",
     "date": "2026-12-18",

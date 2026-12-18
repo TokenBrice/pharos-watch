@@ -24,7 +24,7 @@ import { expectValidAdapterOutput, installAdapterNetwork, expectWarnings, runAda
 import ripioJune from "./fixtures/ripio-wfiat-june-2026.json";
 import { adaptOnReSchedule, parseOnReSchedule } from "../onre-holdings-csv";
 import capturedSchedule from "./fixtures/onre-holdings-2026-09-30.json";
-import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC, MONTHLY_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC, NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { parseJpmorganNav } from "../jpmorgan-nav";
 
 const ZARSC_SUPERCOIN_HTML = readGzipTextFixture(new URL("./fixtures/zarsc-supercoin.html.gz", import.meta.url));
@@ -340,7 +340,7 @@ describe("adaptAttestationPdfIndex", () => {
     );
     expect(result.metadata).toMatchObject({ reportBalanceDate: report.periodEnd, reportPdfUrl: url, freshnessMode: "verified" });
     expect(result.slices).toEqual([...book.reserves].sort((a, b) => b.pct - a.pct));
-    expect(scoring.maxSourceAgeSec).toBe(MONTHLY_DISCLOSURE_SOURCE_MAX_AGE_SEC);
+    expect(scoring.maxSourceAgeSec).toBe(NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC);
   });
 
   it("keeps USDU's reviewed reserve clock without fabricated redemption", () => {

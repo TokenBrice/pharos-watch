@@ -141,7 +141,7 @@
     "semantics": "attestation-mix",
     "breakerScope": "zaru-blocktower",
     "scoring": {
-      "maxSourceAgeSec": 2851200
+      "maxSourceAgeSec": 6048000
     },
     "display": {
       "url": "https://zaru.network/",

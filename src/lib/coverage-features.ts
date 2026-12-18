@@ -165,6 +165,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
 // These secondary summaries never enter headline counts, insight tiles or matrix filters.
 export function coverageLensFeatures(
   strategies: readonly YieldStrategy[] | undefined,
+  manifestLoading = false,
 ): CoverageFeatureDefinition[] {
   return [
     {
@@ -199,7 +200,9 @@ export function coverageLensFeatures(
       label: "Ranked among eligible assets",
       description: strategies?.length
         ? "Ranked assets plus unranked yield-bearing assets outside reviewed gaps."
-        : "Yield adapter manifest unavailable.",
+        : manifestLoading
+          ? "Loading yield adapter manifest."
+          : "Yield adapter manifest unavailable.",
       denominatorFilter: yieldEligibilityFilter(strategies),
       headlineCoverageLabel: (pct) => `${pct.toFixed(0)}% of eligible assets`,
     },

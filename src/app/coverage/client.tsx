@@ -29,8 +29,8 @@ export default function CoveragePageClient(data: CoveragePageData) {
   const manifest = useYieldAdapterManifest();
   const strategies = manifest.isError ? undefined : manifest.data?.entries;
   const lenses = useMemo(
-    () => coverageLensFeatures(strategies).map((feature) => buildCoverageFeatureSummary(feature, model.rows)),
-    [model.rows, strategies],
+    () => coverageLensFeatures(strategies, manifest.isPending).map((feature) => buildCoverageFeatureSummary(feature, model.rows)),
+    [manifest.isPending, model.rows, strategies],
   );
   const prefersReducedMotion = usePrefersReducedMotion();
   const { state: matrixUrlState, patchState: patchMatrixUrlState } = useUrlState(COVERAGE_MATRIX_URL_SCHEMA);

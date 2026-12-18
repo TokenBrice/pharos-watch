@@ -64,7 +64,7 @@
     "semantics": "attestation-mix",
     "breakerScope": "usda-anzens",
     "scoring": {
-      "maxSourceAgeSec": 2851200
+      "maxSourceAgeSec": 6048000
     },
     "display": {
       "url": "https://www.anzens.com/attestation",

@@ -26,7 +26,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
-      "sha256": "de99854a1947999819f339a1215e48b39b69c9b4937be41047fc998134c426dc"
+      "sha256": "3c87a146b36120d1263c59a77c24fa5915726557a9da800698c0d05d3744bbe2"
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
@@ -54,7 +54,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "27a0af5e6c5a990459e758e45c6ab2cbeb1d424dd30898efb513f2fddd1b9a50"
+      "sha256": "2ba0a960dda4cf95985a9d04cc51621cd94f9761711ad187ce2eeb98b70077b1"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "fc236e7f3d212321ff5c7e79a0119917857a6aeaf5dc7f5b4671f90f39864f37"
+      "sha256": "45b9b483365ed7daec34a2134be282c9c30253ba61869e3dc8867bcfe8507038"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "28fc4be0c66eb4ce01ef698dbed144e2fc342307c2cbe085874e848008b8840f"
+      "sha256": "51652416a1ecae03ef8e0279fab014dbd74c60edd5bbe44f8996e56432c9b82a"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "0f06e4992e4afe696e27fc482894031243423efa09b440f8111778bcb75dcec2"
+      "sha256": "741cc4011890de01596cb5afaa2a0813faabcec9f30ff376d9142e23452233f6"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -890,7 +890,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
-      "sha256": "a428406c50b7e03b4aad3e8d1afad48fae64397af64538540d5df09cd4b1eb68"
+      "sha256": "0d1eaa2fdb32d49a4d6a9924d40a5725bb7f11b776e1c162b886d3ad23c95ca4"
     },
     {
       "path": "shared/types/live-reserve-core.ts",
@@ -1419,7 +1419,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-17-block-26649378-shock-coverage.json.gz"
     }
   ],
-  "digest": "9c5f29beb0b4d20648e6efac093a2c2d9f24cc68a8a1a0d75d5522456a609652"
+  "digest": "79467a2a8b4446a61418e72aa7f9010bd867bbeead982d0a1a9096bcfe428224"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
