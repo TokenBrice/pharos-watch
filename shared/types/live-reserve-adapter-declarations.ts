@@ -2530,18 +2530,19 @@ const ADAPTER_DECLARATIONS = {
   "jpmorgan-nav": {
     primaryInputKinds: ["http-html"],
     paramsSchema: z.object({ supplyAdmissionReview: ReserveNavSupplyAdmissionReviewSchema.optional() }).strict(),
-    sourceModel: "single-bucket",
-    evidenceClass: "static-validated",
+    sourceModel: "dynamic-mix",
+    evidenceClass: "independent",
     sourceOriginClass: "issuer-attested",
     preferredFreshnessMode: "verified",
     sharedSourceMode: "none",
-    configValidation: CONFIG_SINGLE_ASSET_V1,
+    // Historical supply bootstrap v1 remains NAV-only. Only v2 measures a portfolio.
+    configValidation: configPolicy(["single-asset", "collateral-mix"], [1, 2]),
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     provenance: {
       status: "active",
-      rationale: "Bound to jltxx-jpmorgan: exact CUSIP 46655R119 / Token Class 4397 NAV and class-assets publisher reconciled against 2-leg finalized Ethereum and Solana Token-2022 pinned native shares under reviewed supplyAdmissionReview.",
+      rationale: "Monthly SEC N-MFP3 securities for S000101820 / C000272118 reconciled to the same-date JPMorgan sector disclosure. Daily Token Class 4397 NAV and class assets retain separate pricing and pinned native share admission clocks.",
     },
-    validation: BUSINESS_DAY_VERIFIED_VALIDATION,
+    validation: LATE_MONTHLY_VERIFIED_VALIDATION,
   },
   "chronicle-nav": declareAdapter(chronicleNavParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1, {
     // P5: native fund-share exposure only (ACRDX/STAC/BUIDL); portfolio scope

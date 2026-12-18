@@ -23,7 +23,7 @@ import ripioJune from "./fixtures/ripio-wfiat-june-2026.json";
 import { adaptOnReSchedule, parseOnReSchedule } from "../onre-holdings-csv";
 import capturedSchedule from "./fixtures/onre-holdings-2026-09-30.json";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC, NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
-import { parseJpmorganNav } from "../jpmorgan-nav";
+import { JPMORGAN_JLTXX_PUBLISHER_URL, parseJpmorganNav } from "../jpmorgan-nav";
 
 const ZARSC_SUPERCOIN_HTML = readGzipTextFixture(new URL("./fixtures/zarsc-supercoin.html.gz", import.meta.url));
 
@@ -824,30 +824,77 @@ const publisher = `# Product Facts - JPMorgan OnChain Liquidity-Token Money Mark
 `;
 
 describe("JPMorgan exact-class NAV publisher", () => {
-  it("accepts the Product Snapshot labels only for consistent JLTXX identity", () => {
+  it("reconciles N-MFP3/A or retains NAV", async () => {
+    const md = publisher + `### Sector Breakdown
+_As of 09/30/2026_
+| Sector | Fund |
+| --- | ---: |
+| U.S. Treasury Debt | 56.1% |
+| U.S. Treasury Repurchase Agreement | 43.9% |`;
+    const tag = (k: string, v: string) => `<${k}>${v}</${k}>`;
+    const fields = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => tag(k, v)).join("");
+    const cik = "0001659326", reportDate = "2026-09-30", submissionType = "N-MFP3/A";
+    const row = (repo: boolean) => tag("scheduleOfPortfolioSecuritiesInfo", fields({
+      nameOfIssuer: repo ? "BOFA SECURITIES INC (REPO)" : "US DEPARTMENT OF THE TREASURY",
+      investmentCategory: repo ? "U.S. Treasury Repurchase Agreement, if collateralized only by U.S. Treasuries (including Strips) and cash" : "U.S. Treasury Debt",
+      [repo ? "otherUniqueId" : "CUSIPMember"]: repo ? "123456789" : "912797ABC",
+      excludingValueOfAnySponsorSupport: repo ? "43.90" : "56.10",
+    }));
+    const xml = '<edgarSubmission xmlns="http://www.sec.gov/edgar/nmfp3">' + fields({
+      headerData: fields({ submissionType }),
+      formData: fields({
+        generalInfo: fields({ cik, reportDate, seriesId: "S000101820", totalShareClassesInSeries: "1" }),
+        classLevelInfo: fields({ classesId: "C000272118", netAssetsOfClass: "98.00" }),
+        seriesLevelInfo: fields({ totalValuePortfolioSecurities: "100.00", amortizedCostPortfolioSecurities: "99.00",
+          netAssetOfSeries: "98.00", cash: "1.00", totalValueOtherAssets: "0.00", totalValueLiabilities: "2.00" }),
+      }) + row(true) + row(false),
+    }) + "</edgarSubmission>";
+    const pair = (s: string) => [s, s];
+    const recent = { form: ["N-MFP3", submissionType], reportDate: pair(reportDate), filingDate: pair("2026-10-01"),
+      primaryDocument: pair("primary_doc.xml"), accessionNumber: ["0002071691-26-000002", "0002071691-26-000001"] };
+    const run = async (doc: string | { status: number }, body = md) => (await runAdapter("jpmorgan-nav", undefined, { nowSec: dealingAt, network: {
+      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: body, "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": doc },
+      json: { [`https://data.sec.gov/submissions/CIK${cik}.json`]: { cik, filings: { recent } } },
+    } })).result;
+    const ok = await run(xml);
+    expect(ok.slices.map(s => s.pct)).toEqual([56.1, 43.9]);
+    expect(ok.metadata).toMatchObject({ sourceTimestamp: dealingAt - 86400, newestSourceTimestamp: dealingAt });
+    for (const status of [403, 429]) expect((await run({ status })).metadata?.details?.lookthroughStatus).toBe(`sec-http-${status}`);
+    for (const r of [
+      await run(xml.replace("C000272118", "C000272110")), await run(xml.replace("BOFA", "Other")),
+      await run(xml.slice(0, -1)), await run(xml.replace(row(true), "")), await run(xml.replace("99.00", "99.01")),
+      await run(xml, md.replace("56.1", "56.2")), await run(xml, md.replace("09/30", "07/31")),
+    ]) {
+      expect(r.warnings?.[0].effect).toBe("degraded");
+      expect(r.metadata).toMatchObject({ sourceTimestamp: dealingAt, navObservedAt: dealingAt, navPerToken: 1 });
+    }
+  });
+
+  const parse = (body = publisher, age = 0) => parseJpmorganNav(body, dealingAt + age);
+  it("requires consistent Token Class identity", () => {
     const snapshot = publisher.replace("Product Facts", "Product Snapshot")
       .replace("**Fund Name**", "**Product name**")
       .replace("- **Ticker**", "- **Ticker Symbol**: JLTXX\n- **Ticker**");
-    expect(parseJpmorganNav(snapshot, dealingAt)).toEqual(parseJpmorganNav(publisher, dealingAt));
+    expect(parse(snapshot)).toEqual(parse());
     for (const [from, to, error] of [
       ["Product name**: JPMorgan", "Product name**: Other", /identity/],
       ["Product name", "Title", /missing/],
       ["Symbol**: JLTXX", "Symbol**: MONY", /identity/],
       ["- **Ticker**: JLTXX", "", /missing/],
-    ] as const) expect(() => parseJpmorganNav(snapshot.replace(from, to), dealingAt)).toThrow(error);
-    expect(() => parseJpmorganNav(snapshot + "- **Fund Name**: Other\n", dealingAt)).toThrow(/conflicting/);
-    expect(() => parseJpmorganNav(publisher + "- **Product name**:\n", dealingAt)).toThrow(/schema/);
+    ] as const) expect(() => parse(snapshot.replace(from, to))).toThrow(error);
+    expect(() => parse(snapshot + "- **Fund Name**: Other\n")).toThrow(/conflicting/);
+    expect(() => parse(publisher + "- **Product name**:\n")).toThrow(/schema/);
   });
 
-  it("keeps issuer class assets diagnostic and uses the dealing date rather than the render clock", () => {
-    const result = parseJpmorganNav(publisher + "> Generated: 2026-10-02T22:42:44Z.\n", dealingAt + 86400);
+  it("uses dealing date and diagnostic class assets", () => {
+    const result = parse(publisher + "> Generated: 2026-10-02T22:42:44Z.\n", 86400);
     expect(result.metadata).toMatchObject({ navPerToken: 1, sourceTimestamp: dealingAt, freshnessMode: "verified", details: { classAssetsUsd: 626_640_000, dealingDate: "2026-10-01" } });
     expect(result.metadata).not.toHaveProperty("supplyTokens");
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");
   });
 
-  it("observes changed NAV rather than substituting the fund's dollar target", () => {
-    const result = parseJpmorganNav(publisher.replace("$1.00", "$0.9973").replace("$626.64mn", "$1.23bn"), dealingAt + 86400);
+  it("observes changed NAV", () => {
+    const result = parse(publisher.replace("$1.00", "$0.9973").replace("$626.64mn", "$1.23bn"), 86400);
     expect(result.metadata).toMatchObject({ navPerToken: 0.9973, details: { classAssetsUsd: 1_230_000_000 } });
   });
 
@@ -858,18 +905,18 @@ describe("JPMorgan exact-class NAV publisher", () => {
     ["$1.00", "$0.00"], ["$626.64mn", "$0mn"], ["$626.64mn", "$626.64mm"],
     ["10/01/2026", "02/30/2026"],
   ])("fails closed on identity, accounting or schema drift (%s)", (from, to) => {
-    expect(() => parseJpmorganNav(publisher.replaceAll(from, to), dealingAt + 86400)).toThrow(/jpmorgan-nav/);
+    expect(() => parse(publisher.replaceAll(from, to), 86400)).toThrow(/jpmorgan-nav/);
   });
 
   it("rejects conflicting identity and duplicate NAV rows", () => {
-    expect(() => parseJpmorganNav(publisher + "- **CUSIP**: 46655R127\n", dealingAt)).toThrow(/conflicting/);
-    expect(() => parseJpmorganNav(publisher + "- **Transaction NAV As of 10/01/2026**: $1.00\n", dealingAt)).toThrow(/duplicate/);
+    expect(() => parse(publisher + "- **CUSIP**: 46655R127\n")).toThrow(/conflicting/);
+    expect(() => parse(publisher + "- **Transaction NAV As of 10/01/2026**: $1.00\n")).toThrow(/duplicate/);
   });
 
-  it("allows the reviewed weekend/holiday window but rejects its first stale second and future dates", () => {
-    expect(parseJpmorganNav(publisher, dealingAt + 3 * 86400).metadata?.navPerToken).toBe(1);
-    expect(parseJpmorganNav(publisher, dealingAt + BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC).metadata?.navPerToken).toBe(1);
-    expect(() => parseJpmorganNav(publisher, dealingAt + BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1)).toThrow(/stale/);
-    expect(() => parseJpmorganNav(publisher, dealingAt - 1)).toThrow(/future/);
+  it("checks both dealing-date bounds", () => {
+    expect(parse(publisher, 3 * 86400).metadata?.navPerToken).toBe(1);
+    expect(parse(publisher, BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC).metadata?.navPerToken).toBe(1);
+    expect(() => parse(publisher, BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1)).toThrow(/stale/);
+    expect(() => parse(publisher, -1)).toThrow(/future/);
   });
 });
