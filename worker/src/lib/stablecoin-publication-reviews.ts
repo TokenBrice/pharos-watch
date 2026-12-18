@@ -173,6 +173,24 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
     expiresAt: Date.UTC(2026, 11, 31, 22, 35) / 1000,
   },
+  {
+    stablecoinId: "tryb-bilira",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-18 07:10 UTC. Pharos publishes no price after CoinGecko bilira froze at 2026-12-10T07:15:23Z ($0.01946304 on $1.18 24h volume, past the 7-day coingecko-low-volume fallback budget) with zero tickers. DefiLlama detail 300 reports price null, and coins.llama.fi returns no quote for coingecko:bilira or exact-contract Ethereum, Avalanche, Polygon, Solana, or BSC addresses. Exact-contract DexScreener queries return empty on Ethereum, Polygon, Solana, BSC, Base, and Worldchain, and only two dust pairs on Avalanche (Trader Joe TRYB/USDC.e $58.71 liquidity, $0.46 24h volume; Pangolin TRYB/PNG $55.41 liquidity, $0.48 24h volume). GeckoTerminal lists only sub-floor dust pools (Ethereum: 9 pools, largest TRYB/3Crv at $1,254.47 reserve and $0.00 24h volume; Avalanche: 16, largest $56.71; Polygon: 5, largest $4.51; BSC: 7, largest $12.88; Solana: 0). All observed pools are far below the liquidity floor. Ops rechecks for an admissible market by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=bilira&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/bilira/tickers",
+      "https://stablecoins.llama.fi/stablecoin/300",
+      "https://coins.llama.fi/prices/current/coingecko:bilira,ethereum:0x2c537e5624e4af88a7ae4060c022609376c8d0eb,avalanche:0x564a341df6c126f90cf3ecb92120fd7190acb401,polygon:0x4fb71290ac171e1d144f7221d882becac7196eb5,solana:A94X2fRy3wydNShU4dRaDyap2UuoeWJGWyATtyp61WZf,bsc:0xc1fdbed7dac39cae2ccc0748f7a80dc446f6a594",
+      "https://api.dexscreener.com/token-pairs/v1/avalanche/0x564a341df6c126f90cf3ecb92120fd7190acb401",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0x2c537e5624e4af88a7ae4060c022609376c8d0eb",
+      "https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x2c537e5624e4af88a7ae4060c022609376c8d0eb/pools",
+      "https://api.geckoterminal.com/api/v2/networks/avax/tokens/0x564a341df6c126f90cf3ecb92120fd7190acb401/pools",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
+    expiresAt: Date.UTC(2027, 0, 2, 7, 10) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

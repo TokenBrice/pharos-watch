@@ -114,6 +114,18 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     ],
     reason: "Reviewed 2026-12-16 22:35 UTC. Clears the held 2026-12-06 pre-rollover baseline ($103,483 from depeg pricing). Zephyr scanner reports 280,741 ZSD unchanged (0 daily delta) with price recovered to ~$0.9411, matching the live $264,212 publication. Preserves #2545 alert eligibility.",
   },
+  {
+    stablecoinId: "eusd-own",
+    baselineUsd: 18_134.13,
+    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
+    expiresAt: Date.UTC(2027, 0, 1, 7, 10) / 1000,
+    evidenceUrls: [
+      "https://stablecoins.llama.fi/stablecoin/484",
+      "https://api.coingecko.com/api/v3/coins/own-eusd",
+      "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md",
+    ],
+    reason: "Reviewed 2026-12-18 07:10 UTC (#2705). Providers converged after additional Robinhood Chain burns from 52,787.23 (2026-12-17) and 134,211.74 (2026-12-16). Finalized Robinhood Chain block 140937275 (2026-12-18T06:52:41Z, hash 0x10000596e99abd98a91e88eb3bc947b4f24cd442c114057c4acbcef47cbb9a2a) reads totalSupply() = 18,134.12786723075 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7. Matches DefiLlama 484 ($18,134.13) and CoinGecko own-eusd ($18,124.08 at $0.999446).",
+  },
 ];
 
 export interface ReviewedSupplyCarry {

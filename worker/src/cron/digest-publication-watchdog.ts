@@ -127,6 +127,7 @@ async function readFirst<T>(
     () => db.prepare(sql).bind(...binds).first<T>(),
     3,
     signal,
+    { waitOutResourceWindow: true },
   );
   throwIfAborted(signal);
   return row ?? null;
@@ -183,7 +184,7 @@ async function readTwitterLedgerDelivered(
   markerKey: string,
   signal?: AbortSignal,
 ): Promise<boolean> {
-  const marker = await getCache(db, markerKey, signal);
+  const marker = await getCache(db, markerKey, signal, undefined, { waitOutResourceWindow: true });
   if (!marker) return false;
   const parsed = parseJsonObjectWithSchema(marker.value, TwitterLedgerMarkerSchema);
   if (!parsed) {
@@ -455,8 +456,8 @@ export async function runDigestPublicationWatchdog(
     signal,
   );
 
-  const stateCache = await getCache(db, DIGEST_WATCHDOG_STATE_KEY, signal);
-  const alertCache = await getCache(db, DIGEST_WATCHDOG_ALERT_KEY, signal);
+  const stateCache = await getCache(db, DIGEST_WATCHDOG_STATE_KEY, signal, undefined, { waitOutResourceWindow: true });
+  const alertCache = await getCache(db, DIGEST_WATCHDOG_ALERT_KEY, signal, undefined, { waitOutResourceWindow: true });
   const previous = parseState(stateCache?.value);
   const sameDay = previous?.date === date;
   const sameWeek = previous?.weekDate === weekDate;
@@ -518,16 +519,16 @@ export async function runDigestPublicationWatchdog(
       );
       if (delivery.ok) {
         transitions.sent = true;
-        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal);
+        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal, { waitOutResourceWindow: true });
         if (hasBlockingTransition) {
-          await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal);
+          await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, { waitOutResourceWindow: true });
         }
       } else {
         alertDeliveryFailed = true;
       }
     }
   } else {
-    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal);
+    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal, { waitOutResourceWindow: true });
   }
 
   const pendingTransition = (stale.length > 0 || recovered.length > 0) && !transitions.sent;

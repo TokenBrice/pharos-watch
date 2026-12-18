@@ -34,6 +34,21 @@ const DEFILLAMA_CHART_PRESENT_WITHOUT_LLAMA_ID = new Set([
   // DefiLlama stablecoin id 430, peggedUSD chart rows.
   "sofid-sofi",
 ]);
+// DefiLlama added these assets to `stablecoincharts/all` on the dated UTC day
+// without backfilling prior history, and their registry entries carry no
+// `llamaId`. Retain the overlay before that UTC day and fence it from that day
+// onward so neither pre-listing history is lost nor new chart points double-count.
+const DEFILLAMA_2026_12_17_SEC = Date.UTC(2026, 11, 17) / 1000;
+const DEFILLAMA_CHART_PRESENT_SINCE_WITHOUT_LLAMA_ID: Readonly<Record<string, number>> = {
+  "brlv-crown": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 503 (peggedREAL)
+  "idrt-rupiah-token": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 505 (peggedIDR)
+  "zarp-zarp": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 506 (peggedZAR)
+  "usg-tangent": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 507 (peggedUSD)
+  "zaru-blocktower": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 508 (peggedZAR)
+  "cngn-compliant-naira": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 509 (peggedNGN)
+  "audx-aussie-dollar-token": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 510 (peggedAUD)
+  "myrc-blox": DEFILLAMA_2026_12_17_SEC, // DefiLlama id 512 (peggedMYR)
+};
 
 
 function pegTypeFromCurrency(pegCurrency: string): string | null {
@@ -84,18 +99,29 @@ export function buildDateFencedSupplementalChartConfigs(
   const configs: StructuralSupplementalChartConfig[] = [];
   const seen = new Set<string>();
 
+  const pushFenced = (config: StructuralSupplementalChartConfig): void => {
+    const dlSince = DEFILLAMA_CHART_PRESENT_SINCE_WITHOUT_LLAMA_ID[config.id];
+    const inactiveFrom = dlSince == null
+      ? config.inactiveFrom
+      : config.inactiveFrom == null
+        ? dlSince
+        : Math.min(config.inactiveFrom, dlSince);
+    if (config.activeFrom != null && inactiveFrom != null && config.activeFrom >= inactiveFrom) return;
+    configs.push(inactiveFrom == null ? config : { ...config, inactiveFrom });
+  };
+
   for (const meta of v2ActiveCoins) {
     const base = toStructuralSupplementalConfig(meta);
     if (!base) continue;
     seen.add(meta.id);
     if (v1ActiveIds.has(meta.id)) {
-      configs.push(base);
+      pushFenced(base);
     } else {
       const postCutoverEntrySec = getCoreAggregatePostCutoverEntrySec(meta.id);
       const activeFrom = postCutoverEntrySec != null && postCutoverEntrySec > cutoverSec
         ? postCutoverEntrySec
         : cutoverSec;
-      configs.push({ ...base, activeFrom });
+      pushFenced({ ...base, activeFrom });
     }
   }
 
@@ -110,7 +136,7 @@ export function buildDateFencedSupplementalChartConfigs(
     const inactiveFrom = postCutoverExitSec != null && postCutoverExitSec > cutoverSec
       ? postCutoverExitSec
       : cutoverSec;
-    configs.push({ ...base, inactiveFrom });
+    pushFenced({ ...base, inactiveFrom });
   }
 
   return configs;

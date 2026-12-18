@@ -9,11 +9,13 @@ export { batchExecute, buildInClause, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, t
 
 export interface AtomicBatchExecuteOptions {
   signal?: AbortSignal;
+  waitOutResourceWindow?: boolean;
   returnResults?: false;
 }
 
 export interface AtomicBatchExecuteResultOptions {
   signal?: AbortSignal;
+  waitOutResourceWindow?: boolean;
   returnResults: true;
 }
 
@@ -50,7 +52,12 @@ export async function executeAtomicBatch(
 
   const { signal } = options;
   if (signal?.aborted) throw signal.reason ?? new Error("aborted");
-  const result = await runWithOverloadRetry(() => db.batch(stmts), 3, signal);
+  const result = await runWithOverloadRetry(
+    () => db.batch(stmts),
+    3,
+    signal,
+    options.waitOutResourceWindow ? { waitOutResourceWindow: true } : undefined,
+  );
   if (signal?.aborted) throw signal.reason ?? new Error("aborted");
   if (options.returnResults) return result;
   return result.reduce((changes, row) => changes + Number(row?.meta?.changes ?? 0), 0);

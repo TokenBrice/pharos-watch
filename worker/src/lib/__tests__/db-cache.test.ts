@@ -4,6 +4,7 @@ import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import {
   claimCacheWindow,
   getCache,
+  getCaches,
   prepareCacheUpsert,
   readCacheWithPolicy,
   reportCacheRowSize,
@@ -589,6 +590,27 @@ describe("db utility helpers", () => {
     expect(batch).toHaveBeenCalledTimes(2);
     expect(batch).toHaveBeenNthCalledWith(1, statements);
     expect(batch).toHaveBeenNthCalledWith(2, statements);
+  });
+
+  it("passes resource-window opt-in through atomic batches and cache operations", async () => {
+    const retry = { waitOutResourceWindow: true };
+    const error = Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+    const call = vi.fn();
+    const db = makeNoopD1({ batch: call, prepare: () => ({ bind: () => ({ first: call, all: call, run: call }) }) });
+    for (const run of [
+      () => executeAtomicBatch(db, [{} as D1PreparedStatement], retry),
+      () => getCache(db, "k", undefined, "v", retry),
+      () => getCaches(db, ["k"], undefined, retry),
+      () => setCache(db, "k", "v", undefined, retry),
+      () => setCacheIfNewer(db, "k", "v", 1, undefined, retry),
+    ]) {
+      call.mockReset().mockRejectedValueOnce(error).mockResolvedValueOnce(Object.assign([], { meta: { changes: 1 } }));
+      const pending = run();
+      await vi.advanceTimersByTimeAsync(D1_RESOURCE_WINDOW_MS - 1);
+      expect(call).toHaveBeenCalledTimes(1);
+      await vi.runAllTimersAsync();
+      await pending;
+    }
   });
 
   it("waits out one spent D1 resource window or long-running import only when the caller opts in", async () => {
