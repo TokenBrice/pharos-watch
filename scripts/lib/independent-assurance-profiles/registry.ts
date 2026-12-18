@@ -18,6 +18,7 @@ import { PROFILE as MYRC } from "./myrc"; COMPILER_PROFILES.MYRC = MYRC;
 import { PROFILE as PYUSD } from "./pyusd"; COMPILER_PROFILES.PYUSD = PYUSD;
 import { PROFILE as RLUSD } from "./rlusd"; COMPILER_PROFILES.RLUSD = RLUSD;
 import { PROFILE as SBC } from "./sbc"; COMPILER_PROFILES.SBC = SBC;
+import { PROFILE as USDA } from "./usda"; COMPILER_PROFILES.USDA = USDA;
 import { PROFILE as USDG } from "./usdg"; COMPILER_PROFILES.USDG = USDG;
 import { PROFILE as USDGO } from "./usdgo"; COMPILER_PROFILES.USDGO = USDGO;
 import { PROFILE as USAT } from "./usat"; COMPILER_PROFILES.USAT = USAT;

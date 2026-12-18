@@ -20,7 +20,7 @@ const INDEPENDENT_ASSURANCE_PRODUCTS = [
   "XUSD",
   "AUDD", "USAT", "USDPT", "BRLA", "AUSD", "FIDD", "SBC", "TRYB", "TGBP",
   "PGOLD", "CADD", "BRLV", "AUDM", "USX", "FDUSD",
-  "MYRC",
+  "MYRC", "USDA",
 ] as const;
 
 export type IndependentAssuranceProduct = (typeof INDEPENDENT_ASSURANCE_PRODUCTS)[number];
@@ -81,7 +81,7 @@ export const IndependentAssuranceManifestSchema = z
     engagement: z.string().trim().min(1),
     conclusion: z.enum(["unmodified", "unqualified", "nothing-came-to-attention", "agreed-upon-procedures", "issuer-attested"]),
     assuranceTier: z.enum(["independent-assurance", "agreed-upon-procedures", "issuer-attested"]).optional(),
-    unit: z.enum(["USD", "EUR", "AUD", "SGD", "fine-troy-ounce", "GBP", "TRY", "BRL", "CAD", "ZAR", "MYR"]),
+    unit: z.enum(["USD", "EUR", "AUD", "SGD", "fine-troy-ounce", "GBP", "TRY", "BRL", "CAD", "ZAR", "MYR", "IDR", "COP", "MXN"]),
     nativeQuantityBasis: NativeReserveQuantityBasisSchema.optional(),
     assets: z.array(ReportAmountSchema).min(1),
     liabilities: z.array(ReportAmountSchema).min(1),
@@ -101,7 +101,7 @@ export const IndependentAssuranceManifestSchema = z
   .strict()
   .transform((manifest, ctx) => {
     const { assuranceTier: declaredTier, ...report } = manifest;
-    const assuranceTier = manifest.conclusion === "agreed-upon-procedures" || manifest.conclusion === "issuer-attested"
+    const assuranceTier: NonNullable<typeof declaredTier> = manifest.conclusion === "agreed-upon-procedures" || manifest.conclusion === "issuer-attested"
       ? manifest.conclusion
       : "independent-assurance";
     if (declaredTier !== undefined && declaredTier !== assuranceTier) {

@@ -20,14 +20,12 @@ import {
   type ParsedReportDateCandidate,
   type ReportDateParserEntry,
 } from "./report-date";
+import { assertReportEvidence, isPdfHref, MAX_REPORT_INDEX_BYTES, REPORT_INDEX_TIMEOUT_MS } from "./independent-assurance-index";
 
 const ADAPTER_NAME = "attestation-pdf-index";
 const COMPOSITION_MODE = "configured-static-slices";
 const COMPOSITION_NOTE =
   "Configured reviewed composition; the PDF index validates report identity and date, not the PDF body or reserve composition.";
-// Reviewed issuer indexes run under 300 KB; bound the anchor parser's input far
-// below the shared 16 MiB transport default.
-const MAX_INDEX_BYTES = 1024 * 1024;
 async function fetchAttestationIndexHtml(
   inputUrl: string,
   signal: AbortSignal,
@@ -36,9 +34,9 @@ async function fetchAttestationIndexHtml(
   return fetchWithBrowserFallback(
     new URL(inputUrl).origin,
     inputUrl,
-    (headers) => fetchTextWithRetry(inputUrl, signal, 15_000, ctx, {
+    (headers) => fetchTextWithRetry(inputUrl, signal, REPORT_INDEX_TIMEOUT_MS, ctx, {
       headers: { ...Object.fromEntries(new Headers(headers).entries()), Accept: HTML_ACCEPT_HEADER },
-      maxResponseBytes: MAX_INDEX_BYTES,
+      maxResponseBytes: MAX_REPORT_INDEX_BYTES,
     }),
     signal,
   );
@@ -75,10 +73,6 @@ function decodeUrlish(value: string): string {
     }
   }
   return value;
-}
-
-function isPdfHref(href: string): boolean {
-  return /\.pdf(?:[?#]|$)/i.test(href);
 }
 
 function isAttestationReportLink(href: string, text: string): boolean {
@@ -388,6 +382,7 @@ export async function fetchAttestationPdfIndexReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
+  assertReportEvidence(config.adapter, "index-only");
   const input = requireHtmlInput(config.inputs.primary, ADAPTER_NAME);
   const html = await fetchAttestationIndexHtml(input.url, signal, ctx);
   return adaptAttestationPdfIndex(

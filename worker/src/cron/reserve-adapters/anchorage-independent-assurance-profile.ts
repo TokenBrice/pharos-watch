@@ -1,4 +1,4 @@
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate } from "./report-date";
 
 // Anchorage publishes Deloitte's monthly USAT and USDPT examinations on
@@ -25,7 +25,8 @@ export function anchorageReportDate(product: "USAT" | "USDPT" | "USDGO") {
   };
 }
 
-const USAT_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+const USAT_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: "anchorage-independent-assurance",
   product: "USAT",
   profile: "usat-v1",
@@ -55,7 +56,8 @@ const USAT_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
 // Western Union's USDPT rides the same monthly Deloitte flow; usdpt-v1 reviews
 // the July 2026 examination, whose cash row discloses uninsured FDIC balances
 // and whose money-market-funds row lists the funds by CUSIP.
-export const USDPT_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const USDPT_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: "anchorage-independent-assurance",
   product: "USDPT",
   profile: "usdpt-v1",
@@ -95,7 +97,7 @@ export const USDPT_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
   reportDateFromCandidate: anchorageReportDate("USDPT"),
 };
 
-export const ANCHORAGE_ASSURANCE_PROFILES: Record<"USAT" | "USDPT", IndependentAssuranceProfile> = {
+export const ANCHORAGE_ASSURANCE_PROFILES: Record<"USAT" | "USDPT", HtmlAssuranceProfile> = {
   USAT: USAT_INDEPENDENT_ASSURANCE_PROFILE,
   USDPT: USDPT_INDEPENDENT_ASSURANCE_PROFILE,
 };
