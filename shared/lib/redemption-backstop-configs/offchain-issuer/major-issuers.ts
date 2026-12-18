@@ -671,26 +671,42 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "usdtb-ethena": {
     ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "documented-bound", basis: "hot-buffer" },
+    ...documentedBoundSupplyFull("2026-12-18"),
+    settlementModel: "days",
     costModel: fixedFee(
       0,
       "Anchorage Covered Stablecoin Service Fee Schedule (2026-08-25): no Covered Stablecoin Service Fees are charged in connection with USDtb. This is the issuer fee only; holders remain responsible for gas or network fees",
     ),
-    reviewedAt: "2026-05-17",
     docs: [
-      sourceRefRouteCapacity("USDtb docs", "https://docs.usdtb.money/"),
-      sourceRef("USDtb reserve attestations", "https://www.anchorage.com/platform/usdtb-reserve-attestations", [
-        "capacity",
-      ]),
       sourceRef(
-        "Anchorage Covered Stablecoin Service Fee Schedule (dated 2026-08-25; reviewed 2026-10-03)",
+        "Anchorage Covered Stablecoin Terms, section 6",
+        "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms",
+        ["route", "access", "capacity", "settlement"],
+      ),
+      sourceRef("USDtb mint and redeem", "https://docs.usdtb.money/mint-and-redeem", ["route", "access"]),
+      sourceRef(
+        "Anchorage Covered Stablecoin Service Fee Schedule (dated 2026-08-25; reviewed 2026-12-18)",
         "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule",
         ["fees"],
       ),
+      sourceRef("USDtb October 2026 examination, Schedule II", "https://learn.anchorage.com/10.31.26_USDtb-Stablecoin-Attestation-Report.pdf", ["capacity"]),
+      sourceRef("USDtb backing and supply", "https://usdtb.money/api/transparency/backing-and-supply/current", ["capacity"]),
+      sourceRef("Securitize BUIDL redemption terms", "https://securitize.io/blackrock/buidl", ["capacity"]),
+      sourceRef(
+        "Circle BUIDL off-ramp for fund investors",
+        "https://www.circle.com/pressroom/circle-announces-usdc-smart-contract-for-transfers-by-blackrocks-buidl-fund-investors",
+        ["capacity"],
+      ),
+      sourceRef(
+        "Securitize and Ethena BUIDL liquidity facility, including availability limits",
+        "https://investors.securitize.io/news/news-details/2026/Securitize-and-Ethena-Launch-100-Million-Liquidity-Facility-for-BlackRocks-BUIDL/default.aspx",
+        ["capacity"],
+      ),
     ],
     notes: [
-      "Tracked USDtb metadata records a 10% USDC redemption reserve; Pharos uses that reserve slice as the documented hot-buffer lower bound and does not promote the unvalidated 30% proposal.",
+      "Anchorage redeems at par for clients only, subject to fees. It may limit, delay or suspend requests and publishes no routine T+0/T+1 settlement window or immediate redemption floor.",
+      "The 2026-10-31 examination reported 99.035% BUIDL and 0.965% demand deposits, with no USDC allocation. At 2026-12-18 14:28:47 UTC the issuer feed showed $331.48M BUIDL, $20.73M in assets in motion and 0.000458 USDC. These balances do not support the former 10% USDC buffer.",
+      "BUIDL offers daily NAV redemption. Circle's off-ramp and the Securitize/Ethena facility serve eligible fund investors. The facility launched with $25M USDC and has a conditional $100M maximum. Neither commits liquidity to USDtb holders.",
     ],
   },
   "pusd-plume": {
