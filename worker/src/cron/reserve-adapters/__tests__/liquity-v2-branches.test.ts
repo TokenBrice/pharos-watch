@@ -185,14 +185,15 @@ describe("buildLiquityV2RedemptionMetadata", () => {
     });
   });
 
-  it("degrades route status when a branch is shut down", () => {
+  it.each([undefined, new Map([["WETH", true]])])("shutdown vetoes branch capacity (%s)", (gate) => {
     const metadata = buildLiquityV2RedemptionMetadata({
       balances: [{ branch, balanceRaw: 2_000_000_000_000_000_000n }],
       redemptionFeeBps: null,
       debts: [
         branchDebt(branch, true, null),
       ],
-    });
+    }, undefined, undefined, gate);
+    expect(metadata.redemption?.capacityUsd).toBe(0);
 
     expect(metadata.redemption).toMatchObject({
       routeStatus: "degraded",
@@ -283,6 +284,7 @@ describe("buildLiquityV2RedemptionMetadata", () => {
     expect(metadata.redemption).toMatchObject({
       routeStatus: "unknown",
     });
+    expect(metadata.redemption).not.toHaveProperty("capacityUsd");
     expectWarnings({ warnings }, ["redemption-route-status-unreadable"]);
     expectWarningEffect({ warnings }, "redemption-route-status-unreadable", "degraded");
   });
@@ -676,7 +678,7 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
     expect(metadata).toMatchObject({
       totalDebtUsd: 1300,
       redemption: {
-        capacityUsd: 1300,
+        capacityUsd: 1250,
         routeStatus: "degraded",
         feeBps: 50,
       },
