@@ -98,7 +98,7 @@ export const CONFIRMED_CRON_OUTPUT_AT_SQL = `CASE
   ELSE NULL END`;
 
 /** Span bound far above any recorded attempt (longest: ~18 min, continuation lanes). */
-const MAX_CRON_ATTEMPT_SPAN_SEC = 86_400;
+export const MAX_CRON_ATTEMPT_SPAN_SEC = 86_400;
 
 /**
  * Scalar subquery: the confirmed clock of `jobRef`'s newest confirmed row, found

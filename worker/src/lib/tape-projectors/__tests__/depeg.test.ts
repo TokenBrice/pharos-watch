@@ -145,8 +145,7 @@ describe("depeg projector", () => {
 
     insert.run(3, "dai-makerdao", RECONCILIATION_SINCE - 1);
     expect(await projectDepegOpened(db)).toEqual({ projected: 0, advanced: null });
-    vi.spyOn(Date, "now").mockReturnValue((SEC - SEC % 86400 + 86400) * 1000);
-    expect(await projectDepegOpened(db, { dryRun: true })).toMatchObject({ projected: 1 });
+    expect(await projectDepegOpened(db, { dryRun: true, fullSweep: true })).toMatchObject({ projected: 1 });
     expect(await projectDepegOpened(db, { since: 0, until: RECONCILIATION_SINCE })).toEqual({
       projected: 1, advanced: RECONCILIATION_SINCE - 1,
     });

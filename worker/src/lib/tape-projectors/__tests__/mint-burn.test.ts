@@ -328,11 +328,10 @@ describe("mint_burn projector", () => {
 
     expect(await projectMintBurnLargeFlows(db, { since: SEC - 1 })).toEqual({ projected: 0, advanced: null });
     expect((await projectMintBurnLargeFlows(db, { dryRun: true })).projected).toBe(0);
-    vi.mocked(Date.now).mockReturnValue((SEC - SEC % 86400 + 86400) * 1000);
-    expect(await projectMintBurnLargeFlows(db, { dryRun: true })).toEqual({ projected: 2, advanced: null });
+    expect(await projectMintBurnLargeFlows(db, { dryRun: true, fullSweep: true })).toEqual({ projected: 2, advanced: null });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM tape_events").get()).toEqual({ n: 1 });
     for (let i = 0; i < 2; i++) {
-      expect(await projectMintBurnLargeFlows(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
+      expect(await projectMintBurnLargeFlows(db, { maxRows: 1, fullSweep: true })).toEqual({ projected: 1, advanced: SEC });
     }
     expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 0, advanced: null });
     expect(await projectMintBurnLargeFlows(db, { since: 0, dryRun: true })).toEqual({ projected: 2, advanced: null });

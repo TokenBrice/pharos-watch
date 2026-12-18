@@ -21,6 +21,8 @@ export interface ProjectorOptions {
    * depeg opened/resolved, freeze and mint/burn reconcile recent identities and sweep 90 days daily.
    */
   since?: number | null;
+  /** Shared across all scheduled classes and retries, independent of watermarks. */
+  fullSweep?: boolean;
   /** Inclusive upper bound on source-row timestamp (epoch seconds). */
   until?: number | null;
   /** Max source rows to scan in a single call. */
@@ -45,8 +47,7 @@ export const SOURCE_RECONCILIATION_LOOKBACK_SEC = 7 * 86400;
 export function sourceReconciliationSince(options?: ProjectorOptions): number {
   if (options?.since != null) return options.since;
   const now = Math.floor(Date.now() / 1000);
-  // Two half-hour slots cover late repairs even if one invocation misses its slot.
-  const fullSweep = options?.until != null || now % 86400 < 3600;
+  const fullSweep = options?.until != null || options?.fullSweep;
   return Math.max(0, now - (fullSweep ? 90 * 86400 : SOURCE_RECONCILIATION_LOOKBACK_SEC));
 }
 

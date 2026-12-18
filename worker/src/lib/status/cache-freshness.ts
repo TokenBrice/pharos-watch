@@ -1,5 +1,4 @@
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
-import { SCHEDULED_EVENT_WALL_CLOCK_LIMIT_MS } from "../cron-timeouts";
 import { logWorkerEventArgs } from "../structured-log";
 import { buildInClause } from "../db";
 import { DEX_LIQUIDITY_SERVED_GENERATION_SQL, readDexLiquidityFreshnessAge } from "../dex-liquidity";
@@ -31,7 +30,7 @@ import {
   DewsPublicationPointerReadError,
   readDewsFreshnessAge,
 } from "../dews-publication-pointer";
-import { CONFIRMED_CRON_OUTPUT_AT_SQL } from "../cron-output";
+import { CONFIRMED_CRON_OUTPUT_AT_SQL, MAX_CRON_ATTEMPT_SPAN_SEC } from "../cron-output";
 import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "../api-freshness-age";
 
 export interface CacheStatusFailure {
@@ -151,7 +150,7 @@ async function readProducerCronHistory(
   try {
     // Include a full invocation of overlap for jobs publishing across the boundary.
     // If no clean publication anchors the streak, recover all earlier evidence.
-    const overlap = SCHEDULED_EVENT_WALL_CLOCK_LIMIT_MS / 1000 + 1;
+    const overlap = MAX_CRON_ATTEMPT_SPAN_SEC + 1;
     const bounds = producerJobs.flatMap(job => [
       job, now - overlap - 3 * Math.max(CRON_INTERVALS[job], ...sentinelBackedCacheKeys
         .filter(key => getFreshnessSentinelProducerJob(key) === job)
