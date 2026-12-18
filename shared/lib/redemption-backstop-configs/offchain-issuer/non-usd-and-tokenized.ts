@@ -70,12 +70,14 @@ const vnxGitbookBase: RedemptionBackstopConfig = {
 /** Historical AllUnity issuer-redemption shape; CHFAU has a separately reviewed fee policy below. */
 const allunityBase: RedemptionBackstopConfig = {
   ...issuerBase,
+  settlementModel: "days",
   ...reviewedDirectRedemptionSupplyFull,
   costModel: undisclosedReviewedFee("Direct 1:1 redemption through AllUnity; public fee schedule not disclosed"),
   docs: [
     sourceRefRouteCapacity("AllUnity whitepaper", "https://allunity.com/whitepaper/"),
     sourceRef("AllUnity trust center", "https://allunity.com/trust-center/", ["capacity"]),
   ],
+  notes: ["AllUnity gives verified institutions no bank-credit deadline and targets five business days for other holders' compliance checks after document verification."],
 };
 
 export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
@@ -149,6 +151,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "cadc-cad-coin": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
       0,
@@ -158,7 +161,9 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRefRouteCapacity("CADC FAQ", "https://faq.paytrie.com/col/cadc-faqs"),
       sourceRef("Loon website", "https://loon.finance/", ["route"]),
       sourceRef("Loon support centre (reviewed 2026-10-03)", "https://loon.finance/support-centre/", ["fees"]),
+      sourceRef("Loon Terms of Service section 17(j) on order timing", "https://loon.finance/terms-of-service", ["settlement"]),
     ],
+    notes: ["Loon executes accepted orders as soon as commercially reasonable and allows for payment-system and compliance delays."],
   },
   "vgbp-vnx": {
     ...vnxGitbookBase,
@@ -214,6 +219,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "tryb-bilira": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee(
       "BiLira Kripto's published deposit/withdrawal tariff lists Banka Transferi as Ücretsiz (free) for both directions, reviewed 2026-10-05. The known zero applies only to that issuer-platform bank-transfer leg, not the complete TRYB redemption: crypto withdrawal charges vary by network, and holder gas, conversion applicability, third-party commissions and taxes remain separate and unquantified. No all-in zero fee or route-wide ceiling is asserted.", "documented-variable",
@@ -221,7 +227,9 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     docs: [
       sourceRefRouteCapacity("BiLira TRYB page", "https://www.bilira.co/en/product/tryb-stablecoin"),
       sourceRef("BiLira Kripto deposit/withdrawal tariff (reviewed 2026-10-05)", "https://kripto.bilira.co/komisyonlar-ve-ucretler/ucretler", ["fees"]),
+      sourceRef("BiLira TRYB Terms of Use section 3.2 on bank withdrawals", "https://www.bilira.co/en/legal-information/tryb-terms-of-use", ["settlement"]),
     ],
+    notes: ["BiLira instructs its bank to transfer TRY after a confirmed sale without specifying when the customer's account will be credited."],
   },
   "tgbp-tokenised": {
     ...issuerBase,
@@ -288,6 +296,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "idrt-rupiah-token": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: {
       ...documentedVariableFee(
@@ -321,8 +330,9 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       ),
     ],
     notes: [
+      "Rupiah Token estimates bank receipt in under one working hour depending on the queue, with withdrawals limited to 08:00-17:00 on weekdays excluding national holidays.",
       "Re-reviewed 2026-10-09: the issuer fee FAQ binds 0.5% plus IDR 6,500 for a bank transfer when applicable. The component conservatively includes that conditional charge for one transfer; it does not assert that every scored request uses exactly one payout.",
-      "The retained 50 bps minimum is a floor, not an all-in ceiling. No feeBpsMax, minFeeUsd or gasOrBridgeCostUsd is invented. Captured IDR/USD conversion is supported, but payout cardinality, charge applicability and any remaining bank charges are not bound; cost stays unresolved. Capacity, settlement and holder eligibility are unchanged.",
+      "The retained 50 bps minimum is a floor, not an all-in ceiling. No feeBpsMax, minFeeUsd or gasOrBridgeCostUsd is invented. Captured IDR/USD conversion is supported, but payout cardinality, charge applicability and any remaining bank charges are not bound; cost stays unresolved. Capacity and holder eligibility are unchanged.",
     ],
   },
   "idrx-idrx": {
@@ -430,6 +440,8 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRefRouteCapacity("AllUnity whitepaper", "https://allunity.com/whitepaper/"),
       sourceRef("AllUnity trust center", "https://allunity.com/trust-center/", ["capacity"]),
       sourceRef("AllUnity ecosystem (reviewed 2026-10-03)", "https://allunity.com/ecosystem", ["fees"]),
+      sourceRef("AllUnity Mint Platform terms, annex section 2.2 on bank payment", "https://framerusercontent.com/assets/LL1R6F0Eu0cvvBOEaZSA3z0BAI.pdf", ["settlement"]),
+      sourceRef("AllUnity Redemption Policy section 4.3 for other holders", "https://framerusercontent.com/assets/keEVPCLx5HJ504alVRJUCVRjBz0.pdf", ["settlement"]),
     ],
   },
   "chfau-allunity": {
@@ -443,13 +455,11 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRefRouteCapacity("AllUnity whitepaper", "https://allunity.com/whitepaper/"),
       sourceRef("AllUnity trust center", "https://allunity.com/trust-center/", ["capacity"]),
       sourceRef(
-        "AllUnity Redemption Policy, section 3.5",
+        "AllUnity Redemption Policy, sections 3.5 and 4.3",
         "https://framerusercontent.com/assets/keEVPCLx5HJ504alVRJUCVRjBz0.pdf",
-        ["fees"],
+        ["fees", "settlement"],
       ),
-    ],
-    notes: [
-      "AllUnity Redemption Policy section 4.3 aims to complete the process within five business days after documentation is fully received and verified; this is a target, not a guaranteed bank-credit deadline. Retain the platform's reviewed direct-redemption treatment pending a platform-wide owner ruling on settlement aims.",
+      sourceRef("AllUnity Mint Platform terms, annex section 2.2 on bank payment", "https://framerusercontent.com/assets/LL1R6F0Eu0cvvBOEaZSA3z0BAI.pdf", ["settlement"]),
     ],
   },
   "usda-anzens": {
@@ -518,6 +528,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "cash-phantom": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: {
       ...documentedVariableFee("Swap from Cash account into other stablecoins on Solana (USDT, USDG, PYUSD): 0.85%", "documented-variable"),
@@ -527,7 +538,9 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRefRouteCapacity("CASH overview", "https://www.usecash.xyz/"),
       sourceRefRouteCapacityFees("Bridge issuance FAQ", "https://apidocs.bridge.xyz/platform/issuance/faq"),
       sourceRef("Phantom Cash fees", "https://help.phantom.com/hc/en-us/articles/44800531617939-Cash-fees", ["fees"]),
+      sourceRef("Bridge Stablecoin Terms section 3 on redemption processing", "https://bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
     ],
+    notes: ["Bridge allows two business days to process redemption after confirming compliance, subject to delays beyond its reasonable control."],
   },
   "sbc-brale": {
     ...issuerBase,
@@ -559,6 +572,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "m-m0": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee(
       "MXON's public service terms require separate written counterparty agreements, and M0's primary-market liquidity guide requires issuer onboarding; neither retrieved disclosure publishes a binding direct M institutional redemption fee or all-in cost maximum. SwapFacility no-trading-fee extension conversions and onchain minter-debt burns are different routes", "documented-variable",
@@ -566,10 +580,11 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     docs: [
       sourceRefRouteCapacityAccess("M0 FAQ", "https://www.m0.org/faq"),
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
-      sourceRef("MXON website terms: separate counterparty service agreements (observed 2026-10-10T23:34:49Z; L31M)", "https://www.mxon.co/terms-of-use", ["fees", "access"]),
+      sourceRef("MXON website terms: separate counterparty service agreements (observed 2026-10-10T23:34:49Z; L31M)", "https://www.mxon.co/terms-of-use", ["fees", "access", "settlement"]),
       sourceRef("M0 primary-market issuer onboarding and distinct SwapFacility conversions (observed 2026-10-10T23:34:49Z; L31M)", "https://docs.m0.org/build/accessing-liquidity", ["fees", "access"]),
     ],
     notes: [
+      "MXON requires separate written agreements with counterparties and publishes no settlement deadline for direct M redemption.",
       "Base $M liquidity is institution-facing; most end users access M0 liquidity through branded extensions and integrations rather than direct M redemption",
       "Cost-only disclosure review observed 2026-10-10T23:34:49Z by Sol curation campaign 2026-10-11 (L31M): MXON Website Terms of Use section 2 places services under separate written agreements. The terms print Last updated: March 2026, without an exact day; no precise evidence date or fee value is inferred. This review does not refresh capacity, settlement, access configuration or the older composed-wrap checkpoint",
       "The prior direct-wrapper composition is removed because the reviewed current WrappedMToken entrypoints are facility-only; no ordinary-holder native-M facility permission or current exact composite execution receipt was established.",
@@ -620,6 +635,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "musd-metamask": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: undisclosedReviewedFee(
       "MetaMask USD is issued 1:1 by Bridge on top of M0 reserve infrastructure; public redemption fees are not disclosed",
@@ -627,14 +643,17 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     docs: [
       sourceRefRouteCapacity("MetaMask USD introduction", "https://musd.to/blog"),
       sourceRefRouteCapacityFees("Bridge issuance FAQ", "https://apidocs.bridge.xyz/platform/issuance/faq"),
+      sourceRef("Bridge Stablecoin Terms section 3 on redemption processing", "https://bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
       sourceRef("M0 FAQ", "https://www.m0.org/faq", ["capacity", "access"]),
     ],
     notes: [
+      "Bridge allows two business days to process redemption after confirming compliance, subject to delays beyond its reasonable control.",
       "Modeled as MetaMask's documented Bridge issuer rail on top of M0 reserve infrastructure rather than as a continuously measured live cash-buffer route",
     ],
   },
   "thbill-theo": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     outputAssetType: "stable-basket",
     outputAssets: ["usdc-circle", "usdt-tether"],
@@ -649,7 +668,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     notes: [
       "Payout identity reviewed 2026-09-30: Theo explicitly says holders receive USDC or USDT, not underlying fund units or Treasury securities.",
       "Direct minting and redemption require KYC/KYB. Current mint-and-redeem documentation confirms the stablecoin payout without promising fund-unit delivery.",
-      "Timing source discrepancy reviewed 2026-10-09 by Sol curation campaign 2026-10-09 (Lane33Hyperithm): product documentation says redemption is T+1, while the product page advertises T+0 and 24/7 settlement. Neither is adopted as an unconditional exact-route SLA; no current primary support for the former T+4 underlying-settlement assertion was established.",
+      "Theo advertises T+0 settlement, but its product documentation reviewed 2026-10-09 specifies T+1 for direct redemption.",
     ],
   },
   "aeur-anchored-coins": {
@@ -720,6 +739,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "eurr-stablr": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     routeStatus: "suspended",
     reviewedAt: "2026-10-07",
@@ -741,7 +761,9 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRefRouteCapacityFees("What is EURR", "https://docs.stablr.com/docs/what-is-eurr"),
       sourceRefRouteCapacity("StablR overview", "https://docs.stablr.com/docs/overview"),
       sourceRef("StablR suspension update (rendered 24 June 2026; reviewed 2026-10-07)", "https://www.stablr.com/insights/notification-update-24-06-2025", ["route", "access"]),
+      sourceRef("StablR EURR white paper v3.2 section 3.4 on payment processing", "https://www.stablr.com/whitepaper/StablR_EMI_Whitepaper_EURR_V3.2.pdf", ["settlement"]),
     ],
+    notes: ["StablR allows 24 hours after onboarding checks to process payment without specifying when the holder receives euros."],
   },
   "emxn-telcoin": {
     ...issuerBase,
