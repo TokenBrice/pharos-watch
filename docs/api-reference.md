@@ -1106,10 +1106,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.64",
-    "versionLabel": "v4.64",
-    "currentVersion": "4.64",
-    "currentVersionLabel": "v4.64",
+    "version": "4.65",
+    "versionLabel": "v4.65",
+    "currentVersion": "4.65",
+    "currentVersionLabel": "v4.65",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,
@@ -1167,7 +1167,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.67",
+  "currentVersion": "8.68",
   "methodologyVersion": "10.65"
 }
 ```
@@ -1186,7 +1186,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.67"
+  "methodologyVersion": "8.68"
 }
 ```
 
@@ -1204,8 +1204,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.67",
-  "methodologyVersion": "8.67"
+  "currentVersion": "8.68",
+  "methodologyVersion": "8.68"
 }
 ```
 

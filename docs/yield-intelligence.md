@@ -8,7 +8,7 @@ Risk-adjusted yield tracking and ranking for yield-bearing stablecoins and curat
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-yield-methodology -->`v8.67`<!-- GENERATED-END: methodology-version-yield-methodology -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-yield-methodology -->`v8.68`<!-- GENERATED-END: methodology-version-yield-methodology -->
 - **Public changelog page:** `/methodology/yield-changelog/`
 - **Canonical source:** `shared/lib/methodology-versions/registry.ts`
 
@@ -112,7 +112,7 @@ When `fullProfitUnlockDate` is no longer in the future, the current unlock rate 
 
 #### Special-case Tier 1 estimator: LUSD / B.Protocol Stability Pool
 
-LUSD also has a deterministic on-chain estimator for the Liquity v1 Stability Pool via B.Protocol. This row is intentionally conservative and is labeled `B.Protocol Stability Pool (LQTY only)`.
+LUSD also has a deterministic on-chain estimator for the Liquity v1 Stability Pool via B.Protocol. This row is intentionally conservative and is labeled `B.Protocol Stability Pool (LQTY only)`. Since v8.68, its TVL and reward APR denominator use a fresh admitted USD price for LUSD (withholding `sourceTvlUsd` / APR when unpriced) rather than raw token quantity, alongside chain-scoped pool matching, explicit-pin `underlyingTokens` verification, fail-closed duplicate ownership detection, and unified three-clock freshness admission across full, summary, coin, and history endpoints.
 
 **Reads:**
 
@@ -136,9 +136,9 @@ Liquity V2 uses a deterministic branch reader (`fetchLiquityV2StabilityPoolSourc
 
 | Coin           | Chain    | Branches         | Source key             | Label                                        |
 | -------------- | -------- | ---------------- | ---------------------- | -------------------------------------------- |
-| `bold-liquity` | Ethereum | wstETH, WETH, rETH | `onchain:bold-liquity` | `Liquity V2 Stability Pools (interest-only)` |
+| `bold-liquity` | Ethereum | wstETH, WETH, rETH | `onchain:bold-liquity` | `Liquity V2 Stability Pools (interest-only) - APR` |
 
-This row publishes `yieldType: lending-vault`, and `sourceTvlUsd` is the total deposit token held across the deployment's Stability Pools. BOLD is not yield-bearing itself — the Stability Pool is the deposit venue, as with LUSD — so it is a standalone source-registry entry rather than a yield-bearing manifest asset. (`bd-basedollar` previously shared this reader; its live entry was retired on 2026-11-24 upon delisting while `onchain:bd-basedollar` remains in `YIELD_SOURCE_KEY_ROUTES` for historical row attribution.)
+This row publishes `yieldType: lending-vault`, and `sourceTvlUsd` is the total deposit token held across the deployment's Stability Pools valued with a fresh admitted USD price (null when unpriced, v8.68). BOLD is not yield-bearing itself — the Stability Pool is the deposit venue, as with LUSD — so it is a standalone source-registry entry rather than a yield-bearing manifest asset. (`bd-basedollar` previously shared this reader; its live entry was retired on 2026-11-24 upon delisting while `onchain:bd-basedollar` remains in `YIELD_SOURCE_KEY_ROUTES` for historical row attribution.)
 
 This row is what keeps BOLD off its own wrapper's numbers. `bold-liquity` has no curated DeFiLlama pool and no variant-map entry: the tracked Yearn `yBOLD` wrapper owns the Yearn venue, and its linked-variant projection reaches BOLD only as a lower-evidence `lending-opportunity` alternative.
 

@@ -1234,8 +1234,8 @@ describe("fetchJupUsdReserves", () => {
   it.each([
     ["a fresh matching snapshot", {}, null],
     ["duplicate rows", { holdings: Array(2).fill({ name: "USDC", amount: "500000", decimals: 6 }) }, null],
-    ["a substitution", { holdings: [{ ...dataPayload.holdings[0], name: "USDtb" }] }, "diverges"],
-    ["a different mint", { holdings: [{ ...dataPayload.holdings[0], mint: "other" }] }, "diverges"],
+    ["a substitution", { holdings: [{ ...singleUsdcBook().holdings[0], name: "USDtb" }] }, "diverges"],
+    ["a different mint", { holdings: [{ ...singleUsdcBook().holdings[0], mint: "other" }] }, "diverges"],
     ["a rescaled row", { holdings: [{ name: "USDC", amount: "1000", decimals: 3 }] }, "diverges"],
     ["a stale snapshot", { timestamp: 1_775_000_000_000 }, "s old"],
     ["a divergent snapshot", { totalSupply: "1100000" }, "diverges"],

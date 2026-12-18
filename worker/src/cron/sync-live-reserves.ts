@@ -542,11 +542,15 @@ export async function syncLiveReserves(
     adapterLatency: telemetry.finalize(),
     adapterTelemetryProgress: telemetry.progress(),
   });
-  const metadata = JSON.parse(result.metadata ?? "{}");
+  const parsedMetadata: unknown = JSON.parse(result.metadata ?? "{}");
+  const metadata: Record<string, unknown> = parsedMetadata && typeof parsedMetadata === "object" && !Array.isArray(parsedMetadata)
+    ? Object.fromEntries(Object.entries(parsedMetadata))
+    : {};
+  const finalizationDeadlineMs = typeof metadata.finalizationDeadlineMs === "number" ? metadata.finalizationDeadlineMs : undefined;
   if (checkpointIdentity && queueResult.counts.deferredCoins === 0) {
     const accepted = await sealAcceptedReserveGeneration(
       db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result,
-      undefined, { signal, deadlineMs: metadata.finalizationDeadlineMs },
+      undefined, { signal, deadlineMs: finalizationDeadlineMs },
     );
     if (accepted) {
       metadata.acceptedReserveGenerationId = accepted.generationId;

@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.65",
+    "title": "Hold systemic-failure runs and keep output impairment over live-open overrides",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Systemic zero-resolved redemption runs now hold publication before writing so the prior accepted generation is retained (impairment-only runs still publish). Output-asset impairment is always evaluated alongside own-asset incidents so a live-open override on an own-asset incident cannot mask an impaired payout asset. ERC-4626 projections preserve `capacityState` and `outputAssetKeys`, and basket-output availability ignores raw snapshot valuation on routes governed by `unused-live-redemption-telemetry`.",
+    "impact": [
+      "In `worker/src/cron/sync-redemption-backstops.ts`, the systemic zero-resolved failure check runs prior to `upsertRedemptionBackstopSnapshots`, keeping the previous accepted generation on catastrophic resolver failure while continuing to publish impairment-only censuses.",
+      "In `worker/src/lib/redemption-backstop/availability.ts` and `route-status.ts`, both own-asset and output-asset impairment records are retained during route-status merging so an impaired payout asset always wins over live-open evidence. Basket-output availability also skips raw snapshot valuation on non-`reserve-sync-metadata` routes tagged with `unused-live-redemption-telemetry`.",
+      "In `worker/src/cron/reserve-adapters/erc4626-redemption-capacity.ts`, `capacityState` (leaving unquantified amounts omitted instead of zero) and `outputAssetKeys` are preserved through nested projection. Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 00:00:00 UTC (1797552000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.64",
     "title": "Mask unused reserve telemetry and withdraw unsupported USDtb and reUSD buffers",
     "date": "2026-12-18",
