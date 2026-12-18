@@ -20,6 +20,7 @@ import {
   SafetyScorePublicationIdentitySchema,
   type SafetyScorePublicationIdentity,
 } from "@shared/types/safety-score-publication";
+import type { OverloadRetryOptions } from "./d1-overload-retry";
 import { getCache, setCache } from "./db-cache";
 import {
   SAFETY_SCORE_V9_CACHE_KEYS,
@@ -218,12 +219,13 @@ export async function loadActiveAlertSafetySourceAssessment(
   db: D1Database,
   nowSec: number,
   signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<AlertSafetySourceAssessment> {
   // Alert reads stay on the compact accepted projection. A missing, old or
   // invalid envelope suppresses alerts; it never inflates the full publication.
   const [healthRead, sourceRead] = await Promise.allSettled([
-    getCache(db, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth, signal),
-    getCache(db, ALERT_SAFETY_V9_SOURCE_CACHE_KEY, signal),
+    getCache(db, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth, signal, undefined, options),
+    getCache(db, ALERT_SAFETY_V9_SOURCE_CACHE_KEY, signal, undefined, options),
   ]);
   const cachedRaw = sourceRead.status === "fulfilled" ? sourceRead.value : null;
   const cached = parsePersistedAlertSafetyV9SourceEnvelope(cachedRaw);

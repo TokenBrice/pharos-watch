@@ -1338,6 +1338,38 @@ describe("dispatchTelegramAlerts", () => {
     expect(progressUpdates[progressUpdates.length - 1]).toMatchObject({ stage: "complete" });
   });
 
+  it.each([true, false])("waits on planning overload and preserves cancellation (%s)", async (abort) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const controller = new AbortController();
+    const error = Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+    const { db, operations } = createBaseDispatchHarness([{ operation: "active-snoozes", error, remaining: 4 }]);
+    const pending = dispatchTelegramAlerts(db, "bot-token", controller.signal);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(operations).toHaveLength(1);
+    if (abort) {
+      controller.abort(Error("deadline"));
+      await expect(pending).rejects.toBe(controller.signal.reason);
+      expectNoSends();
+      return;
+    }
+    await vi.runAllTimersAsync();
+    expect(JSON.parse((await pending).metadata).deliveryV2.planningErrors).toEqual(["source-loading:d1"]);
+    expect(parseLogRecords(log)).toContainEqual(expect.objectContaining({ errorClass: "d1", reason: "d1-resource-window" }));
+  });
+
+  it("keeps retries short near the dispatch deadline", async () => {
+    mockShouldAttemptFetch.mockImplementationOnce(async () => {
+      vi.setSystemTime(Date.now() + TELEGRAM_DISPATCH_SOFT_DEADLINE_MS - 10_000);
+      return true;
+    });
+    const error = Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+    const harness = createBaseDispatchHarness([{ operation: "active-snoozes", error }]);
+    const pending = dispatchMetadata(harness);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(harness.operations.filter(row => row.operation === "active-snoozes")).toHaveLength(2);
+    expect((await pending).deliveryV2.planningErrors).toEqual([]);
+  });
+
   it.each([true, false])("propagates signal/source aborts before delivery (%s)", async (preAborted) => {
     const controller = new AbortController();
     const error = new DOMException("dispatch deadline", "AbortError");

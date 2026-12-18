@@ -129,11 +129,15 @@ export interface DetailWriteFailureObservation {
 export async function loadDetailWriteFailures(
   db: D1Database,
   nowSec: number,
+  signal?: AbortSignal,
 ): Promise<DetailWriteFailureObservation[]> {
+  const waitBudgetUntilMs = Date.now() + 60_000;
+  const retryOptions = { get waitOutResourceWindow() { return Date.now() < waitBudgetUntilMs; } };
+  const retry = <T>(query: () => Promise<T>) => runWithOverloadRetry(query, 3, signal, retryOptions);
   const markerRange = keyPrefixRange(DETAIL_WRITE_FAILURE_KEY_PREFIX);
   // Retain unresolved evidence for active coins, bounded to one row per ID.
   // Non-active and orphan markers expire; cap that cleanup independently of recovery.
-  await runWithOverloadRetry(() =>
+  await retry(() =>
     db
       .prepare(
         `DELETE FROM cache WHERE rowid IN (
@@ -151,7 +155,7 @@ export async function loadDetailWriteFailures(
       .run(),
   );
 
-  const rows = await runWithOverloadRetry(() =>
+  const rows = await retry(() =>
     db
       .prepare("SELECT key, value, updated_at FROM cache WHERE key >= ? AND key < ?")
       .bind(...markerRange)
@@ -171,7 +175,7 @@ export async function loadDetailWriteFailures(
       [...new Set(detailKeyByMarkerKey.values())],
       (inClauseSql) => `SELECT key, updated_at FROM cache WHERE key IN (${inClauseSql})`,
       async (sql, binds) => {
-        const detailRows = await runWithOverloadRetry(() =>
+        const detailRows = await retry(() =>
           db
             .prepare(sql)
             .bind(...binds)
@@ -200,7 +204,7 @@ export async function loadDetailWriteFailures(
   // Fence cleanup to the scanned marker, including same-second replacements,
   // and recheck recovery in the DELETE rather than trusting the earlier read.
   for (const chunk of chunkArray(recoveredMarkers, Math.floor(D1_MAX_BOUND_PARAMETERS / 4))) {
-    const deleted = await runWithOverloadRetry(() =>
+    const deleted = await retry(() =>
       db
         .prepare(
           `WITH recovered(marker_key, marker_updated_at, marker_value, detail_key) AS (
@@ -221,7 +225,7 @@ export async function loadDetailWriteFailures(
     );
     if (deleted.meta.changes !== chunk.length) {
       const inClause = buildInClause(chunk.map((row) => row.key));
-      const retained = await runWithOverloadRetry(() => db
+      const retained = await retry(() => db
         .prepare(`SELECT key, value, updated_at FROM cache WHERE key IN (${inClause.sql})`)
         .bind(...inClause.binds)
         .all<(typeof markerRows)[number]>());
@@ -528,8 +532,8 @@ async function alertOnFreshnessTransitions(params: {
   credentialsMissing?: boolean;
 }> {
   const [stateCache, alertCache] = await Promise.all([
-    getCache(params.db, WATCHDOG_STATE_KEY, params.signal),
-    getCache(params.db, WATCHDOG_ALERT_KEY, params.signal),
+    getCache(params.db, WATCHDOG_STATE_KEY, params.signal, undefined, { waitOutResourceWindow: true }),
+    getCache(params.db, WATCHDOG_ALERT_KEY, params.signal, undefined, { waitOutResourceWindow: true }),
   ]);
   const previous = parseProducerFreshnessState(stateCache?.value);
   const next: ProducerFreshnessState = {};
@@ -579,7 +583,7 @@ async function alertOnFreshnessTransitions(params: {
   if (stale.length === 0 && recovered.length === 0) {
     // No reader keys on this row's clock, so an unchanged state needs no write.
     const serialized = JSON.stringify(next);
-    if (serialized !== stateCache?.value) await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal);
+    if (serialized !== stateCache?.value) await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal, { waitOutResourceWindow: true });
     return { stale, recovered, sent: false, cooldown: false };
   }
   const lastAlertAt = Number(alertCache?.value);
@@ -607,8 +611,8 @@ async function alertOnFreshnessTransitions(params: {
   if (!delivery.ok) {
     return { stale, recovered, sent: false, cooldown: false, deliveryFailed: true };
   }
-  await setCache(params.db, WATCHDOG_STATE_KEY, JSON.stringify(next), params.signal);
-  await setCache(params.db, WATCHDOG_ALERT_KEY, String(params.nowSec), params.signal);
+  await setCache(params.db, WATCHDOG_STATE_KEY, JSON.stringify(next), params.signal, { waitOutResourceWindow: true });
+  await setCache(params.db, WATCHDOG_ALERT_KEY, String(params.nowSec), params.signal, { waitOutResourceWindow: true });
   return { stale, recovered, sent: true, cooldown: false };
 }
 
@@ -629,7 +633,8 @@ async function alertOnDepegNoticeTransitions(params: {
   }
   try {
     const [state, delivery] = await Promise.all([
-      getCache(params.db, stateKey, params.signal), getCache(params.db, deliveryKey, params.signal),
+      getCache(params.db, stateKey, params.signal, undefined, { waitOutResourceWindow: true }),
+      getCache(params.db, deliveryKey, params.signal, undefined, { waitOutResourceWindow: true }),
     ]);
     const stored: unknown = state?.value ? JSON.parse(state.value) : {};
     if (!stored || typeof stored !== "object" || Array.isArray(stored) ||
@@ -640,7 +645,7 @@ async function alertOnDepegNoticeTransitions(params: {
     const next = Object.fromEntries(Object.entries(previous).filter(([id]) => ids.has(id)));
     // Persist known exits even when delivery is blocked; new entries wait for successful delivery.
     if (Object.keys(next).length !== Object.keys(previous).length || !state) {
-      await setCache(params.db, stateKey, JSON.stringify(next), params.signal);
+      await setCache(params.db, stateKey, JSON.stringify(next), params.signal, { waitOutResourceWindow: true });
     }
     const entered = active.filter((notice) => !next[notice.id]);
     if (entered.length === 0) return { sent: false, pending: false, reason: null };
@@ -656,8 +661,8 @@ async function alertOnDepegNoticeTransitions(params: {
     const result = await deliverOperatorAlert(params.operatorTelegramCreds, `${OPERATOR_ALERT_HEADER}${text}`, params.signal);
     if (!result.ok) return held("operator-notice-delivery-failed");
     for (const notice of entered) next[notice.id] = true;
-    await setCache(params.db, stateKey, JSON.stringify(next), params.signal);
-    await setCache(params.db, deliveryKey, String(params.nowSec), params.signal);
+    await setCache(params.db, stateKey, JSON.stringify(next), params.signal, { waitOutResourceWindow: true });
+    await setCache(params.db, deliveryKey, String(params.nowSec), params.signal, { waitOutResourceWindow: true });
     return { sent: true, pending: false, reason: null };
   } catch (error) {
     rethrowIfAborted(error, params.signal);
@@ -702,7 +707,7 @@ export async function runCronStalenessWatchdog(
   }
 
   const [detailWriteFailures, safetyPublication, canaryWatch, probeWatch] = await Promise.all([
-    loadDetailWriteFailures(db, nowSec),
+    loadDetailWriteFailures(db, nowSec, signal),
     loadSafetyScoreV9PublicationHealth(db, signal).then(
       (health) => ({ ok: true as const, health }),
       (error: unknown) => {

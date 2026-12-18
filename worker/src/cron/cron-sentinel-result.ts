@@ -5,7 +5,7 @@ import { getCaches, setCacheIfNewer } from "../lib/db-cache";
 import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
 import { stripSensitive } from "../lib/safe-error-message";
 import { sanitizeBoundedMetadata } from "../lib/sensitive-metadata";
-import { isRetriableD1OverloadError } from "../lib/d1-overload-retry";
+import { isRetriableD1OverloadError, runWithOverloadRetry } from "../lib/d1-overload-retry";
 import type { CronResult } from "../lib/cron-logger";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { CRON_SENTINEL_RULE_IDS, type CronSentinelRuleSource } from "./cron-sentinel-rules";
@@ -254,14 +254,22 @@ export async function runCronSentinelSources(
   throwIfAborted(signal);
   const allSources = [...new Set(Object.values(SOURCES_BY_MODE).flat())];
   const keys = allSources.map((source) => `cron-sentinel:source:${source}`);
-  let saved = await getCaches(db, keys);
+  // Cap sequential 10s resource-window waits inside a 120s budget (well under
+  // cron-sentinel's 780s timeout) so sustained refusals keep partial results.
+  const waitBudgetUntilMs = Date.now() + 120_000;
+  const retry = {
+    get waitOutResourceWindow() {
+      return Date.now() < waitBudgetUntilMs;
+    },
+  };
+  let saved = await getCaches(db, keys, signal, retry);
   // Bootstrap from retained source-specific history once; other modes must not
   // clear warnings that were recorded before per-source cache state existed.
   let seeded = false;
   for (const source of allSources) {
     const key = `cron-sentinel:source:${source}`;
     if (saved.has(key)) continue;
-    const previous = await db.prepare(`
+    const previous = await runWithOverloadRetry(() => db.prepare(`
       SELECT source_result, started_at FROM (
         SELECT started_at,
           CASE WHEN json_valid(metadata) THEN json_extract(metadata, ?) END AS source_result
@@ -270,7 +278,7 @@ export async function runCronSentinelSources(
       WHERE CASE WHEN json_valid(source_result)
         THEN json_extract(source_result, '$.status') IN ('ok', 'degraded', 'error') ELSE 0 END
       ORDER BY started_at DESC LIMIT 1
-    `).bind(`$.sources."${source}"`).first<{ source_result: string; started_at: number }>();
+    `).bind(`$.sources."${source}"`).first<{ source_result: string; started_at: number }>(), 3, signal, retry);
     if (!previous) continue;
     const result = parseJsonObjectWithSchema(previous.source_result, HistoricalSourceResultSchema);
     if (!result) continue;
@@ -281,10 +289,10 @@ export async function runCronSentinelSources(
       ...result,
       itemCount: result.itemCount ?? 0,
       metadata: JSON.stringify(result.metadata ?? null),
-    }), observedAt, signal);
+    }), observedAt, signal, retry);
     seeded = true;
   }
-  if (seeded) saved = await getCaches(db, keys);
+  if (seeded) saved = await getCaches(db, keys, signal, retry);
   const evaluations = [...sources];
   // One extra, oldest failed daily source per invocation; producer-adjacent
   // sources retain their native execution points. All modes share the job lease.
@@ -315,7 +323,7 @@ export async function runCronSentinelSources(
     // Persist admission before retry work: cancellation or a neutral/locked
     // result cannot hot-loop, and never renews the failed observation's clock.
     if (previous?.status === "error" && row) {
-      await setCacheIfNewer(db, key, JSON.stringify({ ...previous, attempt }), row.updatedAt, signal);
+      await setCacheIfNewer(db, key, JSON.stringify({ ...previous, attempt }), row.updatedAt, signal, retry);
     }
     let result: CronResult;
     let keepPrevious = false;
@@ -337,7 +345,7 @@ export async function runCronSentinelSources(
       const notStored = "; attempt metadata not stored";
       let stored = false;
       try {
-        stored = (await setCacheIfNewer(db, key, JSON.stringify({ ...previous, attempt }), row.updatedAt, signal)).written;
+        stored = (await setCacheIfNewer(db, key, JSON.stringify({ ...previous, attempt }), row.updatedAt, signal, retry)).written;
       } catch (error) {
         rethrowIfAborted(error, signal);
       }
@@ -346,7 +354,7 @@ export async function runCronSentinelSources(
     }
     if (result.status === "skipped_neutral" || result.status === "skipped_locked" || result.aborted) {
       if (previous?.status === "error" && row) {
-        await setCacheIfNewer(db, key, JSON.stringify({ ...previous, attempt }), row.updatedAt, signal);
+        await setCacheIfNewer(db, key, JSON.stringify({ ...previous, attempt }), row.updatedAt, signal, retry);
       }
       continue;
     }
@@ -359,9 +367,9 @@ export async function runCronSentinelSources(
       itemCount: result.itemCount ?? 0,
       metadata: JSON.stringify(metadata),
       ...(result.error ? { error: stripSensitive(result.error).slice(0, 500) } : {}),
-    }), nowSec, signal);
+    }), nowSec, signal, retry);
   }
-  saved = await getCaches(db, keys);
+  saved = await getCaches(db, keys, signal, retry);
   throwIfAborted(signal);
   const results: CronSentinelSourceResult[] = [];
   for (const source of allSources) {

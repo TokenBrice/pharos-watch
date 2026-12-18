@@ -1,4 +1,7 @@
 import { TELEGRAM_ALERT_POLICY, TELEGRAM_ALERT_TTL_SEC } from "@shared/lib/telegram-delivery-policy";
+import { runWithOverloadRetry } from "../../../lib/d1-overload-retry";
+import { TELEGRAM_DISPATCH_SOFT_DEADLINE_MS } from "../../../telegram/common/constants";
+import { telegramPlanningOptions, type TelegramPlanningOptions } from "../dispatch/dispatch-telegram-state";
 import { chunkArray, executeAtomicBatch } from "../../../lib/db";
 import { D1_BATCH_SIZE } from "../../../lib/constants";
 import { getCache, prepareCacheUpsert, setCache } from "../../../lib/db-cache";
@@ -39,22 +42,22 @@ function isRealtimeFreezeAlert(event: FreezeAlert): boolean {
     event.amountUsdAtEvent >= TELEGRAM_ALERT_POLICY.freeze.realtimeMinAmountUsd;
 }
 
-async function loadFreezeAudienceScope(db: D1Database, nowSec: number) {
+async function loadFreezeAudienceScope(db: D1Database, nowSec: number, options: TelegramPlanningOptions) {
   const [globalRow, stablecoinRows] = await Promise.all([
-    db.prepare(
+    runWithOverloadRetry(() => db.prepare(
       `SELECT 1 AS present FROM telegram_subscribers
         WHERE global_alert_freeze = 1
           AND (alert_snooze_until_ts IS NULL OR alert_snooze_until_ts <= ?)
         LIMIT 1`,
-    ).bind(nowSec).first<{ present: number }>(),
-    db.prepare(
+    ).bind(nowSec).first<{ present: number }>(), 3, options.signal, options),
+    runWithOverloadRetry(() => db.prepare(
       `SELECT DISTINCT sub.stablecoin_id
          FROM telegram_subscriptions sub
          JOIN telegram_subscribers s ON s.chat_id = sub.chat_id
         WHERE sub.alert_freeze = 1
           AND (s.alert_snooze_until_ts IS NULL OR s.alert_snooze_until_ts <= ?)
           AND (sub.alert_snooze_until_ts IS NULL OR sub.alert_snooze_until_ts <= ?)`,
-    ).bind(nowSec, nowSec).all<{ stablecoin_id: string }>(),
+    ).bind(nowSec, nowSec).all<{ stablecoin_id: string }>(), 3, options.signal, options),
   ]);
   return {
     hasGlobalAudience: globalRow != null,
@@ -68,18 +71,18 @@ async function loadFreezeAudienceScope(db: D1Database, nowSec: number) {
  * possible audience is cursor-advanced without a job (no historical alerts for
  * later subscribers).
  */
-export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number): Promise<FreezeJobDetection> {
+export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number, options: TelegramPlanningOptions = {}): Promise<FreezeJobDetection> {
   const empty = { observed: 0, jobsCreated: 0, skippedNoAudience: 0, belowRealtimeThreshold: [], droppedUnparsed: 0 };
-  const cached = await getCache(db, FREEZE_CURSOR_KEY);
+  const cached = await getCache(db, FREEZE_CURSOR_KEY, options.signal, undefined, options);
   const cursor = cached && /^\d+$/.test(cached.value) ? Number(cached.value) : null;
-  const loaded = await loadFreshFreezeAlerts(db, cursor, nowSec);
+  const loaded = await loadFreshFreezeAlerts(db, cursor, nowSec, options);
   if (loaded.state === "stale") return { state: "stale", ...empty };
   if (loaded.state === "unseeded") {
-    if (loaded.cursor != null) await setCache(db, FREEZE_CURSOR_KEY, String(loaded.cursor));
+    if (loaded.cursor != null) await setCache(db, FREEZE_CURSOR_KEY, String(loaded.cursor), options.signal, options);
     return { state: "seeded", ...empty };
   }
 
-  const audience = await loadFreezeAudienceScope(db, nowSec);
+  const audience = await loadFreezeAudienceScope(db, nowSec, options);
   const statements: D1PreparedStatement[] = [];
   const belowRealtimeThreshold: FreezeAlert[] = [];
   let skippedNoAudience = 0;
@@ -113,7 +116,7 @@ export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number): 
   const chunks = chunkArray(statements, D1_BATCH_SIZE - (loaded.holdCleanup ? 1 : 0));
   if (loaded.holdCleanup) chunks[chunks.length - 1]!.push(loaded.holdCleanup);
   for (const chunk of chunks) {
-    await executeAtomicBatch(db, chunk);
+    await executeAtomicBatch(db, chunk, options);
   }
   return {
     state: jobsCreated > 0 ? "queued" : "idle",
@@ -126,7 +129,7 @@ export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number): 
 }
 
 /** Source suppression wins until the send boundary: retracted claims cancel queued rows. */
-export async function cancelRetractedFreezeDeliveries(db: D1Database, nowSec: number): Promise<number> {
+export async function cancelRetractedFreezeDeliveries(db: D1Database, nowSec: number, options: TelegramPlanningOptions = {}): Promise<number> {
   // Strip the job prefix instead of prefixing every tape event id, so each
   // candidate is one idx_tape_event_id seek rather than a tape_events scan
   // (14.7M rows read in one minute on 2026-11-04 with freeze jobs planning).
@@ -149,7 +152,7 @@ export async function cancelRetractedFreezeDeliveries(db: D1Database, nowSec: nu
         WHERE kind = 'freeze' AND state = 'planning'
           AND ${retractedJobPredicate.replaceAll("%JOB%", "telegram_jobs.job_id")}`,
     ).bind(nowSec),
-  ], { returnResults: true });
+  ], { ...options, returnResults: true });
   return Number(results[0]?.meta?.changes ?? 0);
 }
 
@@ -157,7 +160,10 @@ async function buildFreezeJobPage(
   ctx: TelegramJobPageContext<FreezeAlert>,
 ): Promise<{ deliveries: TelegramDeliveryInput[]; nextCursor: string | null }> {
   const event = ctx.payload;
-  const rows = await ctx.db.prepare(
+  // Fan-out carries the dispatch start rounded down to the second.
+  const softDeadlineAtMs = ctx.nowSec * 1000 + TELEGRAM_DISPATCH_SOFT_DEADLINE_MS;
+  const options = telegramPlanningOptions(softDeadlineAtMs, ctx.signal);
+  const rows = await runWithOverloadRetry(() => ctx.db.prepare(
     `SELECT s.chat_id, COALESCE(sub.alert_freeze, 0) AS direct_freeze
        FROM telegram_subscribers s
        LEFT JOIN telegram_subscriptions sub
@@ -170,7 +176,7 @@ async function buildFreezeJobPage(
       ORDER BY s.chat_id ASC
       LIMIT ?`,
   ).bind(event.stablecoinId, ctx.cursor ?? "", ctx.nowSec, ctx.nowSec, ctx.limit)
-    .all<{ chat_id: string; direct_freeze: number }>();
+    .all<{ chat_id: string; direct_freeze: number }>(), 3, ctx.signal, options);
   const targets = rows.results ?? [];
   const alerts = { ...emptyAlerts(), freeze: [event] };
   const deliveries: TelegramDeliveryInput[] = [];

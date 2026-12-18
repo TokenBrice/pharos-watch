@@ -1,4 +1,5 @@
 import { isDewsAlertable, type DepegAlertPayload } from "../../../telegram/common/alerts-formatting";
+import type { OverloadRetryOptions } from "../../../lib/d1-overload-retry";
 import { setCacheMany } from "../../../lib/db-cache";
 import { parseJsonObject } from "../../../lib/json-parse";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -272,6 +273,7 @@ export function buildTelegramSnapshotCacheEntries(
 export async function writeSnapshots(
   db: D1Database,
   snapshots: TelegramAlertSnapshots,
+  options: { signal?: AbortSignal } & OverloadRetryOptions = {},
 ): Promise<void> {
-  await setCacheMany(db, buildTelegramSnapshotCacheEntries(snapshots));
+  await setCacheMany(db, buildTelegramSnapshotCacheEntries(snapshots), options.signal, options);
 }

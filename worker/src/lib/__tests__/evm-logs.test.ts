@@ -350,6 +350,18 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(budget.count).toBe(2);
   });
+
+  it("converts a local explorer timeout to incomplete coverage while rethrowing parent aborts", async () => {
+    const hang = vi.fn((_u: unknown, init?: RequestInit) => new Promise<Response>((_, rej) => {
+      init?.signal?.addEventListener("abort", () => rej(init.signal?.reason), { once: true });
+    }));
+    vi.stubGlobal("fetch", hang);
+    const parent = new AbortController();
+    const timedOut = await fetchEvmLogsForTopicWithCompleteness(137, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), parent.signal, 15);
+    expect(timedOut).toEqual({ logs: [], complete: false, scannedToBlock: 9, calls: 1, maxDepth: 0, failureReason: "etherscan-timeout" });
+    parent.abort(new Error("parent-stop"));
+    await expect(fetchEvmLogsForTopicWithCompleteness(137, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), parent.signal, 1000)).rejects.toThrow("parent-stop");
+  });
 });
 
 describe("evm selector ABI encoders", () => {
