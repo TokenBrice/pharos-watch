@@ -1,3 +1,4 @@
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -35,6 +36,8 @@ const DgldNetworksSchema = z.object({ networks: z.array(DgldNetworkSchema) });
 
 const DgldBarSchema = z.object({
   barId: z.string(),
+  mintedAt: z.string().nullish(),
+  redeemedAt: z.string().nullish(),
   network: z.string(),
   status: z.string(),
   amount: z.object({ raw: z.string(), decimal: z.string() }),
@@ -52,6 +55,7 @@ type DgldGoldMapperParams = LiveReserveAdapterParamsByKey["dgld-gold-mapper"];
 export function adaptDgldGoldMapperState(
   state: DgldGoldMapperState,
   params: DgldGoldMapperParams,
+  nowSec = Math.floor(Date.now() / 1000),
 ): AdapterResult {
   const warnings: LiveReserveWarning[] = [];
 
@@ -81,6 +85,7 @@ export function adaptDgldGoldMapperState(
     if (reconCheckedAt == null) {
       throw new Error(`${ADAPTER_KEY}: network ${network.id} has an unreadable reconCheckedAt`);
     }
+    if (reconCheckedAt > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) throw new Error(`${ADAPTER_KEY}: future reconCheckedAt for ${network.id}`);
     oldestReconCheckedAt = oldestReconCheckedAt == null
       ? reconCheckedAt
       : Math.min(oldestReconCheckedAt, reconCheckedAt);
@@ -116,7 +121,18 @@ export function adaptDgldGoldMapperState(
   let redeemedBarCount = 0;
   const liveBarSerials: string[] = [];
 
+  const barIds = new Set<string>();
   for (const bar of state.bars) {
+    const id = bar.barId.trim();
+    if (!id || barIds.has(id)) throw new Error(`${ADAPTER_KEY}: invalid or duplicate bar ID ${id}`);
+    barIds.add(id);
+    for (const field of ["mintedAt", "redeemedAt"] as const) {
+      if (bar[field] == null) continue;
+      const timestamp = parseTimestampLikeToUnixSeconds(bar[field]);
+      if (timestamp == null || timestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
+        throw new Error(`${ADAPTER_KEY}: invalid or future ${field} for bar ${id}`);
+      }
+    }
     if (bar.status === "live") {
       const amountOz = parseFiniteNonNegativeDecimal(bar.amount.decimal, `bar(${bar.barId})`);
       if (amountOz <= 0) {
@@ -228,7 +244,7 @@ export async function fetchDgldGoldMapperReserves(
     throw new Error(`${ADAPTER_KEY}: /bars response failed schema validation`);
   }
 
-  return adaptDgldGoldMapperState({ networks: networks.networks, bars: bars.bars }, params);
+  return adaptDgldGoldMapperState({ networks: networks.networks, bars: bars.bars }, params, ctx?.nowSec);
 }
 
 /**

@@ -37,6 +37,7 @@ const ADAPTER_KEY = "money-llamma";
 const MONEY_CONTROLLER = "0x1337F001E280420EcCe9E7B934Fa07D67fdb62CD";
 const MONEY_TOKEN = "0x69420f9E38a4e60a62224C489be4BF7a94402496";
 const CHAIN_LEGS = ["arbitrum", "base", "optimism"] as const;
+const MONEY_MAX_BAND_PAGES_PER_CHAIN = 8;
 const MONEY_MAX_MARKETS_PER_CHAIN = 256;
 const MONEY_MAX_BANDS_PER_MARKET = 2_048;
 // Per-page Multicall3 size for the band census. Measured 2026-09-11 against the
@@ -350,6 +351,10 @@ async function fetchChainCensus(
   // MONEY (x) at or below it. The census is split into full Multicall3 pages
   // dispatched together: the shared adapter I/O limiter (2 concurrent
   // requests under the runner) is what paces the RPC, not a sequential loop.
+  const callBound = descriptors.reduce((sum, market) => sum + market.maxBand - market.minBand + 2, 0);
+  if (callBound > MONEY_MAX_BAND_PAGES_PER_CHAIN * LLAMMA_MULTICALL_BATCH_SIZE) {
+    throw new Error(`money-llamma: ${chain} band census exceeds page budget`);
+  }
   const bandCalls: OnchainMulticall3Call[] = [];
   for (const market of descriptors) {
     for (let band = Math.max(market.minBand, market.activeBand); band <= market.maxBand; band += 1) {

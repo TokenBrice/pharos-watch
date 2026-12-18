@@ -150,6 +150,7 @@ export interface IdentifyDeadCuratedPinsOptions {
    * dead (R2/R6).
    */
   unavailablePoolIds?: ReadonlySet<string>;
+  publishedVenueRows?: readonly PublishedYieldVenueRow[];
 }
 
 const AUTO_LENDING_AUDIT_REASON: Record<AutoLendingEligibilityReasonCode, string> = {
@@ -1008,6 +1009,11 @@ export function identifyDeadCuratedPins(
       isExcluded: (pool) => pool.pool === YIELD_POOL_MAP[stablecoinId],
     });
     if (selection.selected) continue;
+    // Variant pins resolve dynamically. Join rejected IDs to the last published
+    // pool keys for this asset without suppressing unrelated variants.
+    if (options.publishedVenueRows?.some((row) => row.stablecoinId === stablecoinId &&
+      row.sourceKey != null && row.sourceKey !== YIELD_POOL_MAP[stablecoinId] &&
+      unavailablePoolIds?.has(row.sourceKey))) continue;
     pins.push({
       stablecoinId,
       registry: "variant-pool",

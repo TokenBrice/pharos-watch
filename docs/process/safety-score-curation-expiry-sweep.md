@@ -138,7 +138,7 @@ only known supply and is not a complete supply denominator:
 npm run safety-score-v9:expiry-queue -- --replay "${replay}"
 ```
 
-The same report enrolls execution reviews, supply plans/partitions/row exclusions,
+The same report enrolls physical-to-USD terms reviews (`physicalToUsd.reviewExpiresAt`, inclusive at UTC midnight subject to the terms age limit), execution reviews, supply plans/partitions/row exclusions,
 native single-route supply, mint/bridge scoped controls and questions, transfer
 scopes, scoped reserve observations and bounded reserve facts. Their boundaries come
 from original authored clocks plus canonical policy budgets (never a +N-day replay),

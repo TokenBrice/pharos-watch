@@ -1,3 +1,4 @@
+import { ratioToNumber } from "../../lib/authoritative-price-sources/helpers";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -72,7 +73,7 @@ export async function fetchM0SolanaWrapperReserves(coin: ReserveAdapterCoin, con
   const backing = scaledSolanaRawAmount(principal, underlying.multiplier);
   const liabilities = wrapper.rawSupply;
   if (liabilities <= 0n || backing <= 0n) throw new Error("M0 Solana local backing or minted liabilities nonpositive");
-  const coverage = Number(backing) / Number(liabilities);
+  const coverage = ratioToNumber(backing, 0, liabilities, 0, 18);
   const warnings = buildCoverageShortfallWarnings({ code: "reserve-undercollateralized", message: (pct) => `M0 Solana indexed local M custody covers ${pct}% of the local wrapper mint`, coverageRatio: coverage });
   warnings.push(reserveInfoWarning("m0-local-wrapper-scope", "Local finalized mint and M-vault observation only; no upstream bridge escrow, global in-flight liabilities, executable redemption, program source equivalence or financial assurance is established."));
   return {

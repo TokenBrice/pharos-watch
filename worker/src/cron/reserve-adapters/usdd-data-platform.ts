@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { createAdapterJsonRequestExecutor } from "./request";
 import type { ReserveRisk, ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -467,7 +466,7 @@ const USDD_PSM_MAX_FEE_BPS = 10_000;
 // point of fee is 1e14 in WAD units.
 const USDD_PSM_WAD_PER_BPS = 1e14;
 
-const TRON_CONSTANT_CONTRACT_URL = "https://api.trongrid.io/wallet/triggerconstantcontract";
+const TRON_CONSTANT_CONTRACT_URL = "https://api.trongrid.io/walletsolidity/triggerconstantcontract";
 // Tron's constant-contract call requires a well-formed owner_address even for
 // reads that never inspect msg.sender; the zero address is the standard filler.
 const TRON_ZERO_OWNER_ADDRESS_HEX41 = "410000000000000000000000000000000000000000";
@@ -484,7 +483,7 @@ const TronConstantContractResponseSchema: z.ZodType<TronConstantContractResponse
 });
 
 /**
- * One supported constant-contract read, preferring admitted Dwellir to TronGrid.
+ * Confirmed state only. The Dwellir capability admits only unconfirmed wallet reads.
  * Returns null when the address is malformed or the contract reverts. Callers fold every
  * null into the same withhold-the-route decision.
  */
@@ -509,24 +508,18 @@ async function readTronWord(
     parameter,
     visible: false,
   };
-  for (const provider of ctx?.dwellirNative ? ["dwellir", "trongrid"] : ["trongrid"]) {
-    try {
-      const json = provider === "dwellir"
-        ? await ctx!.dwellirNative!.readJson<unknown>(
-          "tron", "/wallet/triggerconstantcontract", signal, createAdapterJsonRequestExecutor(ctx), request,
-        )
-        : await fetchJsonPostWithRetry<unknown>(
-          TRON_CONSTANT_CONTRACT_URL, request, signal, 10_000, ctx, { headers },
-        );
-      const parsed = TronConstantContractResponseSchema.safeParse(json);
-      if (!parsed.success || parsed.data.result?.result !== true) continue;
-      const word = parsed.data.constant_result?.[0];
-      if (typeof word === "string" && word.length === TRON_WORD_HEX_LENGTH && /^[0-9a-f]+$/i.test(word)) {
-        return word.toLowerCase();
-      }
-    } catch (error) {
-      rethrowIfAborted(error, signal);
+  try {
+    const json = await fetchJsonPostWithRetry<unknown>(
+      TRON_CONSTANT_CONTRACT_URL, request, signal, 10_000, ctx, { headers, redirect: "manual" },
+    );
+    const parsed = TronConstantContractResponseSchema.safeParse(json);
+    if (!parsed.success || parsed.data.result?.result !== true) return null;
+    const word = parsed.data.constant_result?.[0];
+    if (typeof word === "string" && word.length === TRON_WORD_HEX_LENGTH && /^[0-9a-f]+$/i.test(word)) {
+      return word.toLowerCase();
     }
+  } catch (error) {
+    rethrowIfAborted(error, signal);
   }
   return null;
 }
