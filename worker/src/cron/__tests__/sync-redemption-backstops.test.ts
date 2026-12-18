@@ -93,9 +93,6 @@ vi.mock("../../lib/redemption-backstop-capacity/observers/executable-redemption-
   ...(await importOriginal<typeof ExecutableObserversModule>()),
   observeExecutableRedemptionRoute: observeExecutableRedemptionRouteMock,
 }));
-vi.mock("../../lib/exit-execution/runtime", () => ({
-  observeReviewedExitExecutionRoutes: async () => ({ observations: [], failures: [] }),
-}));
 vi.mock("../../lib/accepted-reserve-generation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/accepted-reserve-generation")>()),
   loadAcceptedReserveGeneration: loadAcceptedReserveGenerationMock,
@@ -166,8 +163,8 @@ describe("syncRedemptionBackstops", () => {
     const assessed = reopen - 60;
     const clock = vi.spyOn(Date, "now").mockReturnValue(assessed * 1000);
     try {
-      configuredIdsMock = [id];
-      loadStablecoinsCacheMock.mockResolvedValueOnce({ kind: "ok", updatedAt: assessed, payload: { peggedAssets: [makeAsset({ id })] } });
+      configuredIdsMock = [id, "cusd-cap"];
+      mockStablecoins(configuredIdsMock.map(id => makeAsset({ id })), assessed);
       resolveRedemptionBackstopEntryMock.mockResolvedValueOnce(makeResolvedSnapshot(id, assessed, {
         routeStatus: "open", routeStatusSource: "onchain", freshnessKind: "same-run-onchain",
         sourceTimestamp: assessed, settlementDelaySec: 60, capacityKind: "documented-bound",
@@ -282,7 +279,9 @@ describe("syncRedemptionBackstops", () => {
       expect(reason.message).not.toContain("private-key");
       expect(reason.message).not.toContain("private-token");
     }
-    expect(upsertRedemptionBackstopSnapshotsMock.mock.calls[0][2].metadata.sourceFailureReasons).toEqual(meta.sourceFailureReasons);
+    expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
+    expect(meta).toMatchObject({ synced: 0, writeStatus: "held", sourceFailures: { "route-resolution-failed": 30 } });
+    expect(meta).not.toHaveProperty("outputPublishedAt");
     const oversized = { ...meta, adapterLatency: { payload: "x".repeat(30_000) } };
     const compacted = compactCronMetadataForPersistence(JSON.stringify(oversized), oversized, "sync-redemption-backstops");
     expect(compacted.compacted).toBe(true);
@@ -463,9 +462,9 @@ describe("syncRedemptionBackstops", () => {
 
   it.each(["success", "unavailable", "rejected-output"])("records actual direct-observer %s execution and consumption", async (outcome) => {
     const now = Math.floor(Date.now() / 1000);
-    configuredIdsMock = ["usdfr-forest-road"];
+    configuredIdsMock = ["usdfr-forest-road", "cusd-cap"];
     directObserverEnabledMock = true;
-    loadStablecoinsCacheMock.mockResolvedValueOnce({ kind: "ok", updatedAt: now, payload: { peggedAssets: [makeAsset({ id: "usdfr-forest-road" })] } });
+    mockStablecoins(configuredIdsMock.map(id => makeAsset({ id })), now);
     if (outcome === "unavailable") observeExecutableRedemptionRouteMock.mockRejectedValueOnce(new Error("RPC unavailable"));
     else observeExecutableRedemptionRouteMock.mockResolvedValueOnce({
       capacityRaw: 1_000_000n, capacitySource: "observed", capacityState: "measured", underlyingDecimals: 6,
@@ -480,6 +479,7 @@ describe("syncRedemptionBackstops", () => {
     expect(observeExecutableRedemptionRouteMock).toHaveBeenCalledTimes(1);
     expect(meta).toMatchObject({
       routeStatusProducerFetches: true, directObserverAttemptedCount: 1,
+      directObserverSucceededCount: outcome === "success" ? 1 : 0,
       directObserverConsumedCount: outcome === "success" ? 1 : 0,
       directObserverUnavailableCount: outcome === "success" ? 0 : 1,
     });
@@ -512,6 +512,8 @@ describe("syncRedemptionBackstops", () => {
     expect(upsertRedemptionBackstopSnapshotsMock).toHaveBeenCalledTimes(1);
     expect(db.getHistory().some((e) => e.sql.includes("FROM redemption_backstop"))).toBe(false);
     expect(meta).toMatchObject({
+      latencySummary: { loadInputsMs: expect.any(Number), resolveRoutesMs: expect.any(Number), exitExecutionMs: 0, writeSnapshotMs: expect.any(Number) },
+      coverageOutcomeCounts: { resolved: 2 },
       resolved: 2, unresolved: 0, dynamic: 1, estimated: 1, snapshotRunId: "redemption:test-run", runRowsWrittenCount: 2,
       routeStatusProducer: "live-reserve-adapters-plus-executable-observers-plus-static-policy",
       routeStatusProducerFetches: false, directObserverAttemptedCount: 0, directObserverConsumedCount: 0, directObserverUnavailableCount: 0,
@@ -662,6 +664,7 @@ describe("syncRedemptionBackstops", () => {
     }));
     const { result, meta } = await runSync();
     expect(result.status).toBe("ok");
+    expect(upsertRedemptionBackstopSnapshotsMock).toHaveBeenCalledOnce();
     expect(meta).toMatchObject({ resolved: 0, unresolved: 1, unresolvedCritical: 0, availabilityDegraded: 1 });
   });
 
@@ -693,6 +696,7 @@ describe("syncRedemptionBackstops", () => {
     mockStablecoins([makeAsset({ id: "cusd-cap", symbol: "CUSD", circulating: { peggedUSD: 10_000_000 } })]);
     const { result, meta } = await runSync();
     expect(result.status).toBe("error");
+    expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
     expect(meta).toMatchObject({
       activeConfigured: 0, activeResolved: 0, coverageRatio: 0, cacheAbsentConfigured: 1, missingFromCache: ["iusd-infinifi"],
     });
@@ -718,6 +722,7 @@ describe("syncRedemptionBackstops", () => {
     resolveRedemptionBackstopEntryMock.mockResolvedValueOnce(makeMissingCapacitySnapshot("cusd-cap", now));
     const { result, meta } = await runSync();
     expect(result.status).toBe("error");
+    expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
     expect(meta).toMatchObject({ resolved: 0, unresolvedMissingCapacity: 1, unresolvedCritical: 0 });
   });
 

@@ -19,6 +19,9 @@ import {
   readStateWithPlan,
   type ExecutableRedemptionObserverDescriptor,
 } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
+import {
+  buildExecutableRedemptionCapacityTelemetry, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,
+} from "../erc4626-redemption-capacity";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../onchain-identity";
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
@@ -418,6 +421,7 @@ describe("Lido earnUSD queue observation", () => {
   it("passes the cron RPC transport and request guard through every direct queue read", async () => {
     const client = lidoClient();
     const chainRpcs = buildChainRpcs();
+    const deadlineMs = Date.now() + 500;
     const beforeRequest = vi.fn(() => true);
     const extraRpcUrls = ["https://rpc.example.test"];
     const spies = [
@@ -426,12 +430,12 @@ describe("Lido earnUSD queue observation", () => {
     ];
     await observeExecutableRedemptionRoute(
       "earnusd-lido", lidoPin.identities.shares.address, new AbortController().signal, undefined,
-      { client, nowSec: lidoPin.blockTimestamp, rpcOptions: { chainRpcs, beforeRequest, extraRpcUrls } },
+      { client, nowSec: lidoPin.blockTimestamp, rpcOptions: { chainRpcs, beforeRequest, extraRpcUrls, deadlineMs } },
     );
     for (const spy of spies) {
       expect(spy).toHaveBeenCalled();
       for (const args of spy.mock.calls) {
-        expect(args[args.length - 1]).toMatchObject({ chainRpcs, beforeRequest, extraRpcUrls, maxRetries: 0, timeoutMs: 3_000 });
+        expect(args[args.length - 1]).toMatchObject({ chainRpcs, beforeRequest, extraRpcUrls, deadlineMs, maxRetries: 0, timeoutMs: 3_000 });
       }
     }
   });
@@ -584,6 +588,12 @@ describe("specialized executable redemption observers", () => {
         { client: client("earn", { earnOverrides: { withdrawAllowListCount } }), nowSec: NOW },
       );
 
+      const telemetry = buildExecutableRedemptionCapacityTelemetry(observation!, 100n)!;
+      const nested = projectErc4626RedemptionTelemetry(telemetry);
+      expect(nested).toMatchObject({ capacityState: "unquantified", outputAssetKeys: ["usdc-circle"] });
+      expect(nested).not.toHaveProperty("capacityUsd");
+      expect(nested).not.toHaveProperty("capacityRatioOfSupply");
+      expect(projectErc4626RedemptionMetadata(telemetry)).not.toHaveProperty("redemptionCapacityRaw");
       expect(observation).toMatchObject({
         capacityRaw: 0n,
         capacitySource: "eearn-operator-batched-no-immediate-capacity",
@@ -615,6 +625,8 @@ describe("specialized executable redemption observers", () => {
     // a measured zero and V9 keeps the no-viable-exit-path treatment.
     expect(observation).toMatchObject({ capacityRaw: 0n, routeStatus: "paused" });
     expect(observation).not.toHaveProperty("settlementBoundUnproven");
+    expect(projectErc4626RedemptionTelemetry(buildExecutableRedemptionCapacityTelemetry(observation!, 100n)!))
+      .toMatchObject({ capacityState: "closed", capacityUsd: 0, capacityRatioOfSupply: 0 });
   });
 
   it("fails eEARN closed on pinned implementation-code drift", async () => {
