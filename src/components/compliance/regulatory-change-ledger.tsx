@@ -30,13 +30,16 @@ export function RegulatoryChangeLedger() {
       </p>
       <RegimeHubTable tableId="regulatory-change-ledger" caption="Recent regulatory assessments"
         headers={["Reviewed", "Regime", "Stablecoin", "Assessment", "Reference"]}>
+        {recent.length === 0 && (
+          <tr><td colSpan={5} className="text-muted-foreground">No dated assessments</td></tr>
+        )}
         {recent.map(({ coin, regime, date, status, negative, source }) => (
           <tr key={coin.id + regime}>
             <td className="pharos-numeric"><time dateTime={date}>{date}</time></td>
             <td><span className="rounded-sm border px-1.5 py-0.5 text-xs font-medium">{regime}</span></td>
             <HubCoinCell coin={coin} />
             <td>{status}{negative && <small>Negative evidence</small>}</td>
-            <td>{source ? <a className="pharos-prose-link" href={source.url}>{source.label}</a> : "Not recorded"}</td>
+            <td>{source ? <a className="pharos-prose-link" href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a> : "Not recorded"}</td>
           </tr>
         ))}
       </RegimeHubTable>

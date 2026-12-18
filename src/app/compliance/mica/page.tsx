@@ -23,6 +23,7 @@ import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
+import { MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
 import { MICA_AUTHORIZATION_TYPE_LABELS, MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 
@@ -214,7 +215,7 @@ export default function MicaCompliancePage() {
           Where each assessed stablecoin stands under the EU <Term slug="mica">MiCA</Term> regulation: authorization
           status, e-money token (EMT) or asset-referenced token (ART) type, issuing entity, competent authority, and the
           register or white-paper evidence behind each status. Informational and source-backed, not legal advice.
-          {" "}ESMA set 2027-01-08 as the deadline for crypto-asset service providers to address legacy exposure to non-compliant tokens.
+          {" "}ESMA set {MICA_CLIFF_EVENT_DATE} as the deadline for crypto-asset service providers to address legacy exposure to non-compliant tokens.
         </>,
       ]}
       preface={<JsonLdScript json={DATASET_JSON_LD} />}
