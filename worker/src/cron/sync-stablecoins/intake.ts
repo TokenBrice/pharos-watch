@@ -666,6 +666,7 @@ export async function loadStablecoinsIntake(
     assets,
     now: input.syncStartSec,
     ...chainDropoutState,
+    fxFallbackRates: freshFxFallbackRates,
     previousAssetsById,
     skipAssetIds: new Set(supplyGapReconciliation.reconciledIds),
     chainRpcs: input.chainRpcs,
