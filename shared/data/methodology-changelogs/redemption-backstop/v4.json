@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.64",
+    "title": "Mask unused reserve telemetry and withdraw unsupported USDtb and reUSD buffers",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Enforces `unused-live-redemption-telemetry` policies at runtime via `maskUnboundRouteOutput()` (withholding capacity, live fees, valuation and favorable or cohort status while retaining adverse `paused` signals), withdraws USDtb's unsupported 10% USDC buffer, removes reUSD's latent 20% fallback ratio and aggregate telemetry, and binds wiTRY's payout to tracked `itry-brix`.",
+    "impact": [
+      "Non-observer, non-`reserve-sync-metadata` routes tagged with `unused-live-redemption-telemetry` now pass through `maskUnboundRouteOutput()` in `worker/src/lib/redemption-backstop/sources.ts`. This prevents excluded other-rail telemetry from marking `mantrausd-mantra` impaired from native-M `cohort-limited` status or marking `usdcx-movement`, `usdat-saturn` or `reusd-re-protocol` open, while preserving independently sourced on-chain `paused` signals (such as ERC-4626 vault pauses and xReserve `paused()`) and their `reserveInput` binding. Exact-output `reserve-sync-metadata` routes (such as `usdr-rise`) retain their output-key mask.",
+      "Withdrew `usdtb-ethena`'s stale 10% USDC `supply-ratio` buffer (introduced in v4.11) after confirming the 2026-10-31 examination (99.035% BUIDL, 0.965% demand deposits, no USDC) and the lack of a committed routine settlement window or USDtb-dedicated holder liquidity floor; the route now resolves as eventual-only `supply-full` (`settlementModel: days`, unscored).",
+      "Removed `reusd-re-protocol`'s latent `fallbackRatio: 0.2` and aggregate `re-metrics` telemetry (v4.13), keeping the KYC-gated (`whitelisted-onchain`) route `unquantified` with corrected pro-rata queue terms, and resolved `witry-brix`'s `asset:itry` output key to tracked `itry-brix` without assuming USD valuation. Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 00:00:00 UTC (1797552000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.63",
     "title": "No heuristic fallback for iUSD's gated redemption route",
     "date": "2026-12-11",

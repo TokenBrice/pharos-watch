@@ -27,6 +27,7 @@ import {
   resolveReviewedRedemptionSettlement,
   type RedemptionBackstopConfig,
 } from "@shared/lib/redemption-backstops";
+import { hasUnusedLiveRedemptionTelemetry } from "@shared/lib/redemption-backstop-configs/policies";
 import { resolveMoreConservativeRedemptionSettlement } from "@shared/lib/redemption-backstop-configs/settlement";
 import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop-configs/shared";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
@@ -250,7 +251,17 @@ export async function buildRedemptionBackstopEntry(
     observedOutputKeys.length === requiredOutputKeys.length &&
     requiredOutputKeys.every((key) => observedOutputKeys.includes(key))
   );
-  const liveMetadata = outputBound ? observedLiveMetadata : maskUnboundRouteOutput(observedLiveMetadata);
+  // Non-reserve-sync routes with an unused-live-redemption-telemetry policy share
+  // the unbound-output mask: drop capacity, live fees, valuation and favorable or
+  // cohort status while keeping independently sourced adverse pause signals.
+  const maskUnusedTelemetry = !observerModel &&
+    config.capacityModel.kind !== "reserve-sync-metadata" &&
+    hasUnusedLiveRedemptionTelemetry(stablecoinId);
+  const liveMetadata = !outputBound
+    ? maskUnboundRouteOutput(observedLiveMetadata)
+    : maskUnusedTelemetry
+      ? { ...maskUnboundRouteOutput(observedLiveMetadata), feeReason: null }
+      : observedLiveMetadata;
   const capacity = await resolveRedemptionCapacity(db, stablecoinId, config.capacityModel, supplyUsd, now, {
     ...options,
     reserveSnapshotMetadata,

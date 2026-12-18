@@ -10,7 +10,6 @@ export const AUTO_LENDING_OVERRIDES = {
   "eurcv-societe-generale-forge": { poolId: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76", bypassSafety: false },
   "usdx-hex-trust": { poolId: "be50b874-8147-440d-b8ca-f2c202e9ed64", bypassSafety: true },
   "usdo-openeden": { poolId: "f083596e-032d-4d6b-a7a8-1836d3f99bcd", bypassSafety: true },
-  "usdm-moneta": { poolId: "ce3021c9-af52-46b0-a61a-3e92acdfd79b", bypassSafety: true },
 } as const satisfies Readonly<Record<string, { poolId: string; bypassSafety: boolean }>>;
 
 export const AUTO_LENDING_POOL_MAP = Object.fromEntries(

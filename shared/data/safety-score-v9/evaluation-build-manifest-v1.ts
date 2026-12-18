@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "ca931096502972f2bd727c2f5540e0f7bff1a8b1651e63db96c6d3584cc07d31"
+      "sha256": "419312ff5abc3c5b977be242e0a50eabaa8b65faf41e44a6c51fa1d4a78bb24b"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "94687769a85e5603b62c24deec77491551f8b8a54b2fae88486bdf5f15005a4f"
+      "sha256": "e859aa444de008da405ff4383a7d24c63e57758b7028ce7c1fc11e1a941689a4"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "09c59704dc32630f0e08d7196540419a52138d0c3d33b93b09092c9b2b5ef777"
+      "sha256": "59cbd364bab9eb5402081c35e5fb14985015abacacea73096f6c06ec190c3f10"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -350,7 +350,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/major-issuers.ts",
-      "sha256": "119d438b0b7b689abb87a669a836e928f6f4bc04400e5fbff0e500519d44e412"
+      "sha256": "4ce85ed173540c773a64710fc8a25fe15858a345a3c7ce1147ae2a7e8b60a62c"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/non-usd-and-tokenized.ts",
@@ -370,7 +370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/queue-redeem.ts",
-      "sha256": "4f7d193a7d71061ed638e13d3a31bf35ef40ffc62f0733d96d68c920e6a2a17f"
+      "sha256": "b91c792a049372fdf54052141587e48a2f30b3e11f4ac65da8a1081ecd4bcb81"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/review-dates.ts",
@@ -1419,7 +1419,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-17-block-26649378-shock-coverage.json.gz"
     }
   ],
-  "digest": "273bd59439bb4d3795273db629ff1e8605b53ac473f884ccd62add3553d59692"
+  "digest": "56106b92abfa9629c9315e2b0fd524254fbf9772aba0f9c46a59e10dcfd8685f"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

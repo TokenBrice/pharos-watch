@@ -1090,7 +1090,7 @@ describe("identifyDeadCuratedPins", () => {
     expect([...new Set(pins.map((pin) => pin.coverage))]).toEqual([null]);
   });
 
-  it("no longer walks the retired Wave 3B dead pins", () => {
+  it("no longer walks retired native and variant pins", () => {
     // Retired 2026-12-07: the yoUSD pendle pin and Neutrl's PT pin left
     // DeFiLlama; the nUSD, sUSDu, syzUSD and fxSAVE wrapper entries were
     // redundant with a live native pin or a separately tracked wrapper coin.
@@ -1099,6 +1099,7 @@ describe("identifyDeadCuratedPins", () => {
     for (const key of [
       "native-pool:yousd-yield-optimizer",
       "native-pool:nusd-neutrl",
+      "native-pool:usdu-unitas",
       "variant-pool:nusd-neutrl",
       "variant-pool:usdu-unitas",
       "variant-pool:yzusd-yuzu",
@@ -1106,13 +1107,10 @@ describe("identifyDeadCuratedPins", () => {
     ]) {
       expect(walked.has(key), key).toBe(false);
     }
-    // Their live native pins still resolve when DeFiLlama lists them.
-    const live = [
-      "usdu-unitas",
-      "yzusd-yuzu",
-      "fxusd-f-x-protocol",
-    ].map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
-    for (const id of ["usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol"]) {
+    // The remaining live native pins still resolve when DeFiLlama lists them.
+    const liveIds = ["yzusd-yuzu", "fxusd-f-x-protocol"];
+    const live = liveIds.map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
+    for (const id of liveIds) {
       expect(identifyDeadCuratedPins(live).some((pin) => pin.stablecoinId === id), id).toBe(false);
     }
   });

@@ -211,6 +211,14 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
+    stablecoinId: "reusd-re-protocol",
+    reason:
+      "Re Metrics aggregates instant redemption vault balances. Executable reUSD capacity requires chain-specific remaining daily and wallet allowances, transaction limits, holder eligibility and spendable payout inventory.",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-18",
+  },
+  {
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "witry-brix",
     reason:
       "wiTRY's ERC-4626 wrapper feed is reserve evidence only: the TRY-denominated underlying has no same-path USD valuation, so nominal TRY is not emitted as USD capacity. Canonical cooldown terms are reviewed separately and do not price the iTRY output.",
@@ -263,11 +271,18 @@ const LEGACY_FRESHNESS_BRIDGE_APPROVALS = new Set<string>(
   ),
 );
 
+const UNUSED_LIVE_REDEMPTION_TELEMETRY = new Set<string>();
 const DEGRADED_SYNC_WARNING_APPROVALS = new Map<string, RedemptionDegradedSyncWarningPolicyEntry>();
 for (const entry of REDEMPTION_BACKSTOP_POLICY_ENTRIES) {
   if (entry.kind === "degraded-sync-warning-exception") {
     DEGRADED_SYNC_WARNING_APPROVALS.set(`${entry.stablecoinId}:${entry.warningCode}`, entry);
+  } else if (entry.kind === "unused-live-redemption-telemetry") {
+    UNUSED_LIVE_REDEMPTION_TELEMETRY.add(entry.stablecoinId);
   }
+}
+
+export function hasUnusedLiveRedemptionTelemetry(stablecoinId: string): boolean {
+  return UNUSED_LIVE_REDEMPTION_TELEMETRY.has(stablecoinId);
 }
 
 export function isRedemptionFreshnessAllowedByPolicy(args: {

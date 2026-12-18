@@ -180,11 +180,14 @@ describe("getRedemptionBackstopConfig", () => {
     expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
   });
 
-  it.each(["susdai-usd-ai", "reusd-re-protocol"])(
-    "keeps %s variable pricing and conditional queue terms unbounded at every tested notional",
-    (id) => {
+  it.each([
+    ["susdai-usd-ai", ["cost", "settlement"]],
+    ["reusd-re-protocol", ["capacity", "settlement", "cost"]],
+  ] as const)(
+    "keeps %s all-in costs and conditional queue terms unbounded at every tested notional",
+    (id, gaps) => {
       const config = getRedemptionBackstopConfig(id)!;
-      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["cost", "settlement"]);
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(gaps);
       expect(config.settlementModel).toBe("queued");
       noSla(config);
       expect(costs(config)).toEqual([null, null, null]);

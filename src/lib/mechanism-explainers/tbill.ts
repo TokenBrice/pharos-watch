@@ -63,7 +63,7 @@ export const content: ArchetypeContent = {
     },
     {
       coinId: "usdtb-ethena",
-      note: "Fiat-cash-style mint/redeem with reserves mostly in BUIDL plus a USDC float. Issued by Anchorage Digital Bank under OCC supervision. Designed as the calm reserve asset behind USDe.",
+      note: "Fiat-cash-style mint/redeem with reserves mostly in BUIDL plus bank demand deposits. Issued by Anchorage Digital Bank under OCC supervision. Designed as the calm reserve asset behind USDe.",
     },
   ],
   variations: [
