@@ -8,7 +8,8 @@ vi.mock("../../lib/json-decode-observability", () => ({
 
 // Keep the handler's evidence/failure matrix independent of the D1 projection
 // SQL, exercised end-to-end in yield-history-projection.test.ts.
-vi.mock("../../lib/yield-rankings-coin-cache", () => ({
+vi.mock(import("../../lib/yield-rankings-coin-cache"), async (original) => ({
+  ...await original(),
   readYieldRankingsCoinCache: (db: D1Database) => getCache(db, "yield-rankings"),
 }));
 
@@ -445,6 +446,24 @@ describe("handleYieldHistory", () => {
     expect(body.current?.sourceRisk).toBeUndefined();
     expect((body.history[0] as unknown as Record<string, unknown> | undefined)?.sourceRiskPenalty).toBeUndefined();
   });
+
+  it.each([{ status: "staged" }, { schemaVersion: 2 }, { generationId: "" }, { updatedAt: null }, {}])(
+    "withholds unadmitted publication evidence %j", async (override) => {
+      const now = Math.floor(Date.now() / 1000);
+      const cache = publishedYieldCache(Object.keys(override).length ? now : now - 172800);
+      const payload = JSON.parse(cache.value);
+      Object.assign(payload.publication, override);
+      const res = await usdtYieldHistory(mockD1([
+        rankingsCacheRows([{ ...cache, updated_at: now, value: JSON.stringify(payload) }]),
+        { match: "yield_history", rows: [row] },
+      ]));
+      const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
+      expect(body.publication).toBeUndefined();
+      expect(body._meta).toMatchObject({ status: "stale", reason: "publication-cutoff-unavailable" });
+      expect(res.headers.get("X-Data-Freshness")).toBe("stale");
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+    },
+  );
 
   it("keeps legacy history behavior when the rankings cache has no generation metadata", async () => {
     const publishedAt = 1_774_526_400;

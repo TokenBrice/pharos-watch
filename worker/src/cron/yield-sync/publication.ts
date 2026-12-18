@@ -116,7 +116,7 @@ export async function persistEvaluatedYieldSources(
       ok: false,
       updatedCount: 0,
       validationFailures: 0,
-      reason: "cache-write-skipped-newer",
+      reason: cacheWrite.rejectionReason ?? "cache-write-skipped-newer",
       cacheWrite,
     };
   }
@@ -345,9 +345,6 @@ export async function publishYieldCoordinatorResults(params: {
     updatedCount = publicationWrite.updatedCount;
     publicationApplied = true;
     const publicationStats = publicationWrite.cacheWrite.publicationStats;
-    if (publicationStats?.oversize) {
-      params.degradationReasons.push("yield-publication:payload-oversize");
-    }
     throwIfAborted(params.signal);
     try {
       await pruneYieldTables(params.db, params.startSec, {

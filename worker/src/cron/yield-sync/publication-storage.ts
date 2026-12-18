@@ -26,15 +26,10 @@ import {
   parsePublishedYieldPublicationMetadata,
 } from "./publication-generation";
 
-/**
- * D1 rejects a statement whose bound value exceeds 2,000,000 bytes, and the
- * published generation is one batch: crossing the cap fails every statement in
- * it. The published cache value is the largest bound payload (~800 KB at 157
- * rows), so the guard warns at 1.2M characters — measured in UTF-16 code units,
- * which under-counts multi-byte characters by a few percent and still leaves
- * >600 KB of headroom before the hard cap.
- */
-const YIELD_PUBLICATION_PAYLOAD_OVERSIZE_CHARS = 1_200_000;
+// Leave room for the key and row overhead under D1's 2,000,000-byte ceiling.
+const YIELD_PUBLICATION_WARN_BYTES = 1_200_000;
+const YIELD_PUBLICATION_MAX_BYTES = 1_950_000;
+const utf8 = new TextEncoder();
 
 export interface YieldRowsWriteStats {
   cacheValueChars: number;
@@ -43,6 +38,8 @@ export interface YieldRowsWriteStats {
   decisionRowsChars: number;
   decisionAlternativeRowsChars: number;
   largestPayloadChars: number;
+  /** Absent on legacy run metadata. */
+  largestPayloadBytes?: number;
   oversize: boolean;
   pysInputsPersistedCount: number;
   pysInputsNullCount: number;
@@ -50,6 +47,7 @@ export interface YieldRowsWriteStats {
 
 export type YieldRowsWriteResult = CacheWriteResult & {
   publicationStats: YieldRowsWriteStats;
+  rejectionReason?: "yield-publication:payload-too-large";
   /** The retried batch was already committed by a prior ambiguous attempt (R2). */
   appliedByPriorAttempt: boolean;
 };
@@ -166,14 +164,59 @@ export async function publishYieldRowsAtomically(
     publishStatus: "ok",
     generationId: input.generationId,
   });
-  const largestPayloadChars = Math.max(
-    cacheValue.length,
-    yieldDataRowsJson.length,
-    historyRowsJson.length,
-    decisionRowsJson.length,
-    decisionAlternativeRowsJson.length,
-  );
-  const oversize = largestPayloadChars > YIELD_PUBLICATION_PAYLOAD_OVERSIZE_CHARS;
+  let largestPayloadBytes = 0;
+  let largestPayloadChars = 0;
+  // Capture the exact bindings once. Rebuild statements on retry without
+  // re-encoding payloads or maintaining a separate inventory of cache variants.
+  const statement = (sql: string, ...values: (string | number)[]) => {
+    for (const value of values) {
+      if (typeof value !== "string") continue;
+      largestPayloadBytes = Math.max(largestPayloadBytes, utf8.encode(value).byteLength);
+      largestPayloadChars = Math.max(largestPayloadChars, value.length);
+    }
+    return () => db.prepare(sql).bind(...values);
+  };
+  const statements = [
+    statement(
+      `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+         WHERE cache.updated_at < excluded.updated_at`,
+      "yield-rankings", legacyValue, input.startSec,
+    ),
+    ...(legacyValue === cacheValue ? [] : [statement(
+      `INSERT INTO cache (key, value, updated_at)
+       SELECT ?, ?, ? WHERE ${cacheFreshGuard}
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      YIELD_RANKINGS_VERSION_KEY, cacheValue, input.startSec, input.generationId,
+    )]),
+    statement(YIELD_DATA_INSERT_SQL, yieldDataRowsJson, input.generationId),
+    ...Object.values(MORPHO_NET_YIELD_SOURCES).map(({ stablecoinId, corroboratingPoolId, supplementalSourceKey }) => statement(
+      `UPDATE yield_data SET is_best = 0
+         WHERE is_best = 1 AND ${cacheFreshGuard}
+           AND (source_key IN (?, ?, ?) OR
+                (publication_generation_id IS NOT ? AND (stablecoin_id = ? OR source_key GLOB ?)))`,
+      input.generationId, corroboratingPoolId, `linked-variant:${stablecoinId}:${corroboratingPoolId}`,
+      supplementalSourceKey, input.generationId, stablecoinId, `linked-variant:${stablecoinId}:*`,
+    )),
+    statement(YIELD_HISTORY_INSERT_SQL, historyRowsJson, input.generationId),
+    statement(YIELD_DECISION_INSERT_SQL, decisionRowsJson, input.generationId),
+    statement(YIELD_DECISION_ALTERNATIVE_INSERT_SQL, decisionAlternativeRowsJson, input.generationId),
+    statement(
+      `UPDATE yield_publication_generations
+         SET state = 'published', published_at = ?, failed_at = NULL, failure_reason = NULL
+         WHERE generation_id = ?
+           AND ${cacheFreshGuard}`,
+      input.startSec, input.generationId, input.generationId,
+    ),
+    statement(
+      `INSERT INTO cache (key, value, updated_at)
+         SELECT ?, ?, ? WHERE ${cacheFreshGuard}
+         ON CONFLICT(key) DO UPDATE
+         SET value = excluded.value, updated_at = excluded.updated_at`,
+      getFreshnessSentinelCacheKey("yield-data"), sentinelValue, input.startSec, input.generationId,
+    ),
+  ];
+  const oversize = largestPayloadBytes > YIELD_PUBLICATION_WARN_BYTES;
   // The replay-evidence column is null exactly for PYS-eligible rows whose
   // safety evidence was unavailable, so its null rate is the run's evidence-loss
   // signal. Anchor-only seeds are separate persistence inputs (excluded from
@@ -193,64 +236,25 @@ export async function publishYieldRowsAtomically(
     decisionRowsChars: decisionRowsJson.length,
     decisionAlternativeRowsChars: decisionAlternativeRowsJson.length,
     largestPayloadChars,
+    largestPayloadBytes,
     oversize,
     pysInputsPersistedCount: written ? pysInputsPersistedCount : 0,
     pysInputsNullCount: written ? pysEvidenceRowCount - pysInputsPersistedCount : 0,
   });
-  const buildStatements = (): D1PreparedStatement[] => [
-    db
-      .prepare(
-        `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
-           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-           WHERE cache.updated_at < excluded.updated_at`,
-      )
-      .bind("yield-rankings", legacyValue, input.startSec),
-    ...(legacyValue === cacheValue ? [] : [db.prepare(
-      `INSERT INTO cache (key, value, updated_at)
-       SELECT ?, ?, ? WHERE ${cacheFreshGuard}
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-    ).bind(YIELD_RANKINGS_VERSION_KEY, cacheValue, input.startSec, input.generationId)]),
-    db
-      .prepare(YIELD_DATA_INSERT_SQL)
-      .bind(yieldDataRowsJson, input.generationId),
-    ...Object.values(MORPHO_NET_YIELD_SOURCES).map(({ stablecoinId, corroboratingPoolId, supplementalSourceKey }) => db
-      .prepare(`UPDATE yield_data SET is_best = 0
-                WHERE is_best = 1 AND ${cacheFreshGuard}
-                  AND (source_key IN (?, ?, ?) OR
-                       (publication_generation_id IS NOT ? AND (stablecoin_id = ? OR source_key GLOB ?)))`)
-      .bind(input.generationId, corroboratingPoolId, `linked-variant:${stablecoinId}:${corroboratingPoolId}`,
-        supplementalSourceKey, input.generationId, stablecoinId, `linked-variant:${stablecoinId}:*`)),
-    db
-      .prepare(YIELD_HISTORY_INSERT_SQL)
-      .bind(historyRowsJson, input.generationId),
-    db
-      .prepare(YIELD_DECISION_INSERT_SQL)
-      .bind(decisionRowsJson, input.generationId),
-    db
-      .prepare(YIELD_DECISION_ALTERNATIVE_INSERT_SQL)
-      .bind(decisionAlternativeRowsJson, input.generationId),
-    db
-      .prepare(
-        `UPDATE yield_publication_generations
-           SET state = 'published', published_at = ?, failed_at = NULL, failure_reason = NULL
-           WHERE generation_id = ?
-             AND ${cacheFreshGuard}`,
-      )
-      .bind(input.startSec, input.generationId, input.generationId),
-    db
-      .prepare(
-        `INSERT INTO cache (key, value, updated_at)
-           SELECT ?, ?, ? WHERE ${cacheFreshGuard}
-           ON CONFLICT(key) DO UPDATE
-           SET value = excluded.value, updated_at = excluded.updated_at`,
-      )
-      .bind(getFreshnessSentinelCacheKey("yield-data"), sentinelValue, input.startSec, input.generationId),
-  ];
+  if (largestPayloadBytes > YIELD_PUBLICATION_MAX_BYTES) {
+    return {
+      written: false,
+      skippedBecauseNewer: false,
+      appliedByPriorAttempt: false,
+      rejectionReason: "yield-publication:payload-too-large",
+      publicationStats: buildStats(false),
+    };
+  }
 
   let batchMs = 0;
   const results = await runWithOverloadRetry(async () => {
     const attemptStartedMs = Date.now();
-    const batch = await db.batch(buildStatements());
+    const batch = await db.batch(statements.map((prepare) => prepare()));
     batchMs = Date.now() - attemptStartedMs;
     return batch;
   }, 3, input.signal, { waitOutResourceWindow: true });
@@ -278,8 +282,8 @@ export async function publishYieldRowsAtomically(
       level: "warn",
       event: "yield-publication-payload-oversize",
       job: "sync-yield-data",
-      message: `Published yield payload is approaching D1's per-statement value cap (${largestPayloadChars} chars, warn above ${YIELD_PUBLICATION_PAYLOAD_OVERSIZE_CHARS})`,
-      metadata: { generationId: input.generationId, written, largestPayloadChars },
+      message: `Published yield payload is approaching D1's per-statement value cap (${largestPayloadBytes} bytes, warn above ${YIELD_PUBLICATION_WARN_BYTES})`,
+      metadata: { generationId: input.generationId, written, largestPayloadChars, largestPayloadBytes },
     });
   }
   return {
