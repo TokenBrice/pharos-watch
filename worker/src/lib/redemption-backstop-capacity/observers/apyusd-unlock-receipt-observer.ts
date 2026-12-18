@@ -106,6 +106,8 @@ export async function observeApyusdUnlockReceipt(
       minClaimDurationSec: minDuration, minFeeDurationSec: maxDuration, governanceMaxDurationSec: 90 * 86400,
       scheduleMutableForExistingReceipts: true, funding: "underlying-transferred-at-receipt-mint", operatorFinalizationRequired: false,
       settlementModel: "queued", settlementEvidence: "documented-bound", atomic300SecondCredit: false,
+      // A new receipt cannot be claimed at the request block. An older receipt has its own amount and fee.
+      gasCostVerified: false, gasCostReason: "request-and-delayed-claim-gas-unobserved",
       ownerEligibilityVerified: owner != null, observedBlockHash: rpcOptions.stateBlockHash ?? null },
   };
 }

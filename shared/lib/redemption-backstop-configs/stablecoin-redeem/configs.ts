@@ -31,6 +31,12 @@ import {
 } from "./shared";
 import { DISCOVERY_STABLECOIN_REDEEM_CONFIGS } from "./discovery-wave";
 
+const NEXUS_POOL_DOCS = [
+  sourceRefFull("Synapse SwapFlashLoan, SwapUtils and LPToken implementation", "https://eth.blockscout.com/api/v2/smart-contracts/0x5a5fff6f753d7c11a56a52fe47a177a87e431655"),
+  sourceRef("Ethereum NexusPool clone", "https://etherscan.io/address/0x1116898dda4015ed8ddefb84b6e8bc24528af2d8#code", ["route"]),
+  sourceRef("Pinned Ethereum LP burn simulation", "https://api-ethereum-mainnet.n.dwellir.com", ["route", "capacity", "fees", "settlement"]),
+];
+
 const SOURCE_FILE_PATH = "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts";
 const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 const REVIEWED_ZCHF_BRIDGE_AT = "2026-05-25";
@@ -943,14 +949,40 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Verified 2026-08-12 on Arbitrum: baseToken() resolved to PYUSD 0x46850aD61C2B7d64d08c9C754F45254596696984, the contract's paused() read false, and its PYUSD balance was 174,318,300.42 against a USDai supply near 172.6M — the float currently exceeds supply, so the ratio is not a fixed fraction that a static model could stand in for.",
     ],
   }),
-  "frxusd-frax": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
+  "nusd-nexus": defineStablecoinRedeemConfig({
+    reviewedAt: "2026-12-18",
+    holderEligibility: "any-holder",
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "reserve-sync-metadata" },
+    routeExitCorrelation: "same-stablecoin-pool-backing",
+    capacityModel: { kind: "unquantified" },
+    costModel: documentedVariableFee(
+      "NexusPool calculateRemoveLiquidityOneToken prices the USDC withdrawal at the requested LP amount using current pool balances, amplification and swap fee. Approval and withdrawal gas are separate.",
+      "formula",
+    ),
+    docs: NEXUS_POOL_DOCS,
+    v9RouteReviewTerms: {
+      reviewedAt: "2026-12-18",
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      scoringDisposition: "bounded-terms-gap",
+      missingScoringFields: ["capacity", "cost"],
+      rationale: "An Ethereum LP holder can approve NexusPool and burn nUSD via removeLiquidityOneToken with USDC index 1, a minimum payout and deadline. A current exact-request receipt, gas and USDC valuation are required.",
+      docs: NEXUS_POOL_DOCS,
+    },
+    notes: [
+      "Ethereum only. At block 26658459 (2026-12-18T16:34:23Z, 0xf463657156f76d56aa83b05c22c3140f5d147673698df7961399c575e88138ec), swapStorage identified 0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f as the pool LP token. The unpaused DAI/USDC/USDT pool held 376,953.544411 USDC in its swap accounting. A simulated holder balance of 1,000 nUSD burned in full for 1,000.738998 USDC, matching the quote.",
+      "This simulation and the protocol price probe establish no standing capacity. Bridged nUSD requires a separate return path to Ethereum, with no bridge settlement credit here.",
+    ],
+  }),
+  "frxusd-frax": defineReviewedStablecoinRedeemConfig("2026-12-18", {
+    outputAssets: ["usdc-circle"],
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
     costModel: documentedVariableFee(
       "The verified Ethereum USDC custodian implementation exposes redeemFee as an 18-decimal fraction. Historical implementation reads at block 26141525 (2026-10-07T15:52:35Z) returned wasInitialized true and redeemFee zero; they do not establish the proxy's fee. setMintRedeemFee requires redeemFee < 1e18, giving a conservative 100% issuer-fee ceiling, not a fixed/current fee. previewRedeem floors decimal conversion and the fee deduction; transaction gas is separate.",
       "formula",
     ),
     docs: [
+      sourceRef("Pinned frxUSD USDC custodian simulation", "https://api-ethereum-mainnet.n.dwellir.com", ["route", "capacity", "fees"]),
       sourceRefRouteCapacity("frxUSD mint and redeem overview", "https://docs.frax.com/frxusd/mint-and-redeem-overview"),
       sourceRef("frxUSD USDC quickstart", "https://docs.frax.com/frxusd/mint-and-redeem-quickstarts/usdc", ["route"]),
       sourceRefRouteCapacity("FraxNetDeposit contract", "https://docs.frax.com/fraxnet/contracts/fraxnetDeposit"),
@@ -962,7 +994,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Cross-chain and fiat off-ramp flows exist too, but the modeled backstop focuses on the direct onchain USDC redemption rail",
-      "If the Frax balance-sheet snapshot is unavailable or stale, the route is intentionally left unrated rather than falling back to a static heuristic buffer",
+      "Only the Ethereum USDC custodian qualifies. The Frax multi-asset balance sheet cannot supply this payout. At Ethereum block 26658459 (2026-12-18T16:34:23Z), both proxy implementations matched the execution review and a simulated approval and redemption of 1,000 frxUSD paid 1,000 USDC. Current execution still requires the exact custodian, receipt and gas evidence.",
       "The holder-facing USDC custodian is proxy 0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c, whose EIP-1967 slot resolves to implementation 0x0a2d27a86a2ea07bcc34e457c65aeca7631c0f10 at Ethereum block 26356959 (2026-11-06T16:18:59Z), pinned via https://api-ethereum-mainnet-erigon.n.dwellir.com. Inventory and execution must target the proxy; the 10,000 bps bound covers issuer fees only, not rounding, gas, or downstream USDC redemption.",
     ],
   }),

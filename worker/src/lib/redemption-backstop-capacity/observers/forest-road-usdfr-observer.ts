@@ -111,6 +111,7 @@ export const observeForestRoadUsdfr: ExecutableRedemptionObserverDescriptor["obs
     diagnostics: { controller: CONTROLLER, payingReserve: RESERVE, outputAssetAddress: USDC,
       recordedIdleRaw: idle.toString(), physicalUsdcRaw: physical.toString(), effectiveSupplyRaw: supply.toString(),
       quotes, anyHolderCertified: false, walletEligibilityVerified: false, gasCostVerified: false,
-      reserveCompositionUsedAsCapacity: false, parOnly: true },
+      // previewRedeem skips the controller's caller KYC check. It cannot price a holder transaction.
+      gasCostReason: "kyc-holder-redemption-gas-unobserved", reserveCompositionUsedAsCapacity: false, parOnly: true },
   };
 };

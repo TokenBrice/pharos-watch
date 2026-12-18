@@ -609,6 +609,17 @@ describe("wave2 redemption exit-route embeds", () => {
     });
   });
 
+  it.each([[undefined], [["usdc-circle", "dai-makerdao"]]])("rejects unbound Frax inventory (%j)", async (outputAssetKeys) => {
+    const id = "frxusd-frax";
+    const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!, 1e6, 0, now, {
+      reserveSnapshotMetadata: weakProbeSnapshot(id, "frax-balance-sheet", {
+        outputAssetKeys, capacityUsd: 1e6, capacityKind: "live-proxy-validated", freshnessKind: "same-run-onchain",
+        routeStatus: "open", routeStatusSource: "onchain", feeBps: 0,
+      }),
+    });
+    expect(entry).toMatchObject({ immediateCapacityUsd: null, score: null, routeStatus: "unknown", feeBps: null });
+  });
+
   it.each([
     { feeCase: "a measured zero fee", feeBps: 0 },
     { feeCase: "an unquantified formula fee", feeBps: undefined },
@@ -625,6 +636,7 @@ describe("wave2 redemption exit-route embeds", () => {
       now,
       {
         reserveSnapshotMetadata: weakProbeSnapshot("frxusd-frax", "frax-balance-sheet", {
+          outputAssetKeys: ["usdc-circle"],
           capacityUsd: 0.006695,
           capacityKind: "live-direct",
           freshnessKind: "same-run-onchain",
