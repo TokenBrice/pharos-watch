@@ -1,3 +1,4 @@
+import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
 import { z } from "zod";
 import { API_KEY_PLAN_VALUES, type ApiKeyPlan } from "@pharos/contracts/api-keys";
 import { API_PATHS, getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
@@ -125,7 +126,7 @@ const MCP_TOOL_DEFINITIONS = [
   {
     name: "get_safety_report_card",
     description:
-      "Fetch the compact Safety Score V9 report card detail for one canonical stablecoin ID, including pillar scores, evidence, and publication freshness.",
+      `Fetch the compact Safety Score ${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL} report card detail for one canonical stablecoin ID, including pillar scores, evidence, and publication freshness.`,
     args: SafetyReportCardToolArgsSchema,
     restPath: new URL(API_PATHS.reportCardsV9Detail("usdc-circle"), API_ORIGIN).pathname,
   },
@@ -321,6 +322,36 @@ async function runCachedRestTool(
   return { response: cacheResponse, planDenied: false };
 }
 
+function summarizeToolResult(payload: Record<string, unknown>, transport: Record<string, unknown>): string {
+  const parts = [`HTTP ${transport.httpStatus}`];
+  const identifiers = new Set<string>();
+  function collectId(value: unknown) {
+    if (!value || typeof value !== "object") return;
+    const row = value as Record<string, unknown>;
+    const id = row.id ?? row.stablecoinId ?? row.symbol;
+    if (typeof id === "string") identifiers.add(id);
+  }
+  collectId(payload);
+  collectId(payload.coin);
+  for (const key of ["dataFreshness", "dataFreshnessReason", "dataAge", "safetyScoreStatus"]) {
+    if (transport[key] != null) parts.push(`${key}=${transport[key]}`);
+  }
+  for (const [key, value] of Object.entries(payload)) {
+    if (Array.isArray(value)) {
+      parts.push(`${key}=${value.length}`);
+      value.slice(0, 3).forEach(collectId);
+    } else if (key === "assets" && value && typeof value === "object") {
+      const ids = Object.keys(value);
+      parts.push(`assets=${ids.length}`);
+      ids.slice(0, 3).forEach((id) => identifiers.add(id));
+    } else if (["status", "reason", "error", "total"].includes(key) && (typeof value === "string" || typeof value === "number")) {
+      parts.push(`${key}=${value}`);
+    }
+  }
+  if (identifiers.size) parts.push(`IDs: ${[...identifiers].slice(0, 3).join(", ")}`);
+  return `${parts.join(" | ").slice(0, 420)}. Summary only. See structuredContent for the full response.`;
+}
+
 async function formatToolResponse(id: string | number | null, restResponse: Response): Promise<Response> {
   const rawText = await restResponse.text();
   let parsed: unknown = rawText;
@@ -339,6 +370,8 @@ async function formatToolResponse(id: string | number | null, restResponse: Resp
     ["X-Data-Updated-At", "dataUpdatedAt"],
     ["X-Data-Age", "dataAge"],
     ["X-Data-Freshness", "dataFreshness"],
+    ["X-Data-Freshness-Budget", "dataFreshnessBudget"],
+    ["X-Data-Freshness-Reason", "dataFreshnessReason"],
     ["Warning", "warning"],
   ];
   for (const [headerName, fieldName] of headerMap) {
@@ -351,7 +384,7 @@ async function formatToolResponse(id: string | number | null, restResponse: Resp
     : { data: parsed, _transport: transportMeta };
 
   return jsonRpcResult(id, {
-    content: [{ type: "text", text: typeof parsed === "string" ? parsed : JSON.stringify(parsed) }],
+    content: [{ type: "text", text: summarizeToolResult(structuredContent, transportMeta) }],
     structuredContent,
     _meta: transportMeta,
     isError: !restResponse.ok,
@@ -491,6 +524,9 @@ async function executeToolCall(
       const parsed = ComplianceToolArgsSchema.safeParse(argsInput);
       if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
       if (parsed.data.id) {
+        if (Object.keys(parsed.data).some((key) => key !== "id")) {
+          return jsonRpcError(id, -32602, "get_compliance id cannot be combined with list filters");
+        }
         const coinId = parsed.data.id;
         const path = API_PATHS.complianceCoin(coinId);
         return formatRestToolResult(await runCachedRestTool(path, execCtx, auth, async () => {
@@ -659,7 +695,11 @@ export async function handleMcp(
       if (!callParams.success) {
         return jsonRpcError(requestId, -32602, "Invalid params: expected { name, arguments? }");
       }
-      return executeToolCall(db, execCtx, apiKey, trustedAdmin, requestId, callParams.data.name, callParams.data.arguments);
+      try {
+        return await executeToolCall(db, execCtx, apiKey, trustedAdmin, requestId, callParams.data.name, callParams.data.arguments);
+      } catch {
+        return jsonRpcError(requestId, -32603, "Internal tool error");
+      }
     }
 
     default:

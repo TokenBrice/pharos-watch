@@ -478,7 +478,7 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
     }
   }
 
-  const complianceUpdatedAt = resolveComplianceUpdatedAtSec(complianceIndex.reviewTimestampsSec, nowSec);
+  const complianceUpdatedAt = resolveComplianceUpdatedAtSec(resolvedIds.map((id) => complianceIndex.byId.get(id)), nowSec);
   const geniusEffective = resolveGeniusRegimeEffective();
 
   // Assemble per-asset blocks
