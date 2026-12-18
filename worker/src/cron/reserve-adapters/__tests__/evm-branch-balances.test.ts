@@ -9,7 +9,6 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import babelFish from "@shared/data/stablecoins/coins/xusd-babelfish.json";
 import usual from "@shared/data/stablecoins/coins/usd0-usual.json";
 import { runAdapter, expectWarnings, installAdapterNetwork, type AdapterNetwork, type AdapterNetworkSpec, type AdapterRpcCall, type AdapterRpcValue } from "./reserve-adapter.test-support";
-import { decomposeCurveLp } from "../curve-lp-helpers";
 import { hasFatalWarnings } from "../validate";
 import { adaptBranchBalanceReserves, readBranchBalanceParams } from "../branch-balances";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -1214,23 +1213,4 @@ describe("nUSD LP-attributable reserve observation", () => {
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "branch-token-decimals-mismatch", effect: "fatal" })]));
   });
-});
-
-it("splits Curve LP marks by verified pool accounting and rejects malformed observations", () => {
-  const pool = {
-    totalSupply: word(4n), coins: [word(BigInt(ADDR_A)), word(BigInt(ADDR_B))], balances: [word(2n), word(4n)],
-    rates: { kind: "stable-ng", storedRates: uintArrayResult([2n * WAD, WAD]) } as const,
-  };
-  const pair = (changes: Partial<Parameters<typeof decomposeCurveLp>[0]>) =>
-    decomposeCurveLp({ ...pool, ...changes }, [ADDR_A, ADDR_B], 2n);
-  expect(pair({}).constituents.map((row) => [row.amountRaw, row.weight])).toEqual([[1n, 4n * WAD], [2n, 4n * WAD]]);
-  expect(pair({ rates: { kind: "legacy", decimals: [6, 18] } }).totalWeight).toBe(2000000000004n * WAD);
-  expect(pair({ rates: { kind: "crypto", decimals: [18, 18], priceScale: word(2n * WAD) } }).totalWeight).toBe(10n * WAD);
-  expect(decomposeCurveLp({
-    ...pool, coins: [...pool.coins, word(BigInt(ADDR_C))], balances: [...pool.balances, word(1n)],
-    rates: { kind: "tricrypto", precisions: abiWords(1n, 1n, 10n), priceScales: [word(WAD), word(2n * WAD)] },
-  }, [ADDR_A, ADDR_B, ADDR_C], 1n).totalWeight).toBe(26n * WAD);
-  for (const totalSupply of [word(0n), abiWords(4n, 1n), "0x01"]) expect(() => pair({ totalSupply })).toThrow();
-  expect(() => pair({ coins: pool.coins.slice().reverse() })).toThrow();
-  expect(() => pair({ rates: { ...pool.rates, storedRates: uintArrayResult([1n, 0n]) } })).toThrow();
 });

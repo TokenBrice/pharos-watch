@@ -20,6 +20,7 @@ import {
   logWorkerEvent,
 } from "../../lib/structured-log";
 import {
+  createYieldRelevantDlPoolPredicate,
   filterValidDlPools,
   parseDlStablecoinPoolsCache,
 } from "./cache";
@@ -29,22 +30,6 @@ import {
 import type {
   DlPool,
 } from "./types";
-import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
-import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-
-const PINNED_POOL_IDS: ReadonlySet<string> = new Set([
-  ...Object.values(YIELD_POOL_MAP),
-  ...Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat().map(({ poolId }) => poolId),
-]);
-const VARIANT_SYMBOLS: ReadonlySet<string> = new Set(
-  Object.values(YIELD_VARIANT_MAP).map(({ variantSymbol }) => variantSymbol.toLowerCase()),
-);
-
-function isYieldRelevantDlPool(pool: DlPool): boolean {
-  return pool.exposure === "single" && (pool.stablecoin || PINNED_POOL_IDS.has(pool.pool) ||
-    (typeof pool.symbol === "string" && VARIANT_SYMBOLS.has(pool.symbol.toLowerCase())));
-}
 
 const DL_YIELDS_URL = "https://yields.llama.fi/pools";
 /** Rows stay opaque here; `filterValidDlPools` validates each one and reports rejects. */
@@ -111,7 +96,7 @@ export async function loadDlStablecoinPools(
         });
         fallbackMode = "cache-too-old";
       } else {
-        dlPools = parsed.pools.filter(isYieldRelevantDlPool);
+        dlPools = parsed.pools.filter(createYieldRelevantDlPoolPredicate());
         envelopeRejectedCount = parsed.envelopeRejectedCount;
         envelopeRejectedPoolIds = parsed.envelopeRejectedPoolIds;
         rejectedPoolIds = parsed.rejectedPoolIds;
@@ -187,7 +172,7 @@ export async function loadDlStablecoinPools(
         envelopeRejectedCount = validated.envelopeRejectedCount;
         envelopeRejectedPoolIds = validated.envelopeRejectedPoolIds;
         rejectedPoolIds = validated.rejectedPoolIds;
-        dlPools = validated.pools.filter(isYieldRelevantDlPool);
+        dlPools = validated.pools.filter(createYieldRelevantDlPoolPredicate());
         if (dlPools.length === 0) {
           logWorkerEvent({
             scope: "lib",

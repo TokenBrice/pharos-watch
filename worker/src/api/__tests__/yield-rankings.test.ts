@@ -18,6 +18,7 @@ import { buildYieldMethodology } from "../../cron/yield-sync/publication-generat
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { handleYieldRankingsCoin } from "../yield-rankings-cache";
+import { admitYieldPublication } from "../yield-rankings-cache-freshness";
 import { MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC } from "../../lib/api-freshness-age";
 import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
@@ -625,5 +626,13 @@ describe("VERITAS-II finding: degraded yield rows retain nested safety numbers",
     expect(row).toMatchObject({ safetyScore: null, safetyGrade: null, safetyReason: "safety-snapshot-unavailable", pharosYieldScore: null, pysNullReason: "source-freshness-unknown", yieldToRisk: null });
     for (const r of [row.sourceRisk, row.altSources[0]?.sourceRisk]) for (const f of ["underlyingSafetyScore", "trancheSafetyScore", "trancheSafetyPenalty", "opportunityRisk"] as const) expect(r?.[f] ?? null).toBeNull();
     expect(row.rankChangeAttribution).toBeUndefined();
+  });
+
+  it("admitYieldPublication rejects mismatched row clocks or non-published metadata", () => {
+    const at = nowS();
+    expect(admitYieldPublication({ updatedAt: at, publication: pub(at) }, at)).toMatchObject({ status: "published", updatedAt: at });
+    expect(admitYieldPublication({ updatedAt: at, publication: pub(at) }, at - 1)).toBeNull();
+    expect(admitYieldPublication({ updatedAt: at, publication: { ...pub(at), status: "draft" } }, at)).toBeNull();
+    expect(admitYieldPublication(null, at)).toBeNull();
   });
 });

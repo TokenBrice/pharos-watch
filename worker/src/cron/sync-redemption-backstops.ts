@@ -25,6 +25,7 @@ import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { CronProgressReporter, CronResult } from "../lib/cron-logger";
 import { createCronResult, type CronMetadataRecord } from "../lib/cron-result";
 import { loadDexLiquidityScores } from "../lib/dex-liquidity";
+import { createRedemptionEvidenceIndex } from "../lib/redemption-backstop/live-metadata";
 import { AcceptedReserveViewError, acceptedReserveMetadataMap, consumedReserveInput, loadAcceptedReserveGeneration } from "../lib/accepted-reserve-generation";
 import { upsertRedemptionBackstopSnapshots, validateRedemptionBackstopSnapshot } from "../lib/redemption-backstops-store-write";
 import {
@@ -247,13 +248,14 @@ export async function syncRedemptionBackstops(
   }
 
   const reserveSnapshotMetadataById = acceptedReserveMetadataMap(acceptedReserveGeneration, now);
+  const evidenceFor = createRedemptionEvidenceIndex(acceptedReserveGeneration, reserveSnapshotMetadataById, now);
 
   await reportProgress?.({ stage: "loading-redemption-availability" });
   const routeAvailabilityById = await loadSevereActiveDepegAvailabilityMap(
     db,
     formatUtcDate(now),
     currentDepegObservationsById,
-    { metadataById: reserveSnapshotMetadataById, now },
+    { metadataById: reserveSnapshotMetadataById, now, evidenceFor },
   );
   const registryMetadata = buildRegistryMetadata(configuredIds, configById);
 
@@ -299,13 +301,18 @@ export async function syncRedemptionBackstops(
       const asset = stablecoinAssetById.get(stablecoinId);
       const dexLiquidityScore = dexLiquidityMap[stablecoinId]?.liquidityScore ?? null;
       const routeAvailability = routeAvailabilityById.get(stablecoinId) ?? null;
+      const selected = evidenceFor(stablecoinId);
+      const reserveOptions = selected ? {
+        reserveSnapshotMetadata: selected.record,
+        reserveEvidence: selected.observation,
+        reserveInput: consumedReserveInput(acceptedReserveGeneration, stablecoinId, selected.record, evidenceFor),
+      } : { reserveSnapshotMetadata: null };
       // Every resolver owns its sequential, body-draining observer requests.
 
       if (asset) {
         resolved = await resolveRedemptionBackstopEntry(db, asset, dexLiquidityScore, now, {
           signal,
-          reserveSnapshotMetadata: reserveSnapshotMetadataById.get(stablecoinId) ?? null,
-          ...(reserveSnapshotMetadataById.has(stablecoinId) ? { reserveInput: consumedReserveInput(acceptedReserveGeneration, stablecoinId, reserveSnapshotMetadataById.get(stablecoinId)!) } : {}),
+          ...reserveOptions,
           routeAvailability,
           rpcOptions,
           stablecoinsCache, exitExecutionEnvelope, exitExecutionReviews,
@@ -316,8 +323,7 @@ export async function syncRedemptionBackstops(
         if (config) {
           resolved = await buildRedemptionBackstopEntry(db, stablecoinId, config, null, dexLiquidityScore, now, {
             signal,
-            reserveSnapshotMetadata: reserveSnapshotMetadataById.get(stablecoinId) ?? null,
-            ...(reserveSnapshotMetadataById.has(stablecoinId) ? { reserveInput: consumedReserveInput(acceptedReserveGeneration, stablecoinId, reserveSnapshotMetadataById.get(stablecoinId)!) } : {}),
+            ...reserveOptions,
             routeAvailability,
             rpcOptions,
             stablecoinsCache, exitExecutionEnvelope, exitExecutionReviews,

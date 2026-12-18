@@ -279,14 +279,8 @@ describe("independent-assurance manifest framework", () => {
   it("reconciles Anzens at the examined minute and retains keyed USTB and cash classifications", async () => {
     const coin = ACTIVE_STABLECOINS.find((entry) => entry.id === "usda-anzens")!;
     const reviewed = getManifest("USDA");
-    const { adapterName, product, profile } = USDA_INDEPENDENT_ASSURANCE_PROFILE;
-    const params = { product, profile, indexHost: "www.anzens.com", reportHosts: [new URL(reviewed.reportUrl).hostname] };
-    const config = { ...coin.liveReservesConfig!, version: 2, adapter: adapterName, params } as LiveReservesConfig;
-    // Direct-import fixture until the new key is registered in the shared descriptor table.
-    if (!adapters.getLiveReserveAdapterDefinition(adapterName)) {
-      const descriptor = adapters.getLiveReserveAdapterDefinition("agora-independent-assurance");
-      vi.spyOn(adapters, "getLiveReserveAdapterDefinition").mockReturnValue(descriptor);
-    }
+    const config = coin.liveReservesConfig!;
+    expect(config.adapter).toBe(USDA_INDEPENDENT_ASSURANCE_PROFILE.adapterName);
     pinManifest({ ...reviewed, ...pdfPin() });
     expect(coin.liveReservesConfig?.scoring?.maxSourceAgeSec).toBe(NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC);
     const html = anchor(reviewed.reportUrl, "Download latest report") + anchor(reviewed.reportUrl, "November");

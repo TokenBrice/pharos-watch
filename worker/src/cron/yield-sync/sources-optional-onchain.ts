@@ -66,11 +66,11 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
 // Flare 77154141: all four ActivePools returned the tracked CDP, a
 // 75% SP_YIELD_SPLIT and these stabilityPool() addresses.
 export const ENOSYS_SP_CONFIG: LiquityV2SpSourceConfig = {
-  stablecoinId: "cdp-enosys",
+  stablecoinId: OPTIONAL_YIELD_SOURCES.enosys.stablecoinId,
   chain: "flare",
   eventPrefix: "enosys",
-  sourceLabel: "Enosys Stability Pools (interest-only) - APR",
-  yieldType: "lending-opportunity",
+  sourceLabel: OPTIONAL_YIELD_SOURCES.enosys.yieldSource,
+  yieldType: OPTIONAL_YIELD_SOURCES.enosys.yieldType,
   collateralRegistry: "0x9474206bc035d03d142264fd9913d1d51246d3ac",
   branches: [
     { activePool: "0x65c378bf4a68491436c84d8da020b14fefe03d17", stabilityPool: "0x2c817f7159c08d94f09764086330c96bb3265a2f" },

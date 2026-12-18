@@ -59,8 +59,8 @@
     }
   },
   "liveReservesConfig": {
-    "adapter": "attestation-pdf-index",
-    "version": 1,
+    "adapter": "usda-independent-assurance",
+    "version": 2,
     "semantics": "attestation-mix",
     "breakerScope": "usda-anzens",
     "scoring": {
@@ -77,48 +77,10 @@
       }
     },
     "params": {
-      "linkMatch": "Anzens_USDA",
-      "reviewedReport": {
-        "url": "https://anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com/proof-of-reserves/2026/The%20Network%20Firm_Anzens_USDA%20Proof%20of%20Reserves_2026-11.pdf",
-        "balanceDate": "2026-11-30"
-      },
-      "slices": [
-        {
-          "name": "Invesco Short Duration U.S. Government Securities Fund book-entry shares (CUSIP 86851T204)",
-          "pct": 66.01997998,
-          "risk": "low",
-          "coinId": "ustb-superstate",
-          "depType": "collateral",
-          "assetClass": "fund-share",
-          "issuerOrObligor": "Invesco Short Duration U.S. Government Securities Fund, a series of Superstate Asset Trust",
-          "riskFactors": [
-            "credit",
-            "duration",
-            "liquidity",
-            "custody",
-            "counterparty",
-            "legal",
-            "concentration"
-          ],
-          "liquidityHorizon": "unknown"
-        },
-        {
-          "name": "U.S. dollars custodied by BitGo Trust for Anzens",
-          "pct": 33.98002002,
-          "risk": "low",
-          "assetClass": "cash",
-          "issuerOrObligor": "BitGo Trust Company and undisclosed reserve-bank counterparties",
-          "riskFactors": [
-            "credit",
-            "liquidity",
-            "custody",
-            "counterparty",
-            "legal",
-            "concentration"
-          ],
-          "liquidityHorizon": "unknown"
-        }
-      ]
+      "product": "USDA",
+      "profile": "usda-v1",
+      "indexHost": "www.anzens.com",
+      "reportHosts": ["anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com"]
     }
   },
   "links": [

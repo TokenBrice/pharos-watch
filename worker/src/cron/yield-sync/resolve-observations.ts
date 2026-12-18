@@ -112,6 +112,7 @@ export async function resolveTrackedYieldSources(params: {
   dlPools: DlPool[];
   onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }>;
   safetyScores: Map<string, SafetyScoreSnapshot>;
+  safetySnapshotAvailable?: boolean;
   riskFreeRates: ParsedYieldBenchmarkRegistry;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -144,7 +145,7 @@ export async function resolveTrackedYieldSources(params: {
   for (const id of standalone) {
     if (holders.has(id)) continue;
     const meta = getActiveStablecoinMeta(id);
-    const score = params.safetyScores.get(id)?.score;
+    const score = params.safetySnapshotAvailable !== false ? params.safetyScores.get(id)?.score : undefined;
     if (meta && !meta.flags.yieldBearing && score != null && Number.isFinite(score) && score >= MIN_SAFETY_SCORE_FOR_YIELD) {
       dispatch.push(meta);
     }
@@ -414,6 +415,9 @@ export async function resolveTrackedYieldSources(params: {
       signal: params.signal,
       chainRpcs: params.chainRpcs,
       prices: params.prices,
+      safetyScore: params.safetySnapshotAvailable !== false
+        ? params.safetyScores.get(entry.stablecoinId)?.score
+        : undefined,
       coingeckoApiKey: params.coingeckoApiKey,
       onOutcome: params.onOptionalSourceOutcome,
     });

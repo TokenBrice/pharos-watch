@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { YIELD_RISK_RATIONALES } from "@shared/lib/yield-source-risk-rationales";
+import YIELD_RISK_RATIONALES from "@shared/data/yield-source-risk-rationales.json";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import YIELD_RISK_EVIDENCE from "@shared/data/yield-source-risk-evidence.json";
 import {

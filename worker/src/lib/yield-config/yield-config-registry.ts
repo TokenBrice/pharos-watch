@@ -90,6 +90,7 @@ export const NON_HOLDER_YIELD_SOURCES = {
   "deterministic-onchain:tbrl-tenbin": "standalone-opportunity",
   "deterministic-onchain:usg-tangent": "standalone-opportunity",
   "deterministic-onchain:deuro-deuro": "standalone-opportunity",
+  "deterministic-onchain:usdu-unitas": "standalone-opportunity",
   "native-pool:fxusd-f-x-protocol": "dormant-pending-wrapper-dispatch",
   "native-pool:usn-noon": "dormant-pending-wrapper-dispatch",
   "native-pool:yzusd-yuzu": "linked-receipt:syzusd-yuzu",

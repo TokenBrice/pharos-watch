@@ -66,19 +66,21 @@ export {
  * `filterValidDlPools`, which names its id as unavailable rather than letting
  * the pin read as absent (R2/R6).
  */
-export function isYieldRelevantDlPool(
+export function createYieldRelevantDlPoolPredicate(): (
   pool: Pick<DlPool, "pool" | "stablecoin" | "exposure"> & { symbol?: unknown },
-): boolean {
-  if (pool.exposure !== "single") return false;
-  if (pool.stablecoin) return true;
-  if (Object.values(YIELD_POOL_MAP).includes(pool.pool)) return true;
-  if (Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat().some((config) => config.poolId === pool.pool)) {
-    return true;
-  }
-  if (typeof pool.symbol !== "string") return false;
-  const normalizedSymbol = pool.symbol.toLowerCase();
-  return Object.values(YIELD_VARIANT_MAP)
-    .some((variant) => variant.variantSymbol.toLowerCase() === normalizedSymbol);
+) => boolean {
+  const pinnedPoolIds = new Set([
+    ...Object.values(YIELD_POOL_MAP),
+    ...Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat().map(({ poolId }) => poolId),
+  ]);
+  const variantSymbols = new Set(
+    Object.values(YIELD_VARIANT_MAP).map(({ variantSymbol }) => variantSymbol.toLowerCase()),
+  );
+  return (pool) => pool.exposure === "single" && (
+    pool.stablecoin
+    || pinnedPoolIds.has(pool.pool)
+    || (typeof pool.symbol === "string" && variantSymbols.has(pool.symbol.toLowerCase()))
+  );
 }
 
 export const DETERMINISTIC_ONCHAIN_COOLDOWN_SEC = 6 * 3600;
@@ -322,10 +324,13 @@ function isValidDlPool(value: unknown): value is DlPool {
  * reader's validator rejects (e.g. a pinned row without `exposure`), so the
  * cached path names the same `rejectedPoolIds` as a direct fetch (R2/R6).
  */
-export function isDlStablecoinPoolsCacheRow(row: unknown): row is DlPool {
-  if (!isRecord(row)) return false;
-  if (typeof row.pool === "string" && row.pool.trim() !== "" && !isValidDlPool(row)) return true;
-  return isYieldRelevantDlPool(row as Parameters<typeof isYieldRelevantDlPool>[0]);
+export function createDlStablecoinPoolsCacheRowPredicate(): (row: unknown) => row is DlPool {
+  const isRelevant = createYieldRelevantDlPoolPredicate();
+  return (row: unknown): row is DlPool => {
+    if (!isRecord(row)) return false;
+    if (typeof row.pool === "string" && row.pool.trim() !== "" && !isValidDlPool(row)) return true;
+    return isRelevant(row as Parameters<ReturnType<typeof createYieldRelevantDlPoolPredicate>>[0]);
+  };
 }
 
 export function filterValidDlPools(

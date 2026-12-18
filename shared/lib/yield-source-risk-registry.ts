@@ -32,7 +32,7 @@ export interface YieldRiskConfigEntry {
   scores: YieldVenueRiskScores;
   reviewedAt: string;
   confidence?: "verified" | "partial" | "low";
-  /** Optional on audit inputs. Runtime rows omit prose; see yield-source-risk-rationales.ts. */
+  /** Optional on audit inputs. Runtime rows omit prose; see shared/data/yield-source-risk-rationales.json. */
   rationale?: string;
 }
 

@@ -383,6 +383,7 @@ function matchesExplicitYieldPool(
   }
   const chain = resolvePoolChain(pool);
   if (!chain || (expectedChain && chain !== expectedChain)) return false;
+  if (config.requireSafetyScore && (!pool.stablecoin || pool.underlyingTokens?.length !== 1)) return false;
   if (!pool.underlyingTokens?.length) return true;
   if (pool.underlyingTokens.some((token) => !token.trim())) return false;
 
@@ -617,12 +618,17 @@ function appendExplicitPoolSources(
   dlPools: DlPool[],
   stablecoinSupplyById: Map<string, number>,
   stablecoinSupplyMapState: StablecoinSupplyMapState,
+  safetyScores: ReadonlyMap<string, SafetyScoreSnapshot> | null,
 ): void {
   for (const [stablecoinId, configs] of Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP)) {
     const meta = getActiveStablecoinMeta(stablecoinId);
     if (!meta) continue;
 
     for (const config of configs) {
+      if (config.requireSafetyScore) {
+        const score = safetyScores?.get(stablecoinId)?.score;
+        if (score == null || !Number.isFinite(score) || score < MIN_SAFETY_SCORE_FOR_YIELD) continue;
+      }
       if (isAlreadyResolved(resolved, stablecoinId, config.poolId)) {
         continue;
       }
@@ -820,6 +826,7 @@ export function appendPoolFamilyYieldSources(params: {
     params.dlPools,
     params.stablecoinSupplyById,
     params.stablecoinSupplyMapState,
+    params.safetySnapshotAvailable ? params.safetyScores : null,
   );
 
   const reservedExplicitPoolIds = buildReservedYieldPoolIds();

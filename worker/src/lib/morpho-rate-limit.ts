@@ -2,7 +2,7 @@ import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { isRecord } from "@shared/lib/type-guards";
 
 /** Legacy key remains the supplemental slot. Ignore foreign pre-split origins on read. */
-export const MORPHO_RATE_LIMIT_CACHE_KEY = "yield:supplemental-sources:v1:morpho-backoff";
+const MORPHO_RATE_LIMIT_CACHE_KEY = "yield:supplemental-sources:v1:morpho-backoff";
 export const MORPHO_RATE_LIMIT_BACKOFF_REASON = "morpho-rate-limited-backoff";
 const MORPHO_RATE_LIMIT_DEFAULT_BACKOFF_SEC = 600;
 const MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC = 6 * 3_600;

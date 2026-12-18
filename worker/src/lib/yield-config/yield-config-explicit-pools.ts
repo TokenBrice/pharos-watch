@@ -13,9 +13,7 @@ export interface ExplicitYieldPoolConfig {
   minTvlUsd?: number;
 }
 
-// Keep separate until explicit resolution checks the accepted Safety snapshot
-// and maps DeFiLlama's RSK label to the tracked Rootstock deployment.
-export const SAFETY_GATED_EXPLICIT_YIELD_POOLS = {
+const SAFETY_GATED_EXPLICIT_YIELD_POOLS = {
   "usdrif-rif": [{
     poolId: "d86e11df-150e-5266-9a31-28512b0fada9",
     // The LayerBank adapter reports liquidityRate / 1e27 as a simple annual
@@ -37,6 +35,7 @@ export const SAFETY_GATED_EXPLICIT_YIELD_POOLS = {
 // holder exchange-rate APY diverged at 7d (9.82% vs 4.11%) and 30d (4.86% vs 2.92%).
 // See yield-opportunity-exclusions.ts for the reviewed sBOLD hold.
 export const EXPLICIT_YIELD_SOURCE_POOL_MAP: Record<string, ExplicitYieldPoolConfig[]> = {
+  ...SAFETY_GATED_EXPLICIT_YIELD_POOLS,
   "usdp-parallel": [
     {
       poolId: "ca014c85-aeac-58df-8652-ec90e8bccf00",

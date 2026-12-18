@@ -4,7 +4,7 @@ import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
 
 const AUDD_ASSURANCE_PATH = /^\/documents\/assurance\/(20\d{2})-(0[1-9]|1[0-2])-agreed-upon-procedures\.pdf$/i;
 
-export function isAuddAssurancePath(href: string): boolean {
+function isAuddAssurancePath(href: string): boolean {
   return AUDD_ASSURANCE_PATH.test(new URL(href, "https://www.audd.digital").pathname);
 }
 

@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.7",
+    "title": "Standalone staking wrappers, JLTXX/HBD/Enosys/Metal X readers, LayerBank USDRIF and bounded Morpho V2 vaults",
+    "date": "2026-12-18",
+    "effectiveAt": 1797619200,
+    "summary": "Introduces `standalone-opportunity` dispatch for reviewed staking wrappers, adds direct/standalone readers for Enosys Stability Pools, JLTXX daily distributions, dual-node Hive HBD savings and Metal X XMD lending, pins USDRIF LayerBank on Rootstock behind a Safety gate, enriches `asUSDF` with net vested USDF backing, adds five bounded non-USD Morpho V2 vaults with per-consumer HTTP 429 cooldown isolation, and tightens EVM-only case folding and HyperEVM normalization.",
+    "impact": [
+      "Adds `standalone-opportunity` dispatch (`NON_HOLDER_YIELD_SOURCES`) for active non-yield-bearing bases with available finite Safety score `>= 50`, keeping base balances outside the holder cohort and routing only the receipt's own source-key anchor (no base-symbol, weighted, price-derived or benchmark fallback). Configures `stakingVault` ERC-4626 readers for `thusd-theo` (`sthUSD`, withheld while Safety `< 50`), `satusd-river` (`satUSD+`), `tbrl-tenbin` (`stBRL`, `BRL`), `usg-tangent` (`sUSG`), `deuro-deuro` (`svDEURO V3`, `EUR`) and `usdu-unitas` (`sUSDu`, 7-day cooldown). `asusdf-astherus` subtracts `getUnvestedAmount()` from Aster Earn's USDF balance (when `USDF()`, `asUSDF()` and unpaused status verify) and projects once via `linked-variant:asusdf-astherus:onchain:asusdf-astherus`.",
+      "Registers `enosys` (`cdp-enosys`, Flare, 75% weighted active debt over four Liquity V2 branches, simple interest-only APR), `jltxx` (`jltxx-jpmorgan`, daily distribution reinvested at transaction NAV, 7-day SEC yield kept diagnostic, five-day age bound, fund AUM never used as venue TVL), `hbd` (`hbd-hive`, sequential dual-node `api.hive.blog` + `api.openhive.network` simple APR, 3-day withdrawal, 60s/15s age/skew), and `metalX` (`xmd-metal-dollar`, pinned Greymass irreversible block + Hyperion deltas, compounded over 365.2425 days excluding LOAN incentives). Pins `usdrif-rif`'s LayerBank pool (`rsk -> rootstock`) with `requireSafetyScore` (unreviewed venue, PYS withheld).",
+      "Isolates Morpho HTTP 429 cooldowns per consumer (`reserve-adapter`, `yield-direct`, legacy `yield:supplemental-sources:v1:morpho-backoff` for supplemental yield; six-hour cap preserved) and fails closed on unreadable Pendle/Morpho lane-state gate reads (`<family>-lane-state-read-failed`). Adds five reviewed non-USD Morpho V2 vaults without V1 overlap above $100k (`MXNB`, `wBRL`, `EURe`, `XSGD`, `tGBP`; `BRZ` and `wARS` excluded) using six-hour realized post-fee native APY (excluding rewards) and Safety `>= 50`. Folds case on EVM addresses only during deduplication, and normalizes native/variant DeFiLlama `\"Hyperliquid L1\"` rows with exclusively 20-byte EVM underlyings to `hyperevm` before projection. PYS weights and freshness budgets are unchanged. Provisional activation is 2026-12-18 18:40:00 UTC (1797619200)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.69",
     "title": "On-chain rebase readers, curated savings pins and scoped HyperEVM matching",
     "date": "2026-12-18",

@@ -75,6 +75,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // Savings V3 only. V2 has a different exchange-rate history.
   stakingVault("deuro-deuro", "ethereum", "0x75beb37a3c86ee4c38931e2a9319e078da612979",
     "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea", 18, "deuro", "dEURO Savings V3 (svDEURO)", "EUR"),
+  // Reviewed 2026-12-18 at BSC 140108218; 7-day cooldownDuration, paused() reverts.
+  stakingVault("usdu-unitas", "bsc", "0x385c279445581a186a4182a5503094ebb652ec71",
+    "0xea953ea6634d55dac6697c436b1e81a679db5882", 18, "unitas", "Unitas savings (sUSDu)"),
   erc4626Rate("susdc-spark", "ethereum", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 6, null),
   erc4626Rate("susdt-spark", "ethereum", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 6, null),
   erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, null),
@@ -326,12 +329,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-05-19",
     note: "pre-launch stability-pool yield with no reliable runtime APY source yet",
   },
-  "hbd-hive": {
-    code: "source-family-adapter-unimplemented",
-    since: "2026-06-21",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. Hive RPC returned a protocol-set savings rate (hbd_interest_rate) of 800 bps at head block 112290226, and DefiLlama lists no HBD pool. Coverage awaits a reviewed Hive savings-rate reader with a freshness check against the observed head block.",
-  },
   "pusd-polaris": {
     code: "no-public-yield-source",
     since: "2026-04-14",
@@ -354,12 +351,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "pre-launch",
     since: "2026-09-29",
     note: "pre-launch yield-bearing gold asset with no published token contract or runtime yield source yet",
-  },
-  // https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm
-  "jltxx-jpmorgan": {
-    code: "issuer-distributed-yield",
-    since: "2026-10-03",
-    note: "JLTXX reinvests daily dividends in same-class shares; the stable $1 NAV feed does not measure distributions, and no reviewed dividend-return adapter consumes the issuer's quoted fund yield",
   },
   "wylds-hastra": {
     code: "pre-launch",

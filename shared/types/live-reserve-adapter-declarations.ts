@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { usdaAssuranceParamsSchema } from "../data/live-reserves/independent-assurance/usda-params";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey } from "./live-reserve-core";
 export type { LiveReserveAdapterKey } from "./live-reserve-core";
 import { DEPENDENCY_TYPE_VALUES } from "./dependency-types";
@@ -567,17 +568,6 @@ const btcfiParamsSchema = z
 
 const fxParamsSchema = z
   .object({
-    ...OptionalEvmRpcFields,
-  })
-  .strict();
-
-const blastUsdbYieldManagerParamsSchema = z
-  .object({
-    yieldManagerAddress: EvmAddressSchema,
-    supplyChain: z.string(),
-    supplyTokenAddress: EvmAddressSchema,
-    supplyRpcUrl: AbsoluteUrlSchema,
-    fallbackSupplyRpcUrl: AbsoluteUrlSchema.optional(),
     ...OptionalEvmRpcFields,
   })
   .strict();
@@ -2481,7 +2471,6 @@ const ADAPTER_DECLARATIONS = {
     audxAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V3,
   ),
-  "blast-usdb-yield-manager": declareAdapter(blastUsdbYieldManagerParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1),
   // BRLA's official report index is the Notion transparency page fetched as
   // HTML (host/reachability gate); the pinned evidence is the Notion
   // loadPageChunk/getSignedFileUrls record maps plus the reviewed PDF bytes.
@@ -3099,6 +3088,7 @@ const ADAPTER_DECLARATIONS = {
     validation: VERIFIED_ONLY_VALIDATION,
   }),
   "sbc-independent-assurance": declareAdapter(sbcAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2),
+  "usda-independent-assurance": declareAdapter(usdaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3),
   "solstice-attestation": declareAdapter(noParamsSchema, HTTP_PROTOCOL_V1, {
     // v2 requires the selected reserve point's own clock, never envelope time.
     configValidation: CONFIG_PROTOCOL_V2,

@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.67",
+    "title": "Quill v2 branch redeemability, svZCHF peggedCHF exit review and snapshot-bound evidence contract",
+    "date": "2026-12-18",
+    "effectiveAt": 1797619200,
+    "summary": "Upgrades `usdq-quill` to `liquity-v2-branches` v2 with full branch `mechanismMetrics`, enrolls `svzchf-frankencoin`'s reviewed `erc4626-instant` exit certificate using new `peggedCHF` FX valuation (baseline remains unquantified), and consolidates reserve-evidence reads behind a single snapshot-bound index with separate admission decisions and shared observer strategies.",
+    "impact": [
+      "`usdq-quill` v2 reads `mechanismMetrics` across all four branches, requiring readable `hasBeenShutDown` and `getUnbackedPortionPriceAndRedeemability` flags; shut-down or non-redeemable branches (SCR) stay in total liabilities while excluded from available redeemable capacity, and unreadable flags veto capacity rather than substituting zero. Prior v1 fingerprints stay inadmissible until a v2 snapshot succeeds.",
+      "`svzchf-frankencoin` keeps its unquantified baseline route and enrolls the reviewed `erc4626-instant` execution certificate backed by new `peggedCHF` FX valuation (cached CHF digest/date/clock; current-admission intraday reference with open-session check and older market/FX timestamp; no fallback on missing modern admission). `pusd-plume`'s route note reflects its move to `evm-branch-balances` without changing redemption behavior.",
+      "Redemption evaluation reads accepted reserve snapshots through one shared lazy evidence index (`createRedemptionEvidenceIndex`) with separated admission decisions, final-only details serialization, shared queue/vault/preview observer strategies, config builders, and the `UNPROVEN_ATOMIC_SUPPLY_ROUTES` guard (verified byte-equivalent across 376 registry entries and 3,760 simulated evidence cases). Weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 18:40:00 UTC (1797619200)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.66",
     "title": "Unified eventual issuer entitlement, exact-output route bindings and Liquity V2 / atomic-projection bounds",
     "date": "2026-12-18",

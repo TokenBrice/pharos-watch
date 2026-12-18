@@ -458,7 +458,7 @@ export async function syncLiveReserves(
   const orderedCoins = startIndex >= fullQueueTotal
     ? []
     : selectConfiguredCoinRunQueue(SYNC_ORDERED_CONFIGURED_COINS, effectiveResumeId);
-  const syncStates = await loadReserveSyncStateMap(db, CONFIGURED_COINS.map((coin) => coin.id));
+  const syncStates = await loadReserveSyncStateMap(db, orderedCoins.map((coin) => coin.id));
   const setupPhaseMs = Date.now() - runStartedMs;
   const telemetry = createAdapterLatencyCollector();
   const requestCache = adapterCtx?.requestCache ?? new Map<string, Promise<unknown>>();

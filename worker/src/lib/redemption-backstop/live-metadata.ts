@@ -202,15 +202,6 @@ function evaluateWarningPolicy(
   return { hasBlockingWarnings, canUseDegradedSyncCapacity, capacityNotes: canUseDegradedSyncCapacity ? [...notes] : [] };
 }
 
-/** Capacity scope cannot repair composition, authority, or immutable generation. */
-export function evaluateRedemptionCapacityEvidenceAdmission(
-  stablecoinId: string,
-  snapshot: ReserveSnapshotMetadataRecord | null | undefined,
-  now: number,
-) {
-  return evaluateCapacityAdmission(stablecoinId, snapshot, now, decodeLiveReserveRedemptionTelemetry(snapshot?.metadata ?? {}));
-}
-
 function evaluateCapacityAdmission(
   stablecoinId: string,
   snapshot: ReserveSnapshotMetadataRecord | null | undefined,
