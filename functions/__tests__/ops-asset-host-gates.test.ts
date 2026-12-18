@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { htmlDigest } from "@shared/lib/site-csp";
+import { resetCspInventoryCacheForTests } from "../lib/csp-inject";
 import { onRequest } from "../_middleware";
 import { onRequest as serveAdmin } from "../admin/[[path]].ts";
 import { onRequest as serveAdminApi } from "../admin-api/[[path]].ts";
+
+beforeEach(resetCspInventoryCacheForTests);
 
 const SURFACES = [
   { label: "admin", path: "/admin/", marker: "window.__ADMIN__ = true;", onRequest: serveAdmin },

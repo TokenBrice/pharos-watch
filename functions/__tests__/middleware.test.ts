@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildContentSecurityPolicy, htmlDigest } from "@shared/lib/site-csp";
+import { resetCspInventoryCacheForTests } from "../lib/csp-inject";
 import { onRequest as onDigestRequest } from "../digest/[[path]]";
 import { LATEST_DAILY_DIGEST } from "@/lib/digest-registry";
 import { onRequest, prefersMarkdown } from "../_middleware";
+
+beforeEach(resetCspInventoryCacheForTests);
 
 const manifest = "/__pharos_csp.json";
 async function approved(html: string, offsets = [html.indexOf("<script") + 7]) {
@@ -279,8 +282,12 @@ describe("pages middleware markdown negotiation", () => {
 
   it("fails closed on changed HTML or missing, invalid and misaligned inventories", async () => {
     const html = "<script>1</script>";
-    const invalid = [[7, 7], [7, 100], [8]].map((offsets) => approved(html, offsets));
-    for (const files of [{}, { [manifest]: "{" }, await approved(html + "!"), ...await Promise.all(invalid)]) {
+    const entry = `"${await htmlDigest(html)}":[7]`;
+    const oversized = `{${entry},"${await htmlDigest("other")}":[${Array.from({ length: 300_000 }, (_, i) => 10 * (i + 1))}]}`;
+    const invalid = ["{", `{ ${entry}}`, `{${entry},${entry}}`, `{${entry},"bad":[]}`, oversized];
+    const offsets = [[7, 7], [7, 100], [8]].map((list) => approved(html, list));
+    for (const files of [{}, ...invalid.map((body) => ({ [manifest]: body })), ...await Promise.all(offsets), await approved(html + "!")]) {
+      resetCspInventoryCacheForTests();
       const res = await onRequest(ctx(new Request("https://pharos.watch/"), { ...files, "/": html }));
       expect(await res.text()).toBe(html);
       expect(res.headers.get("Content-Security-Policy")).not.toContain("nonce-");
@@ -307,7 +314,11 @@ describe("pages middleware markdown negotiation", () => {
     const nonce = scriptSrc(csp).match(/'nonce-([^']+)'/)?.[1];
     expect(nonce).toBeTruthy();
     expect(body).toBe(`<script nonce="${nonce}">1</script><script src="/app.js"></script><script>2</script><script nonce="${nonce}" type="application/ld+json">{}</script>`);
-    expect(await (await onRequest(context)).text()).not.toBe(body);
+    const again = ctx(req, { "/": html });
+    const fresh = await (await onRequest(again)).text();
+    expect(fresh).toContain("nonce=");
+    expect(fresh).not.toBe(body);
+    expect(again.env.ASSETS.fetch).not.toHaveBeenCalled();
     expect(context.env.ASSETS.fetch).toHaveBeenCalledTimes(1);
     expect((await onRequest(ctx(new Request(new URL(manifest, req.url)), await approved(html)))).status).toBe(404);
   });

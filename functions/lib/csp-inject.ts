@@ -15,13 +15,17 @@ import { isHtmlResponse } from "./proxy-utils";
 
 type Assets = { fetch: typeof fetch };
 
-// Cache only validated data, never a request-owned stream or pending fetch.
-const inventories = new WeakMap<Assets, CspInventory>();
+// One immutable Pages bundle per isolate. Binding wrappers can change across
+// requests, so retain only validated data, never a binding or pending fetch.
+let cachedInventory: CspInventory | undefined;
+
+export function resetCspInventoryCacheForTests(): void {
+  cachedInventory = undefined;
+}
 
 async function loadInventory(assets?: Assets): Promise<CspInventory | undefined> {
   if (!assets) return;
-  const cached = inventories.get(assets);
-  if (cached) return cached;
+  if (cachedInventory) return cachedInventory;
   try {
     const response = await assets.fetch(new Request(new URL(`/${CSP_INVENTORY_FILE}`, SITE_ORIGIN)));
     if (response.status !== 200 || !response.body) {
@@ -29,9 +33,8 @@ async function loadInventory(assets?: Assets): Promise<CspInventory | undefined>
       return;
     }
     const { bytes } = await bufferReadableStream(response.body, { maxBytes: CSP_INVENTORY_MAX_BYTES });
-    const inventory = parseCspInventory(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    inventories.set(assets, inventory);
-    return inventory;
+    cachedInventory = parseCspInventory(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    return cachedInventory;
   } catch {
     // An unavailable or invalid deployment asset must never authorize scripts.
     return;

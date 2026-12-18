@@ -11,7 +11,10 @@ export function inlineScriptOffsets(html: string): number[] {
     sourceCodeLocationInfo: true,
     scriptingEnabled: true,
     onParseError(error) {
-      if (error.code !== "missing-doctype") throw new Error(`${error.code} at ${error.startOffset}`);
+      // These input characters cannot change the script tag boundaries.
+      if (error.code === "missing-doctype" || error.code === "control-character-in-input-stream" ||
+          error.code === "noncharacter-in-input-stream") return;
+      throw new Error(`${error.code} at ${error.startOffset}`);
     },
   });
   const offsets: number[] = [];

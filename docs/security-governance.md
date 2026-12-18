@@ -84,7 +84,7 @@ frame-src https://challenges.cloudflare.com
 
 After route handling, Pages middleware applies the GET/HEAD HTML policy once, including on the operator host. For GET it hashes the decoded document as UTF-8 and uses only the matching inline script positions in the final export’s [CSP inventory](./scripts.md#build-and-generated-artifacts). It inserts a fresh random nonce at those positions in reverse order, including JSON-LD. External scripts use the source list. A changed or unknown document or missing or invalid inventory gets no nonce. HEAD sends no body and 304 keeps the revalidated policy.
 
-The inventory comes from the deployment’s ASSETS binding at a fixed path, with a 2 MiB read limit. Only validated data is cached per binding. Direct requests to `/__pharos_csp.json` return a noindex 404. The inventory contains no secrets.
+The inventory comes from the deployment’s ASSETS binding at a fixed path, with a 2 MiB read limit. Each Pages isolate caches one validated inventory for its immutable deployment. Failed reads retry on the next request. Direct requests to `/__pharos_csp.json` return a noindex 404. The inventory contains no secrets.
 
 `public/_routes.json` must include the single broad `/*` include so static document routes such as `/`, `/chains/*`, and `/stablecoins/*` pass through the middleware; keep only static asset prefixes excluded from function routing because Cloudflare rejects overlapping include splats. The broad static fallback in `public/_headers` also omits script `unsafe-inline`, so a middleware miss fails closed instead of permitting arbitrary inline JavaScript. HTML responses get `Cloudflare-CDN-Cache-Control: no-store` / `CDN-Cache-Control: no-store` because a nonce-bearing response must not be shared from the CDN cache.
 
@@ -100,7 +100,7 @@ Route-specific exception: `/pharoswatchbot/app/` is the Telegram Mini App surfac
 
 Operator host: HTML the middleware serves on the ops UI origin (`OPS_UI_ORIGIN`, default `ops.pharos.watch`) drops the Google Tag Manager/Analytics script, image and connect origins, because analytics never loads there (`src/lib/analytics.ts`). Turnstile stays allowed since the ops host issues site sessions.
 
-All variants pin the Turnstile script to `https://challenges.cloudflare.com/turnstile/v0/api.js` and retain the challenge origin in `frame-src`. The GA4 and Turnstile loaders keep their query parameters. Verify page views, Web Vitals, session issuance and browser CSP reports on the homepage, a detail page and the Mini App after rollout.
+All variants pin the Turnstile script to `https://challenges.cloudflare.com/turnstile/v0/api.js` and retain the challenge origin in `frame-src`. The GA4 and Turnstile loaders keep their query parameters. After rollout, check the DevTools console for CSP violations on the homepage, a detail page and the Mini App. The policy has no `report-uri` or `report-to` endpoint. Verify page views, Web Vitals and session issuance separately.
 
 ## Browser session gate
 

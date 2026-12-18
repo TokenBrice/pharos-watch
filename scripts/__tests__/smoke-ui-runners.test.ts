@@ -22,6 +22,7 @@ import { withEnv, withTempRepo } from "./helpers/test-state";
 import { assertOgImageResult, assertOgRedirectResult, isRetryableStatus, OG_REDIRECT_SMOKE_PATH } from "../maintenance/smoke-api.mjs";
 import {
   assertNonceProtectedHtml,
+  verifyPagesDeploymentNonces,
   shouldSkipCanaryOpsUiProxyAssertion,
   shouldRetryDirectOpsJson,
   shouldSkipOpsUiProxyAssertion,
@@ -461,29 +462,26 @@ describe("smoke-mobile-ui defaults and theme/tablet options", () => {
   });
 });
 describe("assertNonceProtectedHtml", () => {
+  const csp = "default-src 'self'; script-src 'self' 'nonce-abc123' 'unsafe-eval'";
+  const good = '<script nonce="abc123">self.__next_f=[];</script><script src="/app.js"></script>';
+  const headers = { "content-security-policy": csp, "content-type": "text/html" };
+  it("checks deployed HTML including the custom 404", async () => {
+    const paths: string[] = [];
+    const origin = "https://example.org";
+    await verifyPagesDeploymentNonces(origin, async (url) => {
+      const path = new URL(String(url)).pathname;
+      paths.push(path);
+      return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
+    });
+    expect(paths).toEqual(["/", "/404", "/stablecoin/usdt-tether/"]);
+    await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no inline");
+  });
   it.each([
-    {
-      label: "matching nonce",
-      csp: "default-src 'self'; script-src 'self' 'nonce-abc123' 'unsafe-eval'",
-      html: '<html><body><script nonce="abc123">self.__next_f=[];</script><script src="/_next/static/chunk.js"></script></body></html>',
-      error: null,
-    },
-    {
-      label: "missing CSP nonce",
-      csp: "default-src 'self'; script-src 'self' 'unsafe-eval'",
-      html: "<html><body><script>self.__next_f=[];</script></body></html>",
-      error: "Ops UI CSP script-src is missing a nonce",
-    },
-    {
-      label: "wrong and absent script nonces",
-      csp: "default-src 'self'; script-src 'self' 'nonce-abc123' 'unsafe-eval'",
-      html: '<html><body><script nonce="wrong">self.__next_f=[];</script><script>window.__INLINE__=true;</script></body></html>',
-      error: "Ops UI has 2 inline script(s) without the CSP nonce",
-    },
-  ])("checks $label", ({ csp, html, error }) => {
-    const response = new Response(null, { headers: { "Content-Security-Policy": csp } });
-    if (error === null) expect(() => assertNonceProtectedHtml(response, html, "Ops UI")).not.toThrow();
-    else expect(() => assertNonceProtectedHtml(response, html, "Ops UI")).toThrow(error);
+    ["script-src 'self'", "<script>1</script>", "Ops UI CSP script-src is missing a nonce"],
+    [csp, '<script nonce="wrong"></script><script></script>', "Ops UI has 2 inline script(s) without the CSP nonce"],
+  ])("rejects %s", (policy, html, error) => {
+    const response = new Response(null, { headers: { "Content-Security-Policy": policy } });
+    expect(() => assertNonceProtectedHtml(response, html, "Ops UI")).toThrow(error);
   });
 });
 describe("shouldSkipOpsUiProxyAssertion", () => {

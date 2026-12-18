@@ -90,6 +90,7 @@ describe("serve-static-export", () => {
 
   it("excludes inert scripts and rejects ambiguous markup", () => {
     const script = "<script></script>";
+    expect(inlineScriptOffsets("\u0001\uffff" + script)).toEqual([9]);
     for (const tag of ["template", "textarea", "noscript"]) {
       expect(inlineScriptOffsets(`<${tag}>${script}</${tag}>`)).toEqual([]);
     }

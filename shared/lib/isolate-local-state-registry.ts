@@ -57,10 +57,10 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
   },
   {
     sourcePath: "functions/lib/csp-inject.ts",
-    stateNames: ["inventories"],
+    stateNames: ["cachedInventory"],
     owner: "Pages HTML script nonce inventory",
     kind: "cache",
-    resetOrTtl: "One validated inventory per ASSETS binding, reset on deploy or isolate recycle. Failed reads retry.",
+    resetOrTtl: "One validated inventory per Pages isolate, reset on deploy or isolate recycle. Failed reads retry.",
     durableTruth: "The final export's __pharos_csp.json maps document digests to inline script offsets.",
   },
   {
