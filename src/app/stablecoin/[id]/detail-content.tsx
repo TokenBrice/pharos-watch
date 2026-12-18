@@ -568,7 +568,7 @@ function DetailSummaryRail({
           liveAsOf={liveSafetyAsOf}
           card={viewModel.reportCard ?? null}
         />
-        {desktop && <>
+        {desktop !== false && <>
           {(viewModel.coin.contracts?.length ?? 0) > 0 ? (
             <ContractDeployments coinId={viewModel.coin.id} contracts={viewModel.coin.contracts ?? []} compact />
           ) : null}
@@ -603,20 +603,22 @@ function DetailSummaryRail({
             </div>
           ) : null}
           {hasPriceTransparency ? (
-            <div id="price" data-anchor-twin="price-transparency">
-              <PriceTransparencyCard
-                coinData={viewModel.coinData}
-                pegCurrency={viewModel.coin.flags.pegCurrency}
-                pegRef={viewModel.pegRef}
-                consensusSources={viewModel.consensusSources}
-                agreeSources={viewModel.agreeSources}
-                dexPriceCheck={viewModel.dexPriceCheck}
-                navToken={viewModel.isNavToken}
-                compact
-              />
+            <div data-anchor-twin="price">
+              <div data-anchor-twin="price-transparency">
+                <PriceTransparencyCard
+                  coinData={viewModel.coinData}
+                  pegCurrency={viewModel.coin.flags.pegCurrency}
+                  pegRef={viewModel.pegRef}
+                  consensusSources={viewModel.consensusSources}
+                  agreeSources={viewModel.agreeSources}
+                  dexPriceCheck={viewModel.dexPriceCheck}
+                  navToken={viewModel.isNavToken}
+                  compact
+                />
+              </div>
             </div>
           ) : null}
-          <div id="coin-timeline"><TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} /></div>
+          <div data-anchor-twin="coin-timeline"><TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} /></div>
         </>}
         <RailEvidenceIndex groups={sharedModules.evidenceIndex} rootRef={desktop ? rootRef : null} />
       </div>

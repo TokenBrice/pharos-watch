@@ -359,6 +359,9 @@ describe("StablecoinDetailClient", () => {
     mockReady({ reserves: LIVE_COL });
     const html = renderToString(<QueryClientProvider client={new QueryClient()}>{detailEl()}</QueryClientProvider>);
     expect(html).toContain('data-rail-slot="collateralization"');
+    const ids = html.match(/ id="[^"]+"/g) ?? [];
+    expect(ids).toContain(' id="collateralization"');
+    expect(new Set(ids).size).toBe(ids.length);
     desktopRail();
     const c = mount(USDS, { mechanismReview: { archetype: "fiat-cash", reviewedAt: "2026-07-15", notes: "Reserves sit in segregated accounts.", sources: [{ label: "Terms", url: "https://example.com/terms" }] } });
     const [backing, control, mint, rail] = [q(c, "#backing-evidence")!, q(c, "#control-evidence")!, q(c, "#mint-authority"), railOf(c)];
