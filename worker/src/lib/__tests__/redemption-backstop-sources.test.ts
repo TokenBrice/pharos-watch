@@ -396,6 +396,32 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(DISPS.find((r) => r.id === id)).toBeUndefined();
   });
 
+  const reserveInputFor = (s: ReturnType<typeof snapNA>) => ({
+    generationId: "reserve:1700000000:native-status", contentSha256: "a".repeat(64), stablecoinId: s.stablecoinId,
+    attemptId: null, configFingerprint: "b".repeat(64), freshness: assessFresh(s, now, 172800),
+  });
+  it.each([
+    ["mantrausd-mantra", "cohort-limited", ["m-m0"], false],
+    ["usdcx-movement", "open", [USDC], false],
+    ["usdat-saturn", "open", undefined, false],
+    ["reusd-re-protocol", "open", undefined, false],
+    ["usdfc-secured-finance", "open", undefined, true],
+    ["meusd-mezo", "open", undefined, true],
+  ] as const)("admits only route-specific status and fees for unquantified %s", async (id, routeStatus, outputAssetKeys, allowed) => {
+    expect(cfg(id).capacityModel).toEqual({ kind: "unquantified" });
+    const s = snapNA(id, { routeStatus, routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "any-holder",
+      capacityUsd: 9e7, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 64 });
+    const live = readLive(id, s, now);
+    expect(live).toMatchObject({ routeStatus, canUseFee: true, canUseCapacity: true, liveHolderEligibility: "any-holder" });
+    const baseline = await runCfg(id, 1e8, { reserveSnapshotMetadata: null });
+    expect(baseline).toMatchObject({ ...MISS_CAP, routeStatus: "unknown", routeStatusSource: "static-config", capacityProfile: EMPTY_PROF });
+    for (const redemptionLiveMetadata of [undefined, live]) {
+      const e = await runCfg(id, 1e8, { reserveSnapshotMetadata: s, redemptionLiveMetadata, reserveInput: reserveInputFor(s) });
+      if (allowed) expect(e).toMatchObject({ ...MISS_CAP, feeBps: 64, routeStatus: "open", routeStatusSource: "onchain", capacityProfile: EMPTY_PROF });
+      else expect(e).toEqual(baseline);
+    }
+  });
+
   it.each(["gbpa-agant", "mxnt-tether"])("keeps %s capacity unquantified instead of inheriting full circulating supply", async (id) => {
     const c = cfg(id);
     expect(c.capacityModel).toEqual({ kind: "unquantified" });
@@ -403,17 +429,10 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
   });
 
-  it.each(["usdfc-secured-finance", "meusd-mezo"])("keeps %s native-pool fee/status telemetry without admitting gross debt as capacity", async (id) => {
-    const c = cfg(id);
-    expect(c.capacityModel).toEqual({ kind: "unquantified" });
-    expect(await build(id, c, 1e8, null, { reserveSnapshotMetadata: snapNA(id, { capacityUsd: 9e7, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 64, routeStatus: "open", routeStatusSource: "onchain" }) }))
-      .toMatchObject({ ...MISS_CAP, feeBps: 64, routeStatus: "open", routeStatusSource: "onchain", capacityProfile: EMPTY_PROF });
-  });
-
   it.each([false, true])("binds unquantified status-only evidence to a fresh reserve generation (stale=%s)", async (stale) => {
     const id = "usdfc-secured-finance", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", routeStatusReason: "Current oracle and TCR permit redemption requests" });
     if (stale) s.fetchedAt = now - 72 * 3600;
-    const reserveInput = { generationId: "reserve:1700000000:native-status", contentSha256: "a".repeat(64), stablecoinId: id, attemptId: null, configFingerprint: "b".repeat(64), freshness: assessFresh(s, now, 172800) };
+    const reserveInput = reserveInputFor(s);
     const e = await runCfg(id, 1e8, { reserveSnapshotMetadata: s, reserveInput });
     expect(e).toMatchObject({ routeStatus: stale ? "unknown" : "open", routeStatusSource: stale ? "static-config" : "onchain", immediateCapacityUsd: null, score: null });
     expect(e.reserveInput).toEqual(stale ? undefined : reserveInput);

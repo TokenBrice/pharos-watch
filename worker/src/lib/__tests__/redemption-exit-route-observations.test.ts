@@ -225,7 +225,6 @@ describe("issuer payout identity", () => {
   });
 
   it.each([
-    ["witry-brix", ["asset:itry"]],
     ["srusde-strata", ["usde-ethena", "susde-ethena"]],
     ["dllr-sovryn", ["asset:zusd", "doc-money-on-chain"]],
     ["gldy-streamex", ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"]],
@@ -940,10 +939,9 @@ describe("derived supply-model route observations", () => {
       allInCostBps: 25,
       scoreEligible: true,
     });
-    expect(buildConfigured("witry-brix")?.output).toEqual({
-      kind: "unresolved-asset",
-      assetKeys: ["asset:itry"],
-    });
+    const witry = buildConfigured("witry-brix");
+    expect(witry?.output).toEqual(trackedOutput(["itry-brix"]));
+    expect(witry).not.toHaveProperty("outputUnitValueUsd");
     expect(buildConfigured("aznd-mu-digital")?.output).toEqual(trackedOutput(["usdc-circle"]));
     expect(buildConfigured("zys-zephyr-protocol")?.output).toEqual(trackedOutput(["zsd-zephyr-protocol"]));
 

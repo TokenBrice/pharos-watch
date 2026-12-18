@@ -181,8 +181,9 @@ describe("validateRedemptionBackstopRegistry", () => {
       ["dai-makerdao", { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] }, null],
       ["bold-liquity", { kind: "collateral", assetKeys: ["asset:not-reviewed"] }, "unknown-collateral-output-key"],
       ["bold-liquity", { kind: "collateral", assetKeys: ["asset:weth", "asset:wsteth", "asset:reth"] }, null],
-      ["witry-brix", { kind: "unresolved-asset", assetKeys: ["asset:not-declared"] }, "undeclared-unresolved-output-key"],
-      ["witry-brix", { kind: "unresolved-asset", assetKeys: ["asset:itry"] }, null],
+      ["witry-brix", { kind: "unresolved-asset", assetKeys: ["asset:itry"] }, "undeclared-unresolved-output-key"],
+      ["witry-brix", { kind: "tracked-stablecoin", trackedAssetIds: ["itry-brix"] }, null],
+      ["dllr-sovryn", { kind: "unresolved-asset", assetKeys: ["asset:zusd", "doc-money-on-chain"] }, null],
     ] as const) {
       const issues = validateRedemptionOutputIdentity(id, input as never);
       if (errCode) expect(issues).toContainEqual(expect.objectContaining({ code: errCode }));
