@@ -45,8 +45,28 @@ import {
 
 afterEach(() => databases.closeAll());
 
+const quoteCohorts = "dex_measured_execution_quote_cohorts";
+const targetCohorts = "dex_measured_execution_target_cohorts";
+const ledger = "surface_publication_generations";
+
+const cycles = (completeProducerCycleCount: number, successfulObservationCount: number) =>
+  ({ completeProducerCycleCount, successfulObservationCount });
+const latestFailure = { status: "failed", resolution: "latest" };
+const latestQuoteId = "quote-generation-latest";
+const lastGood = { status: "measured", resolution: "last-known-good" };
+
+function entryFor(evidence: Awaited<ReturnType<typeof readEvidence>>, target: DexMeasuredExecutionTarget) {
+  return evidence?.byTargetId.get(target.targetId);
+}
+
+async function latestEntry(db: D1Database, target: DexMeasuredExecutionTarget) {
+  return entryFor(await loadEvidenceAt2010(db), target);
+}
+
+const ethereumTarget = () => fixtureTarget("ethereum");
+
 function openEthereum() {
-  return { ...databases.open(), target: fixtureTarget("ethereum") };
+  return { ...databases.open(), target: ethereumTarget() };
 }
 
 function publishTargets(db: D1Database, targets: DexMeasuredExecutionTarget[], capturedAt = 1_000) {
@@ -57,21 +77,61 @@ async function stageTargets(db: D1Database, targets: DexMeasuredExecutionTarget[
   return { ...await publishTargets(db, targets, capturedAt), targets, publishedAt: capturedAt };
 }
 
+async function stageEthereum(capturedAt = 1_000) {
+  const fixture = openEthereum();
+  return { ...fixture, inventory: await stageTargets(fixture.db, [fixture.target], capturedAt) };
+}
+
 function fail(target: DexMeasuredExecutionTarget, failureReason = "pool-revert", rawPayload?: unknown) {
   return { target, status: "failed" as const, failureReason, ...(rawPayload === undefined ? {} : { rawPayload }) };
 }
 
-function measured(target: DexMeasuredExecutionTarget, inventoryId: string, generationId: string, quotedAt: number) {
-  const profile = fixtureProfile(target, quoteIdentity(inventoryId, generationId, quotedAt));
-  return { target, status: "measured" as const, profile };
+function profileRow(target: DexMeasuredExecutionTarget, inventoryId: string, generationId: string, quotedAt: number) {
+  return { target, profile: fixtureProfile(target, quoteIdentity(inventoryId, generationId, quotedAt)) };
+}
+
+function measured(...args: Parameters<typeof profileRow>) {
+  return { ...profileRow(...args), status: "measured" as const };
+}
+
+type QuoteInput = Parameters<typeof publishDexMeasuredQuoteGeneration>[0];
+
+function readEvidence(db: D1Database, clock: number, options?: Parameters<typeof loadLatestPublishedDexMeasuredQuoteEvidence>[3]) {
+  return loadLatestPublishedDexMeasuredQuoteEvidence(db, clock, undefined, options);
+}
+
+function latestMeasured(target: DexMeasuredExecutionTarget) {
+  const profile = fixtureProfile(target, quoteIdentity("target-generation-latest", latestQuoteId, 2_000));
+  return { status: "measured" as const, failureReason: null, profile };
+}
+
+function lastKnownGood(target: DexMeasuredExecutionTarget) {
+  return [{ target, profile: lkgProfile(target) }];
+}
+
+function failureDb(target: DexMeasuredExecutionTarget, reason: string, historical: Parameters<typeof evidenceDb>[0]["historical"]) {
+  return evidenceDb({ target, latest: failedQuote(reason), historical }).db;
+}
+
+function priorRevert() {
+  const target = ethereumTarget();
+  return { ...evidenceDb({ target, latest: failedQuote("pool-revert") }), target };
+}
+
+function targetCoins(...targets: DexMeasuredExecutionTarget[]) {
+  return new Map(targets.map((target) => [target.targetId, target.stablecoinId]));
+}
+
+function targetBatch(prefix: string, length: number) {
+  return Array.from({ length }, (_, index) => fixtureTarget(`${prefix}-${index}`));
 }
 
 function publishQuotes(
   db: D1Database,
   generationId: string,
-  targetGeneration: Parameters<typeof publishDexMeasuredQuoteGeneration>[0]["targetGeneration"],
+  targetGeneration: QuoteInput["targetGeneration"],
   quotedAt: number,
-  outcomes: Parameters<typeof publishDexMeasuredQuoteGeneration>[0]["outcomes"],
+  outcomes: QuoteInput["outcomes"],
 ) {
   return publishDexMeasuredQuoteGeneration({ db, generationId, targetGeneration, quotedAt, outcomes });
 }
@@ -90,7 +150,7 @@ function emptyProof(
 }
 
 function quoteRecords(sqlite: DatabaseSync, generationId: string) {
-  const rows = sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")
+  const rows = sqlite.prepare(`SELECT payload_json FROM ${quoteCohorts} WHERE generation_id = ?`)
     .all(generationId) as Array<{ payload_json: string }>;
   return rows.flatMap((row) => JSON.parse(row.payload_json) as PersistedMeasuredQuoteCohortRecord[]);
 }
@@ -103,12 +163,16 @@ function expectRowCount(sqlite: DatabaseSync, table: string, n: number) {
   expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).toEqual({ n });
 }
 
+function prunedTargets(deletedTargetRows: number, deletedGenerationRows: number) {
+  return { deletedTargetRows, deletedGenerationRows, error: null };
+}
+
 function prunedRows(deletedQuoteRows: number, deletedTargetRows: number, deletedGenerationRows: number) {
-  return { deletedQuoteRows, deletedTargetRows, deletedGenerationRows, error: null };
+  return { deletedQuoteRows, ...prunedTargets(deletedTargetRows, deletedGenerationRows) };
 }
 
 function producerInvocation(sqlite: DatabaseSync, generationId: string) {
-  return sqlite.prepare("SELECT invocation_id FROM surface_publication_generations WHERE generation_id = ?")
+  return sqlite.prepare(`SELECT invocation_id FROM ${ledger} WHERE generation_id = ?`)
     .get(generationId)!.invocation_id;
 }
 
@@ -134,7 +198,7 @@ describe("measured execution durable publication", () => {
     const mark = { source: "coingecko+kraken", priceUsd: 1, observedAtSec: at - 60, observedAtMode: "upstream" as const };
     const marketMarks = new Map([["eurc-circle", mark]]);
     const prices = Object.assign(new Map([["eurc-circle", 1]]), { marketMarks });
-    const base = fixtureTarget("ethereum");
+    const base = ethereumTarget();
     const target = buildMeasuredExecutionTargetValue({ ...base, capturedAt: at,
       tokenOut: { ...base.tokenOut, trackedAssetId: "eurc-circle", symbol: "EURC" },
     }, { tokenOut: prices });
@@ -142,10 +206,11 @@ describe("measured execution durable publication", () => {
     const inventory = (await loadLatestPublishedDexMeasuredTargets(db))!;
     const [quotedTarget] = inventory.targets;
     const identity = quoteIdentity(inventory.generationId, "closed-quote", at + 60 );
-    await publishDexMeasuredQuoteGeneration({ db, targetGeneration: inventory, generationId: identity.quoteGenerationId,
-      quotedAt: identity.quotedAt, outcomes: [{ target: quotedTarget!, status: "measured", profile: fixtureProfile(quotedTarget!, identity) }] });
-    const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, at + 90);
-    const entry = evidence?.byTargetId.get(target.targetId);
+    await publishQuotes(db, identity.quoteGenerationId, inventory, identity.quotedAt, [
+      { target: quotedTarget!, status: "measured", profile: fixtureProfile(quotedTarget!, identity) },
+    ]);
+    const evidence = await readEvidence(db, at + 90);
+    const entry = entryFor(evidence, target);
     expect(entry?.observationHistory?.valuationObservations).toEqual([{
       quoteGenerationId: identity.quoteGenerationId, quotedAt: identity.quotedAt, targetCapturedAt: at,
       tokenOut: { stablecoinId: "eurc-circle", ...mark },
@@ -161,19 +226,20 @@ describe("measured execution durable publication", () => {
     })).toBe(true);
     expect(admission.rejectsQuotedTarget(entry!.quotedTarget)).toBe(true);
     const revised = createDexMeasuredValuationAdmission(at + 90, new Set(), new Map([["eurc-circle", { ...mark, observedAtSec: at }]]));
-    expect(revised.rejectsQuotedTarget(entry!.quotedTarget, entry!.observationHistory)).toBe(false);
+    const rejectsHistory = revised.rejectsQuotedTarget.bind(revised, entry!.quotedTarget);
+    expect(rejectsHistory(entry!.observationHistory)).toBe(false);
     const prior = { ...history.valuationObservations![0]!, quoteGenerationId: "prior", quotedAt: at - 900, targetCapturedAt: at - 3000,
       tokenOut: { stablecoinId: "eurc-circle", ...mark, observedAtSec: at - 3060, priceUsd: 1.002 } };
     type StoredMark = Omit<typeof prior.tokenOut, "observedAtMode"> & { observedAtMode?: "upstream"; corroboration?: "multi-source" };
     const historyWith = (tokenOut: StoredMark) => ({
-      ...history, completeProducerCycleCount: 2, successfulObservationCount: 2, consecutiveSuccessCount: 2,
+      ...history, ...cycles(2, 2), consecutiveSuccessCount: 2,
       valuationObservations: [...history.valuationObservations!, { ...prior, tokenOut }],
     });
-    expect(revised.rejectsQuotedTarget(entry!.quotedTarget, historyWith(prior.tokenOut))).toBe(false);
+    expect(rejectsHistory(historyWith(prior.tokenOut))).toBe(false);
     const { observedAtMode: _mode, ...fetchedClock } = prior.tokenOut;
     const fetched: StoredMark = { ...fetchedClock, corroboration: "multi-source" };
-    expect(revised.rejectsQuotedTarget(entry!.quotedTarget, historyWith(fetched))).toBe(false);
-    expect(revised.rejectsQuotedTarget(entry!.quotedTarget, historyWith(fetchedClock))).toBe(true);
+    expect(rejectsHistory(historyWith(fetched))).toBe(false);
+    expect(rejectsHistory(historyWith(fetchedClock))).toBe(true);
     // An untracked-price leg keeps its open-session FX basis through the closure (v7.53).
     const fixing = Date.parse("2026-11-13T13:10:00Z") / 1000;
     const fxMarks = buildFxReferenceClosureMarks(new Map(), { rates: { peggedEUR: 1.09 }, type: "fresh", updatedAt: fixing,
@@ -186,28 +252,23 @@ describe("measured execution durable publication", () => {
     expect(createDexMeasuredValuationAdmission(at + 90, new Set(), fxMarks).rejectsStagedTarget(fxTarget)).toBe(false);
     const quoteBeforeTarget = historyWith(prior.tokenOut);
     quoteBeforeTarget.valuationObservations[1]!.quotedAt = prior.targetCapturedAt - 1;
-    expect(revised.rejectsQuotedTarget(entry!.quotedTarget, quoteBeforeTarget)).toBe(true);
+    expect(rejectsHistory(quoteBeforeTarget)).toBe(true);
     for (const overrides of [
       { source: "other" }, { stablecoinId: "other" }, { observedAtSec: at - 899 },
       { observedAtSec: Date.parse("2026-11-13T21:59:59Z") / 1000 },
     ]) {
-      expect(revised.rejectsQuotedTarget(entry!.quotedTarget, historyWith({ ...prior.tokenOut, ...overrides }))).toBe(true);
+      expect(rejectsHistory(historyWith({ ...prior.tokenOut, ...overrides }))).toBe(true);
     }
   });
 
   it("records the supplemental producer on the shared active quote surface", async () => {
-    const { db, sqlite, target } = openEthereum();
-    const inventory = await publishTargets(db, [target]);
+    const { db, sqlite, target, inventory: targetGeneration } = await stageEthereum();
     await publishDexMeasuredQuoteGeneration({
-      db,
-      targetGeneration: { ...inventory, targets: [target], publishedAt: 1_000 },
-      outcomes: [{ target, status: "failed", failureReason: "pool-revert" }],
-      generationId: "supplemental-quotes",
-      quotedAt: 1_060,
+      db, targetGeneration, outcomes: [fail(target)], generationId: "supplemental-quotes", quotedAt: 1_060,
       producerScheduleKey: "halfHourlyMeasuredExecutionSupplemental",
     });
     expect(sqlite.prepare(
-      "SELECT surface, producer_schedule_key, producer_job, producer_path, state FROM surface_publication_generations WHERE generation_id = ?",
+      `SELECT surface, producer_schedule_key, producer_job, producer_path, state FROM ${ledger} WHERE generation_id = ?`,
     ).get("supplemental-quotes")).toEqual({
       surface: "dex-measured-execution-quotes",
       producer_schedule_key: "halfHourlyMeasuredExecutionSupplemental",
@@ -218,30 +279,30 @@ describe("measured execution durable publication", () => {
   });
 
   it("retains the original empty-read clock and clears quarantine on the latest non-empty outcome", async () => {
-    const { db, sqlite, target } = openEthereum();
-    const targetGeneration = await stageTargets(db, [target]);
+    const { db, sqlite, target, inventory: targetGeneration } = await stageEthereum();
+    const quarantine = (scope: "active" | "shadow" = "active", id = target.targetId) =>
+      loadPositiveEmptyPoolQuarantines(db, scope, [id]);
     const proof = emptyProof(target, "empty-first", "11", 1_060, 123, "10");
     await publishQuotes(db, "empty-first", targetGeneration, 1_060, [fail(target, "pool-uninitialized-or-empty", proof)]);
-    const first = await loadPositiveEmptyPoolQuarantines(db, "active", [target.targetId]);
+    const first = await quarantine();
     expect(first.get(target.targetId)).toEqual(proof);
-    expect(await loadPositiveEmptyPoolQuarantines(db, "shadow", [target.targetId])).toEqual(new Map());
-    expect(await loadPositiveEmptyPoolQuarantines(db, "active", ["not-current"])).toEqual(new Map());
+    expect(await quarantine("shadow")).toEqual(new Map());
+    expect(await quarantine("active", "not-current")).toEqual(new Map());
     await publishQuotes(db, "empty-reused", targetGeneration, 1_800, [{
       ...fail(target, "pool-uninitialized-or-empty", { ...proof, reused: true }), observedThisRun: false,
     }]);
-    expect((await loadPositiveEmptyPoolQuarantines(db, "active", [target.targetId])).get(target.targetId)?.emptyPoolObservation.observedAtSec).toBe(1_060);
+    expect((await quarantine()).get(target.targetId)?.emptyPoolObservation.observedAtSec).toBe(1_060);
     expect(quoteRecords(sqlite, "empty-reused")[0]?.quotedAt).toBeNull();
     await publishQuotes(db, "refilled", targetGeneration, 2_000, [
       measured(target, targetGeneration.generationId, "refilled", 2_000),
     ]);
-    expect(await loadPositiveEmptyPoolQuarantines(db, "active", [target.targetId])).toEqual(new Map());
+    expect(await quarantine()).toEqual(new Map());
     expect(readPositiveEmptyPoolProof({ ...proof, reprobeEligibleAtSec: proof.reprobeEligibleAtSec + 1 })).toBeNull();
     expect(readPositiveEmptyPoolProof({ ...proof, emptyPoolObservation: { ...proof.emptyPoolObservation, liquidity: "malformed" } })).toBeNull();
   });
 
   it("skips cohort blob reads when all in-window generations record positiveEmptyPoolCount === 0 and respects the published_at cutoff", async () => {
-    const { db } = databases.open(), target = fixtureTarget("ethereum");
-    const targetGeneration = await stageTargets(db, [target], 10_000);
+    const { db, target, inventory: targetGeneration } = await stageEthereum(10_000);
     const oldProof = emptyProof(target, "old-empty", "22", 10_060, 100, "0");
     await publishQuotes(db, "old-empty", targetGeneration, 10_060, [fail(target, "pool-uninitialized-or-empty", oldProof)]);
     const recentQuotedAt = 10_060 + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC + 600;
@@ -250,46 +311,53 @@ describe("measured execution durable publication", () => {
     ]);
     const cohortSqlReads: string[] = [];
     const spyingDb = { ...db, prepare(sql: string) {
-      if (sql.includes("FROM dex_measured_execution_quote_cohorts") || sql.includes("CROSS JOIN dex_measured_execution_quote_cohorts")) cohortSqlReads.push(sql);
+      if (sql.includes(`FROM ${quoteCohorts}`) || sql.includes(`CROSS JOIN ${quoteCohorts}`)) cohortSqlReads.push(sql);
       return db.prepare(sql);
     } } as D1Database;
-    expect(await loadPositiveEmptyPoolQuarantines(spyingDb, "active", [target.targetId], undefined, new Map([[target.targetId, target.stablecoinId]]), recentQuotedAt + 60)).toEqual(new Map());
-    expect(cohortSqlReads.every((sql) => sql.includes("FROM surface_publication_generations"))).toBe(true);
+    expect(await loadPositiveEmptyPoolQuarantines(spyingDb, "active", [target.targetId], undefined, targetCoins(target), recentQuotedAt + 60)).toEqual(new Map());
+    expect(cohortSqlReads.every((sql) => sql.includes(`FROM ${ledger}`))).toBe(true);
   });
+
+  async function publishedInventory(db: D1Database, targets: DexMeasuredExecutionTarget[]) {
+    const { generationId } = await publishTargets(db, targets);
+    return { generationId, targets, publishedAt: 1_000 };
+  }
+
+  function profileFor(inventory: QuoteInput["targetGeneration"], target = inventory.targets[0]!) {
+    return fixtureProfile(target, { targetGenerationId: inventory.generationId });
+  }
+
   it("persists profiles only for measured outcomes and raw payloads only for failures", async () => {
-    const { db, sqlite } = databases.open();
-    const measuredTarget = fixtureTarget("ethereum");
+    const { db, sqlite, target: measuredTarget } = openEthereum();
     const failedTarget = fixtureTarget("base");
-    const targetGeneration = await publishTargets(db, [measuredTarget, failedTarget]);
-    const profile = fixtureProfile(measuredTarget, { targetGenerationId: targetGeneration.generationId });
-    await publishDexMeasuredQuoteGeneration({ db, generationId: "quote-generation",
-      targetGeneration: { ...targetGeneration, targets: [measuredTarget, failedTarget], publishedAt: 1_000 },
-      outcomes: [
-        { target: measuredTarget, status: "measured", profile, rawPayload: { secret: "discard" } },
-        { target: failedTarget, status: "failed", failureReason: "pool-revert", rawPayload: { reason: "execution reverted" } },
-      ], quotedAt: 1_060 });
+    const inventory = await stageTargets(db, [measuredTarget, failedTarget]);
+    const profile = profileFor(inventory);
+    await publishQuotes(db, "quote-generation", inventory, 1_060, [
+      { target: measuredTarget, status: "measured", profile, rawPayload: { secret: "discard" } },
+      fail(failedTarget, "pool-revert", { reason: "execution reverted" }),
+    ]);
     const recs = quoteRecords(sqlite, "quote-generation").sort((a, b) => a.chain.localeCompare(b.chain));
     expect(recs.map((r) => ({ target_id: r.targetId, profile: r.profile, rawPayload: r.rawPayload }))).toEqual([
       { target_id: failedTarget.targetId, profile: null, rawPayload: { reason: "execution reverted" } },
       { target_id: measuredTarget.targetId, profile, rawPayload: null },
     ]);
     expectRowCount(sqlite, "dex_measured_execution_quotes", 0);
-    expect(JSON.parse((sqlite.prepare("SELECT validation_summary_json FROM surface_publication_generations WHERE generation_id = 'quote-generation'").get() as { validation_summary_json: string }).validation_summary_json).storageFormat).toBe("cohort-json");
+    expect(JSON.parse((sqlite.prepare(`SELECT validation_summary_json FROM ${ledger} WHERE generation_id = 'quote-generation'`).get() as { validation_summary_json: string }).validation_summary_json).storageFormat).toBe("cohort-json");
     const evidence = await loadEvidenceAt2010(db);
-    expect(evidence?.byTargetId.get(measuredTarget.targetId)?.profile).toEqual(profile);
-    expect(evidence?.byTargetId.get(failedTarget.targetId)).not.toHaveProperty("rawPayload");
+    expect(entryFor(evidence, measuredTarget)?.profile).toEqual(profile);
+    expect(entryFor(evidence, failedTarget)).not.toHaveProperty("rawPayload");
   });
 
   it("publishes a complete quote generation when the post-insert COUNT readback hits transient D1 overload", async () => {
-    const opened = databases.open();
-    const target = fixtureTarget("ethereum");
-    const published = await publishTargets(opened.db, [target]);
-    const profile = fixtureProfile(target, { targetGenerationId: published.generationId });
+    const opened = openEthereum();
+    const { target } = opened;
+    const inventory = await publishedInventory(opened.db, [target]);
+    const profile = profileFor(inventory);
     let overloaded = false;
     const flakyDb = {
       ...opened.db,
       prepare(sql: string) {
-        if (!overloaded && sql.includes("FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")) {
+        if (!overloaded && sql.includes(`FROM ${quoteCohorts} WHERE generation_id = ?`)) {
           overloaded = true;
           throw new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.");
         }
@@ -297,61 +365,55 @@ describe("measured execution durable publication", () => {
       },
     } as D1Database;
 
-    await publishDexMeasuredQuoteGeneration({ db: flakyDb, generationId: "quote-generation",
-      targetGeneration: { generationId: published.generationId, targets: [target], publishedAt: 1_000 },
-      outcomes: [{ target, status: "measured", profile }], quotedAt: 1_060 });
+    await publishQuotes(flakyDb, "quote-generation", inventory, 1_060, [{ target, status: "measured", profile }]);
 
     expect(overloaded).toBe(true);
     expect(opened.sqlite.prepare(
-      "SELECT state, published_rows FROM surface_publication_generations WHERE generation_id = 'quote-generation'",
+      `SELECT state, published_rows FROM ${ledger} WHERE generation_id = 'quote-generation'`,
     ).get()).toEqual({ state: "published", published_rows: 1 });
   });
 
   it("reconstructs sparse and all-deferred generations and rejects a tampered manifest", async () => {
     const { db, sqlite } = databases.open();
-    const targets = [fixtureTarget("ethereum"), fixtureTarget("base")];
-    const published = await publishTargets(db, targets);
-    const targetGeneration = { generationId: published.generationId, targets, publishedAt: 1_000 };
-    const profile = fixtureProfile(targets[0]!, { targetGenerationId: published.generationId });
+    const targets = [ethereumTarget(), fixtureTarget("base")];
+    const inventory = await publishedInventory(db, targets);
+    const profile = profileFor(inventory);
     for (const allDeferred of [false, true]) {
       const generationId = allDeferred ? "all-deferred" : "quote-generation";
-      await publishDexMeasuredQuoteGeneration({ db, targetGeneration, generationId, quotedAt: allDeferred ? 1_100 : 1_060,
-        outcomes: targets.map((target, index) => !allDeferred && index === 0
-          ? { target, status: "measured" as const, profile }
-          : { target, status: "failed" as const, failureReason: "budget-deferred" }) });
+      await publishQuotes(db, generationId, inventory, allDeferred ? 1_100 : 1_060, targets.map((target, index) =>
+        !allDeferred && index === 0 ? { target, status: "measured", profile } : fail(target, "budget-deferred"),
+      ));
       expect(quoteRecords(sqlite, generationId).map((record) => record.targetId))
         .toEqual(allDeferred ? [] : [targets[0]!.targetId]);
       const evidence = await loadEvidenceAt2010(db);
       expect(evidence?.quoteGenerationId).toBe(generationId);
-      expect(evidence?.byTargetId.get(targets[1]!.targetId)).toMatchObject(failedQuote("budget-deferred"));
+      expect(entryFor(evidence, targets[1]!)).toMatchObject(failedQuote("budget-deferred"));
       expect([...evidence!.byTargetId.keys()].sort()).toEqual(targets.map((target) => target.targetId).sort());
     }
-    sqlite.prepare("UPDATE surface_publication_generations SET dependency_snapshot_json = json_set(dependency_snapshot_json, '$.targetIdsSha256', ?) WHERE generation_id = 'all-deferred'")
+    sqlite.prepare(`UPDATE ${ledger} SET dependency_snapshot_json = json_set(dependency_snapshot_json, '$.targetIdsSha256', ?) WHERE generation_id = 'all-deferred'`)
       .run("0".repeat(64));
     await expect(loadEvidenceAt2010(db)).rejects.toThrow("incomplete");
   });
 
   it("rejects the same torn terminal row in full and selected evidence scans", async () => {
-    const { db, sqlite, target } = openEthereum();
-    const inventory = await stageTargets(db, [target]);
+    const { db, sqlite, target, inventory } = await stageEthereum();
     await publishQuotes(db, "torn-quotes", inventory, 1_060, [fail(target)]);
     patchQuoteCohorts(sqlite, "torn-quotes", (r) => ({ ...r, status: "measured", failureReason: null }));
 
     for (const options of [undefined, { targetIds: [target.targetId] }]) {
-      await expect(loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, options))
+      await expect(readEvidence(db, 2_010, options))
         .rejects.toThrow("torn terminal identity");
     }
   });
 
   it("loads all identities across current keyset pages with deferred profiles", async () => {
     const { db } = databases.open();
-    const targets = Array.from({ length: DEX_MEASURED_CURRENT_EVIDENCE_PAGE_SIZE * 2 + 1 }, (_, index) => fixtureTarget(`test-chain-${index}`));
-    const published = await publishTargets(db, targets);
-    const profiles = targets.map((target) => fixtureProfile(target, { targetGenerationId: published.generationId }));
-    await publishDexMeasuredQuoteGeneration({ db, generationId: "quote-generation", quotedAt: 1_060,
-      targetGeneration: { generationId: published.generationId, targets, publishedAt: 1_000 },
-      outcomes: targets.map((target, index) => ({ target, status: "measured", profile: profiles[index]! })) });
-    const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, { deferProfiles: true });
+    const targets = targetBatch("test-chain", DEX_MEASURED_CURRENT_EVIDENCE_PAGE_SIZE * 2 + 1);
+    const inventory = await publishedInventory(db, targets);
+    const profiles = targets.map((target) => profileFor(inventory, target));
+    await publishQuotes(db, "quote-generation", inventory, 1_060,
+      targets.map((target, index) => ({ target, status: "measured", profile: profiles[index]! })));
+    const evidence = await readEvidence(db, 2_010, { deferProfiles: true });
     expect([...evidence!.byTargetId.keys()]).toEqual(targets.map((target) => target.targetId).sort());
     for (const [index, target] of targets.entries()) {
       const entry = evidence!.byTargetId.get(target.targetId)!;
@@ -362,14 +424,14 @@ describe("measured execution durable publication", () => {
 
   it("rejects duplicate target inventories without replacing the published inventory", async () => {
     const { db, target } = openEthereum();
-    const prior = await publishTargets(db, [target]);
+    const prior = await publishedInventory(db, [target]);
     await expect(publishTargets(db, [target, target], 1_100)).rejects.toThrow("duplicate target ids");
-    expect(await loadLatestPublishedDexMeasuredTargets(db)).toEqual({ generationId: prior.generationId, targets: [target], publishedAt: 1_000 });
+    expect(await loadLatestPublishedDexMeasuredTargets(db)).toEqual(prior);
   });
 
   it("rejects duplicate, missing and foreign quote outcomes without replacing prior evidence", async () => {
-    const { db } = evidenceDb({ target: fixtureTarget("ethereum"), latest: failedQuote("pool-revert") });
-    const targets = [fixtureTarget("ethereum"), fixtureTarget("base")];
+    const { db } = priorRevert();
+    const targets = [ethereumTarget(), fixtureTarget("base")];
 
     for (const outcomes of [
       [fail(targets[0]!), fail(targets[0]!)],
@@ -378,27 +440,23 @@ describe("measured execution durable publication", () => {
     ]) {
       await expect(publishDexMeasuredQuoteGeneration({ db, targetGeneration: { generationId: "candidate-targets", targets, publishedAt: 2_100 }, outcomes, quotedAt: 2_200 }))
         .rejects.toThrow("exactly cover");
-      expect((await loadEvidenceAt2010(db))?.quoteGenerationId).toBe("quote-generation-latest");
+      expect((await loadEvidenceAt2010(db))?.quoteGenerationId).toBe(latestQuoteId);
     }
   });
 
   async function expectRejectedOutcome(
     db: D1Database,
     target: DexMeasuredExecutionTarget,
-    outcome: Parameters<typeof publishDexMeasuredQuoteGeneration>[0]["outcomes"][number],
+    outcome: QuoteInput["outcomes"][number],
     error: string,
   ) {
-    await expect(publishDexMeasuredQuoteGeneration({
-      db, generationId: "quote-generation",
-      targetGeneration: { generationId: "target-generation", targets: [target], publishedAt: 2_100 },
-      outcomes: [outcome], quotedAt: 2_200,
-    })).rejects.toThrow(error);
-    expect((await loadEvidenceAt2010(db))?.quoteGenerationId).toBe("quote-generation-latest");
+    const candidate = { generationId: "target-generation", targets: [target], publishedAt: 2_100 };
+    await expect(publishQuotes(db, "quote-generation", candidate, 2_200, [outcome])).rejects.toThrow(error);
+    expect((await loadEvidenceAt2010(db))?.quoteGenerationId).toBe(latestQuoteId);
   }
 
   it("rejects incoherent terminal states without replacing prior evidence", async () => {
-    const target = fixtureTarget("ethereum");
-    const { db } = evidenceDb({ target, latest: failedQuote("pool-revert") });
+    const { db, target } = priorRevert();
     const profile = fixtureProfile(target);
     for (const outcome of [
       { target, status: "measured" as const },
@@ -411,8 +469,7 @@ describe("measured execution durable publication", () => {
   });
 
   it("rejects profile target and generation identity disagreement", async () => {
-    const target = fixtureTarget("ethereum");
-    const { db } = evidenceDb({ target, latest: failedQuote("pool-revert") });
+    const { db, target } = priorRevert();
     for (const profile of [
       fixtureProfile(fixtureTarget("base")),
       fixtureProfile(target, { targetGenerationId: "foreign-targets" }),
@@ -424,33 +481,33 @@ describe("measured execution durable publication", () => {
 
   it("rejects post-write count mismatches and preserves both publication pointers", async () => {
     const { db, sqlite, target } = openEthereum();
-    const prior = await publishTargets(db, [target]);
-    const targetGeneration = { generationId: prior.generationId, targets: [target], publishedAt: 1_000 };
+    const targetGeneration = await publishedInventory(db, [target]);
     await publishQuotes(db, "prior-quotes", targetGeneration, 1_060, [fail(target)]);
-    sqlite.exec(`CREATE TRIGGER drop_candidate_target AFTER INSERT ON dex_measured_execution_target_cohorts
-      BEGIN DELETE FROM dex_measured_execution_target_cohorts WHERE generation_id = NEW.generation_id; END;
-      CREATE TRIGGER drop_candidate_quote AFTER INSERT ON dex_measured_execution_quote_cohorts
-      BEGIN DELETE FROM dex_measured_execution_quote_cohorts WHERE generation_id = NEW.generation_id; END;`);
+    for (const kind of ["target", "quote"]) {
+      const table = `dex_measured_execution_${kind}_cohorts`;
+      sqlite.exec(`CREATE TRIGGER drop_candidate_${kind} AFTER INSERT ON ${table}
+        BEGIN DELETE FROM ${table} WHERE generation_id = NEW.generation_id; END;`);
+    }
     await expect(publishTargets(db, [target], 2_000)).rejects.toThrow("row mismatch");
     await expect(publishQuotes(db, "broken-quotes", targetGeneration, 2_060, [fail(target)])).rejects.toThrow("row mismatch");
     expect(await loadLatestPublishedDexMeasuredTargets(db)).toEqual(targetGeneration);
     const evidence = await loadEvidenceAt2010(db);
     expect(evidence?.quoteGenerationId).toBe("prior-quotes");
     expect([...evidence!.byTargetId.keys()]).toEqual([target.targetId]);
-    expect(sqlite.prepare("SELECT state FROM surface_publication_generations WHERE generation_id = 'broken-quotes'").get()).toEqual({ state: "failed" });
-    expect(sqlite.prepare("SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_target_cohorts").get()).toEqual({ count: 1 });
-    expect(sqlite.prepare("SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_quote_cohorts").get()).toEqual({ count: 1 });
+    expect(sqlite.prepare(`SELECT state FROM ${ledger} WHERE generation_id = 'broken-quotes'`).get()).toEqual({ state: "failed" });
+    expect(sqlite.prepare(`SELECT COALESCE(SUM(record_count), 0) AS count FROM ${targetCohorts}`).get()).toEqual({ count: 1 });
+    expect(sqlite.prepare(`SELECT COALESCE(SUM(record_count), 0) AS count FROM ${quoteCohorts}`).get()).toEqual({ count: 1 });
   });
 
   it("splits cohorts >192KiB, rejects oversized/partial/tampered/legacy cohorts, prunes cohorts only, and uses indexed PK plans", async () => {
-    const qC = "dex_measured_execution_quote_cohorts", tC = "dex_measured_execution_target_cohorts", spg = "surface_publication_generations", qL = "dex_measured_execution_quotes", tL = "dex_measured_execution_targets", maxB = DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES;
+    const qC = quoteCohorts, tC = targetCohorts, spg = ledger;
+    const qL = "dex_measured_execution_quotes", tL = "dex_measured_execution_targets", maxB = DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES;
     const loadT = loadLatestPublishedDexMeasuredTargets, loadE = loadEvidenceAt2010;
     const loadQ = loadPositiveEmptyPoolQuarantines, prune = pruneDexMeasuredExecutionGenerations;
 
-    const rowIds = (s: DatabaseSync, tbl: string, w = "") => (s.prepare(`SELECT generation_id FROM ${tbl} ${w} ORDER BY generation_id`).all() as Array<{ generation_id: string }>).map((r) => r.generation_id);
     // 1. Multi-part split >192KiB, oversized refusal, SUM/envelope/JSON/part-gap/format tamper rejection.
     {
-      const { db, sqlite: s } = databases.open(), ts = Array.from({ length: 4 }, (_, i) => fixtureTarget(`split-${i}`));
+      const { db, sqlite: s } = databases.open(), ts = targetBatch("split", 4);
       const tg = await publishTargets(db, ts), pubInv = (await loadT(db))!;
       expect(pubInv.targets).toEqual(ts.slice().sort((a, b) => (a.targetId < b.targetId ? -1 : 1)));
       const rev = (over = false) => ts.map((t, i) => fail(t, "pool-revert", over ? (i === 0 ? { pad: "y".repeat(DEX_MEASURED_COHORT_MAX_PAYLOAD_BYTES) } : undefined) : { pad: "x".repeat(70_000) }));
@@ -482,30 +539,31 @@ describe("measured execution durable publication", () => {
     }
     // 2. Legacy row-format generations fail closed; cohort history and quarantine parity hold.
     {
-      const { db, sqlite: s } = databases.open(), [tE, tB] = [fixtureTarget("ethereum"), fixtureTarget("base")];
+      const { db, sqlite: s, target: tE } = openEthereum(), tB = fixtureTarget("base");
       const proof = emptyProof(tB, "coh-q1");
       s.prepare(`INSERT INTO ${spg} (surface, generation_id, started_at, published_at, state, expected_rows, published_rows) VALUES ('dex-measured-execution-targets', 'leg-t1', 1690, 1690, 'published', 1, 1)`).run();
       await expect(loadT(db)).rejects.toThrow("Unsupported");
       s.exec(`DELETE FROM ${spg} WHERE generation_id='leg-t1'`);
-      const t1 = await stageTargets(db, [tE, tB], 1_690), coins = new Map([[tE.targetId, tE.stablecoinId], [tB.targetId, tB.stablecoinId]]);
+      const t1 = await stageTargets(db, [tE, tB], 1_690);
+      const coins = targetCoins(tE, tB);
       await publishQuotes(db, "coh-q1", t1, 1_700, [
         measured(tE, t1.generationId, "coh-q1", 1_700),
         fail(tB, "pool-uninitialized-or-empty", proof),
       ]);
       await publishQuotes(db, "coh-q2", t1, 1_850, [measured(tE, t1.generationId, "coh-q2", 1_850), fail(tB, "budget-deferred")]);
-      expect((await loadLatestPublishedDexMeasuredQuoteEvidence(db, 1_900, undefined, { targetIds: [tE.targetId] }))?.byTargetId.get(tE.targetId))
-        .toMatchObject({ quoteGenerationId: "coh-q2", targetGenerationId: t1.generationId, observationHistory: { completeProducerCycleCount: 2, successfulObservationCount: 2 } });
+      expect((await readEvidence(db, 1_900, { targetIds: [tE.targetId] }))?.byTargetId.get(tE.targetId))
+        .toMatchObject({ quoteGenerationId: "coh-q2", targetGenerationId: t1.generationId, observationHistory: cycles(2, 2) });
       expect((await loadQ(db, "active", [tB.targetId], undefined, coins)).get(tB.targetId)).toEqual(proof);
       const t3 = await stageTargets(db, [tE, tB], 1_950);
       await publishQuotes(db, "coh-q3", t3, 2_000, [fail(tE, "rpc-failure"), measured(tB, t3.generationId, "coh-q3", 2_000)]);
-      expect((await loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, { deferProfiles: true }))?.byTargetId.get(tE.targetId))
-        .toMatchObject({ status: "measured", resolution: "last-known-good", quoteGenerationId: "coh-q2", targetGenerationId: t1.generationId, latestFailureReason: "rpc-failure",
-          observationHistory: { completeProducerCycleCount: 3, successfulObservationCount: 2, consecutiveSuccessCount: 0 } });
+      expect((await readEvidence(db, 2_010, { deferProfiles: true }))?.byTargetId.get(tE.targetId))
+        .toMatchObject({ ...lastGood, quoteGenerationId: "coh-q2", targetGenerationId: t1.generationId, latestFailureReason: "rpc-failure",
+          observationHistory: { ...cycles(3, 2), consecutiveSuccessCount: 0 } });
       expect((await loadQ(db, "active", [tB.targetId], undefined, coins)).size).toBe(0);
     }
     // 3. Cohort-only prune (leaving legacy row tables untouched), in-window all-deferred protection, rollback orphan recovery, and PK plans.
     {
-      const { db, sqlite: s } = databases.open(), [tE, tB] = [fixtureTarget("ethereum"), fixtureTarget("base")], now = 100_000, old = now - 20_000, q1At = now - 10_000;
+      const { db, sqlite: s, target: tE } = openEthereum(), tB = fixtureTarget("base"), now = 100_000, old = now - 20_000, q1At = now - 10_000;
       // Orphaned rows in legacy tables are no longer read or deleted by Worker runtime (F1b Stage 1).
       s.prepare(`INSERT INTO ${tL} (generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain, pool_id, captured_at, target_json) VALUES ('leg-t', ?, ?, ?, ?, ?, ?, ?, '{}')`)
         .run(tE.targetId, tE.stablecoinId, tE.adapterProfileId, tE.protocol, tE.chain, tE.poolId, old);
@@ -516,7 +574,7 @@ describe("measured execution durable publication", () => {
       const liveT = await stageTargets(db, [tE], now - 60); await publishQuotes(db, "live-q", liveT, now - 30, [fail(tE)]);
       expect(await prune(db, now)).toMatchObject(prunedRows(1, 1, 2));
       expect([rowIds(s, qL), rowIds(s, tL), rowIds(s, qC), rowIds(s, tC)]).toEqual([["leg-q"], ["leg-t"], ["live-q"], [defT.generationId, liveT.generationId].sort()]);
-      expect(await prune(db, q1At + 14_401)).toMatchObject({ deletedTargetRows: 1, deletedGenerationRows: 2, error: null });
+      expect(await prune(db, q1At + 14_401)).toMatchObject(prunedTargets(1, 2));
       expect(rowIds(s, tC)).toEqual([liveT.generationId]);
       const rbT = await stageTargets(db, [tE], old); await publishQuotes(db, "rb-q", rbT, old + 10, [fail(tE)]);
       s.prepare(`DELETE FROM ${spg} WHERE generation_id IN (?,'rb-q')`).run(rbT.generationId);
@@ -540,24 +598,24 @@ describe("measured execution durable publication", () => {
         fail(t1, "rpc-failure", { pad: "x".repeat(194_500) }),
       ]);
       await publishQuotes(db, "h-g3", inv2, 2_000, [fail(t0, "rpc-failure"), fail(t1, "rpc-failure")]);
-      const get0 = async () => (await loadE(db))?.byTargetId.get(t0.targetId);
+      const get0 = () => latestEntry(db, t0);
       expect([rowIds(s, qC, "WHERE generation_id='h-g2'").length, (await get0())?.quoteGenerationId]).toEqual([2, "h-g2"]);
       const p1 = s.prepare(`SELECT payload_json, payload_bytes FROM ${qC} WHERE generation_id='h-g2' AND part=1`).get() as { payload_json: string; payload_bytes: number };
       s.exec(`UPDATE ${qC} SET payload_json='{bad', payload_bytes=4 WHERE generation_id='h-g2' AND part=1`);
-      expect(await get0()).toMatchObject({ status: "failed", resolution: "latest", failureReason: "rpc-failure" });
+      expect(await get0()).toMatchObject({ ...latestFailure, failureReason: "rpc-failure" });
       await publishQuotes(db, "h-g4", inv2, 2_005, [measured(t0, inv2.generationId, "h-g4", 2_005), fail(t1, "rpc-failure")]);
-      expect((await get0())?.observationHistory).toMatchObject({ completeProducerCycleCount: 3, successfulObservationCount: 1, observationWindowStartedAt: 1_850 });
+      expect((await get0())?.observationHistory).toMatchObject({ ...cycles(3, 1), observationWindowStartedAt: 1_850 });
       s.prepare(`UPDATE ${qC} SET payload_json=?, payload_bytes=?, part=2 WHERE generation_id='h-g2' AND part=1`).run(p1.payload_json, p1.payload_bytes);
       s.exec(`DELETE FROM ${qC} WHERE generation_id='h-g4'; DELETE FROM ${spg} WHERE generation_id='h-g4'; UPDATE ${spg} SET state='published' WHERE generation_id='h-g3'`);
-      expect(await get0()).toMatchObject({ status: "failed", resolution: "latest" });
+      expect(await get0()).toMatchObject(latestFailure);
       s.exec(`DELETE FROM ${qC} WHERE generation_id='h-g2'; DELETE FROM ${spg} WHERE generation_id='h-g2'`);
       s.prepare(`UPDATE ${spg} SET validation_summary_json='{"storageFormat":"future-v9"}' WHERE generation_id=?`).run(inv1.generationId);
-      expect(await get0()).toMatchObject({ status: "failed", resolution: "latest" });
+      expect(await get0()).toMatchObject(latestFailure);
     }
     {
       const { db, sqlite: s } = databases.open(), tA = makeV3Target({ chain: "arbitrum" }), tA2 = makeV3Target({ chain: "ethereum" }), tB = makeV3Target({ stablecoinId: "usdt-tether", chain: "base" });
       const inv = await stageTargets(db, [tA, tA2, tB], 1_650);
-      const ids = [tA.targetId, tB.targetId], coins = new Map([[tA.targetId, tA.stablecoinId], [tB.targetId, tB.stablecoinId]]);
+      const ids = [tA.targetId, tB.targetId], coins = targetCoins(tA, tB);
       await publishQuotes(db, "ep-q1", inv, 1_700, [
         fail(tA, "pool-uninitialized-or-empty", emptyProof(tA, "ep-q1", "33")),
         fail(tA2, "rpc-failure"),
@@ -579,7 +637,7 @@ describe("measured execution durable publication", () => {
     }
     // Schema-invalid part 1 ([{}]) in a 2-part historical target cohort must invalidate part 0's LKG.
     {
-      const { db, sqlite: s } = databases.open(), ts = Array.from({ length: 420 }, (_, i) => fixtureTarget(`si-${i}`));
+      const { db, sqlite: s } = databases.open(), ts = targetBatch("si", 420);
       const tg = await stageTargets(db, ts, 1_750);
       const tg2 = await stageTargets(db, [ts[0]!], 1_900);
       expect(rowIds(s, tC, `WHERE generation_id='${tg.generationId}'`).length).toBeGreaterThan(1);
@@ -590,10 +648,10 @@ describe("measured execution durable publication", () => {
       const p1 = s.prepare(`SELECT record_count FROM ${tC} WHERE generation_id=? AND part=1`).get(tg.generationId) as { record_count: number };
       const badJson = JSON.stringify(Array.from({ length: p1.record_count }, () => ({})));
       s.prepare(`UPDATE ${tC} SET payload_json=?, payload_bytes=? WHERE generation_id=? AND part=1`).run(badJson, Buffer.byteLength(badJson, "utf8"), tg.generationId);
-      expect((await loadE(db))?.byTargetId.get(ts[0]!.targetId)).toMatchObject({ status: "failed", resolution: "latest", failureReason: "rpc-failure" });
+      expect(await latestEntry(db, ts[0]!)).toMatchObject({ ...latestFailure, failureReason: "rpc-failure" });
     }
     {
-      const { db, sqlite: s } = databases.open(), ts = Array.from({ length: 600 }, (_, i) => fixtureTarget(`p-${i}`));
+      const { db, sqlite: s } = databases.open(), ts = targetBatch("p", 600);
       const tg = await stageTargets(db, ts, 1_750);
       const outcomes = ts.map((t, i) => fail(t, i < 6 ? "rpc-failure" : "budget-deferred", i < 6 ? { pad: "p".repeat(120_000) } : undefined));
       await publishQuotes(db, "big-hist", tg, 1_850, outcomes); await publishQuotes(db, "big-curr", tg, 2_000, outcomes);
@@ -620,7 +678,7 @@ describe("closed-session valuation", () => {
   const fx = (cadence: typeof bd | typeof cd, pegKey = "peggedEUR", id = eur): Mark => ({ stablecoinId: id, priceUsd: 1.09, observedAtSec: iso("2026-11-13T13:10:00Z"), source: `fx-reference:${pegKey}`, fxReference: { pegKey, cadence, mode: "live" } });
   const out = makeV3Target().tokenOut, leg = (m: Mark, capturedAt = at) => makeV3Target({ capturedAt, tokenOut: { ...out, trackedAssetId: m.stablecoinId, referencePriceUsd: m.priceUsd, marketMark: m } });
   const h = (id: string, tokenOut: Mark, quotedAt = at + 60, targetCapturedAt = at) =>
-    makeObservationHistory(fixtureProfile(fixtureTarget("ethereum")), { completeProducerCycleCount: 1, successfulObservationCount: 1, consecutiveSuccessCount: 1, valuationObservations: [{ quoteGenerationId: id, quotedAt, targetCapturedAt, tokenOut }] });
+    makeObservationHistory(fixtureProfile(ethereumTarget()), { ...cycles(1, 1), consecutiveSuccessCount: 1, valuationObservations: [{ quoteGenerationId: id, quotedAt, targetCapturedAt, tokenOut }] });
   const adm = (now: number, xs: Array<[string, Mark]>) => createDexMeasuredValuationAdmission(now, new Set(), new Map(xs));
   const rej = (c: Mark, p: Mark) => adm(at + 90, [[c.stablecoinId, c]]).rejectsQuotedTarget(leg(c), h("p", p));
 
@@ -665,7 +723,8 @@ describe("closed-session valuation", () => {
   });
 
   it("admits Friday close & retains historical revert", async () => {
-    const { db } = databases.open(), t = (c: string) => iso(`2026-11-13T${c}Z`), shut = t("22:16:00"), load = loadLatestPublishedDexMeasuredQuoteEvidence;
+    const { db } = databases.open();
+    const t = (c: string) => iso(`2026-11-13T${c}Z`), shut = t("22:16:00");
     const stage = async (x: DexMeasuredExecutionTarget, qs: Array<[string, number, string?]>) => {
       const inv = await stageTargets(db, [x], x.capturedAt);
       for (const [id, quotedAt, reason] of qs) {
@@ -674,7 +733,9 @@ describe("closed-session valuation", () => {
       }
     };
     const read = async (now: number, m: Mark) => {
-      const a = adm(now, [[eur, m]]), r = (await load(db, now, undefined, { getClosedSessionStartSec: a.getClosedSessionStartSec }))!.byTargetId.values().next().value!;
+      const a = adm(now, [[eur, m]]);
+      const evidence = await readEvidence(db, now, { getClosedSessionStartSec: a.getClosedSessionStartSec });
+      const r = evidence!.byTargetId.values().next().value!;
       return [a.rejectsQuotedTarget(r.quotedTarget, r.observationHistory, r.quoteGenerationId), r.observationHistory];
     };
     const o = { ...mk(), observedAtSec: t("21:00:00") }, c = { ...o, source: "coinbase+coingecko", observedAtSec: t("22:10:00") }, x = leg(c, shut), end = t("23:16:00");
@@ -682,7 +743,7 @@ describe("closed-session valuation", () => {
     expect(await read(shut, c)).toEqual([true, undefined]);
     await stage(x, [["c1", t("22:20:00")], ["c2", t("22:35:00")]]);
     expect(await read(end, { ...o, observedAtSec: t("23:00:00") })).toMatchObject([false, { successfulObservationCount: 2, valuationObservations: ["c2", "c1"].map((g) => ({ quoteGenerationId: g, targetCapturedAt: shut })) }]);
-    const hf = async () => (await load(db, end))?.historicalDeterministicFailuresByStablecoin;
+    const hf = async () => (await readEvidence(db, end))?.historicalDeterministicFailuresByStablecoin;
     await stage(x, [["rev", t("22:45:00"), "pool-revert"]]);
     await stage({ ...fixtureTarget("arbitrum"), capturedAt: t("22:55:00") }, [["omit", t("22:55:00")]]);
     expect((await hf())?.get(x.stablecoinId)?.get(x.poolId)).toBe("pool-revert");
@@ -699,7 +760,7 @@ describe("measured execution last-known-good selection", () => {
     const { db, sqlite } = databases.open();
     const capturedAt = Date.parse("2026-11-27T12:16:00Z") / 1000;
     const reason = DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
-    const { targetId: _baseTargetId, ...base } = fixtureTarget("ethereum");
+    const { targetId: _baseTargetId, ...base } = ethereumTarget();
     const prices = Object.assign(new Map([[fiatId, 0.01]]), { marketMarks: new Map([[fiatId, {
       priceUsd: 0.01, source: "coingecko", observedAtSec: capturedAt - 360, observedAtMode: "upstream" as const,
       upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"],
@@ -742,7 +803,7 @@ describe("measured execution last-known-good selection", () => {
     }
     for (const hours of [1, 4]) {
       const nowSec = capturedAt + hours * 3600;
-      const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, nowSec, undefined, { deferProfiles: true });
+      const evidence = await readEvidence(db, nowSec, { deferProfiles: true });
       const rejected = vi.fn();
       for (const descriptor of descriptors) {
         const target = buildMeasuredExecutionTargetValue({ ...descriptor, capturedAt: nowSec });
@@ -751,7 +812,7 @@ describe("measured execution last-known-good selection", () => {
           onCurveFiatValuationRejected: rejected });
         const routes = buildP4DexExitRouteObservations({ stablecoinId: target.stablecoinId, retainedPools: [pool], observedAt: nowSec });
         if (hours === 1) {
-          expect(evidence?.byTargetId.get(target.targetId)).toMatchObject({
+          expect(entryFor(evidence, target)).toMatchObject({
             quoteGenerationId: "quotes-19", latestFailureReason: reason,
             observationHistory: { successfulObservationCount: 2, latestOperationalFailureAt: capturedAt + 49 * 60 },
           });
@@ -769,41 +830,41 @@ describe("measured execution last-known-good selection", () => {
       for (const side of ["tokenIn", "tokenOut"]) delete (p[side] as { marketMark?: { valuationPolicy?: unknown } })?.marketMark?.valuationPolicy;
       return { ...record, profile: p as typeof record.profile };
     });
-    const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, capturedAt + 3600);
+    const evidence = await readEvidence(db, capturedAt + 3600);
     for (const target of targets) {
-      expect(evidence?.byTargetId.get(target.targetId)).toMatchObject({
+      expect(entryFor(evidence, target)).toMatchObject({
         quoteGenerationId: "quotes-4", observationHistory: { successfulObservationCount: 1 },
       });
     }
   });
 
   it.each([false, true])("refuses retained number-only JSON without renewing it (deferred=%s)", async (deferProfiles) => {
-    const target = fixtureTarget("ethereum");
-    const profile = fixtureProfile(target, quoteIdentity("target-generation-latest", "quote-generation-latest", 2_000));
-    const { db, sqlite } = evidenceDb({ target, latest: { status: "measured", failureReason: null, profile } });
-    const { blockHash: _blockHash, ...legacy } = profile;
-    const [retainedJson] = patchQuoteCohorts(sqlite, "quote-generation-latest", (r) => ({ ...r, profile: legacy as unknown as typeof r.profile }));
-    await expect(loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, { deferProfiles }))
+    const target = ethereumTarget();
+    const latest = latestMeasured(target);
+    const { db, sqlite } = evidenceDb({ target, latest });
+    const { blockHash: _blockHash, ...legacy } = latest.profile;
+    const [retainedJson] = patchQuoteCohorts(sqlite, latestQuoteId, (r) => ({ ...r, profile: legacy as unknown as typeof r.profile }));
+    await expect(readEvidence(db, 2_010, { deferProfiles }))
       .rejects.toThrow(/blockHash/);
-    expect(sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")
-      .get("quote-generation-latest")).toEqual({ payload_json: retainedJson });
+    expect(sqlite.prepare(`SELECT payload_json FROM ${quoteCohorts} WHERE generation_id = ?`)
+      .get(latestQuoteId)).toEqual({ payload_json: retainedJson });
   });
 
   it("selects only complete superseded history inside the inclusive lookback", async () => {
     const { db, sqlite, target } = openEthereum();
     seedGeneration(sqlite, { generationId: "latest", targetGenerationId: "latest-targets",
-      publishedAt: 20_000, state: "published", rows: [{ target, status: "failed", failureReason: "pool-revert" }] });
+      publishedAt: 20_000, state: "published", rows: [fail(target)] });
     const candidates = ["complete", "cutoff", "old", "failed", "candidate", "missing-row", "wrong-count"];
     for (const name of candidates) {
       const historicalTarget = fixtureTarget(name);
       const publishedAt = name === "cutoff" ? 9_200 : name === "old" ? 9_199 : 19_000;
       seedGeneration(sqlite, { generationId: name, targetGenerationId: `targets-${name}`, publishedAt,
         state: name === "failed" || name === "candidate" ? name : "superseded",
-        rows: [{ target: historicalTarget, profile: fixtureProfile(historicalTarget, quoteIdentity(`targets-${name}`, name, publishedAt)) }] });
+        rows: [profileRow(historicalTarget, `targets-${name}`, name, publishedAt)] });
     }
-    sqlite.exec("DELETE FROM dex_measured_execution_quote_cohorts WHERE generation_id = 'missing-row'");
-    sqlite.exec("UPDATE surface_publication_generations SET published_rows = 2 WHERE generation_id = 'wrong-count'");
-    const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 20_000);
+    sqlite.exec(`DELETE FROM ${quoteCohorts} WHERE generation_id = 'missing-row'`);
+    sqlite.exec(`UPDATE ${ledger} SET published_rows = 2 WHERE generation_id = 'wrong-count'`);
+    const evidence = await readEvidence(db, 20_000);
     expect([...evidence!.byTargetId.keys()].sort()).toEqual([
       target.targetId, fixtureTarget("complete").targetId, fixtureTarget("cutoff").targetId,
     ].sort());
@@ -813,25 +874,17 @@ describe("measured execution last-known-good selection", () => {
   });
   it("retains original source time across a latest request-budget-exhausted operational failure", async () => {
     const failureReason = "request-budget-exhausted";
-    const measuredTarget = fixtureTarget("ethereum");
-    const historicalProfile = lkgProfile(measuredTarget);
-    const { db } = evidenceDb({
-      target: measuredTarget,
-      latest: failedQuote(failureReason),
-      historical: [{ target: measuredTarget, profile: historicalProfile }],
-    });
+    const measuredTarget = ethereumTarget();
+    const db = failureDb(measuredTarget, failureReason, lastKnownGood(measuredTarget));
 
-    const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, {
+    const evidence = await readEvidence(db, 2_010, {
       deferProfiles: true,
     });
-    const entry = evidence?.byTargetId.get(measuredTarget.targetId);
+    const entry = entryFor(evidence, measuredTarget);
 
     expect(entry).toMatchObject({
-      status: "measured",
-      failureReason: null,
-      quoteGenerationId: "quote-generation-lkg",
-      targetGenerationId: "target-generation-lkg",
-      resolution: "last-known-good",
+      ...lastGood, failureReason: null,
+      quoteGenerationId: "quote-generation-lkg", targetGenerationId: "target-generation-lkg",
       latestFailureReason: failureReason,
     });
     expect(entry?.profile).toBeNull();
@@ -847,79 +900,80 @@ describe("measured execution last-known-good selection", () => {
       nowSec: retainedProfile.quotedAt + DEX_MEASURED_FRESHNESS_MAX_SEC + 1,
     })).toContain("stale-observation");
     expect(entry?.observationHistory).toMatchObject({
-      completeProducerCycleCount: 2,
-      successfulObservationCount: 1,
+      ...cycles(2, 1),
       consecutiveSuccessCount: 0,
       latestOperationalFailureAt: 2_010,
     });
   });
 
   it("logs an LKG enrichment read failure while returning current evidence", async () => {
-    const t = fixtureTarget("ethereum"), { db: cur } = evidenceDb({ target: t, latest: failedQuote("request-budget-exhausted"), historical: [] });
+    const t = ethereumTarget(), cur = failureDb(t, "request-budget-exhausted", []);
     const prep = cur.prepare.bind(cur);
     const db = makeNoopD1({ prepare: vi.fn((q: string) => q.includes("SELECT history_generation.generation_id") ? { bind: () => ({ all: async () => { throw new Error("forced LKG D1 read failure"); } }) } : prep(q)) });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    expect((await loadEvidenceAt2010(db))?.byTargetId.get(t.targetId)).toMatchObject({ status: "failed", failureReason: "request-budget-exhausted", resolution: "latest" });
+    expect(await latestEntry(db, t)).toMatchObject({ ...latestFailure, failureReason: "request-budget-exhausted" });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"event":"measured_execution.lkg_enrichment_failed"'));
     warn.mockRestore();
   });
 
   it("preserves mature conservative history across a latest quoter-rpc-unavailable operational failure", async () => {
-    const t = fixtureTarget("ethereum");
-    const { db } = evidenceDb({ target: t, latest: failedQuote("quoter-rpc-unavailable"), historical: [
-      { target: t, profile: fixtureProfile(t, quoteIdentity("target-generation-g2", "quote-generation-g2", 1_900)) },
-      { target: t, profile: fixtureProfile(t, quoteIdentity("target-generation-g1", "quote-generation-g1", 1_800)) },
-    ] });
-    expect((await loadEvidenceAt2010(db))?.byTargetId.get(t.targetId)).toMatchObject({ resolution: "last-known-good", quoteGenerationId: "quote-generation-g2",
-      observationHistory: { completeProducerCycleCount: 3, successfulObservationCount: 2, consecutiveSuccessCount: 0, latestOperationalFailureAt: 2_010, conservativeStatistic: "pointwise-minimum" } });
+    const t = ethereumTarget();
+    const db = failureDb(t, "quoter-rpc-unavailable", [
+      profileRow(t, "target-generation-g2", "quote-generation-g2", 1_900),
+      profileRow(t, "target-generation-g1", "quote-generation-g1", 1_800),
+    ]);
+    expect(await latestEntry(db, t)).toMatchObject({ resolution: "last-known-good", quoteGenerationId: "quote-generation-g2",
+      observationHistory: { ...cycles(3, 2), consecutiveSuccessCount: 0, latestOperationalFailureAt: 2_010, conservativeStatistic: "pointwise-minimum" } });
   });
 
   it("does not mask deterministic pool-revert or search past a historical deterministic failure", async () => {
-    const t = fixtureTarget("ethereum");
-    const { db: db1 } = evidenceDb({ target: t, latest: failedQuote("pool-revert"), historical: [{ target: t, profile: lkgProfile(t) }] });
-    const e1 = (await loadEvidenceAt2010(db1))?.byTargetId.get(t.targetId);
-    expect(e1).toMatchObject({ status: "failed", failureReason: "pool-revert", quoteGenerationId: "quote-generation-latest", targetGenerationId: "target-generation-latest", resolution: "latest" });
+    const t = ethereumTarget();
+    const db1 = failureDb(t, "pool-revert", lastKnownGood(t));
+    const e1 = await latestEntry(db1, t);
+    expect(e1).toMatchObject({ ...latestFailure, quoteGenerationId: latestQuoteId, targetGenerationId: "target-generation-latest", failureReason: "pool-revert" });
     expect(e1?.profile).toBeNull();
-    const { db: db2 } = evidenceDb({ target: t, latest: failedQuote("request-budget-exhausted"), historical: [
-      { target: t, status: "failed", failureReason: "pool-revert", generationId: "quote-generation-g2", targetGenerationId: "target-generation-g2", publishedAt: 1_900 },
-      { target: t, profile: fixtureProfile(t, quoteIdentity("target-generation-g1", "quote-generation-g1", 1_800)), publishedAt: 1_800 },
-    ] });
-    const e2 = (await loadEvidenceAt2010(db2))?.byTargetId.get(t.targetId);
-    expect(e2).toMatchObject({ status: "failed", failureReason: "request-budget-exhausted", resolution: "latest", quoteGenerationId: "quote-generation-latest" });
+    const db2 = failureDb(t, "request-budget-exhausted", [
+      { ...fail(t), generationId: "quote-generation-g2", targetGenerationId: "target-generation-g2", publishedAt: 1_900 },
+      { ...profileRow(t, "target-generation-g1", "quote-generation-g1", 1_800), publishedAt: 1_800 },
+    ]);
+    const e2 = await latestEntry(db2, t);
+    expect(e2).toMatchObject({ ...latestFailure, failureReason: "request-budget-exhausted", quoteGenerationId: latestQuoteId });
     expect([e2?.profile, e2?.observationHistory]).toEqual([null, undefined]);
   });
 
   it("keeps a latest measured-zero profile instead of substituting older evidence", async () => {
-    const t = fixtureTarget("ethereum");
-    const { db } = evidenceDb({ target: t, latest: { status: "measured", failureReason: null, profile: fixtureProfile(t, quoteIdentity("target-generation-latest", "quote-generation-latest", 2_000)) }, historical: [{ target: t, profile: lkgProfile(t) }] });
-    const e = (await loadEvidenceAt2010(db))?.byTargetId.get(t.targetId);
-    expect(e).toMatchObject({ status: "measured", quoteGenerationId: "quote-generation-latest", targetGenerationId: "target-generation-latest", resolution: "latest", latestFailureReason: null });
+    const t = ethereumTarget();
+    const { db } = evidenceDb({ target: t, latest: latestMeasured(t), historical: lastKnownGood(t) });
+    const e = await latestEntry(db, t);
+    expect(e).toMatchObject({ status: "measured", quoteGenerationId: latestQuoteId, targetGenerationId: "target-generation-latest", resolution: "latest", latestFailureReason: null });
     expect(e?.profile?.capacityCurve.every((p) => p.executableUsd === 0)).toBe(true);
     expect(e?.observationHistory?.conservativeCapacityCurve.every((p) => p.executableUsd === 0)).toBe(true);
   });
 
   it("exposes exact-identity historical evidence for targets absent from latest and loads large sets in bounded batches", async () => {
-    const tE = fixtureTarget("ethereum"), tB = fixtureTarget("base");
-    const { db: db1 } = evidenceDb({ target: tE, latest: failedQuote("pool-revert"), historical: [{ target: tB, profile: lkgProfile(tB) }] });
+    const tE = ethereumTarget(), tB = fixtureTarget("base");
+    const db1 = failureDb(tE, "pool-revert", lastKnownGood(tB));
     const ev1 = await loadEvidenceAt2010(db1);
-    expect(ev1?.byTargetId.get(tE.targetId)).toMatchObject({ status: "failed", failureReason: "pool-revert", resolution: "latest" });
-    expect(ev1?.byTargetId.get(tB.targetId)).toMatchObject({ status: "measured", resolution: "last-known-good", latestFailureReason: "quote-missing", quoteGenerationId: "quote-generation-lkg", targetGenerationId: "target-generation-lkg" });
-    const hist = Array.from({ length: 65 }, (_, i) => { const target = fixtureTarget(`history-${i}`); return { target, profile: fixtureProfile(target, quoteIdentity(`target-generation-${i}`, `quote-generation-${i}`, 1_900)), publishedAt: 1_900 }; });
-    const ev2 = await loadEvidenceAt2010(evidenceDb({ target: tE, latest: failedQuote("pool-revert"), historical: hist }).db);
+    expect(entryFor(ev1, tE)).toMatchObject({ ...latestFailure, failureReason: "pool-revert" });
+    expect(entryFor(ev1, tB)).toMatchObject({ ...lastGood, latestFailureReason: "quote-missing", quoteGenerationId: "quote-generation-lkg", targetGenerationId: "target-generation-lkg" });
+    const hist = targetBatch("history", 65).map((target, i) => ({
+      ...profileRow(target, `target-generation-${i}`, `quote-generation-${i}`, 1_900), publishedAt: 1_900,
+    }));
+    const ev2 = await loadEvidenceAt2010(failureDb(tE, "pool-revert", hist));
     expect(ev2?.byTargetId).toHaveLength(66);
-    expect(ev2?.byTargetId.get(hist[64]!.target.targetId)).toMatchObject({ status: "measured", resolution: "last-known-good", quoteGenerationId: "quote-generation-64" });
+    expect(ev2?.byTargetId.get(hist[64]!.target.targetId)).toMatchObject({ ...lastGood, quoteGenerationId: "quote-generation-64" });
   });
 });
 
 const CLOCKED_COHORTS = [
   { generationId: "quote-generation-admitted", publishedAt: 1_300, state: "superseded" as const, quotedAt: 1_000 },
   { generationId: "quote-generation-displaced", publishedAt: 1_600, state: "superseded" as const, quotedAt: 1_240 },
-  { generationId: "quote-generation-latest", publishedAt: 1_900, state: "published" as const, quotedAt: 1_600 },
+  { generationId: latestQuoteId, publishedAt: 1_900, state: "published" as const, quotedAt: 1_600 },
 ];
 
 describe("measured execution clock-bounded cohort reads", () => {
   function readAtClock(db: D1Database, clock: number, deferProfiles = false) {
-    return loadLatestPublishedDexMeasuredQuoteEvidence(db, clock, undefined, {
+    return readEvidence(db, clock, {
       publishedAtCeilingSec: clock, ...(deferProfiles ? { deferProfiles } : {}),
     });
   }
@@ -928,9 +982,7 @@ describe("measured execution clock-bounded cohort reads", () => {
     sqlite: DatabaseSync, targetGenerationId: string, target: DexMeasuredExecutionTarget, deferred?: DexMeasuredExecutionTarget,
   ) {
     for (const { generationId, publishedAt, state, quotedAt } of CLOCKED_COHORTS) {
-      const row = (target: DexMeasuredExecutionTarget) => ({
-        target, profile: fixtureProfile(target, { targetGenerationId, quoteGenerationId: generationId, quotedAt }),
-      });
+      const row = (asset: DexMeasuredExecutionTarget) => profileRow(asset, targetGenerationId, generationId, quotedAt);
       const rows: Parameters<typeof seedGeneration>[1]["rows"] = [row(target)];
       if (deferred) {
         // The deferred direction is only ever measured by the displaced cohort,
@@ -944,23 +996,23 @@ describe("measured execution clock-bounded cohort reads", () => {
   it.each([false, true])("ages source clocks independently of publication with history=%s", async (withHistory) => {
     const { db, sqlite, target } = openEthereum();
     for (const generationId of withHistory ? ["current", "prior"] : ["current"]) {
+      const targetGenerationId = `${generationId}-targets`;
+      const current = generationId === "current";
       seedGeneration(sqlite, {
-        generationId, targetGenerationId: `${generationId}-targets`,
-        publishedAt: generationId === "current" ? 20_000 : 19_000,
-        state: generationId === "current" ? "published" : "superseded",
-        rows: [{ target, profile: fixtureProfile(target, quoteIdentity(`${generationId}-targets`, generationId, generationId === "current" ? 9_200 : 9_199)) }],
+        generationId, targetGenerationId, publishedAt: current ? 20_000 : 19_000,
+        state: current ? "published" : "superseded",
+        rows: [profileRow(target, targetGenerationId, generationId, current ? 9_200 : 9_199)],
       });
     }
     for (const deferProfiles of [false, true]) {
       const options = { deferProfiles, publishedAtCeilingSec: 20_000 };
-      const nearExpiry = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 20_000, undefined, options);
-      expect(nearExpiry?.byTargetId.get(target.targetId)?.observationHistory).toMatchObject({
-        completeProducerCycleCount: withHistory ? 2 : 1,
-        successfulObservationCount: 1, consecutiveSuccessCount: 1,
+      const nearExpiry = await readEvidence(db, 20_000, options);
+      expect(entryFor(nearExpiry, target)?.observationHistory).toMatchObject({
+        ...cycles(withHistory ? 2 : 1, 1), consecutiveSuccessCount: 1,
         latestOperationalFailureAt: null,
       });
-      const expired = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 20_001, undefined, options);
-      const entry = expired?.byTargetId.get(target.targetId);
+      const expired = await readEvidence(db, 20_001, options);
+      const entry = entryFor(expired, target);
       expect(expired?.publishedAt).toBe(20_000);
       expect(entry).toMatchObject({ status: "measured", latestFailureReason: null });
       expect(entry?.observationHistory).toBeUndefined();
@@ -981,19 +1033,19 @@ describe("measured execution clock-bounded cohort reads", () => {
       seedGeneration(sqlite, {
         generationId, targetGenerationId, publishedAt: quotedAt + 60,
         state: opportunity === 11 ? "published" : "superseded",
-        rows: [{ target, profile: fixtureProfile(target, { targetGenerationId, quoteGenerationId: generationId, quotedAt }) }],
+        rows: [profileRow(target, targetGenerationId, generationId, quotedAt)],
       });
     }
-    const latest = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 10_960);
+    const latest = await readEvidence(db, 10_960);
     expect(latest?.quoteGenerationId).toBe("quarter-hour-quotes-11");
-    expect(latest?.byTargetId.get(target.targetId)?.observationHistory).toMatchObject({
-      completeProducerCycleCount: 12, successfulObservationCount: 12,
+    expect(entryFor(latest, target)?.observationHistory).toMatchObject({
+      ...cycles(12, 12),
       observationWindowStartedAt: 1_060, observationWindowEndedAt: 10_960,
     });
     const clocked = await readAtClock(db, 5_560);
     expect(clocked?.quoteGenerationId).toBe("quarter-hour-quotes-5");
-    expect(clocked?.byTargetId.get(target.targetId)?.observationHistory).toMatchObject({
-      completeProducerCycleCount: 6, successfulObservationCount: 6,
+    expect(entryFor(clocked, target)?.observationHistory).toMatchObject({
+      ...cycles(6, 6),
       observationWindowEndedAt: 5_560,
     });
   });
@@ -1009,13 +1061,13 @@ describe("measured execution clock-bounded cohort reads", () => {
     // land after.
     const clockSec = 1_400;
     const unbounded = await loadEvidenceAt2010(db);
-    expect(unbounded?.quoteGenerationId).toBe("quote-generation-latest");
-    expect(unbounded?.byTargetId.get(target.targetId)?.observationHistory?.observationWindowEndedAt)
+    expect(unbounded?.quoteGenerationId).toBe(latestQuoteId);
+    expect(entryFor(unbounded, target)?.observationHistory?.observationWindowEndedAt)
       .toBeGreaterThan(clockSec);
 
     const clocked = await readAtClock(db, clockSec);
     expect(clocked?.quoteGenerationId).toBe("quote-generation-admitted");
-    const entry = clocked?.byTargetId.get(target.targetId);
+    const entry = entryFor(clocked, target);
     expect(entry?.profile?.quoteGenerationId).toBe("quote-generation-admitted");
     // Admitting the cohort is not enough: a cohort published after the clock
     // must not re-enter the observation history either, or its window end is
@@ -1023,57 +1075,76 @@ describe("measured execution clock-bounded cohort reads", () => {
     expect(entry?.observationHistory?.observationWindowEndedAt).toBeLessThanOrEqual(clockSec);
 
     const deferred = await readAtClock(db, clockSec, true);
-    const deferredEntry = deferred?.byTargetId.get(target.targetId);
+    const deferredEntry = entryFor(deferred, target);
     expect(deferredEntry && materializeDexMeasuredQuoteProfile(deferredEntry)?.quoteGenerationId)
       .toBe("quote-generation-admitted");
   });
 
   it("keeps last-known-good resolution inside the consumer clock", async () => {
-    const { db, sqlite } = databases.open();
-    const measured = fixtureTarget("ethereum");
+    const { db, sqlite, target: measured } = openEthereum();
     const deferred = fixtureTarget("base");
     const targetGenerationId = "target-generation-lkg-clocked";
 
     seedClocked(sqlite, targetGenerationId, measured, deferred);
 
     const clockSec = 1_400;
-    expect((await loadEvidenceAt2010(db))?.byTargetId.get(deferred.targetId))
-      .toMatchObject({ status: "measured", resolution: "last-known-good", quoteGenerationId: "quote-generation-displaced" });
+    expect(await latestEntry(db, deferred))
+      .toMatchObject({ ...lastGood, quoteGenerationId: "quote-generation-displaced" });
 
     expect((await readAtClock(db, clockSec))?.byTargetId.get(deferred.targetId))
-      .toMatchObject({ status: "failed", resolution: "latest" });
+      .toMatchObject(latestFailure);
   });
 });
 
+function rowIds(sqlite: DatabaseSync, table: string, where = "") {
+  return sqlite.prepare(`SELECT generation_id FROM ${table} ${where} ORDER BY generation_id`).all()
+    .map((row) => row.generation_id);
+}
+
+function seedProducer(sqlite: DatabaseSync, kind: "target" | "quote", invocationId: string, clockSec: number, terminal = false) {
+  const producer = kind === "target"
+    ? { job: "sync-dex-liquidity", scheduleKey: "halfHourlyChartsOffset" }
+    : { job: "sync-cl-exit-depth", scheduleKey: "halfHourlyMeasuredExecution" };
+  seedMeasuredProducerAttempt(sqlite, { ...producer, invocationId, clockSec, terminal });
+}
+
 describe("measured execution generation prune", () => {
+  const nowSec = 100_000;
+  const expiredAt = nowSec - 14_401;
+  const prune = (db: D1Database, clock = nowSec) => pruneDexMeasuredExecutionGenerations(db, clock);
+
+  function emptyParts(sqlite: DatabaseSync, kind: "target" | "quote", generationId: string, createdAt: number) {
+    const insert = sqlite.prepare(`INSERT INTO dex_measured_execution_${kind}_cohorts
+      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
+      VALUES (?, 'usdc-circle', ?, '[]', 2, 1, ?)`);
+    return (index: number) => insert.run(generationId, index, createdAt);
+  }
+
   it("prunes terminal rows in bounded batches while retaining referenced and cutoff generations", async () => {
     const { db, sqlite, target } = openEthereum();
-    const nowSec = 100_000;
     const cutoff = nowSec - 14_400;
     for (let index = 0; index < 18; index++) {
       seedGeneration(sqlite, { generationId: `old-${index}`, targetGenerationId: `targets-${index}`,
         publishedAt: cutoff - 100 + index, state: index % 2 ? "failed" : "rejected",
-        rows: [{ target, status: "failed", failureReason: "pool-revert" }] });
+        rows: [fail(target)] });
     }
     for (const [generationId, publishedAt, state] of [
       ["published", cutoff - 200, "published"], ["candidate", cutoff - 190, "candidate"],
       ["cutoff", cutoff, "superseded"], ["recent", cutoff + 1, "superseded"],
     ] as const) {
       seedGeneration(sqlite, { generationId, targetGenerationId: `targets-${generationId}`,
-        publishedAt, state, rows: [{ target, status: "failed", failureReason: "pool-revert" }] });
+        publishedAt, state, rows: [fail(target)] });
     }
-    const quoteIds = () => sqlite.prepare("SELECT generation_id FROM dex_measured_execution_quote_cohorts ORDER BY generation_id")
-      .all().map((row: Record<string, unknown>) => row.generation_id);
-    const first = await pruneDexMeasuredExecutionGenerations(db, nowSec);
+    const quoteIds = () => rowIds(sqlite, quoteCohorts);
+    const first = await prune(db);
     expect(first).toMatchObject({ cutoff, deletedQuoteRows: 16, deletedTargetRows: 14,
       deletedGenerationRows: 16, deletedRows: 46, error: null });
     expect(quoteIds()).toEqual(["candidate", "cutoff", "old-16", "old-17", "published", "recent"]);
-    for (let pass = 0; pass < 3; pass++) await pruneDexMeasuredExecutionGenerations(db, nowSec);
+    for (let pass = 0; pass < 3; pass++) await prune(db);
     expect(quoteIds()).toEqual(["candidate", "cutoff", "published", "recent"]);
-    expect(sqlite.prepare("SELECT generation_id FROM dex_measured_execution_target_cohorts ORDER BY generation_id").all()
-      .map((row: Record<string, unknown>) => row.generation_id)).toEqual(["targets-candidate", "targets-cutoff", "targets-published", "targets-recent"]);
-    expect(sqlite.prepare("SELECT generation_id FROM surface_publication_generations ORDER BY generation_id").all()
-      .map((row: Record<string, unknown>) => row.generation_id)).toEqual([
+    expect(rowIds(sqlite, targetCohorts))
+      .toEqual(["targets-candidate", "targets-cutoff", "targets-published", "targets-recent"]);
+    expect(rowIds(sqlite, ledger)).toEqual([
         "candidate", "cutoff", "published", "recent",
         "targets-candidate", "targets-cutoff", "targets-published", "targets-recent",
       ]);
@@ -1081,27 +1152,19 @@ describe("measured execution generation prune", () => {
 
   it("drains a provenance-known abandoned active candidate by physical rows, then its empty ledger", async () => {
     const { db, sqlite } = databases.open();
-    const nowSec = 100_000;
     const generationId = "abandoned-active-targets";
-    seedMeasuredProducerAttempt(sqlite, { job: "sync-dex-liquidity", scheduleKey: "halfHourlyChartsOffset",
-      invocationId: "invocation", clockSec: nowSec - 14_401 });
+    seedProducer(sqlite, "target", "invocation", expiredAt, true);
     // Cleanup may run beside a newer invocation of the same producer job.
     sqlite.prepare(`INSERT INTO cron_leases VALUES ('sync-dex-liquidity', 'unrelated-owner', ?, ?, ?)`).run(nowSec + 900, nowSec, nowSec);
-    seedTargetCandidate(sqlite, generationId, nowSec - 14_401, 2037);
-    const targetInsert = sqlite.prepare(`INSERT INTO dex_measured_execution_target_cohorts
-      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
-      VALUES (?, 'usdc-circle', ?, '[]', 2, 1, ?)`);
-    for (let index = 0; index < 2_037; index++) targetInsert.run(generationId, index, nowSec - 14_401);
-    const count = () => Number(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_target_cohorts WHERE generation_id = ?").get(generationId)!.count);
-    const ledgerQuery = sqlite.prepare("SELECT state FROM surface_publication_generations WHERE generation_id = ?");
-    expect(await pruneDexMeasuredExecutionGenerations(db, nowSec)).toMatchObject({
-      deletedTargetRows: 2_000, deletedGenerationRows: 0, error: null,
-    });
+    seedTargetCandidate(sqlite, generationId, expiredAt, 2037);
+    const insert = emptyParts(sqlite, "target", generationId, expiredAt);
+    for (let index = 0; index < 2_037; index++) insert(index);
+    const count = () => Number(sqlite.prepare(`SELECT COUNT(*) AS count FROM ${targetCohorts} WHERE generation_id = ?`).get(generationId)!.count);
+    const ledgerQuery = sqlite.prepare(`SELECT state FROM ${ledger} WHERE generation_id = ?`);
+    expect(await prune(db)).toMatchObject(prunedTargets(2_000, 0));
     expect(count()).toBe(37);
     expect(ledgerQuery.get(generationId)).toMatchObject({ state: "candidate" });
-    expect(await pruneDexMeasuredExecutionGenerations(db, nowSec)).toMatchObject({
-      deletedTargetRows: 37, deletedGenerationRows: 1, error: null,
-    });
+    expect(await prune(db)).toMatchObject(prunedTargets(37, 1));
     expect(count()).toBe(0);
     expect(ledgerQuery.get(generationId)).toBeUndefined();
   });
@@ -1109,18 +1172,15 @@ describe("measured execution generation prune", () => {
   it.each(["lease", "progress", "slot", "child", "quote-reference", "ledger-reference", "malformed-reference", "unknown-owner", "missing-terminal", "cutoff", "validated", "published", "shadow"] as const)(
     "retains an old candidate without positive no-owner/no-reference proof: %s",
     async (protection) => {
-      const { db, sqlite } = databases.open();
-      const nowSec = 100_000;
+      const { db, sqlite, target } = openEthereum();
       const generationId = "protected-active-targets";
-      seedMeasuredProducerAttempt(sqlite, { job: "sync-dex-liquidity", scheduleKey: "halfHourlyChartsOffset",
-        invocationId: "invocation", clockSec: nowSec - 14_401 });
-      seedTargetCandidate(sqlite, generationId, nowSec - 14_401, 1);
-      const target = fixtureTarget("ethereum");
+      seedProducer(sqlite, "target", "invocation", expiredAt, true);
+      seedTargetCandidate(sqlite, generationId, expiredAt, 1);
       const targetPayload = JSON.stringify([target]);
-      sqlite.prepare(`INSERT INTO dex_measured_execution_target_cohorts
+      sqlite.prepare(`INSERT INTO ${targetCohorts}
         (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
         VALUES (?, ?, 0, ?, ?, 1, ?)`)
-        .run(generationId, target.stablecoinId, targetPayload, utf8ByteLength(targetPayload), nowSec - 14_401);
+        .run(generationId, target.stablecoinId, targetPayload, utf8ByteLength(targetPayload), expiredAt);
       if (protection === "lease") sqlite.prepare(`INSERT INTO cron_leases VALUES ('sync-dex-liquidity', 'owner', ?, ?, ?)`).run(nowSec, nowSec, nowSec);
       if (protection === "progress") sqlite.prepare(`INSERT INTO cron_run_progress (job, started_at, updated_at, lease_owner) VALUES ('sync-dex-liquidity', ?, ?, 'owner')`).run(nowSec - 20_000, nowSec - 20_000);
       if (protection === "slot" || protection === "child") {
@@ -1136,80 +1196,75 @@ describe("measured execution generation prune", () => {
           'halfHourlyChartsOffset', ?, 'invocation', 1, 'owner')`).run(nowSec, nowSec);
       if (protection === "quote-reference") seedGeneration(sqlite, {
         generationId: "current-quote-reference", targetGenerationId: generationId, publishedAt: nowSec,
-        state: "published", rows: [{ target, status: "failed", failureReason: "pool-revert" }],
+        state: "published", rows: [fail(target)],
       });
       if (protection === "ledger-reference" || protection === "malformed-reference") {
-        sqlite.prepare(`INSERT INTO surface_publication_generations
+        sqlite.prepare(`INSERT INTO ${ledger}
           (surface, generation_id, started_at, state, dependency_snapshot_json)
           VALUES ('dex-measured-execution-quotes', 'empty-quote-reference', ?, 'published', ?)`)
           .run(nowSec, protection === "ledger-reference" ? JSON.stringify({ targetGenerationId: generationId }) : "{invalid");
       }
-      if (protection === "unknown-owner") sqlite.prepare("UPDATE surface_publication_generations SET producer_job = NULL WHERE generation_id = ?").run(generationId);
+      function updateLedger(assignments: string, ...values: number[]) {
+        sqlite.prepare(`UPDATE ${ledger} SET ${assignments} WHERE generation_id = ?`).run(...values, generationId);
+      }
+      if (protection === "unknown-owner") updateLedger("producer_job = NULL");
       if (protection === "missing-terminal") sqlite.prepare("DELETE FROM cron_runs WHERE invocation_id = 'invocation'").run();
-      if (protection === "cutoff") sqlite.prepare("UPDATE surface_publication_generations SET started_at = ? WHERE generation_id = ?").run(nowSec - 14_400, generationId);
-      if (protection === "validated") sqlite.prepare("UPDATE surface_publication_generations SET validated_at = ? WHERE generation_id = ?").run(nowSec - 14_401, generationId);
-      if (protection === "published") sqlite.prepare("UPDATE surface_publication_generations SET state = 'published', published_at = ? WHERE generation_id = ?").run(nowSec - 14_401, generationId);
-      if (protection === "shadow") sqlite.prepare("UPDATE surface_publication_generations SET surface = 'dex-shadow-measured-execution-targets' WHERE generation_id = ?").run(generationId);
-      expect(await pruneDexMeasuredExecutionGenerations(db, nowSec)).toMatchObject({ deletedTargetRows: 0, deletedGenerationRows: 0, error: null });
-      expect(sqlite.prepare("SELECT generation_id FROM dex_measured_execution_target_cohorts WHERE generation_id = ?").get(generationId)).toBeDefined();
-      expect(sqlite.prepare("SELECT generation_id FROM surface_publication_generations WHERE generation_id = ?").get(generationId)).toBeDefined();
+      if (protection === "cutoff") updateLedger("started_at = ?", nowSec - 14_400);
+      if (protection === "validated") updateLedger("validated_at = ?", expiredAt);
+      if (protection === "published") updateLedger("state = 'published', published_at = ?", expiredAt);
+      if (protection === "shadow") updateLedger("surface = 'dex-shadow-measured-execution-targets'");
+      expect(await prune(db)).toMatchObject(prunedTargets(0, 0));
+      expect(sqlite.prepare(`SELECT generation_id FROM ${targetCohorts} WHERE generation_id = ?`).get(generationId)).toBeDefined();
+      expect(sqlite.prepare(`SELECT generation_id FROM ${ledger} WHERE generation_id = ?`).get(generationId)).toBeDefined();
     },
   );
 
   it("attributes target and quote candidates to their exact fenced scheduled producer", async () => {
     const { db, sqlite } = databases.open();
-    const clockSec = 100_000;
-    seedMeasuredProducerAttempt(sqlite, { job: "sync-dex-liquidity", scheduleKey: "halfHourlyChartsOffset",
-      invocationId: "target-invocation", clockSec, terminal: false });
-    const target = fixtureTarget("ethereum");
-    const targets = await publishTargets(db, [target], clockSec);
+    const clockSec = nowSec;
+    seedProducer(sqlite, "target", "target-invocation", clockSec);
+    const target = ethereumTarget();
+    const targets = await stageTargets(db, [target], clockSec);
     expect(producerInvocation(sqlite, targets.generationId)).toBe("target-invocation");
-    seedMeasuredProducerAttempt(sqlite, { job: "sync-cl-exit-depth", scheduleKey: "halfHourlyMeasuredExecution",
-      invocationId: "quote-invocation", clockSec, terminal: false });
-    const quotes = await publishDexMeasuredQuoteGeneration({ db,
-      targetGeneration: { ...targets, targets: [target], publishedAt: clockSec },
-      outcomes: [{ target, status: "failed", failureReason: "pool-revert" }], quotedAt: clockSec });
+    seedProducer(sqlite, "quote", "quote-invocation", clockSec);
+    const quotes = await publishDexMeasuredQuoteGeneration({
+      db, targetGeneration: targets, outcomes: [fail(target)], quotedAt: clockSec,
+    });
     expect(producerInvocation(sqlite, quotes.generationId)).toBe("quote-invocation");
   });
 
   it("bounds a dense terminal generation delete to physical rows rather than generation count", async () => {
     const { db, sqlite } = databases.open();
-    sqlite.prepare(`INSERT INTO surface_publication_generations
+    sqlite.prepare(`INSERT INTO ${ledger}
       (surface, generation_id, started_at, published_at, state, expected_rows, published_rows, validation_summary_json)
       VALUES ('dex-measured-execution-targets', 'dense-targets', 9990, 9990, 'superseded', 2037, 2037, '{"storageFormat":"cohort-json"}')`).run();
-    sqlite.prepare(`INSERT INTO surface_publication_generations
+    sqlite.prepare(`INSERT INTO ${ledger}
       (surface, generation_id, started_at, published_at, state, expected_rows, published_rows, dependency_snapshot_json, validation_summary_json)
       VALUES ('dex-measured-execution-quotes', 'dense-quotes', 10000, 10000, 'failed', 2037, 2037,
         '{"targetGenerationId":"dense-targets","storageFormat":"cohort-json"}', '{"storageFormat":"cohort-json"}')`).run();
-    const insT = sqlite.prepare(`INSERT INTO dex_measured_execution_target_cohorts
-      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
-      VALUES ('dense-targets', 'usdc-circle', ?, '[]', 2, 1, 9990)`);
-    const insQ = sqlite.prepare(`INSERT INTO dex_measured_execution_quote_cohorts
-      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
-      VALUES ('dense-quotes', 'usdc-circle', ?, '[]', 2, 1, 10000)`);
+    const insertTarget = emptyParts(sqlite, "target", "dense-targets", 9_990);
+    const insertQuote = emptyParts(sqlite, "quote", "dense-quotes", 10_000);
     for (let index = 0; index < 2_037; index++) {
-      insT.run(index);
-      insQ.run(index);
+      insertTarget(index);
+      insertQuote(index);
     }
-    const result = await pruneDexMeasuredExecutionGenerations(db, 100_000);
+    const result = await prune(db);
     expect(result).toMatchObject(prunedRows(2_000, 0, 0));
     expect(cohortCount(sqlite, "quote")).toBe(37);
     expect(cohortCount(sqlite, "target")).toBe(2_037);
-    expect(await pruneDexMeasuredExecutionGenerations(db, 100_000)).toMatchObject(prunedRows(37, 2_000, 1));
-    expect(await pruneDexMeasuredExecutionGenerations(db, 100_000)).toMatchObject(prunedRows(0, 37, 1));
+    expect(await prune(db)).toMatchObject(prunedRows(37, 2_000, 1));
+    expect(await prune(db)).toMatchObject(prunedRows(0, 37, 1));
   });
 
   it("keeps up with recurring 600-target cohorts without accumulating expired rows", async () => {
     const { db, sqlite, target } = openEthereum();
-    const rows = Array.from({ length: 600 }, (_, index) => ({
-      target: { ...target, targetId: `recurring-${index}` }, status: "failed" as const, failureReason: "pool-revert",
-    }));
+    const rows = Array.from({ length: 600 }, (_, index) => fail({ ...target, targetId: `recurring-${index}` }));
     for (let cycle = 0; cycle < 4; cycle++) {
       seedGeneration(sqlite, { generationId: `quotes-${cycle}`, targetGenerationId: `targets-${cycle}`,
         publishedAt: 10_000 + cycle * 900, state: "superseded", rows });
       const quoteCohortCount = Number(cohortCount(sqlite, "quote"));
       const targetCohortCount = Number(cohortCount(sqlite, "target"));
-      expect(await pruneDexMeasuredExecutionGenerations(db, 100_000 + cycle * 900))
+      expect(await prune(db, nowSec + cycle * 900))
         .toMatchObject(prunedRows(quoteCohortCount, targetCohortCount, 2));
       expect(cohortCount(sqlite, "quote")).toBe(0);
       expect(cohortCount(sqlite, "target")).toBe(0);
@@ -1227,7 +1282,7 @@ describe("measured execution generation prune", () => {
       }),
     });
 
-    const retention = await pruneDexMeasuredExecutionGenerations(db, 1_700_000_000);
+    const retention = await prune(db, 1_700_000_000);
 
     expect(retention.deletedRows).toBe(0);
     expect(retention.error).toBe("retention unavailable");
@@ -1235,23 +1290,32 @@ describe("measured execution generation prune", () => {
 });
 
 describe("authoritative native diagnostic generations", () => {
-  it("atomically publishes original native bank, proof and local-output references without EVM writes", async () => {
+  function openNative() {
     const { db, sqlite } = databases.open();
+    return {
+      db, sqlite,
+      publish: publishNativeDexGeneration.bind(null, db),
+      current: () => loadCurrentNativeDexGeneration(db, PROFILE),
+    };
+  }
+
+  it("atomically publishes original native bank, proof and local-output references without EVM writes", async () => {
+    const { db, sqlite, publish, current } = openNative();
     const value = generation();
-    expect(await publishNativeDexGeneration(db, value)).toBe(true);
-    expect(await loadCurrentNativeDexGeneration(db, PROFILE)).toEqual(value);
-    for (const table of ["dex_measured_execution_quotes", "dex_measured_execution_targets", "dex_measured_execution_quote_cohorts", "dex_measured_execution_target_cohorts"]) {
+    expect(await publish(value)).toBe(true);
+    expect(await current()).toEqual(value);
+    for (const table of ["dex_measured_execution_quotes", "dex_measured_execution_targets", quoteCohorts, targetCohorts]) {
       expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get(), table).toEqual({ n: 0 });
     }
     expect(await loadNativeDexExecutionDiagnostic({ db, profileId: PROFILE, nowSec: value.publishedAt }))
       .toMatchObject({ status: "current", scoreEligible: false, generationId: value.generationId,
         quotes: [{ status: "current", slot: nativeFixture.slot }] });
-    expectRowCount(sqlite, "surface_publication_generations", 0);
+    expectRowCount(sqlite, ledger, 0);
     expect(() => sqlite.prepare("UPDATE dex_native_generations SET score_eligible = 1").run()).toThrow();
   });
 
   it.each(["missing-bank", "missing-mint", "missing-array", "mixed-slot", "wrong-program", "foreign-proof", "foreign-output", "source-missing", "cetus"])("rejects %s before publication", async (kind) => {
-    const { db, sqlite } = databases.open();
+    const { sqlite, publish } = openNative();
     const value = generation();
     const quote = value.quotes[0]!;
     if (kind === "missing-bank") quote.bank = null;
@@ -1263,65 +1327,64 @@ describe("authoritative native diagnostic generations", () => {
     if (kind === "foreign-output" && quote.points[0]!.status === "full-fill") quote.points[0]!.outputRef = "old-native-success";
     if (kind === "source-missing") value.sourceGenerationId = null;
     if (kind === "cetus") Object.assign(value, { profileId: "cetus-clmm-exact-v1" });
-    await expect(publishNativeDexGeneration(db, value)).rejects.toThrow();
+    await expect(publish(value)).rejects.toThrow();
     expectRowCount(sqlite, "dex_native_generations", 0);
   });
 
   it("rolls back a torn quote batch and preserves the previous pointer", async () => {
-    const { db, sqlite } = databases.open();
-    await publishNativeDexGeneration(db, generation("prior"));
+    const { sqlite, publish, current } = openNative();
+    await publish(generation("prior"));
     sqlite.exec(`CREATE TRIGGER tear_native_quote AFTER INSERT ON dex_native_generation_quotes
       WHEN NEW.generation_id = 'torn' BEGIN DELETE FROM dex_native_generation_quotes WHERE generation_id = NEW.generation_id; END;`);
-    await expect(publishNativeDexGeneration(db, generation("torn", 2_000))).rejects.toThrow("native-generation-incomplete");
-    expect((await loadCurrentNativeDexGeneration(db, PROFILE))?.generationId).toBe("prior");
+    await expect(publish(generation("torn", 2_000))).rejects.toThrow("native-generation-incomplete");
+    expect((await current())?.generationId).toBe("prior");
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM dex_native_generations WHERE generation_id = 'torn'").get()).toEqual({ n: 0 });
   });
 
   it("ignores unpointed newer rows and fences an older or equal-clock late writer", async () => {
-    const { db } = databases.open();
-    expect(await publishNativeDexGeneration(db, generation("new", 2_000))).toBe(true);
-    expect(await publishNativeDexGeneration(db, generation("old", 1_000))).toBe(false);
-    expect(await publishNativeDexGeneration(db, generation("same-clock", 2_000))).toBe(false);
-    expect((await loadCurrentNativeDexGeneration(db, PROFILE))?.generationId).toBe("new");
+    const { publish, current } = openNative();
+    expect(await publish(generation("new", 2_000))).toBe(true);
+    expect(await publish(generation("old", 1_000))).toBe(false);
+    expect(await publish(generation("same-clock", 2_000))).toBe(false);
+    expect((await current())?.generationId).toBe("new");
   });
 
   it("fences a scheduled publisher whose captured lease no longer owns the execution", async () => {
-    const { db, sqlite } = databases.open();
+    const { db, sqlite, publish, current } = openNative();
     const clockSec = Math.floor(Date.now() / 1_000);
-    seedMeasuredProducerAttempt(sqlite, { job: "sync-cl-exit-depth", scheduleKey: "halfHourlyMeasuredExecution",
-      invocationId: "native-owner", clockSec, terminal: false });
+    seedProducer(sqlite, "quote", "native-owner", clockSec);
     const fence = await captureNativeDexPublisherFence(db, "native-owner", 1, clockSec);
     sqlite.prepare("UPDATE cron_leases SET lease_owner = 'replacement' WHERE job = 'sync-cl-exit-depth'").run();
-    expect(await publishNativeDexGeneration(db, generation(), undefined, fence)).toBe(false);
-    expect(await loadCurrentNativeDexGeneration(db, PROFILE)).toBeNull();
+    expect(await publish(generation(), undefined, fence)).toBe(false);
+    expect(await current()).toBeNull();
   });
 
   it("keeps current failed/unavailable outcomes, never falls back to a successful generation", async () => {
-    const { db } = databases.open();
-    await publishNativeDexGeneration(db, generation("good"));
+    const { publish, current } = openNative();
+    await publish(generation("good"));
     const value = generation("failed", 2_000);
     value.quotes[0]!.points = [{ status: "failed", reason: "native-array-exhausted", notionalUsd: 1_000, quotedAt: 2_010 },
       { status: "unavailable", reason: "native-bank-unavailable", notionalUsd: 100_000, quotedAt: 2_010 }];
-    await publishNativeDexGeneration(db, value);
-    expect(await loadCurrentNativeDexGeneration(db, PROFILE)).toEqual(value);
+    await publish(value);
+    expect(await current()).toEqual(value);
   });
 
   it("isolates both family pointers and rejects a retained row count mismatch on read", async () => {
-    const { db, sqlite } = databases.open();
-    await publishNativeDexGeneration(db, generation());
+    const { db, sqlite, publish, current } = openNative();
+    await publish(generation());
     expect(await loadCurrentNativeDexGeneration(db, "raydium-clmm-exact-v1")).toBeNull();
     sqlite.prepare("DELETE FROM dex_native_generation_quotes").run();
-    await expect(loadCurrentNativeDexGeneration(db, PROFILE)).rejects.toThrow("native-generation-incomplete");
+    await expect(current()).rejects.toThrow("native-generation-incomplete");
   });
 
   it("uses bounded indexed seven-day retention, cascades quote rows, and protects stale current pointers", async () => {
-    const { db, sqlite } = databases.open();
-    for (let i = 0; i < 20; i++) await publishNativeDexGeneration(db, generation(`old-${i}`, 1_000 + i * 100));
+    const { db, sqlite, publish, current } = openNative();
+    for (let i = 0; i < 20; i++) await publish(generation(`old-${i}`, 1_000 + i * 100));
     await pruneNativeDexGenerations(db, 2_000_000);
     expectRowCount(sqlite, "dex_native_generations", 4);
     expectRowCount(sqlite, "dex_native_generation_quotes", 4);
     await pruneNativeDexGenerations(db, 2_000_000);
-    expect((await loadCurrentNativeDexGeneration(db, PROFILE))?.generationId).toBe("old-19");
+    expect((await current())?.generationId).toBe("old-19");
     expectRowCount(sqlite, "dex_native_generations", 1);
     expect(JSON.stringify(sqlite.prepare(`EXPLAIN QUERY PLAN SELECT generation_id FROM dex_native_generations
       WHERE published_at < ? ORDER BY published_at, generation_id LIMIT 16`).all(2_000_000))).toContain("idx_dex_native_generations_retention");
