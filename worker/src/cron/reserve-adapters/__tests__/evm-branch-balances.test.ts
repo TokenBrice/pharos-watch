@@ -37,6 +37,10 @@ const BALANCE_OF_SELECTOR = toFunctionSelector("balanceOf(address)"), DECIMALS_S
 const PRICES_BASE = "https://coins.llama.fi/prices/current";
 const REVIEWED_CENSUS = { kind: "reviewed-roster", reviewedAt: "2023-11-13", sourceUrls: ["https://example.com/census"] };
 const UNKNOWN_SLICE = { name: "Unclassified or unavailable reserve residual", pct: 100, risk: "high" };
+function testAddress(suffix: string) {
+  return `0x${suffix.padStart(40, "0")}`;
+}
+
 const addressWord = (address: string) => BigInt(address);
 const abiWords = (...words: bigint[]) => `0x${words.map((w) => w.toString(16).padStart(64, "0")).join("")}`;
 const word = (value: bigint): `0x${string}` => `0x${value.toString(16).padStart(64, "0")}`;
@@ -74,6 +78,10 @@ function makeHoneyConfig(opts: { branches?: unknown[]; maxAssets?: number; stabl
 function priceJson(entries: Record<string, number>): Record<string, unknown> {
   const coins = Object.fromEntries(Object.entries(entries).map(([k, price]) => [k, { price, timestamp: NOW_SEC, confidence: 0.99 }]));
   return { [`${PRICES_BASE}/${Object.keys(coins).sort().join(",")}`]: { coins } };
+}
+
+function ethereumPrice(address: string, price: number) {
+  return priceJson({ [assetKey("ethereum", address)]: price });
 }
 
 interface BranchRpcOptions { balances?: Record<string, bigint | null>; decimals?: Record<string, bigint | null>; extra?: Record<string, AdapterRpcValue>; }
@@ -135,6 +143,14 @@ async function runBranches(config: LiveReservesConfig, network: AdapterNetworkSp
 }
 
 describe("branch valuation provenance", () => {
+  function runValuation(branch: unknown, network: AdapterNetworkSpec, params?: Record<string, unknown>) {
+    return runAdapter("evm-branch-balances", { ...coin, liveReservesConfig: makeBranchConfig([branch]) }, {
+      config: makeBranchConfig([branch], { params }),
+      nowSec: NOW_SEC,
+      network,
+    });
+  }
+
   it.each([
     ["current market", { price: 1, timestamp: NOW_SEC - 30, confidence: 0.95 }, false],
     ["stale market", { price: 1, timestamp: NOW_SEC - 86401, confidence: 0.95 }, true],
@@ -142,13 +158,10 @@ describe("branch valuation provenance", () => {
   ])("retains %s quote clocks without replacing them with the block clock", async (_label, quote, degraded) => {
     const branch = usdcBranch();
     const key = assetKey("ethereum", branch.token.address);
-    const { result } = await runAdapter("evm-branch-balances", { ...coin, liveReservesConfig: makeBranchConfig([branch]) }, {
-      config: makeBranchConfig([branch]), nowSec: NOW_SEC,
-      network: {
-        block: { timestamp: NOW_SEC },
-        rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n),
-        json: { [`${PRICES_BASE}/${key}`]: { coins: { [key]: quote } } },
-      },
+    const { result } = await runValuation(branch, {
+      block: { timestamp: NOW_SEC },
+      rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n),
+      json: { [`${PRICES_BASE}/${key}`]: { coins: { [key]: quote } } },
     });
     expect(result.metadata?.details).toMatchObject({
       branchObservations: [expect.objectContaining({ priceObservation: {
@@ -162,10 +175,7 @@ describe("branch valuation provenance", () => {
 
   it("keeps a configured nominal price undated", async () => {
     const branch = wbtcBranch({ priceUsd: 60_000 });
-    const { result } = await runAdapter("evm-branch-balances", { ...coin, liveReservesConfig: makeBranchConfig([branch]) }, {
-      config: makeBranchConfig([branch]), nowSec: NOW_SEC,
-      network: { rpc: singleTokenRpc(branch.token.address, 100_000_000n, 8n) },
-    });
+    const { result } = await runValuation(branch, { rpc: singleTokenRpc(branch.token.address, 100_000_000n, 8n) });
     expect(result.metadata?.details).toMatchObject({
       branchObservations: [expect.objectContaining({ priceObservation: {
         sourceKind: "configured-nominal", sourceLookup: "config:WBTC:priceUsd", quoteTimestamp: null, quoteConfidence: null,
@@ -178,14 +188,11 @@ describe("branch valuation provenance", () => {
     const branch = usdcBranch();
     const oracle = "0x1111111111111111111111111111111111111111";
     const selector = "0x41976e09";
-    const { result } = await runAdapter("evm-branch-balances", { ...coin, liveReservesConfig: makeBranchConfig([branch]) }, {
-      config: makeBranchConfig([branch], { params: { priceOracle: { contract: oracle, selector, decimals: 18 } } }),
-      nowSec: NOW_SEC,
-      network: {
-        block: { timestamp: NOW_SEC },
-        rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n, { [`${oracle}:${selector}${branch.token.address.slice(2).padStart(64, "0")}`]: WAD }),
-      },
-    });
+    const oracleCall = `${oracle}:${selector}${branch.token.address.slice(2).padStart(64, "0")}`;
+    const { result } = await runValuation(branch, {
+      block: { timestamp: NOW_SEC },
+      rpc: singleTokenRpc(branch.token.address, 1_000_000n, 6n, { [oracleCall]: WAD }),
+    }, { priceOracle: { contract: oracle, selector, decimals: 18 } });
     expect(result.metadata?.details).toMatchObject({
       branchObservations: [expect.objectContaining({ priceObservation: {
         sourceKind: "pinned-oracle", sourceLookup: `ethereum:${oracle}:${selector}:${branch.token.address}`,
@@ -197,7 +204,7 @@ describe("branch valuation provenance", () => {
 
 describe("fetchEvmBranchBalancesReserves", () => {
   const runWstEthBook = () => runBranches(makeBranchConfig([wstEthBranch()]), {
-    json: priceJson({ [assetKey("ethereum", ADDR_B)]: 2000 }),
+    json: ethereumPrice(ADDR_B, 2000),
     rpc: singleTokenRpc(ADDR_B, WAD, 18n),
   });
 
@@ -268,12 +275,22 @@ describe("fetchEvmBranchBalancesReserves", () => {
     expect(network.rpcCalls.every((c) => c.viaMulticall)).toBe(true);
   });
 
+  function stableBranch(name: string, decimals: number, suffix = "1") {
+    return {
+      name,
+      holder: testAddress(`a${suffix}`),
+      token: { chain: "ethereum", address: testAddress(`b${suffix}`), decimals },
+      risk: "low",
+      priceUsd: 1,
+    };
+  }
+
   it("values a mixed-decimals basket correctly when on-chain decimals match config", async () => {
-    const b1 = "0x00000000000000000000000000000000000000b1";
-    const b2 = "0x00000000000000000000000000000000000000b2";
+    const b1 = testAddress("b1");
+    const b2 = testAddress("b2");
     const { result } = await runBranches(makeBranchConfig([
-      { name: "Six-decimals stable", holder: "0x00000000000000000000000000000000000000a1", token: { chain: "ethereum", address: b1, decimals: 6 }, risk: "low", priceUsd: 1 },
-      { name: "Eighteen-decimals stable", holder: "0x00000000000000000000000000000000000000a2", token: { chain: "ethereum", address: b2, decimals: 18 }, risk: "low", priceUsd: 1 },
+      stableBranch("Six-decimals stable", 6),
+      stableBranch("Eighteen-decimals stable", 18, "2"),
     ]), { rpc: branchRpc({ balances: { [b1]: 3_000_000n, [b2]: 2n * WAD }, decimals: { [b1]: 6n, [b2]: 18n } }) });
 
     expect(result.warnings).toBeUndefined();
@@ -284,9 +301,9 @@ describe("fetchEvmBranchBalancesReserves", () => {
   });
 
   it("emits a fatal warning when a branch token's on-chain decimals differ from config", async () => {
-    const b1 = "0x00000000000000000000000000000000000000b1";
+    const b1 = testAddress("b1");
     const { result } = await runBranches(
-      makeBranchConfig([{ name: "M by M^0 (via UsualM wrapper)", holder: "0x00000000000000000000000000000000000000a1", token: { chain: "ethereum", address: b1, decimals: 18 }, risk: "low", priceUsd: 1 }]),
+      makeBranchConfig([stableBranch("M by M^0 (via UsualM wrapper)", 18)]),
       { rpc: singleTokenRpc(b1, 50_000_000n, 6n) },
       { validate: false },
     );
@@ -295,9 +312,9 @@ describe("fetchEvmBranchBalancesReserves", () => {
   });
 
   it("keeps the configured scale with an info warning when decimals() reverts", async () => {
-    const b1 = "0x00000000000000000000000000000000000000b1";
+    const b1 = testAddress("b1");
     const { result } = await runBranches(
-      makeBranchConfig([{ name: "Non-ERC20 branch", holder: "0x00000000000000000000000000000000000000a1", token: { chain: "ethereum", address: b1, decimals: 6 }, risk: "low", priceUsd: 1 }]),
+      makeBranchConfig([stableBranch("Non-ERC20 branch", 6)]),
       { rpc: singleTokenRpc(b1, 1_000_000n, null) },
     );
     expect(result.slices).toEqual([{ sourceKey: `evm-branch-balances:ethereum:${b1}`, name: "Non-ERC20 branch", pct: 100, risk: "low" }]);
@@ -329,8 +346,8 @@ describe("fetchEvmBranchBalancesReserves", () => {
   });
 
   it.each([true, false])("keeps skipped-asset capacity conservative with complete census %s", async (complete) => {
-    const skippedAsset = "0x00000000000000000000000000000000000000a2";
-    const skippedVault = "0x00000000000000000000000000000000000000b2";
+    const skippedAsset = testAddress("a2");
+    const skippedVault = testAddress("b2");
     const config = makeHoneyConfig({
       census: complete,
       branches: [
@@ -419,7 +436,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       params: { redemptionRateProbe: { contract: "0xf949982b91c8c61e952b3ba942cbbfaef5386684", selector: "0xc52861f2", decimals: 18 } },
     });
     const { result } = await runBranches(config, {
-      json: priceJson({ [assetKey("ethereum", ADDR_B)]: 2000 }),
+      json: ethereumPrice(ADDR_B, 2000),
       rpc: singleTokenRpc(ADDR_B, WAD, 18n, { "0xf949982b91c8c61e952b3ba942cbbfaef5386684:0xc52861f2": 5_000_000_000_000_000n }),
     }, { validate: false });
     expect(result.metadata).toMatchObject({
@@ -427,20 +444,21 @@ describe("fetchEvmBranchBalancesReserves", () => {
     });
   });
 
-  it("preserves unreadable constituents as unknown instead of normalizing the remaining balance", async () => {
-    const { result } = await runBranches(makeBranchConfig([wstEthBranch(), wbtcBranch()]), {
-      json: priceJson({ [assetKey("ethereum", ADDR_D)]: 60000 }),
-      rpc: branchRpc({ balances: { [ADDR_B]: null, [ADDR_D]: 500_000_000n } }),
+  function runWbtcWithUnpricedEth(eth: bigint | null, btc: bigint) {
+    return runBranches(makeBranchConfig([wstEthBranch(), wbtcBranch()]), {
+      json: ethereumPrice(ADDR_D, 60000),
+      rpc: branchRpc({ balances: { [ADDR_B]: eth, [ADDR_D]: btc } }),
     });
+  }
+
+  it("preserves unreadable constituents as unknown instead of normalizing the remaining balance", async () => {
+    const { result } = await runWbtcWithUnpricedEth(null, 500_000_000n);
     expect(result.metadata).toMatchObject({ unknownExposurePct: 100, valuationComplete: false });
     expect(result.slices).toEqual([UNKNOWN_SLICE]);
   });
 
   it("filters out branches with zero balances", async () => {
-    const { result } = await runBranches(makeBranchConfig([wstEthBranch(), wbtcBranch()]), {
-      json: priceJson({ [assetKey("ethereum", ADDR_D)]: 60000 }),
-      rpc: branchRpc({ balances: { [ADDR_B]: 0n, [ADDR_D]: 100_000_000n } }),
-    });
+    const { result } = await runWbtcWithUnpricedEth(0n, 100_000_000n);
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ name: "WBTC", pct: 100 });
   });
@@ -460,7 +478,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       { name: "USYC", holder: ADDR_A, token: { chain: "ethereum", address: ADDR_B, decimals: 6 }, risk: "low" },
       { name: "Wrapped stable", holder: ADDR_C, token: { chain: "ethereum", address: ADDR_D, decimals: 18 }, risk: "low", priceUsd: 1 },
     ]), {
-      json: priceJson({ [assetKey("ethereum", ADDR_B)]: 1.12 }),
+      json: ethereumPrice(ADDR_B, 1.12),
       rpc: branchRpc({ balances: { [ADDR_B]: 1_000_000n, [ADDR_D]: 2n * WAD }, decimals: { [ADDR_B]: 6n, [ADDR_D]: 18n } }),
     });
     expect(result.slices).toEqual([
@@ -474,7 +492,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
     const { result } = await runBranches(makeBranchConfig([{ ...usdcBranch(), underlyingPrice1to1: true }]), {
       json: {
         [`${PRICES_BASE}/${assetKey("ethereum", ADDR_B)}`]: { coins: {} },
-        ...priceJson({ [assetKey("ethereum", usdcUnderlying)]: 1.0 }),
+        ...ethereumPrice(usdcUnderlying, 1.0),
       },
       rpc: singleTokenRpc(ADDR_B, 50_000_000n, 6n),
     });
@@ -518,7 +536,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       ...usdcBranch(), name: "sUSDe branch", token: { chain: "ethereum", address: ADDR_B, decimals: 18 },
       risk: "medium", coinId: "usde-ethena", depType: "wrapper",
     }]), {
-      json: priceJson({ [assetKey("ethereum", ADDR_B)]: 1.23 }),
+      json: ethereumPrice(ADDR_B, 1.23),
       rpc: singleTokenRpc(ADDR_B, 50n * WAD, 18n),
     });
     expect(result.warnings).toBeUndefined();
@@ -529,7 +547,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
 
   it.each([[1.02, "none"], [0.9, "warn"], [0.4, "throw"]] as const)("handles a USD-pegged wrapper price of %s (%s)", async (price, outcome) => {
     const run = runBranches(makeBranchConfig([usdcBranch()]), {
-      json: priceJson({ [assetKey("ethereum", ADDR_B)]: price }),
+      json: ethereumPrice(ADDR_B, price),
       rpc: singleTokenRpc(ADDR_B, 50_000_000n, 6n),
     });
     if (outcome === "throw") {
@@ -559,7 +577,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       params: { debtSelector: "0x18160ddd", debtDecimals: 18, census: REVIEWED_CENSUS },
     }),
     {
-      json: priceJson({ [assetKey("ethereum", ADDR_B)]: 60000 }),
+      json: ethereumPrice(ADDR_B, 60000),
       rpc: singleTokenRpc(ADDR_B, 100_000_000n, 8n, { [`${ADDR_A}:totalSupply()`]: debt }),
     },
   );
@@ -571,22 +589,23 @@ describe("fetchEvmBranchBalancesReserves", () => {
     expect(result.warnings?.some((w) => w.code === "undercollateralized") ?? false).toBe(false);
   });
 
+  function runUsdcWithDebt(debt: AdapterRpcValue) {
+    return runBranches(
+      makeBranchConfig([usdcBranch({ priceUsd: 1 })], { params: { debtSelector: "0x18160ddd", debtDecimals: 18 } }),
+      { rpc: singleTokenRpc(ADDR_B, 100_000_000n, 6n, { [`${ADDR_A}:totalSupply()`]: debt }) }
+    );
+  }
+
   it.each([
     ["reverted", null],
     ["oversized", `0x${"00".repeat(33)}`],
     ["non-hex", "0xnot-a-uint256"],
   ] as const)("withholds collateral when the configured liability read is %s", async (_label, debt) => {
-    await expect(runBranches(
-      makeBranchConfig([usdcBranch({ priceUsd: 1 })], { params: { debtSelector: "0x18160ddd", debtDecimals: 18 } }),
-      { rpc: singleTokenRpc(ADDR_B, 100_000_000n, 6n, { [`${ADDR_A}:totalSupply()`]: debt }) },
-    )).rejects.toThrow(/configured liability read/);
+    await expect(runUsdcWithDebt(debt)).rejects.toThrow(/configured liability read/);
   });
 
   it("publishes observed zero debt without an undefined or infinite coverage quotient", async () => {
-    const { result } = await runBranches(
-      makeBranchConfig([usdcBranch({ priceUsd: 1 })], { params: { debtSelector: "0x18160ddd", debtDecimals: 18 } }),
-      { rpc: singleTokenRpc(ADDR_B, 100_000_000n, 6n, { [`${ADDR_A}:totalSupply()`]: 0n }) },
-    );
+    const { result } = await runUsdcWithDebt(0n);
     expect(result.metadata?.totalDebtUsd).toBe(0);
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.slices).toEqual([expect.objectContaining({ coinId: "usdc-circle", pct: 100 })]);
@@ -602,7 +621,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
         token: { chain: "ethereum", address: wstEth, decimals: 18 }, risk: "medium",
       }], { params: { debtSelector: "0x18160ddd", debtContract: usdn, debtDecimals: 18, census: REVIEWED_CENSUS } }),
       {
-        json: priceJson({ [assetKey("ethereum", wstEth)]: 2879.58 }),
+        json: ethereumPrice(wstEth, 2879.58),
         rpc: singleTokenRpc(wstEth, 729_665_660_446_827_366_025n, 18n, { [`${usdn}:totalSupply()`]: 1_256_625_428_863_930_548_011_778n }),
       },
     );
@@ -622,7 +641,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
     const { result } = await runBranches(
       makeBranchConfig([usdcBranch()], { params: { debtSelector: "0x18160ddd", debtDecimals: 18, census: REVIEWED_CENSUS } }),
       {
-        json: priceJson({ [assetKey("ethereum", ADDR_B)]: 0.9 }),
+        json: ethereumPrice(ADDR_B, 0.9),
         rpc: singleTokenRpc(ADDR_B, 100_000_000n, 6n, { [`${ADDR_A}:totalSupply()`]: 100n * WAD }),
       },
     );
@@ -663,8 +682,9 @@ function usualNetwork(options: { failedBalance?: string; failedPrice?: string; r
   return { rpc };
 }
 
-const runUsual = (network: AdapterNetworkSpec) =>
-  runAdapter("evm-branch-balances", "usd0-usual", { config: usd0Config, network, nowSec: CENSUS_NOW_SEC });
+function runUsual(network: AdapterNetworkSpec, config = usd0Config, nowSec = CENSUS_NOW_SEC) {
+  return runAdapter("evm-branch-balances", "usd0-usual", { config, network, nowSec });
+}
 
 const singleBranchUsd0Census = (reviewedAt: string) => ({
   ...usd0Config,
@@ -825,9 +845,9 @@ describe("branch reserve census and unavailable residual", () => {
   it("certifies a same-run holder registry without confusing vault identities with reserve tokens", async () => {
     const branch = usd0Params.branches[0];
     const config = { ...usd0Config, params: { ...usd0Config.params, branches: [branch], census: { ...usd0Params.census, identity: "holder" } } } as LiveReservesConfig;
-    const accepted = await runAdapter("evm-branch-balances", "usd0-usual", { config, network: usualNetwork({ registry: [branch.holder] }), nowSec: CENSUS_NOW_SEC });
+    const accepted = await runUsual(usualNetwork({ registry: [branch.holder] }), config);
     expect(accepted.result.metadata).toMatchObject({ censusComplete: true, unknownExposurePct: 0, collateralizationRatio: 0.1 });
-    await expect(runAdapter("evm-branch-balances", "usd0-usual", { config, network: usualNetwork({ registry: [branch.token.address] }), nowSec: CENSUS_NOW_SEC }))
+    await expect(runUsual(usualNetwork({ registry: [branch.token.address] }), config))
       .rejects.toThrow(/reserve registry drift/);
   });
 
@@ -874,7 +894,7 @@ describe("branch reserve census and unavailable residual", () => {
     ["2025-10-02", Date.parse("2025-10-02T00:00:00Z") / 1000 + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec + 1, false],
   ] as const)("gates reviewed census %s at %s", async (reviewedAt, nowSec, admitted) => {
     const config = singleBranchUsd0Census(reviewedAt);
-    const { result } = await runAdapter("evm-branch-balances", "usd0-usual", { config, network: { ...usualNetwork(), block: { timestamp: nowSec } }, nowSec });
+    const { result } = await runUsual({ ...usualNetwork(), block: { timestamp: nowSec } }, config, nowSec);
     expect(result.metadata?.censusComplete).toBe(admitted);
     expect(result.metadata?.collateralizationRatio).toBe(admitted ? 0.1 : undefined);
     expect(result.metadata?.unknownExposurePct).toBe(admitted ? 0 : undefined);
@@ -882,9 +902,8 @@ describe("branch reserve census and unavailable residual", () => {
 
   it("does not let an elapsed current review certify an observation pinned before that review", async () => {
     const config = singleBranchUsd0Census("2026-10-01");
-    const { result } = await runAdapter("evm-branch-balances", "usd0-usual", {
-      config, network: { ...usualNetwork(), block: { timestamp: Date.parse("2026-10-01T12:00:00Z") / 1000 } }, nowSec: CENSUS_NOW_SEC,
-    });
+    const block = { timestamp: Date.parse("2026-10-01T12:00:00Z") / 1000 };
+    const { result } = await runUsual({ ...usualNetwork(), block }, config);
     expect(result.metadata?.censusComplete).toBe(false);
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.unknownExposurePct).toBeUndefined();
@@ -913,6 +932,10 @@ const usdcToken = "0x4444444444444444444444444444444444444444";
 const optBranch = (name: string, chain = "optimism", tokenAddress = token) => ({
   name, chain, holder, token: { chain, address: tokenAddress, decimals: 6 }, risk: "low", priceUsd: 1,
 });
+
+function optimismUsdc() {
+  return optBranch("USDC", "optimism", usdcToken);
+}
 
 async function runOpt(branches: unknown[], network: AdapterNetworkSpec = {}, options: { validate?: false } = {}) {
   return runAdapter("evm-branch-balances", "jpyt-dephaser", {
@@ -951,11 +974,11 @@ describe("branch multichain and receipt observations", () => {
       },
     });
 
-    const accepted = await runOpt([receipt, optBranch("USDC", "optimism", usdcToken)], makeNetwork(8n), { validate: false });
+    const accepted = await runOpt([receipt, optimismUsdc()], makeNetwork(8n), { validate: false });
     expect(accepted.result.slices.map(({ pct }) => pct)).toEqual([50, 50]);
     expect(hasFatalWarnings(accepted.result.warnings)).toBe(false);
 
-    const rejected = await runOpt([receipt, optBranch("USDC", "optimism", usdcToken)], makeNetwork(18n), { validate: false });
+    const rejected = await runOpt([receipt, optimismUsdc()], makeNetwork(18n), { validate: false });
     expect(hasFatalWarnings(rejected.result.warnings)).toBe(true);
     expect(rejected.result.warnings).toContainEqual(expect.objectContaining({ code: "branch-token-decimals-mismatch" }));
   });
@@ -992,7 +1015,7 @@ describe("branch multichain and receipt observations", () => {
         [`${token}:0x6f307dc3`]: BigInt(underlying), [`${underlying}:decimals()`]: 18n,
       },
     };
-    const priced = await runOpt([receipt, optBranch("USDC", "optimism", usdcToken)], network);
+    const priced = await runOpt([receipt, optimismUsdc()], network);
     expect(priced.result.slices.map(({ pct }) => pct)).toEqual([80, 20]);
     rate = null;
     await expect(runOpt([receipt], network)).rejects.toThrow("exchange rate unavailable");
@@ -1014,19 +1037,19 @@ describe("branch multichain and receipt observations", () => {
         [`${usdcToken}:decimals()`]: 6n, [`${usdcToken}:${BALANCE_OF_SELECTOR}`]: 20_000_000n,
       },
     };
-    const priced = await runOpt([dBranch, optBranch("USDC", "optimism", usdcToken)], network);
+    const priced = await runOpt([dBranch, optimismUsdc()], network);
     expect(priced.result.slices.map(({ pct }) => pct)).toEqual([80, 20]);
     expect((priced.result.metadata?.details as { branchObservations: Array<Record<string, unknown>> }).branchObservations[0]).toMatchObject({
       balanceRaw: (100n * 10n ** 18n).toString(), backingRatioRaw: (8n * 10n ** 17n).toString(), valuationBalanceRaw: (80n * 10n ** 18n).toString(),
     });
     for (const bad of [`0x${"0".repeat(128)}`, `${ratio}${"1".padStart(64, "0")}`]) {
       ratio = bad;
-      const degraded = await runOpt([dBranch, optBranch("USDC", "optimism", usdcToken)], network);
+      const degraded = await runOpt([dBranch, optimismUsdc()], network);
       expect(degraded.result.warnings?.some((w) => w.code === "branch-reserve-book-partial")).toBe(true);
       expect(degraded.result.metadata?.details).toMatchObject({ unavailableBranches: [{ name: "dUSDC", reason: "backing-ratio-unavailable" }] });
     }
     ratio = `0x${"0".repeat(64)}${"1".padStart(64, "0")}`;
-    const zeroValued = await runOpt([dBranch, optBranch("USDC", "optimism", usdcToken)], network);
+    const zeroValued = await runOpt([dBranch, optimismUsdc()], network);
     expect(zeroValued.result.slices).toEqual([expect.objectContaining({ name: "USDC", pct: 100 })]);
     expect((zeroValued.result.metadata?.details as { branchObservations: Array<Record<string, unknown>> }).branchObservations[0]).toMatchObject({
       balanceRaw: (100n * 10n ** 18n).toString(), backingRatioRaw: "0", valuationBalanceRaw: "0",
@@ -1079,11 +1102,16 @@ function networkFor(snapshot: Snapshot, options: {
 const pricedValue = (amount: bigint, index: number) => Number(amount) / 10 ** TOKENS[index].decimals * TOKENS[index].price;
 
 describe("nUSD LP-attributable reserve observation", () => {
+  function runSnapshot(snapshot: Snapshot, options: Parameters<typeof networkFor>[1]) {
+    return runAdapter("evm-branch-balances", "nusd-nexus", {
+      network: networkFor(snapshot, options),
+      nowSec: snapshot.timestamp,
+    });
+  }
+
   for (const snapshot of SNAPSHOTS) {
     it.each([true, false])(`excludes ${snapshot.label} admin balances with multicall=%s at one pinned block`, async (multicall) => {
-      const { result, network } = await runAdapter("evm-branch-balances", "nusd-nexus", {
-        network: networkFor(snapshot, { multicall }), nowSec: snapshot.timestamp,
-      });
+      const { result, network } = await runSnapshot(snapshot, { multicall });
       const lpValue = snapshot.lp.reduce((sum, amt, i) => sum + pricedValue(amt, i), 0);
       const adminValue = snapshot.admin.reduce((sum, amt, i) => sum + pricedValue(amt, i), 0);
       const rawValue = snapshot.raw.reduce((sum, amt, i) => sum + pricedValue(amt, i), 0);
@@ -1109,9 +1137,7 @@ describe("nUSD LP-attributable reserve observation", () => {
   for (const missingBalance of [0, 1, 2]) {
     it.each([true, false])(`withholds weights when LP branch ${missingBalance} is unavailable, multicall=%s`, async (multicall) => {
       const snapshot = SNAPSHOTS[1];
-      const { result } = await runAdapter("evm-branch-balances", "nusd-nexus", {
-        network: networkFor(snapshot, { multicall, missingBalance }), nowSec: snapshot.timestamp,
-      });
+      const { result } = await runSnapshot(snapshot, { multicall, missingBalance });
       expect(result.slices).toEqual([UNKNOWN_SLICE]);
       expect(result.metadata).toMatchObject({ valuationComplete: false, censusComplete: false, unknownExposurePct: 100 });
       expect(result.metadata!.details).toMatchObject({
@@ -1123,9 +1149,7 @@ describe("nUSD LP-attributable reserve observation", () => {
 
   it("withholds weights when a positive LP constituent is unpriced", async () => {
     const snapshot = SNAPSHOTS[1];
-    const { result } = await runAdapter("evm-branch-balances", "nusd-nexus", {
-      network: networkFor(snapshot, { missingPrice: 1 }), nowSec: snapshot.timestamp,
-    });
+    const { result } = await runSnapshot(snapshot, { missingPrice: 1 });
     expect(result.slices).toEqual([UNKNOWN_SLICE]);
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.metadata!.details).toMatchObject({ unavailableBranches: [{ name: "USDC", reason: "price-unavailable" }] });
@@ -1133,9 +1157,7 @@ describe("nUSD LP-attributable reserve observation", () => {
 
   it("rejects a changed token-decimals identity instead of admitting LP amounts at the wrong scale", async () => {
     const snapshot = SNAPSHOTS[1];
-    const { result } = await runAdapter("evm-branch-balances", "nusd-nexus", {
-      network: networkFor(snapshot, { wrongDecimals: 1 }), nowSec: snapshot.timestamp,
-    });
+    const { result } = await runSnapshot(snapshot, { wrongDecimals: 1 });
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "branch-token-decimals-mismatch", effect: "fatal" })]));
   });

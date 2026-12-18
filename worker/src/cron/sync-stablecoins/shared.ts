@@ -459,11 +459,36 @@ function stampPreviousSupplyObservedAt(asset: PeggedAsset, cacheUpdatedAt: numbe
   return cloned;
 }
 
+// Omitted-list restores and upstream failures spend the same two-run allowance.
+const MAX_GAP_FILL_CARRY_RUNS = 2;
+export function nextGapFillCarry(asset: PeggedAsset, nowSec: number) {
+  const fill = asset.supplyGapFill;
+  if (asset.supplySource !== "coingecko-gap-fill" || !fill) return null;
+  const decision = reviewedGapFillDecision(asset.id, fill.missingChainId, nowSec);
+  if (decision !== "eligible") {
+    logWorkerEvent({
+      scope: "lib", job: "sync-stablecoins", level: "warn", event: "tracked-asset-refused-gap-fill-withheld",
+      message: "Previous CoinGecko gap-fill is no longer eligible for carry",
+      metadata: { stablecoinId: asset.id, missingChainId: fill.missingChainId,
+        reason: decision === "refused" ? "missing-chain-refused" : "missing-chain-unreviewed" },
+    });
+    return null;
+  }
+  const runs = fill.carryForwardRuns ?? 0;
+  if (!Number.isInteger(runs) || runs < 0 || runs >= MAX_GAP_FILL_CARRY_RUNS) return null;
+  return { ...fill, carryForwardRuns: runs + 1 };
+}
+
 /** Carries a prior observation, or refuses when it cannot name that observation. */
 function markRestoredSupply(asset: PeggedAsset, nowSec: number): PeggedAsset | null {
   const observedAt = supplyObservationClock(asset);
   if (observedAt == null) return null;
   const restored = cloneCachedAsset(asset);
+  if (asset.supplySource === "coingecko-gap-fill" || asset.supplyGapFill) {
+    const fill = nextGapFillCarry(asset, nowSec);
+    if (!fill) return null;
+    restored.supplyGapFill = fill;
+  }
   restored.supplyRestored = true;
   // Routine restores stay unmarked; the outage fallback tags its own carries.
   delete restored.supplyRestoreMode;
@@ -974,17 +999,6 @@ export function restoreMissingTrackedAssets(
       const retained = restorePreferredNativeSupply(current, previous, nowSec);
       restoredAssets.push(retained);
       if (retained.supplyRestored) restoredIds.push(id);
-      continue;
-    }
-    const refusedFill = previous?.supplyGapFill?.missingChainId;
-    if (refusedFill && reviewedGapFillDecision(id, refusedFill, nowSec) === "refused") {
-      // A reviewed refusal ends the fill on every path: withhold the asset until the list carries it again.
-      logWorkerEvent({
-        scope: "lib", job: "sync-stablecoins", level: "warn", event: "tracked-asset-refused-gap-fill-withheld",
-        message: "Previous packet is a refused CoinGecko gap-fill; withholding instead of restoring it",
-        metadata: { stablecoinId: id, missingChainId: refusedFill, reason: "missing-chain-refused" },
-      });
-      droppedIds.push(id);
       continue;
     }
     const previousSupply = getCirculatingRawOrNull(previous);

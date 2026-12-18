@@ -1,5 +1,5 @@
 import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY } from "@shared/types/report-cards-v9-materialization";
@@ -124,6 +124,7 @@ async function readCommitEvidence(db: D1Database, runId: string) {
 
 const seedFence = { executionGeneration: 1, expectedQuarantineEpoch: 0 };
 const fixtures = createLatestSchemaFixtureTracker();
+beforeEach(() => { atAge(0); });
 afterEach(() => { fixtures.closeAll(); coverageFloor.minRateableAssets = 3; vi.restoreAllMocks(); });
 
 async function confirmSelection(db: D1Database, message: V9ContinuationMessage) {

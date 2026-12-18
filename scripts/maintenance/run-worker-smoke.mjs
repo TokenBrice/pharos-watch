@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { assertHeavyNeutralProof, assertHeavySmokeWindow, isolatedEntrySource, isolatedSmokeConfig, nextHeavySmokeWindow, selectSmokeConfig } from "../lib/worker-compatibility-smoke.mjs";
@@ -149,7 +149,7 @@ async function runHeavyRuntimeSmoke() {
     (SELECT COUNT(*) FROM cron_leases WHERE job = 'worker-memory-lane:safety-score-v9') AS memory,
     (SELECT COUNT(*) FROM cache WHERE key = 'stablecoins') AS business`);
   const proof = assertHeavyNeutralProof(parent, child, counts);
-  const log = await readFile(LOG_FILE, "utf8");
+  const log = await readFile(logFile, "utf8");
   if (/WORKER_SMOKE_BLOCKED_(EGRESS|BUSINESS_WRITE)/.test(log)) throw new Error("Heavy smoke attempted forbidden egress or business writes");
   process.stdout.write(`[worker-smoke] Heavy neutral-core proof ${JSON.stringify(proof)}\n`);
 }
@@ -164,6 +164,14 @@ try {
     await writeFile(entryPath, isolatedEntrySource(resolve(dirname(SOURCE_CONFIG), main), HEAVY));
     runtimeConfig = join(persistenceDirectory, "wrangler.json");
     await writeFile(runtimeConfig, JSON.stringify(isolatedSmokeConfig(source, SOURCE_CONFIG, entryPath, WORKER_COMPATIBILITY_DATE)));
+    if (HEAVY) {
+      const { extensions } = JSON.parse(await readFile("shared/data/stablecoins/coins.worker-full.generated.json", "utf8"));
+      const seed = spawnSync("npx", ["--no-install", "wrangler", "r2", "object", "put", `local-catalog/${extensions.key}`,
+        "--config", runtimeConfig, "--local", "--persist-to", persistenceDirectory, "--file", resolve("worker/.generated/catalog.jsonl.gz")],
+      { cwd: "worker", env: childEnv, encoding: "utf8" });
+      if (seed.error) throw seed.error;
+      if (seed.status !== 0) throw new Error(`Failed to seed local catalog: ${seed.stderr}`);
+    }
     const migrations = spawnSync(
       "npx",
       [
@@ -197,10 +205,7 @@ try {
   // 1. Start wrangler dev
   logDir = await mkdtemp(join(tmpdir(), "worker-smoke-"));
   logFile = join(logDir, "worker.log");
-  const logFd = await (async () => {
-    const { open } = await import("node:fs/promises");
-    return (await open(logFile, "a")).fd;
-  })();
+  const logHandle = await open(logFile, "a");
 
   const wranglerArgs = ["--no-install", "wrangler", "dev", "--config", runtimeConfig, "--port", String(WORKER_PORT), "--local"];
   if (HEAVY) wranglerArgs.push("--test-scheduled");
@@ -213,10 +218,11 @@ try {
   wrangler = spawn("npx", wranglerArgs, {
     cwd: "worker",
     detached: true,
-    stdio: ["ignore", logFd, logFd],
+    stdio: ["ignore", logHandle.fd, logHandle.fd],
     env: childEnv,
   });
 
+  await logHandle.close();
   wrangler.on("error", (err) => {
     process.stderr.write(`[worker-smoke] Failed to start wrangler: ${err.message}\n`);
   });
@@ -257,7 +263,7 @@ try {
     if (smoke.error) throw smoke.error;
     smokeExitCode = smoke.status ?? 1;
   }
-  if (WORKER_SMOKE_ISOLATED && /WORKER_SMOKE_BLOCKED_(EGRESS|BUSINESS_WRITE)/.test(await readFile(LOG_FILE, "utf8"))) {
+  if (WORKER_SMOKE_ISOLATED && /WORKER_SMOKE_BLOCKED_(EGRESS|BUSINESS_WRITE)/.test(await readFile(logFile, "utf8"))) {
     smokeExitCode = 1;
     throw new Error("Isolated smoke attempted forbidden egress or business writes");
   }

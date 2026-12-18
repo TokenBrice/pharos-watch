@@ -699,6 +699,16 @@ describe("decideDepegAsset", () => {
     expect(d.diagnostics).toEqual(diag("[depeg] Kept USDT open despite primary recovery: primary recovery is contradicted by 2 DEX protocol group(s) still showing the below depeg"));
   });
 
+  it("excludes the primary venue from the DEX recovery veto", () => {
+    const [first, second] = twoProtos(0.98, 0.981);
+    const check = (venue: string) => runUsd({ price: 1.001 }, {
+      existing: makeUsdEvent(), dexRow: makeDexRow(0.98),
+      protocolSources: [{ ...first, upstreamKeys: [`venue:${venue}`] }, second],
+    });
+    expect(check("binance").diagnostics[0]?.message).toContain("contradicted");
+    expect(check("pyth").diagnostics).toEqual([]);
+  });
+
   it("keeps a recovered reading open when DEX recovery lacks independent support", () => {
     const d = runUsd({ price: 1.001, priceSource: "cached", priceConfidence: "low" }, { existing: makeUsdEvent(), dexRow: makeDexRow(0.999, { source_pool_count: 1 }), protocolSources: [proto("curve", 0.999, 5_000_000)] });
     expect(d.seenEventIds).toEqual([7]);

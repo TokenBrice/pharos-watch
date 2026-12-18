@@ -121,6 +121,29 @@ function emptyStmt(sql: string) {
   return { ...result, bind: () => result };
 }
 const db = makeNoopD1({ prepare: emptyStmt, batch: async () => [], exec: async () => ({ count: 0, duration: 0 }), dump: async () => new ArrayBuffer(0) });
+function coverageCount(cnt: number) {
+  return { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt } };
+}
+
+function globalLiquidity(first: { total_tvl_usd: number | null; updated_at?: number | null }) {
+  return {
+    match: "SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'",
+    rows: [],
+    first,
+  };
+}
+
+function coverageRows(rows: Array<{ stablecoin_id: string; total_tvl_usd: number }> = []) {
+  return [
+    { match: "GROUP BY coverage_class", rows: [] },
+    { match: "ORDER BY total_tvl_usd DESC", rows },
+  ];
+}
+
+function emptyProtocolRows() {
+  return { match: "SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json", rows: [] };
+}
+
 const guardDb = (tables: Array<MockTableConfig & { alsoMatch?: string }>, ov: Record<string, unknown> = {}) => makeNoopD1({
   prepare: (sql: string) => {
     const t = tables.find(({ match, alsoMatch }) => sql.includes(match) && (!alsoMatch || sql.includes(alsoMatch)));
@@ -312,10 +335,12 @@ describe("dex liquidity scoring stage cycle", () => {
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ dexProjects: new Set(["curve"]), curvePayloads: [{ data: { poolData: [] } }], dlYieldsAvailable: false }));
     vm(compScores).mockResolvedValueOnce(fx.scored({ scores: new Map([[USDT, { coverageClass: "primary", tvl: 2e9 }]]), globalAgg: { totalTvl: 2e9 }, diagnostics: fx.diagnostics() }) as unknown as Awaited<ReturnType<typeof compScores>>);
     const gdb = guardDb([
-      { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt: 165 } },
-      { match: "SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'", rows: [], first: { total_tvl_usd: 6e9, updated_at: 1_777_556_412 } },
-      { match: "GROUP BY coverage_class", rows: [] }, { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: USDT, total_tvl_usd: 4e9 }] },
-      { match: "SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json", rows: [] }, { match: "FROM cron_runs", rows: [] }, { match: "WHERE stablecoin_id IN", rows: [] },
+      coverageCount(165),
+      globalLiquidity({ total_tvl_usd: 6e9, updated_at: 1_777_556_412 }),
+      ...coverageRows([{ stablecoin_id: USDT, total_tvl_usd: 4e9 }]),
+      emptyProtocolRows(),
+      { match: "FROM cron_runs", rows: [] },
+      { match: "WHERE stablecoin_id IN", rows: [] },
     ], { batch: db.batch, exec: db.exec, dump: db.dump });
     const res = await runCycle(gdb, GK), m = readMeta(res);
     expect(res.status).toBe("degraded"); expect(m.failedSources).toContain("defillama-yields");
@@ -329,10 +354,13 @@ describe("dex liquidity scoring stage cycle", () => {
     if (rej === "critical-source") fx.current.primary.dlYieldsAvailable = false;
     if (rej === "persistence") vm(persistScores).mockRejectedValueOnce(new Error("liquidity publication failed"));
     const gdb = guardDb([
-      { match: "SELECT coverage_class, COUNT(*) as cnt", rows: [] }, { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt: rej === "coverage" ? 100 : 0 } },
-      { match: "SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'", rows: [], first: rej === "value" ? { total_tvl_usd: 1e9, updated_at: 1_777_556_412 } : { total_tvl_usd: null, updated_at: null } },
-      { match: "GROUP BY coverage_class", rows: [] }, { match: "ORDER BY total_tvl_usd DESC", rows: [] }, { match: "FROM cron_runs", rows: [] },
-      { match: "WHERE stablecoin_id IN", rows: [] }, { match: "SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json", rows: [] },
+      { match: "SELECT coverage_class, COUNT(*) as cnt", rows: [] },
+      coverageCount(rej === "coverage" ? 100 : 0),
+      globalLiquidity(rej === "value" ? { total_tvl_usd: 1e9, updated_at: 1_777_556_412 } : { total_tvl_usd: null, updated_at: null }),
+      ...coverageRows(),
+      { match: "FROM cron_runs", rows: [] },
+      { match: "WHERE stablecoin_id IN", rows: [] },
+      emptyProtocolRows(),
     ]);
     if (rej === "critical-source") expect((await runCycle(gdb, GK)).status).toBe("degraded");
     else await expect(runCycle(gdb, GK)).rejects.toThrow(rej === "persistence" ? "liquidity publication failed" : "coverage guard tripped");
@@ -509,10 +537,10 @@ describe("dex liquidity scoring stage cycle", () => {
       diagnostics: fx.diagnostics({ protocolTvlQuarantine: { reason: "fallback-protocol-tvl-exceeds-headroom", poolCount: 1, protocolCount: 1, tvlUsd: 50 }, globalProtocolOverCapUsd: 60 }),
     }) as unknown as Awaited<ReturnType<typeof compScores>>);
     const driftDb = guardDb([
-      { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt: 5 } },
-      { match: "SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'", rows: [], first: { total_tvl_usd: 100 } },
-      { match: "GROUP BY coverage_class", rows: [] }, { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: USDC, total_tvl_usd: 100 }] },
-      { match: "SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json", rows: [] },
+      coverageCount(5),
+      globalLiquidity({ total_tvl_usd: 100 }),
+      ...coverageRows([{ stablecoin_id: USDC, total_tvl_usd: 100 }]),
+      emptyProtocolRows(),
       { match: "SELECT started_at, status, metadata", alsoMatch: "cron_runs", rows: [{ started_at: 1, status: "ok", metadata: js({ stagedPoolsMerged: 10, stagedPoolsSkipped: 0, sourceCoverage: { dlYieldsAvailable: true, dlProtocolsAvailable: true, currentGlobalTvl: 100, priceObservationCoins: 5, measuredBalanceCoveragePct: 0.5, weakCoverageCoins: 0, qualityDriftCandidates: [{ flag: "price-observation-drop", consecutiveRuns: 1, baselineValue: 5, observedValue: 1 }, { flag: "measured-balance-drop", consecutiveRuns: 1, baselineValue: 0.5, observedValue: 0 }, { flag: "watchlist-pool-drop:usdc-circle", consecutiveRuns: 1, baselineValue: 5, observedValue: 1 }] } }) }] },
       { match: "WHERE stablecoin_id IN", rows: [{ stablecoin_id: USDC, pool_count: 5, coverage_confidence: 0.9, total_tvl_usd: 100, balance_measured_tvl_usd: 50 }] },
     ], { batch: db.batch, exec: db.exec, dump: db.dump });
@@ -536,6 +564,10 @@ describe("dex liquidity stage same-hour recovery", () => {
   const stageHr = () => stageFn(h.db, GK, undefined, undefined, undefined, undefined, sSlot);
   const stgState = () => h.sqlite.prepare("SELECT state FROM dex_liquidity_scoring_stages WHERE source_slot_started_at = ?").get(sSlot);
   const cntTbl = (t: string) => h.sqlite.prepare(`SELECT COUNT(*) AS count FROM ${t}`).get();
+
+  function recoveryOptions(stageReadyDeadlineMs: number, graphApiKey: string | null) {
+    return { stageReadyDeadlineMs, stageRecovery: { graphApiKey } };
+  }
 
   afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); for (const s of openDbs.splice(0)) s.close(); });
   beforeEach(() => {
@@ -598,7 +630,7 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("re-runs an errored source stage inline and publishes with recovery metadata", async () => {
     recErr();
-    const res = await consume({ stageReadyDeadlineMs: schedMs + 9e4, stageRecovery: { graphApiKey: GK } });
+    const res = await consume(recoveryOptions(schedMs + 9e4, GK));
     expect(res.status).toBe("ok");
     expect(readMeta(res)).toMatchObject({ stageRecovery: { reason: "stage-run-errored", sourceSlotStartedAt: sSlot, generationId: `dex-liquidity-scoring-stage:${sSlot}`, stageResult: { status: "ok", metadata: { graphApiKeyConfigured: true, targetEnrichment: [] } } }, measuredTargetFunnel: { stageOrigin: "recovery", graphApiKeyConfigured: true }, priceRefresh: { requests: 0 } });
     expect(stgState()).toEqual({ state: "consumed" });
@@ -607,17 +639,17 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("re-runs a failed stage generation inline instead of waiting out the deadline", async () => {
     await stageHr(); h.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET state = 'failed' WHERE source_slot_started_at = ?").run(sSlot);
-    const res = await consume({ stageReadyDeadlineMs: schedMs + 9e4, stageRecovery: { graphApiKey: GK } });
+    const res = await consume(recoveryOptions(schedMs + 9e4, GK));
     expect(res.status).toBe("ok"); expect(readMeta(res).stageRecovery).toMatchObject({ reason: "stage-generation-failed", sourceSlotStartedAt: sSlot });
   });
 
   it("recovers a never-started stage once the readiness deadline has passed", async () => {
-    const res = await consume({ stageReadyDeadlineMs: schedMs - 1, stageRecovery: { graphApiKey: GK } });
+    const res = await consume(recoveryOptions(schedMs - 1, GK));
     expect(res.status).toBe("ok"); expect(readMeta(res).stageRecovery).toMatchObject({ reason: "stage-missing", sourceSlotStartedAt: sSlot });
   });
 
   it.each([null, "", "   "])("refuses misconfigured caller recovery without Graph (%j), not a heavy role restriction", async (graphApiKey) => {
-    await expect(consume({ stageReadyDeadlineMs: schedMs - 1, stageRecovery: { graphApiKey } })).rejects.toThrow("missing-graph-api-key");
+    await expect(consume(recoveryOptions(schedMs - 1, graphApiKey))).rejects.toThrow("missing-graph-api-key");
     for (const fn of [fetchSrcs, persistScores, pubTargets]) expect(fn).not.toHaveBeenCalled();
     for (const t of ["dex_liquidity_scoring_stages", "dex_liquidity_scoring_stage_chunks", "cron_leases"]) expect(cntTbl(t)).toEqual({ count: 0 });
   });
@@ -625,14 +657,14 @@ describe("dex liquidity stage same-hour recovery", () => {
   it.each([1, 1e4])("carries compaction quarantine across real stage serialization into consumer quality (TVL=%s)", async (tvlUsd) => {
     fx.reset(); vm(fetchSrcs).mockResolvedValueOnce({ ...fx.current.primary, poolRejections: [{ reason: "invalid-pool-identity", poolIds: ["malformed-primary"], count: 1, tvlUsd }] });
     await stageHr();
-    const res = await consume({ stageReadyDeadlineMs: schedMs - 1, stageRecovery: { graphApiKey: null } });
+    const res = await consume(recoveryOptions(schedMs - 1, null));
     expect(res.status).toBe(tvlUsd >= 1e4 ? "degraded" : "ok");
     expect(readMeta(res)).toMatchObject({ poolRejections: [], poolRejectionMateriality: { rejectedPoolCount: 1, rejectedPoolTvlUsd: tvlUsd, material: tvlUsd >= 1e4 ? null : false } });
   });
 
   it("consumes a ready source stage without requiring recovery credentials", async () => {
     await stageHr(); vm(fetchSrcs).mockClear();
-    const res = await consume({ stageReadyDeadlineMs: schedMs - 1, stageRecovery: { graphApiKey: null } });
+    const res = await consume(recoveryOptions(schedMs - 1, null));
     expect(res.status).toBe("ok"); expect(fetchSrcs).not.toHaveBeenCalled(); expect(pubTargets).toHaveBeenCalledOnce(); expect(stgState()).toEqual({ state: "consumed" });
   });
 
@@ -651,7 +683,7 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("returns a nonproductive producer-running neutral at the unchanged readiness deadline", async () => {
     usePoll(); recLease(); let done = false;
-    const pend = consume({ stageReadyDeadlineMs: schedMs + 9e4, stageRecovery: { graphApiKey: null } }).then((r) => { done = true; return r; });
+    const pend = consume(recoveryOptions(schedMs + 9e4, null)).then((r) => { done = true; return r; });
     await vi.advanceTimersByTimeAsync(89_999); expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1); const res = await pend;
     expect(Date.now()).toBe(schedMs + 9e4);
@@ -679,7 +711,7 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("propagates cancellation during a live producer wait without publishing", async () => {
     usePoll(); recLease(); const ctrl = new AbortController(), fail = new Error("slot budget exhausted");
-    const rej = expect(consume({ stageReadyDeadlineMs: schedMs + 9e4, stageRecovery: { graphApiKey: GK } }, cSlot, ctrl.signal)).rejects.toBe(fail);
+    const rej = expect(consume(recoveryOptions(schedMs + 9e4, GK), cSlot, ctrl.signal)).rejects.toBe(fail);
     await vi.advanceTimersByTimeAsync(1e4); ctrl.abort(fail); await rej;
     expect(Date.now()).toBe(schedMs + 1e4); expect(vi.getTimerCount()).toBe(0);
     for (const fn of [fetchSrcs, persistScores, markConsumed]) expect(fn).not.toHaveBeenCalled();
@@ -687,7 +719,7 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("publishes the same late exact stage at :46 after a producer-running :16 wait", async () => {
     recLease();
-    const w = await consume({ stageReadyDeadlineMs: schedMs - 1, stageRecovery: { graphApiKey: null } });
+    const w = await consume(recoveryOptions(schedMs - 1, null));
     expect(w.status).toBe("skipped_neutral"); expect(readMeta(w).reason).toBe("scoring-stage-producer-running");
     expect(persistScores).not.toHaveBeenCalled(); expect(markConsumed).not.toHaveBeenCalled();
     vi.setSystemTime(schedMs + 12e4); await stageHr(); vm(fetchSrcs).mockClear();
@@ -757,16 +789,40 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
       .toMatchObject({ filteredPools: [], ...dedup(1) });
   });
 
+  function raydiumPrimary(tvlUsd: number, poolMeta?: string) {
+    return llamaPool({
+      pool: "5b6c56a9-3b81-48ee-bee7-3f0dcd862e4d", chain: "Solana", project: "raydium-amm", symbol: "USDS-USDC",
+      tvlUsd, volumeUsd1d: 1_034_471, stablecoin: true, underlyingTokens: [USDS_MINT, USDC_MINT],
+      ...(poolMeta ? { poolMeta } : {}),
+    });
+  }
+
+  function raydiumTokens() {
+    return [
+      { address: USDS_MINT, symbol: "USDS", decimals: 6 },
+      { address: USDC_MINT, symbol: "USDC", decimals: 6 },
+    ];
+  }
+
   it("deduplicates a DL raydium-amm stable pair against the direct Raydium pool via the tracked-pair stability hint", () => {
-    const pools = [llamaPool({ pool: "5b6c56a9-3b81-48ee-bee7-3f0dcd862e4d", chain: "Solana", project: "raydium-amm", symbol: "USDS-USDC", tvlUsd: 9_101_152, volumeUsd1d: 1_034_471, stablecoin: true, underlyingTokens: [USDS_MINT, USDC_MINT] })];
-    const mkRay = (poolAddress: string, tvlUsd: number): DexApiPool => ({ source: "raydium", chain: "solana", poolAddress, poolType: "raydium-amm", tokens: [{ address: USDS_MINT, symbol: "USDS", decimals: 6 }, { address: USDC_MINT, symbol: "USDC", decimals: 6 }], price: 1, tvlUsd, volume24hUsd: tvlUsd / 9, feeRate: 0.0025, balances: [tvlUsd / 2, tvlUsd / 2] });
+    const pools = [raydiumPrimary(9_101_152)];
+    const mkRay = (poolAddress: string, tvlUsd: number): DexApiPool => ({
+      source: "raydium", chain: "solana", poolAddress, poolType: "raydium-amm", tokens: raydiumTokens(),
+      price: 1, tvlUsd, volume24hUsd: tvlUsd / 9, feeRate: 0.0025, balances: [tvlUsd / 2, tvlUsd / 2],
+    });
     const single = [mkRay("AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT", 9_101_153)];
     expect(filterPools(pools, single, solMap)).toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
     expect(filterPools(pools, [...single, mkRay("7kJb5ZQF2jWc5m9R8t2xVb4nD6yPeHhTQ3sLuNvAaBbC", 56_127)], solMap).filteredPools).toHaveLength(1);
   });
 
   it("deduplicates a DL Concentrated raydium-amm pool against the identical direct Raydium CLMM pool", () => {
-    expect(filterPools([llamaPool({ pool: "5b6c56a9-3b81-48ee-bee7-3f0dcd862e4d", chain: "Solana", project: "raydium-amm", symbol: "USDS-USDC", poolMeta: "Concentrated - 0.01%", tvlUsd: 3_234_788, volumeUsd1d: 1_034_471, stablecoin: true, underlyingTokens: [USDS_MINT, USDC_MINT] })], [apiPool({ source: "raydium", chain: "solana", poolAddress: "AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT", poolType: "raydium-clmm", tokens: [{ address: USDS_MINT, symbol: "USDS", decimals: 6 }, { address: USDC_MINT, symbol: "USDC", decimals: 6 }], tvlUsd: 3_234_790, volume24hUsd: 1_034_500, balances: [1_617_000, 1_617_500] })], solMap))
+    const primary = raydiumPrimary(3_234_788, "Concentrated - 0.01%");
+    const direct = apiPool({
+      source: "raydium", chain: "solana", poolAddress: "AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT",
+      poolType: "raydium-clmm", tokens: raydiumTokens(), tvlUsd: 3_234_790, volume24hUsd: 1_034_500,
+      balances: [1_617_000, 1_617_500],
+    });
+    expect(filterPools([primary], [direct], solMap))
       .toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
   });
 

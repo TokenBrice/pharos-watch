@@ -13,7 +13,7 @@ import { deepFreeze } from "@shared/types/safety-score-v9-immutable";
 import { z } from "zod";
 import { throwIfAborted } from "../abort";
 import { gunzipBytesBounded, gzipCanonicalJson } from "../canonical-json-gzip";
-import { sha256Hex, sha256HexFromUtf8Chunks } from "../hash";
+import { sha256Hex } from "../hash";
 import { parseJson } from "../json-parse";
 import { decodePublicationDictionary, encodePublicationDictionary, PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES, PUBLICATION_DICTIONARY_MAX_WRITE_PACKED_BYTES } from "./publication-dictionary";
 import {
@@ -404,15 +404,19 @@ export async function parseSafetyScoreV9Publication(
   if ((await sha256Hex(uncompressed)) !== storage.payloadSha256) {
     throw new Error("Safety Score v9 publication checksum mismatch");
   }
-  // The digest authenticated the exact producer-written canonical bytes. Drop
-  // their decoded string before card admission; the owned parsed graph is enough.
   const payload = parseJson(canonical);
-  canonical = "";
   if (!payload.ok) throw new Error(`Malformed Safety Score v9 publication JSON: ${payload.message}`);
-  if (storage.storageSchemaVersion === 2 &&
-      sha256HexFromUtf8Chunks(stableJsonStringifyChunksV1(payload.value)) !== storage.payloadSha256) {
-    throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
+  if (storage.storageSchemaVersion === 2) {
+    // Compare canonical chunks directly with the authenticated UTF-8 decode.
+    // Checking the final length also rejects trailing bytes.
+    let offset = 0;
+    for (const chunk of stableJsonStringifyChunksV1(payload.value)) {
+      if (!canonical.startsWith(chunk, offset)) throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
+      offset += chunk.length;
+    }
+    if (offset !== canonical.length) throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
   }
+  canonical = "";
   const publication = admitPublicationPayload(payload.value);
   if (
     stableJsonStringifyV1(publicationIdentity(publication)) !==

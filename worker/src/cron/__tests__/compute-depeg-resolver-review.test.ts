@@ -228,6 +228,10 @@ const storesWithIncident = (incident: ReviewIncident) => storesFor([incident]);
 const review = (db: Parameters<typeof buildDepegResolverReviewSnapshot>[0], at: number, stores: DdrV2StoreContracts) =>
   buildDepegResolverReviewSnapshot(db, at, undefined, { storeContracts: stores });
 
+const incidentFor = (key: string, eventId: number) => makeReviewIncident({ incidentKey: `ddr2:${key}`, eventId });
+const reviewAfterHour = (db: Parameters<typeof review>[0], stores: DdrV2StoreContracts) =>
+  review(db, ELIGIBLE_AT + 3600, stores);
+
 describe("buildDepegResolverReviewSnapshot", () => {
   it("can build DDRR from durable first-publication exposure when the v2 scorer is provided", async () => {
     const db = mockD1([]);
@@ -397,7 +401,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const db = reviewDb([]);
     const stores = storesFor(incidents);
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(stores.loadCanonicalIncidents).toHaveBeenCalledWith(db, expect.objectContaining({ limit: 20_001 }));
     expect(snapshot._meta.assessedEventCount).toBe(20_000);
@@ -529,7 +533,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesFor([lineageIncident]);
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3_600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot._meta.degraded).toBe(true);
     expect(snapshot._meta.degradedReason).toContain("incident-lineage-read-failed");
@@ -780,7 +784,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("classifies v2 missed-lock coverage at lock boundaries and after deferrals close", async () => {
     const incidents = [
-      makeReviewIncident({ incidentKey: "ddr2:eq-recovered", eventId: 1 }),
+      incidentFor("eq-recovered", 1),
       makeReviewIncident({
         incidentKey: "ddr2:deferral-closed",
         eventId: 2,
@@ -800,7 +804,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesFor(incidents);
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
     const states = Object.fromEntries(snapshot.rows.map((row) => [row.incidentKey, row.predictionState]));
 
     expect(states["ddr2:eq-recovered"]).toBe("missed_lock_recovered");
@@ -1095,7 +1099,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("uses tape lifecycle rows as terminal evidence when registry evidence is absent", async () => {
-    const incident = makeReviewIncident({ incidentKey: "ddr2:tape-terminal-before-lock", eventId: 92 });
+    const incident = incidentFor("tape-terminal-before-lock", 92);
     const terminalTs = STARTED_AT + 3600;
     const db = reviewDb([eventRow({ id: 92 })], [
       {
@@ -1112,7 +1116,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1127,7 +1131,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("reuses cached tape terminal evidence when the tape token is unchanged", async () => {
-    const incident = makeReviewIncident({ incidentKey: "ddr2:tape-terminal-cache-hit", eventId: 96 });
+    const incident = incidentFor("tape-terminal-cache-hit", 96);
     const terminalTs = STARTED_AT + 3600;
     const token = { rowCount: 1, maxTs: terminalTs * 1000, maxId: 7 };
     const db = reviewDb([eventRow({ id: 96 })], [
@@ -1164,7 +1168,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1177,7 +1181,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("rejects YYYY-MM source date with year 0000 and falls back to tape timestamp (ddr-5 regression)", async () => {
-    const incident = makeReviewIncident({ incidentKey: "ddr2:year-zero-month-regression", eventId: 93 });
+    const incident = incidentFor("year-zero-month-regression", 93);
     const terminalTs = STARTED_AT + 3600;
     const db = reviewDb([eventRow({ id: 93 })], [
       {
@@ -1196,7 +1200,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1209,13 +1213,13 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it.each(["D1_ERROR: database is locked", "D1_ERROR: no such table: tape_events"])(
     "surfaces mandatory tape query failure: %s", async (message) => {
-      const incident = makeReviewIncident({ incidentKey: "ddr2:tape-query-fault", eventId: 94 });
+      const incident = incidentFor("tape-query-fault", 94);
       const db = reviewDb([eventRow({ id: 94 })], [
         { match: "FROM tape_events", rows: [], throwError: new Error(message) },
       ]);
       const stores = storesWithIncident(incident);
 
-      await expect(review(db, ELIGIBLE_AT + 3600, stores)).rejects.toThrow(message);
+      await expect(reviewAfterHour(db, stores)).rejects.toThrow(message);
     },
   );
 
@@ -1299,7 +1303,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("marks sealed unpublished rows as publication failed once the source closes", async () => {
-    const incident = makeReviewIncident({ incidentKey: "ddr2:sealed-unpublished", eventId: 42 });
+    const incident = incidentFor("sealed-unpublished", 42);
     const db = reviewDb([eventRow({ ended_at: ELIGIBLE_AT + 10, recovery_price: 1 })]);
     const stores = durableStores({
       loadCanonicalIncidents: vi.fn(async () => [incident]),
@@ -1311,7 +1315,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]),
     });
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1323,7 +1327,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("refuses a review when the store rejects a malformed sealed payload", async () => {
-    const incident = makeReviewIncident({ incidentKey: "ddr2:published-bad-payload", eventId: 45 });
+    const incident = incidentFor("published-bad-payload", 45);
     const stores = durableStores({
       loadCanonicalIncidents: vi.fn(async () => [incident]),
       loadSealedPublicPredictions: vi.fn(async () => { throw new Error("malformed sealed payload"); }),
@@ -1371,14 +1375,14 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("emits invalidated prediction rows when sealed public rows have errata", async () => {
-    const incident = makeReviewIncident({ incidentKey: "ddr2:invalidated-public-prediction", eventId: 43 });
+    const incident = incidentFor("invalidated-public-prediction", 43);
     const originalNoCall = {
       lockedAt: ELIGIBLE_AT,
       eventAgeAtLockSec: 86_400,
       missingReasons: ["insufficient_signal"],
       relatedContext: {},
     };
-    const otherIncident = makeReviewIncident({ incidentKey: "ddr2:unrelated-prediction", eventId: 44 });
+    const otherIncident = incidentFor("unrelated-prediction", 44);
     const erratum = {
       publicPredictionId: 10, incidentKey: incident.incidentKey, eventId: 43, assessmentId: 91,
       state: "invalidated" as const, reason: "event_identity_error" as const, operatorNote: "Fixture invalidation",
@@ -1432,7 +1436,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]),
     });
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
     const row = snapshot.rows.find((entry) => entry.kind === "invalidated_prediction");
 
     expect(row).toMatchObject({
@@ -1457,7 +1461,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const db = reviewDb([]);
     const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => coverageIncidents(401)) });
 
-    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
+    const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot._meta.reviewedEventCount).toBe(401);
     expect(snapshot._meta.publicRowLimit).toBe(400);

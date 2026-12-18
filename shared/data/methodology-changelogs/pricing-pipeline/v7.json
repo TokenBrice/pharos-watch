@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.64",
+    "title": "Bound carried supply across missing-list restores",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Only reviewed eligible CoinGecko gap fills can carry across provider failures and omitted assets.",
+    "impact": [
+      "Both paths share a two-publication limit and preserve the original observation time.",
+      "Reviewed non-USD native dropout repairs require an admitted FX reference for valuation."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.63",
     "title": "Prefer reviewed native supply for JPYm, strUSD and asUSDF over contradicted upstream caps",
     "date": "2026-12-16",

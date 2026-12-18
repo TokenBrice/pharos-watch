@@ -248,14 +248,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require a coherent publisher-defined gross/net overlap equation and debt perimeter. FULL_BACKED/stale=false labels cannot override failed reconciliation. Do not normalize positive rows, omit the negative buffer or publish headline total as validated reserves.",
   },
-  "stusd-stoneyield": {
-    sourceUrl: "https://docs.stoneyield.io/docs/protocol/contract-design",
-    sourceQuality: "weak-proof",
-    expectedAdapterFamily: "executable retired 2026-10-08; new reconciled whole-book source required",
-    freshnessEvidence: "Reviewed 2026-10-07: official design describes an 18-decimal BSC USDC/Venus route. Historical September 30 sidecar reads show vault asset()=USDC; the retired adapter required vUSDC. No fresh complete accounting pin was established.",
-    scoreGradePlausible: false,
-    note: "Retirement does not resolve the adverse ledger. A new source must correct the vault identity model, separately value vault-held vUSDC at observed exchange rate and reconcile complete router/strategy assets with stUSD/sUSDC liabilities. Deleting the identity guard, idle-only accounting or naive ERC-4626 binding is insufficient.",
-  },
   "gbpa-agant": {
     sourceUrl: "https://security.agant.io/",
     sourceQuality: "static-validated",

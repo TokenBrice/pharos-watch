@@ -1,5 +1,6 @@
 "use client";
 
+import { oracleModuleSize } from "./oracle-module-size";
 import type { ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleSlash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -100,14 +101,6 @@ const BRANCH_TABLE_TRACKS_CLASS: Record<"share-ratio" | "share" | "ratio" | "non
 const SUBLABEL_CLASS = "pharos-label leading-tight";
 /** `wrap-anywhere`: contract addresses in feed paths break instead of spilling on phones. */
 const DETAIL_LINE_CLASS = "text-xs leading-relaxed text-muted-foreground wrap-anywhere";
-
-/**
- * Full width for multi-branch collateral pricing (the branch table needs the
- * room); every other review is a tile.
- */
-export function oracleModuleSize(summary: Pick<OracleRiskClientSummary, "branchCount">): "module" | "tile" {
-  return summary.branchCount >= 2 ? "module" : "tile";
-}
 
 function branchHasDetail(branch: OracleBranchClientRow): boolean {
   return (

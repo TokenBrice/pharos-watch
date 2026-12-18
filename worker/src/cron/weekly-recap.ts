@@ -47,9 +47,7 @@ import {
 import { WEEKLY_RECAP_LLM_CONFIG, type DigestLlmConfig } from "./digest/llm-config";
 import { resolveDigestStyleGateMode } from "../lib/digest-style-gate";
 import { resolveDigestLlmProfile } from "../lib/digest-llm-profile";
-import { readTwitterDigestDeliveryStatus } from "../lib/twitter-digest-ledger";
-
-const TWITTER_SENT_MARKER_PREFIX = "weekly-recap:twitter-sent:";
+import { readTwitterDigestDeliveryStatus, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
 
 interface ExistingWeeklyDigestRow {
   generated_at: number;
@@ -135,7 +133,7 @@ export async function generateWeeklyRecap(
     .bind(editionDayStart, editionDayEnd)
     .first<ExistingWeeklyDigestRow>();
   if (existing) {
-    const markerKey = `${TWITTER_SENT_MARKER_PREFIX}${digestDate}`;
+    const markerKey = weeklyTwitterMarkerKey(digestDate);
     const editionKey = `weekly:${digestDate}`;
     const twitterStatus = twitterCreds ? await readTwitterDigestDeliveryStatus(db, markerKey) : null;
     const telegramState = telegramCreds ? await readDigestTelegramOutboxState(db, editionKey) : null;
@@ -517,7 +515,7 @@ export async function generateWeeklyRecap(
     safetyMap,
     twitter: buildDigestTwitterPublication(
       twitterCreds,
-      `${TWITTER_SENT_MARKER_PREFIX}${digestDate}`,
+      weeklyTwitterMarkerKey(digestDate),
       credentialDiagnostics.twitterMissing,
     ),
     telegram: buildDigestTelegramPublication(

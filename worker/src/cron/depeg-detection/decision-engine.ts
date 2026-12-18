@@ -319,7 +319,7 @@ function deriveDexEvidence(params: {
     ? existing.direction
     : direction;
   const dexExistingDirectionProtocolCount = countDexProtocolCorroborations(
-    input.protocolSources,
+    independentSources,
     pegRef,
     threshold,
     existingDirection,
@@ -347,7 +347,7 @@ function deriveDexEvidence(params: {
     signalsShareDirection(dexSignal, direction) &&
     dexDirectionProtocolCount >= DEPEG_DEX_PROTOCOL_CORROBORATION_MIN;
   const dexSupportsExistingDirection =
-    dexSignal != null &&
+    independentAggregate && dexSignal != null &&
     signalCrossesThreshold(dexSignal, threshold) &&
     signalsShareDirection(dexSignal, existingDirection) &&
     dexExistingDirectionProtocolCount >= DEPEG_DEX_PROTOCOL_CORROBORATION_MIN;

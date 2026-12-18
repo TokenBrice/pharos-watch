@@ -488,6 +488,63 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
 
+  // Archive eth_getCode bisection, 2026-12-18: no code at each preceding block.
+  {
+    chain: ETHEREUM,
+    stablecoinId: "sofid-sofi",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 23_973_115,
+    tier: "extended",
+    startBlockSource: "archive-ethereum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: ETHEREUM,
+    stablecoinId: "usdx-axis",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 25_597_984,
+    tier: "extended",
+    startBlockSource: "archive-ethereum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: ETHEREUM,
+    stablecoinId: "pyusdx-moonpay",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 25_232_728,
+    tier: "extended",
+    startBlockSource: "archive-ethereum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: ARBITRUM,
+    stablecoinId: "pyusdx-moonpay",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 469_436_026,
+    tier: "extended",
+    startBlockSource: "archive-arbitrum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: BASE,
+    stablecoinId: "pyusdx-moonpay",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 50_744_702,
+    tier: "extended",
+    startBlockSource: "archive-base-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+
   // Open USD (Bridge), distinct from Origin Dollar. Archive eth_getCode
   // bisection reviewed 2026-09-30: absent at startBlock - 1, present at startBlock.
   // Both deployments emit zero-address Transfers; do not double-count issuer events.

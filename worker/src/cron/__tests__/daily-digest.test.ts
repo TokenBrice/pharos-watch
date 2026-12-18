@@ -754,20 +754,29 @@ describe("market and risk collectors", () => {
     expect((await colMovers(ctx)).value.supplyChanges7d).toEqual([]);
   });
 
+  function failedQuery(match: string, message: string) {
+    return ctxFor([{ match, rows: [], throwError: new Error(message) }]);
+  }
+
   it("covers velocity and silent collector failures", async () => {
     const { ctx } = supplyHistory([[0, 101.4e9, 0], [1, 101.35e9, 0], [7, 100e9, 0]]);
     expect((await colMovers(ctx)).value.supplyVelocity).toMatchObject([{ coin: "USDT", signal: "decelerating", quantityEvidence: { basis: "native-quantity" } }]);
-    expect((await colResDepegs(ctxFor([{ match: "depeg_events", rows: [], throwError: new Error("boom") }]))).degradedReasons).toContain("resolved-depegs-query");
-    expect((await colLiq(ctxFor([{ match: "dex_liquidity", rows: [], throwError: new Error("boom") }]))).degradedReasons).toContain("liquidity-shifts-query");
+    expect((await colResDepegs(failedQuery("depeg_events", "boom"))).degradedReasons).toContain("resolved-depegs-query");
+    expect((await colLiq(failedQuery("dex_liquidity", "boom"))).degradedReasons).toContain("liquidity-shifts-query");
   });
 
   it("collects PSI contributors across empty, stale, malformed, and query-failure boundaries", async () => {
     const q = "SELECT input_snapshot, stored_at FROM stability_index_samples", contribs = [{ id: "usdt-tether", symbol: "USDT", bps: 10, mcapUsd: 100e9, ageDays: 1, factor: 1.5 }, { id: "usdc-circle", symbol: "USDC", bps: 20, mcapUsd: 50e9, ageDays: 2, factor: 1.2 }, { id: "frax-finance", symbol: "FRAX", bps: 30, mcapUsd: 1e9, ageDays: 3, factor: 2 }];
-    const good = await colPsi(ctxFor([{ match: q, first: { stored_at: nowS() - 600, input_snapshot: js({ contributors: contribs }) }, rows: [] }]));
-    expect(good.value).toHaveLength(3); expect(good.value![0].symbol).toBe("USDT");
-    for (const fv of [null, { stored_at: nowS() - 600, input_snapshot: js({ contributors: [] }) }]) expect((await colPsi(ctxFor([{ match: q, first: fv, rows: [] }]))).value).toBeUndefined();
-    expect((await colPsi(ctxFor([{ match: q, first: { stored_at: nowS() - 3 * 3600, input_snapshot: js({ contributors: contribs }) }, rows: [] }]))).degradedReasons).toContain("psi-contributors-stale");
-    expect((await colPsi(ctxFor([{ match: q, rows: [], throwError: new Error("down") }]))).degradedReasons).toContain("psi-contributors-query");
+    const collect = (row: Record<string, unknown> | null) => colPsi(ctxFor([first(q, row)]));
+    const sample = (age: number, contributors = contribs) => ({
+      stored_at: nowS() - age, input_snapshot: js({ contributors }),
+    });
+    const good = await collect(sample(600));
+    expect(good.value).toHaveLength(3);
+    expect(good.value![0].symbol).toBe("USDT");
+    for (const row of [null, sample(600, [])]) expect((await collect(row)).value).toBeUndefined();
+    expect((await collect(sample(3 * 3600))).degradedReasons).toContain("psi-contributors-stale");
+    expect((await colPsi(failedQuery(q, "down"))).degradedReasons).toContain("psi-contributors-query");
   });
 
   it("ranks finite signed PSI contributors by absolute impact without a 10000-bps ceiling", async () => {
@@ -777,19 +786,27 @@ describe("market and risk collectors", () => {
     expect(r.value).toEqual([{ symbol: "NEG", bps: -200, mcapUsd: 100e9, marketImpact: 20000 }, { symbol: "ABOVE", bps: 15000, mcapUsd: 1e9, marketImpact: 15000 }, { symbol: "POS", bps: 100, mcapUsd: 20e9, marketImpact: 2000 }]);
   });
 
+  function yieldRow(stablecoin_id: string, symbol: string, warnings: string[]) {
+    return { stablecoin_id, symbol, current_apy: 10, apy_7d: 5, apy_30d: 4, warning_signals: js(warnings) };
+  }
+
+  function yieldContext(rows: Record<string, unknown>[]) {
+    return ctxFor([{ match: "FROM yield_data", rows }]);
+  }
+
   it("filters yield anomalies and caps the result", async () => {
     const rows = ["USDT", "USDC", "DAI"].map((s, i) => ({ stablecoin_id: s === "USDT" ? "usdt-tether" : s === "USDC" ? "usdc-circle" : "dai-makerdao", symbol: s, current_apy: 8 + i, apy_7d: 4, apy_30d: 3, warning_signals: js(i === 2 ? [] : ["spike"]) }));
-    expect((await colYield(ctxFor([{ match: "FROM yield_data", rows }]))).value?.map(({ symbol }) => symbol)).toEqual(["USDT", "USDC"]);
-    const many = Array.from({ length: 8 }, (_, i) => ({ stablecoin_id: `coin-${i}`, symbol: `C${i}`, current_apy: 10, apy_7d: 5, apy_30d: 4, warning_signals: '["spike"]' })), ctx = ctxFor([{ match: "FROM yield_data", rows: many }]);
+    expect((await colYield(yieldContext(rows))).value?.map(({ symbol }) => symbol)).toEqual(["USDT", "USDC"]);
+    const ctx = yieldContext(Array.from({ length: 8 }, (_, i) => yieldRow(`coin-${i}`, `C${i}`, ["spike"])));
     for (let i = 0; i < 8; i++) ctx.mcapById.set(`coin-${i}`, 20e9);
     expect((await colYield(ctx)).value).toHaveLength(5);
-    expect((await colYield(ctxFor([{ match: "FROM yield_data", rows: [{ ...rows[0], warning_signals: "[]" }] }]))).value).toBeUndefined();
+    expect((await colYield(yieldContext([{ ...rows[0], warning_signals: "[]" }]))).value).toBeUndefined();
   });
 
   it("drops operational advisories before the yield anomaly top-N cut", async () => {
-    const aged = Array.from({ length: 6 }, (_, i) => ({ stablecoin_id: `aged-${i}`, symbol: `A${i}`, current_apy: 10, apy_7d: 5, apy_30d: 4, warning_signals: '["aging","data-stale"]' }));
-    const real = { stablecoin_id: "real-0", symbol: "REAL", current_apy: 10, apy_7d: 5, apy_30d: 4, warning_signals: '["aging","yield-spike"]' };
-    const ctx = ctxFor([{ match: "FROM yield_data", rows: [...aged, real] }]);
+    const aged = Array.from({ length: 6 }, (_, i) => yieldRow(`aged-${i}`, `A${i}`, ["aging", "data-stale"]));
+    const real = yieldRow("real-0", "REAL", ["aging", "yield-spike"]);
+    const ctx = yieldContext([...aged, real]);
     for (const r of [...aged, real]) ctx.mcapById.set(r.stablecoin_id, r === real ? 1e9 : 90e9);
     const res = (await colYield(ctx)).value;
     expect(res?.map(({ symbol }) => symbol)).toEqual(["REAL"]); expect(res?.[0].warnings).toEqual(["yield-spike"]);
@@ -870,14 +887,23 @@ describe("history and DEWS collectors", () => {
     expect(r.degradedReasons).toEqual([]); expect(r.value?.psiBandStreak).toBe(exp); expect(r.value?.psiBandStreak).toBe(getPsiBandStreak(hist, compAt, "BEDROCK"));
   });
 
+  function alertRow(stablecoin_id: string, computed_at: number, signals_json = "{}") {
+    return { stablecoin_id, score: 65, band: "ALERT", signals_json, computed_at };
+  }
+
+  function dewsContext(rows: ReturnType<typeof alertRow>[], history: Record<string, unknown>[]) {
+    return ctxFor([...dewsTbl(rows), { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: history }]);
+  }
+
   it("accepts flat and wrapped DEWS signals, records malformed input, and rejects partial publication", async () => {
     const at = nowS() - 600, sigs = { supply: { value: 30, available: true }, pool: { value: 80, available: true }, liq: { value: 45, available: true }, price: { value: 10, available: true } };
-    const run = (sj: string, hist: Record<string, unknown>[] = []) => colDews(ctxFor([...dewsTbl([{ stablecoin_id: "usdt-tether", score: 65, band: "ALERT", signals_json: sj, computed_at: at }]), { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: hist }]));
+    const run = (signals: string, history: Record<string, unknown>[] = []) =>
+      colDews(dewsContext([alertRow("usdt-tether", at, signals)], history));
     const flat = await run(js(sigs), [{ stablecoin_id: "usdt-tether", score: 25, band: "WATCH" }]), wrap = await run(js({ signals: sigs, amplifiers: { psi: 1, contagion: 1 } }));
     expect(flat.value?.elevatedCoins[0].topSignals?.[0].name).toBe("pool balance drift"); expect(wrap.value?.elevatedCoins[0].topSignals).toEqual(flat.value?.elevatedCoins[0].topSignals);
     expect((await run('{"pool":', [{ stablecoin_id: "usdt-tether", score: 25, band: "WATCH" }])).degradedReasons).toContain("dews-stress-signals-json");
     expect((await run("{}")).value?.elevatedCoins[0].topSignals).toEqual([]);
-    const rows = ["usdt-tether", "usdc-circle"].map((id) => ({ stablecoin_id: id, score: 65, band: "ALERT", signals_json: "{}", computed_at: at }));
+    const rows = ["usdt-tether", "usdc-circle"].map((id) => alertRow(id, at));
     const tbls = dewsTbl(rows); tbls[1] = { ...tbls[1], rows: [rows[0]] };
     const part = await colDews(ctxFor(tbls)); expect(part.value).toBeUndefined(); expect(part.degradedReasons).toContain("dews-published-generation");
   });
@@ -891,8 +917,8 @@ describe("history and DEWS collectors", () => {
 
   it.each([false, true])("keeps the full DEWS census independent of five displayed coins (missing supply: %s)", async (miss) => {
     const at = nowS() - 600, assets = Array.from({ length: 9 }, (_, i) => makeAsset({ id: `coin-${i}`, symbol: `C${i}`, circulating: i === 8 ? (miss ? {} : { peggedUSD: 0 }) : { peggedUSD: i === 7 ? 5e6 : 20e6 } }));
-    const rows = assets.map((a) => ({ stablecoin_id: a.id, score: 65, band: "ALERT", signals_json: "{}", computed_at: at }));
-    const ctx = ctxFor([...dewsTbl(rows), { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: rows.map((r) => ({ ...r, band: "WATCH", score: 25 })) }]);
+    const rows = assets.map((asset) => alertRow(asset.id, at));
+    const ctx = dewsContext(rows, rows.map((row) => ({ ...row, band: "WATCH", score: 25 })));
     setDewsAssets(ctx, assets);
     const ds = (await colDews(ctx)).value!;
     expect(ds).toMatchObject({ bandCounts: { alert: 9 }, alertPlusMcapUsd: 145e6, bandChangeCount: 9, alertPlusSupplyCoverage: { complete: !miss, observedCount: miss ? 8 : 9, unavailableCount: miss ? 1 : 0 } });
@@ -911,7 +937,7 @@ describe("history and DEWS collectors", () => {
 
   it("excludes only outage-fallback carries from the DEWS ALERT+ observed census", async () => {
     const at = nowS() - 600, assets = [makeAsset({ id: "coin-0", symbol: "C0", circulating: { peggedUSD: 20e6 } }), makeAsset({ id: "coin-1", symbol: "C1", circulating: { peggedUSD: 30e6 }, supplyRestored: true }), makeAsset({ id: "coin-2", symbol: "C2", circulating: { peggedUSD: 40e6 }, supplyRestored: true, supplyRestoreMode: "outage-fallback" })];
-    const ctx = ctxFor([...dewsTbl(assets.map((a) => ({ stablecoin_id: a.id, score: 65, band: "ALERT", signals_json: "{}", computed_at: at }))), { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: [] }]);
+    const ctx = dewsContext(assets.map((asset) => alertRow(asset.id, at)), []);
     setDewsAssets(ctx, assets);
     const ds = (await colDews(ctx)).value!;
     expect(ds).toMatchObject({ alertPlusMcapUsd: 50e6, alertPlusSupplyCoverage: { complete: false, observedCount: 2, unavailableCount: 0, carriedCount: 1, carriedIds: ["coin-2"] } });
@@ -935,6 +961,18 @@ const insHist = (sqlite: DatabaseSync, o: Partial<{ historyId: string; stablecoi
 afterEach(() => { for (const s of openDbs.splice(0)) s.close(); });
 
 describe("daily digest Safety Score transitions", () => {
+  function gradeRow(
+    id: string, symbol: string, grade: "A" | "B", score: number, pillarScore: number,
+    reasonCodes: CanonicalSafetyGradeRow["reasonCodes"] = [],
+  ): CanonicalSafetyGradeRow {
+    const pillar = {
+      score: pillarScore, evidenceLevel: "strong", freshness: "current",
+      reasons: [{ code: "bounded-mechanism-review", message: "Reviewed" }],
+    };
+    const pillars = { backing: pillar, exit: pillar, control: pillar };
+    return { id, symbol, grade, score, pillars, reasonCodes, caps: [], bindingCap: null };
+  }
+
   it("uses comparable V2 organic rows and excludes activation/build/policy boundaries", async () => {
     const { sqlite, db } = mkHarness();
     insHist(sqlite);
@@ -942,8 +980,7 @@ describe("daily digest Safety Score transitions", () => {
     insHist(sqlite, { historyId: "other-build", evaluationBuildDigest: "e".repeat(64) });
     insHist(sqlite, { historyId: "other-policy", policyId: "other-policy", policyDigest: "f".repeat(64) });
     const a = makeAsset({ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 100_000_000 } });
-    const pil = { score: 88, evidenceLevel: "strong", freshness: "current", reasons: [{ code: "bounded-mechanism-review", message: "Reviewed" }] };
-    const grades: CanonicalSafetyGradeRow[] = [{ id: a.id, symbol: a.symbol, grade: "A", score: 88, pillars: { backing: pil, exit: pil, control: pil }, reasonCodes: ["bounded-mechanism-review"], caps: [], bindingCap: null }];
+    const grades = [gradeRow(a.id, a.symbol, "A", 88, 88, ["bounded-mechanism-review"])];
     const tr = await colGrades(mkGradeCtx(db, [a], 100_000_000), grades, v9Id);
     expect(tr.value.gradeTransitions).toHaveLength(1);
     expect(tr.value.gradeTransitions?.[0]).toMatchObject({ historyId: "organic-current", model: "v9", symbol: "USDT", fromGrade: "B+", toGrade: "A", safetyScoreIdentity: { model: "v9", policyId: v9Id.policyId, evaluationBuildDigest: v9Id.evaluationBuildDigest, baseInputGenerationId: `report-cards-input:v1:${"d".repeat(64)}`, publicationGenerationId: "report-cards:v9:prior" }, currentPillars: { backing: { score: 88 }, exit: { score: 88 }, control: { score: 88 } } });
@@ -954,8 +991,7 @@ describe("daily digest Safety Score transitions", () => {
     insHist(sqlite, { historyId: "usdt-nr-to-b", stablecoinId: "usdt-tether", grade: "B", score: 42, prevGrade: "NR", prevScore: null });
     insHist(sqlite, { historyId: "usdc-b-plus-to-b", stablecoinId: "usdc-circle", grade: "B", score: 18, prevGrade: "B+", prevScore: 60 });
     const assets = [makeAsset({ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 1e9 } }), makeAsset({ id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 1e9 } })];
-    const pil = { score: 42, evidenceLevel: "strong", freshness: "current", reasons: [{ code: "bounded-mechanism-review", message: "Reviewed" }] };
-    const grades: CanonicalSafetyGradeRow[] = [{ id: "usdt-tether", symbol: "USDT", grade: "B", score: 42, pillars: { backing: pil, exit: pil, control: pil }, reasonCodes: [], caps: [], bindingCap: null }, { id: "usdc-circle", symbol: "USDC", grade: "B", score: 18, pillars: { backing: pil, exit: pil, control: pil }, reasonCodes: [], caps: [], bindingCap: null }];
+    const grades = [gradeRow("usdt-tether", "USDT", "B", 42, 42), gradeRow("usdc-circle", "USDC", "B", 18, 42)];
     const tr = await colGrades(mkGradeCtx(db, assets, 1e9), grades, v9Id);
     expect(tr.degradedReasons).toEqual([]);
     const cands = new Map(buildCands({ ...BASE, gradeTransitions: tr.value.gradeTransitions }).filter((c) => c.kind === "grade").map((c) => [c.id, c]));
@@ -1019,6 +1055,35 @@ describe("daily digest generation", () => {
   const reqBody = (i = 0) => jp(String(vm(fetchR).mock.calls[i]?.[1]?.body)) as { system: string; messages: Array<{ content: string }>; [key: string]: unknown };
   const expectNoSend = () => { expect(postTw).not.toHaveBeenCalled(); expect(enqTg).not.toHaveBeenCalled(); expect(delTg).not.toHaveBeenCalled(); };
 
+  function queueReplies(...replies: string[]) {
+    for (const reply of replies) vm(fetchR).mockResolvedValueOnce(mkStream(reply));
+  }
+
+  function depegCopy(price: string, bps = "150") {
+    return js({ ...jp(OK_TXT), text: `USDT trades at ${price}, ${bps} bps below peg.` });
+  }
+
+  function pendingDelivery(errorClass: "server_error" | "rate_limit", retryAfterSec: number | null) {
+    vm(delTg).mockResolvedValueOnce({
+      editionKey: "daily:2026-03-06", state: "pending", outcome: "pending",
+      chunksSent: 0, nextChunkIndex: 0, chunkCount: 1, errorClass, retryAfterSec,
+    });
+  }
+
+  function expectTweetImage(image: unknown) {
+    expect(postTw).toHaveBeenCalledWith(
+      expect.any(String), expect.any(String), expect.any(Object), expect.any(Number), image, null, expect.any(Object),
+    );
+  }
+
+  function expectPublished() {
+    expect(postTw).toHaveBeenCalledTimes(1);
+    expect(enqTg).toHaveBeenCalledTimes(1);
+  }
+
+  const scenarioBinds = () => insBinds(scen.db as MockD1Database);
+  const expectModelCalls = (count: number) => expect(fetchR).toHaveBeenCalledTimes(count);
+
   let scen: DailyDigestScenario;
   const invoke = (db = scen.db, force = false, creds: typeof CREDS | null = CREDS, tg: typeof TG | null = TG, prog?: (u: CronProgressUpdate) => Promise<void>) => genDigest(db, "anthropic-key", creds, force, tg, undefined, prog);
 
@@ -1050,7 +1115,7 @@ describe("daily digest generation", () => {
       expect(inp.depegSignalKeys).toEqual({ active: [`usdt-tether:${nowS() - 3600}:active`], resolved: [] });
       expect(meta).toMatchObject({ styleGateMode: "shadow", editorialStyleGate: { mode: "shadow", firstPassWouldBlock: false }, llm: { model: DIGEST_MODEL, maxTokens: 16000, attempts: [{ attemptNumber: 1, inputTokens: 1000, outputTokens: 500, httpStatus: 200 }] } });
       expect(body.messages[0].content).toContain("Safety Map census (current; depicts 2026-03-06 UTC)");
-      expect(postTw).toHaveBeenCalledTimes(1); expect(enqTg).toHaveBeenCalledTimes(1); expect(delTg).toHaveBeenCalledTimes(1);
+      expectPublished(); expect(delTg).toHaveBeenCalledTimes(1);
       expect(runTgPermit).toHaveBeenCalledWith(expect.objectContaining({ owner: "daily-digest", editionKey: "daily:2026-03-06" }));
       expect(fetchR).toHaveBeenCalledWith("https://api.anthropic.com/v1/messages", expect.objectContaining({ method: "POST", headers: expect.objectContaining({ "x-api-key": "anthropic-key" }) }), 0, { timeoutMs: 11 * 60_000, returnFinalResponse: true });
     });
@@ -1075,31 +1140,35 @@ describe("daily digest generation", () => {
 
     it("keeps soft quality findings publishable and gates daily mode independently", async () => {
       vm(fetchR).mockImplementation(async () => mkStream(SOFT_TXT));
-      const soft = await invoke(); expect(soft.itemCount).toBe(1); expect(soft.status, soft.metadata).toBeUndefined(); expect(fetchR).toHaveBeenCalledTimes(1); expect(postTw).toHaveBeenCalledTimes(1);
+      const soft = await invoke();
+      expect(soft.itemCount).toBe(1);
+      expect(soft.status, soft.metadata).toBeUndefined();
+      expectModelCalls(1);
+      expect(postTw).toHaveBeenCalledTimes(1);
       expect(bindJson(scen.db, 3).dataQuality.degradedSources).toContain("mint-burn-gauge-missing");
       resetWithDash();
       const shDb = scenDb(gateTbl({ daily: "shadow", weekly: "enforce" }));
-      expect((await invoke(shDb)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(1);
+      expect((await invoke(shDb)).itemCount).toBe(1); expectModelCalls(1);
       expect(bindJson(shDb, 5)).toMatchObject({ styleGateMode: "shadow", editorialStyleGate: { firstPassWouldBlock: true, retry: { outcome: "shadow-observed" } } });
       resetWithDash();
       const enDb = enforcedDigestDb();
-      expect((await invoke(enDb)).status).toBe("degraded"); expect(fetchR).toHaveBeenCalledTimes(2); expect(postTw).not.toHaveBeenCalled();
+      expect((await invoke(enDb)).status).toBe("degraded"); expectModelCalls(2); expect(postTw).not.toHaveBeenCalled();
       expect(bindJson(enDb, 5)).toMatchObject({ qualityGate: "blocked", styleGateMode: "enforce", editorialStyleGate: { retry: { attempted: true, outcome: "unresolved" } } });
     });
 
     it("publishes hard style copy only after one successful correction", async () => {
       const db = enforcedDigestDb();
-      vm(fetchR).mockResolvedValueOnce(mkStream(withDash(OK_TXT))).mockResolvedValueOnce(mkStream(OK_TXT));
-      expect((await invoke(db)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(2);
+      queueReplies(withDash(OK_TXT), OK_TXT);
+      expect((await invoke(db)).itemCount).toBe(1); expectModelCalls(2);
       expect(bindJson(db, 5)).toMatchObject({ editorialStyleGate: { firstPassWouldBlock: true, retry: { attempted: true, outcome: "resolved" } } });
-      expect(postTw).toHaveBeenCalledTimes(1); expect(enqTg).toHaveBeenCalledTimes(1);
+      expectPublished();
     });
 
     it("does not retry advisory style findings in enforce mode", async () => {
       const db = enforcedDigestDb(), adv = jp(OK_TXT);
       adv.text = "The plumbing flinched while USDT held near peg.";
-      vm(fetchR).mockResolvedValueOnce(mkStream(js(adv)));
-      expect((await invoke(db)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(1);
+      queueReplies(js(adv));
+      expect((await invoke(db)).itemCount).toBe(1); expectModelCalls(1);
       expect(bindJson(db, 5)).toMatchObject({ editorialStyleGate: { firstPassWouldBlock: false } }); expect(postTw).toHaveBeenCalledTimes(1);
     });
 
@@ -1110,41 +1179,49 @@ describe("daily digest generation", () => {
         const r = mkStream(withDash(OK_TXT));
         return budget === "time" ? r : new Response((await r.text()).replace('"output_tokens":500', '"output_tokens":17000'), { headers: { "Content-Type": "text/event-stream" } });
       });
-      expect((await invoke(db)).status).toBe("degraded"); expect(fetchR).toHaveBeenCalledTimes(1);
+      expect((await invoke(db)).status).toBe("degraded"); expectModelCalls(1);
       expect(bindJson(db, 5)).toMatchObject({ qualityGate: "blocked", editorialStyleGate: { firstPassWouldBlock: true, retry: { eligible: false, attempted: false, outcome: `skipped-${budget}-budget` } } });
       expectNoSend();
     });
 
     it("retries a bound numeric contradiction once and holds the unrepaired edition", async () => {
-      const bad = js({ ...jp(OK_TXT), text: "USDT trades at $0.90, 150 bps below peg." });
+      const bad = depegCopy("$0.90");
       vm(fetchR).mockImplementation(async () => mkStream(bad));
-      expect((await invoke()).status).toBe("degraded"); expect(fetchR).toHaveBeenCalledTimes(2);
+      expect((await invoke()).status).toBe("degraded"); expectModelCalls(2);
       expect(js(reqBody(1).messages)).toContain("price-bps-mismatch");
       expect(bindJson(scen.db, 5)).toMatchObject({ qualityGate: "blocked" }); expectNoSend();
     });
 
     it("publishes the corrected numeric copy after the bounded retry", async () => {
-      const r = jp(OK_TXT);
-      vm(fetchR).mockResolvedValueOnce(mkStream(js({ ...r, text: "USDT trades at $0.90, 150 bps below peg." }))).mockResolvedValueOnce(mkStream(js({ ...r, text: "USDT trades at $0.985, 150 bps below peg." })));
-      expect((await invoke()).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(2);
+      queueReplies(depegCopy("$0.90"), depegCopy("$0.985"));
+      expect((await invoke()).itemCount).toBe(1); expectModelCalls(2);
       expect(bindJson(scen.db, 5)).not.toMatchObject({ qualityGate: "blocked" });
-      expect(postTw).toHaveBeenCalledTimes(1); expect(insBinds(scen.db as MockD1Database)?.[1]).toBe("USDT trades at $0.985, 150 bps below peg."); expect(enqTg).toHaveBeenCalledTimes(1);
+      expect(postTw).toHaveBeenCalledTimes(1);
+      expect(scenarioBinds()?.[1]).toBe("USDT trades at $0.985, 150 bps below peg.");
+      expect(enqTg).toHaveBeenCalledTimes(1);
     });
 
     it.each([false, true])("binds an invented but self-consistent numeric pair to the observation; corrected=%s", async (ok) => {
-      const r = jp(OK_TXT), bad = js({ ...r, text: "USDT trades at $0.90, 1,000 bps below peg." }), fix = js({ ...r, text: "USDT trades at $0.99, 150 bps below peg." });
-      vm(fetchR).mockResolvedValueOnce(mkStream(bad)).mockResolvedValueOnce(mkStream(ok ? fix : bad));
-      const res = await invoke(); expect(fetchR).toHaveBeenCalledTimes(2); expect(js(reqBody(1).messages)).toContain("price-bps-observation-mismatch");
-      if (ok) { expect(res.itemCount).toBe(1); expect(insBinds(scen.db as MockD1Database)?.[1]).toBe("USDT trades at $0.99, 150 bps below peg."); expect(postTw).toHaveBeenCalledTimes(1); expect(enqTg).toHaveBeenCalledTimes(1); }
-      else { expect(res.status).toBe("degraded"); expect(bindJson(scen.db, 5)).toMatchObject({ qualityGate: "blocked" }); expectNoSend(); }
+      const bad = depegCopy("$0.90", "1,000");
+      queueReplies(bad, ok ? depegCopy("$0.99") : bad);
+      const res = await invoke(); expectModelCalls(2); expect(js(reqBody(1).messages)).toContain("price-bps-observation-mismatch");
+      if (ok) {
+        expect(res.itemCount).toBe(1);
+        expect(scenarioBinds()?.[1]).toBe("USDT trades at $0.99, 150 bps below peg.");
+        expectPublished();
+      } else {
+        expect(res.status).toBe("degraded");
+        expect(bindJson(scen.db, 5)).toMatchObject({ qualityGate: "blocked" });
+        expectNoSend();
+      }
     });
 
     it("repairs malformed model output once, but skips repair after the time budget is spent", async () => {
       const bad = '```json\n{"title":"Broken", "text":\n```';
-      vm(fetchR).mockResolvedValueOnce(mkStream(bad));
-      expect((await invoke()).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(2); expect(bindJson(scen.db, 5).llm.attempts).toHaveLength(2);
+      queueReplies(bad);
+      expect((await invoke()).itemCount).toBe(1); expectModelCalls(2); expect(bindJson(scen.db, 5).llm.attempts).toHaveLength(2);
       vm(fetchR).mockReset().mockImplementationOnce(async () => { vi.setSystemTime(new Date(Date.now() + ANTHROPIC_TIMEOUT_MS * 0.5 + 30_000)); return mkStream(bad); });
-      await invoke(); expect(fetchR).toHaveBeenCalledTimes(1);
+      await invoke(); expectModelCalls(1);
     });
 
     it("bounds both legs by one LLM deadline so a slow corrective leg cannot outlive the lease", async () => {
@@ -1155,7 +1232,7 @@ describe("daily digest generation", () => {
       const t0 = Date.now(); let ms: number | null = null;
       const gen = invoke().catch(() => undefined).finally(() => { ms = Date.now() - t0; });
       await started1; await vi.advanceTimersByTimeAsync(ANTHROPIC_TIMEOUT_MS - (Date.now() - t0)); await gen;
-      expect(fetchR).toHaveBeenCalledTimes(2); expect(ms).not.toBeNull(); expect(ms!).toBeLessThanOrEqual(ANTHROPIC_TIMEOUT_MS);
+      expectModelCalls(2); expect(ms).not.toBeNull(); expect(ms!).toBeLessThanOrEqual(ANTHROPIC_TIMEOUT_MS);
     });
 
     it("retries bounded HTTP failures and records the circuit outcome", async () => {
@@ -1163,7 +1240,7 @@ describe("daily digest generation", () => {
       vm(fetchR).mockImplementation(async () => { mark(); return new Response("anthropic overloaded", { status: 529 }); });
       const gen = expect(invoke()).rejects.toThrow("Claude API error 529: anthropic overloaded");
       await started1; await vi.runAllTimersAsync(); await gen;
-      expect(recOut).toHaveBeenCalledWith(scen.db, CIRCUIT_SOURCE.ANTHROPIC, false); expect(fetchR).toHaveBeenCalledTimes(3);
+      expect(recOut).toHaveBeenCalledWith(scen.db, CIRCUIT_SOURCE.ANTHROPIC, false); expectModelCalls(3);
     });
 
     it("handles missing keys, circuit open, refusal, and preflight cache gates", async () => {
@@ -1171,10 +1248,13 @@ describe("daily digest generation", () => {
       const r1 = await genDigest(scen.db, null, null, false, null, undefined, async (u) => { prog.push(u); });
       expect(r1).toMatchObject({ status: "skipped_neutral", itemCount: 0 }); expect(jp(r1.metadata!)).toEqual({ reason: "missing-api-key" });
       expect(prog).toEqual(expect.arrayContaining([expect.objectContaining({ stage: "preflight" }), expect.objectContaining({ stage: "skipped" })]));
-      expect(fetchR).not.toHaveBeenCalled(); expect(insBinds(scen.db as MockD1Database)).toBeUndefined();
+      expect(fetchR).not.toHaveBeenCalled(); expect(scenarioBinds()).toBeUndefined();
       vm(shouldFetch).mockResolvedValue(false); const cir = await invoke();
       expect(cir).toMatchObject({ status: "degraded", itemCount: 0 }); expect(jp(cir.metadata!)).toEqual({ reason: "anthropic-circuit-open" });
-      expect(fetchR).not.toHaveBeenCalled(); expect(insBinds(scen.db as MockD1Database)).toBeUndefined(); expect(postTw).not.toHaveBeenCalled(); expect(enqTg).not.toHaveBeenCalled();
+      expect(fetchR).not.toHaveBeenCalled();
+      expect(scenarioBinds()).toBeUndefined();
+      expect(postTw).not.toHaveBeenCalled();
+      expect(enqTg).not.toHaveBeenCalled();
       vm(shouldFetch).mockResolvedValue(true); vm(fetchR).mockResolvedValueOnce(mkRefusal());
       const ref = await invoke(); expect(ref).toMatchObject({ status: "degraded", itemCount: 0 }); expect(ref.metadata).toContain("anthropic-refusal"); expect(recOut).not.toHaveBeenCalled();
       vi.clearAllMocks(); vm(loadCache).mockResolvedValueOnce({ kind: "error", reason: "missing-cache", updatedAt: null });
@@ -1195,11 +1275,19 @@ describe("daily digest generation", () => {
 
     it("blocks unbound safety copy, then repairs it when the second response is clean", async () => {
       vm(loadSafe).mockResolvedValue({ kind: "error", reason: "v9-snapshot-unavailable", detail: "identity mismatch", snapshot: null });
-      const blk = await invoke(); expect(blk.status).toBe("degraded"); expect(bindJson(scen.db, 3).safetyScores).toBeUndefined(); expect(bindJson(scen.db, 5)).toMatchObject({ qualityGate: "blocked" }); expect(fetchR).toHaveBeenCalledTimes(2); expect(enqTg).not.toHaveBeenCalled();
+      const blk = await invoke();
+      expect(blk.status).toBe("degraded");
+      expect(bindJson(scen.db, 3).safetyScores).toBeUndefined();
+      expect(bindJson(scen.db, 5)).toMatchObject({ qualityGate: "blocked" });
+      expectModelCalls(2);
+      expect(enqTg).not.toHaveBeenCalled();
       const cleanExt = OK_EXT.replace("Safety scores stayed A for USDT and USDC, ", "The fixture's primary risk inputs were unchanged, ");
       vi.clearAllMocks(); const repDb = mkScen().db;
       vm(fetchR).mockReset().mockResolvedValueOnce(mkStream(OK_TXT)).mockResolvedValueOnce(mkStream(js({ ...jp(OK_TXT), extended: cleanExt })));
-      expect((await invoke(repDb)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(2); expect(insBinds(repDb)?.[4]).toBe(cleanExt); expect(bindJson(repDb, 5)).not.toMatchObject({ qualityGate: "blocked" });
+      expect((await invoke(repDb)).itemCount).toBe(1);
+      expectModelCalls(2);
+      expect(insBinds(repDb)?.[4]).toBe(cleanExt);
+      expect(bindJson(repDb, 5)).not.toMatchObject({ qualityGate: "blocked" });
       expect(enqTg).toHaveBeenCalledWith(repDb, expect.objectContaining({ extended: cleanExt }), undefined); expect(delTg).toHaveBeenCalledTimes(1);
     });
 
@@ -1209,7 +1297,7 @@ describe("daily digest generation", () => {
       vm(prepApp).mockRejectedValueOnce(new Error("appendix store down")); expect((await invoke()).itemCount).toBe(1);
       const rec = await invoke(); expect(rec.status, rec.metadata).toBeUndefined();
       vm(postTw).mockRejectedValueOnce(new Error("twitter down")); vm(delTg).mockRejectedValueOnce(new Error("telegram down"));
-      expect(await invoke()).toMatchObject({ itemCount: 1, status: "degraded" }); expect(insBinds(scen.db as MockD1Database)).toBeDefined();
+      expect(await invoke()).toMatchObject({ itemCount: 1, status: "degraded" }); expect(scenarioBinds()).toBeDefined();
     });
 
     it.each([
@@ -1247,7 +1335,7 @@ describe("daily digest generation", () => {
     it("isolates an editorially unsafe wrapper and preserves a literal cemetery appendix", async () => {
       vm(prepApp).mockResolvedValueOnce({ ...scen.deliveryMocks.appendices, appendixHtml: "This wrapper is safe.", metadata: { ...scen.deliveryMocks.appendices.metadata, hasAppendix: true, trackedDetected: 1 } });
       const w = await invoke(scen.db, false, CREDS, TG);
-      expect(fetchR).toHaveBeenCalledTimes(1); expect(enqTg).not.toHaveBeenCalled();
+      expectModelCalls(1); expect(enqTg).not.toHaveBeenCalled();
       expect(jp(String(w.metadata)).channels.telegram).toMatchObject({ status: "skipped: editorial-style-wrapper", disposition: "terminal-unsent" });
       vi.clearAllMocks(); vm(prepApp).mockResolvedValueOnce({ ...scen.deliveryMocks.appendices, appendixHtml: "<b>New Cemetery Entries</b>\n\nThe market has finished another obituary for us.", metadata: { ...scen.deliveryMocks.appendices.metadata, hasAppendix: true, cemeteryDetected: 1 } });
       const c = await invoke(scen.db, false, null, TG); expect(c.itemCount).toBe(1); expect(enqTg).toHaveBeenCalledTimes(1); expect(jp(String(c.metadata)).channels.telegram.disposition).toBe("delivered");
@@ -1265,7 +1353,8 @@ describe("daily digest generation", () => {
       const res = await genDigest(scen.db, "anthropic-key", null, false, null, undefined, undefined, { twitterMissing: ["TWITTER_API_KEY", "TWITTER_API_SECRET"], telegramMissing: ["TELEGRAM_BOT_TOKEN"] });
       expect(res.status).toBe("degraded"); expect(jp(res.metadata!)).toMatchObject({ channels: { twitter: { status: "skipped: no-creds", missingCredentialNames: ["TWITTER_API_KEY", "TWITTER_API_SECRET"] }, telegram: { status: "no-creds", missingCredentialNames: ["TELEGRAM_BOT_TOKEN"] } } });
       vm(resMap).mockResolvedValueOnce({ kind: "unavailable", reason: "manifest-too-old" });
-      expect((await invoke()).itemCount).toBe(1); expect(postTw).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.any(Object), expect.any(Number), null, null, expect.any(Object));
+      expect((await invoke()).itemCount).toBe(1);
+      expectTweetImage(null);
       vm(resMap).mockResolvedValueOnce({ kind: "unavailable", reason: "image-http-404" }); expect((await invoke(scen.db, true)).itemCount).toBe(1);
     });
 
@@ -1273,7 +1362,7 @@ describe("daily digest generation", () => {
       vm(loadSafe).mockResolvedValue({ kind: "error", reason: "v9-snapshot-unavailable", detail: "identity mismatch", snapshot: null });
       vm(fetchR).mockImplementation(async () => mkStream(SAFE_FREE)); vm(resMap).mockResolvedValueOnce(validMap());
       const res = await invoke(scen.db, false, CREDS, TG); expect(res.status).toBe("degraded"); expect(res.metadata).not.toContain("unbound-safety-copy");
-      expect(postTw).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.any(Object), expect.any(Number), expect.stringContaining("date=2026-03-06"), null, expect.any(Object));
+      expectTweetImage(expect.stringContaining("date=2026-03-06"));
       expect(enqTg).toHaveBeenCalledWith(scen.db, expect.objectContaining({ mapImageUrl: expect.stringContaining("date=2026-03-06"), safetyContext: expect.objectContaining({ status: "unavailable" }) }), undefined);
     });
   });
@@ -1299,7 +1388,8 @@ describe("daily digest generation", () => {
     it("keeps Telegram's immutable edition and retryable states durable", async () => {
       await invoke(scen.db, false, null, TG);
       expect(enqTg).toHaveBeenCalledWith(scen.db, expect.objectContaining({ editionKey: "daily:2026-03-06", digestKind: "daily", targetChatId: "tg-chat", title: "Calm Drift", extended: OK_EXT, editionNumber: 1 }), undefined);
-      vi.clearAllMocks(); vm(delTg).mockResolvedValueOnce({ editionKey: "daily:2026-03-06", state: "pending", outcome: "pending", chunksSent: 0, nextChunkIndex: 0, chunkCount: 1, errorClass: "rate_limit", retryAfterSec: 45 });
+      vi.clearAllMocks();
+      pendingDelivery("rate_limit", 45);
       expect((await invoke()).metadata).toContain("telegram: failed:");
       vi.clearAllMocks(); vm(enqTg).mockRejectedValueOnce(new Error("outbox down")); await expect(invoke()).rejects.toThrow("Telegram daily digest outbox write failed"); expect(delTg).not.toHaveBeenCalled();
       vi.clearAllMocks(); vm(enqTg).mockResolvedValueOnce({ created: false, payloadMatched: false, editionKey: "daily:2026-03-06", state: "pending", chunks: ["previous exact edition"] });
@@ -1312,7 +1402,7 @@ describe("daily digest generation", () => {
       const res = await invoke(scen.db, true); expect(res.status, res.metadata).toBeUndefined(); expect(res.metadata).toContain("telegram: skipped: already-sent");
       const successActions = [{ key: "telegram:cemetery-snapshot", value: '["terrausd"]' }];
       vm(prepApp).mockResolvedValueOnce({ ...scen.deliveryMocks.appendices, appendixHtml: "<b>New Cemetery Entries</b>", metadata: { ...scen.deliveryMocks.appendices.metadata, hasAppendix: true, cemeteryDetected: 1 }, successActions });
-      vm(delTg).mockResolvedValueOnce({ editionKey: "daily:2026-03-06", state: "pending", outcome: "pending", chunksSent: 0, nextChunkIndex: 0, chunkCount: 1, errorClass: "server_error", retryAfterSec: null });
+      pendingDelivery("server_error", null);
       expect((await invoke()).metadata).toContain("telegram: failed:"); expect(enqTg).toHaveBeenCalledWith(scen.db, expect.objectContaining({ successActions }), undefined);
     });
 
@@ -1340,7 +1430,7 @@ describe("daily digest generation", () => {
       const map = validMap(); vm(resMap).mockResolvedValueOnce(map);
       vm(prepApp).mockResolvedValue({ ...scen.deliveryMocks.appendices, appendixHtml: "<b>Tracking Changes</b>\nNewly tracked: USDC", successActions: [{ key: "telegram:tracked-stablecoins-snapshot", value: '["usdc-circle"]' }], metadata: { ...scen.deliveryMocks.appendices.metadata, hasAppendix: true, trackedDetected: 1 } });
       await invoke();
-      const binds = insBinds(scen.db as MockD1Database)!, orig = vm(enqTg).mock.calls[0]![1];
+      const binds = scenarioBinds()!, orig = vm(enqTg).mock.calls[0]![1];
       vi.clearAllMocks();
       const db = mockD1([first("SELECT generated_at, digest_text, digest_title, digest_extended, digest_meta, input_data FROM daily_digest", { generated_at: binds[0], digest_text: binds[1], digest_title: binds[2], input_data: binds[3], digest_extended: binds[4], digest_meta: binds[5] }), { match: "SELECT COUNT(*) as cnt FROM daily_digest", rows: [{ cnt: 1 }] }, first("SELECT state FROM telegram_digest_outbox", null)]);
       await resDigest(db, null, TG, map);

@@ -117,16 +117,16 @@ describe("fetchWithRetry", () => {
     }
   });
 
-  it("forwards consumed/rejected intake for every retry attempt", async () => {
+  it("reports rejected intake once without retrying oversized bodies", async () => {
     const onBodyRead = vi.fn();
     vi.stubGlobal("fetch", vi.fn()
       .mockResolvedValueOnce(new Response("12345"))
       .mockResolvedValueOnce(new Response("{}")));
     const result = await fetchJsonWithRetry("https://example.test", undefined, 1, { maxResponseBytes: 4, onBodyRead });
-    expect(result?.body).toEqual({});
+    expect(result).toBeNull();
+    expect(fetch).toHaveBeenCalledOnce();
     expect(onBodyRead.mock.calls.map(([value]) => value)).toEqual([
       { intakeBytes: 5, declaredBytes: null, limitBytes: 4, outcome: "rejected" },
-      { intakeBytes: 2, declaredBytes: null, limitBytes: 4, outcome: "accepted" },
     ]);
   });
 
@@ -494,93 +494,23 @@ describe("fetchWithRetry", () => {
   it.each([
     ["JSON", fetchJsonWithRetry],
     ["text", fetchTextWithRetry],
-  ])("retries and rejects declared %s bodies above the configured limit", async (_label, fetchBody) => {
-    const attempts: Array<ReturnType<typeof streamedResponse>> = [];
-    const fetchMock = mockFetch([{
-      match: () => true,
-      respond: () => {
-        const attempt = streamedResponse([encode("{}")], { "Content-Length": "6" });
-        attempts.push(attempt);
-        return attempt.response;
-      },
-    }]);
+  ])("stops after the first oversized %s response", async (_label, fetchBody) => {
     const warnSpy = silenceWarn();
-
     try {
-      const result = await fetchBody(
-        "https://example.com/declared-overflow",
-        undefined,
-        1,
-        { maxResponseBytes: 5 },
-      );
-
-      expect(result).toBeNull();
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(attempts.every((attempt) => attempt.cancel.mock.calls.length === 1)).toBe(true);
-      expect(warnRecords(warnSpy)).toContainEqual(expect.objectContaining({
-        event: "fetch_retry_attempt_failed",
-        errorName: "ResponseBodyTooLargeError",
-        metadata: expect.objectContaining({ maxBytes: 5, observedBytes: 6 }),
-      }));
-    } finally {
-      warnSpy.mockRestore();
-    }
-  });
-
-  it("retries and rejects a chunked JSON body instead of parsing a partial payload", async () => {
-    const attempts: Array<ReturnType<typeof streamedResponse>> = [];
-    const fetchMock = mockFetch([{
-      match: () => true,
-      respond: () => {
-        const attempt = streamedResponse([encode('{"ok":"'), encode("overflow"), encode('"}')]);
-        attempts.push(attempt);
-        return attempt.response;
-      },
-    }]);
-    const warnSpy = silenceWarn();
-
-    try {
-      const result = await fetchJsonWithRetry(
-        "https://example.com/chunked.json",
-        undefined,
-        1,
-        { maxResponseBytes: 10 },
-      );
-
-      expect(result).toBeNull();
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(attempts.every((attempt) => attempt.cancel.mock.calls.length === 1)).toBe(true);
-      expect(warnRecords(warnSpy).filter((record) =>
-        record.errorName === "ResponseBodyTooLargeError"
-      )).toHaveLength(2);
-    } finally {
-      warnSpy.mockRestore();
-    }
-  });
-
-  it("retries and rejects a chunked text body above the configured limit", async () => {
-    const attempts: Array<ReturnType<typeof streamedResponse>> = [];
-    const fetchMock = mockFetch([{
-      match: () => true,
-      respond: () => {
-        const attempt = streamedResponse([encode("abcd"), encode("ef")]);
-        attempts.push(attempt);
-        return attempt.response;
-      },
-    }]);
-    const warnSpy = silenceWarn();
-
-    try {
-      const result = await fetchTextWithRetry(
-        "https://example.com/chunked.txt",
-        undefined,
-        1,
-        { maxResponseBytes: 5 },
-      );
-
-      expect(result).toBeNull();
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(attempts.every((attempt) => attempt.cancel.mock.calls.length === 1)).toBe(true);
+      for (const declared of [true, false]) {
+        const { response, cancel } = declared
+          ? streamedResponse([encode("{}")], { "Content-Length": "6" })
+          : streamedResponse([encode('{"a":'), encode("1"), encode("}")]);
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+        expect(await fetchBody("https://example.com", undefined, 2, { maxResponseBytes: 5 })).toBeNull();
+        expect(fetch).toHaveBeenCalledOnce();
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(warnRecords(warnSpy)).toEqual([expect.objectContaining({
+          event: "fetch_retry_attempt_failed", errorName: "ResponseBodyTooLargeError",
+          metadata: expect.objectContaining({ maxBytes: 5, observedBytes: 6 }),
+        })]);
+        warnSpy.mockClear();
+      }
     } finally {
       warnSpy.mockRestore();
     }

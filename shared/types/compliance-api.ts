@@ -28,6 +28,7 @@ const ComplianceApiRegimeGeniusSchema = z.object({
 });
 
 export const ComplianceApiMicaSchema = z.object({
+  reviewedAt: z.iso.date().optional(),
   status: z.enum(MICA_STATUS_VALUES),
   tokenType: z.enum(MICA_TOKEN_TYPE_VALUES).nullable(),
   authorizationType: z.enum(MICA_AUTHORIZATION_TYPE_VALUES).nullable(),

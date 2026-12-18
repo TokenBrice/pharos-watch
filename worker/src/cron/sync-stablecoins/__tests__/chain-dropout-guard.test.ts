@@ -512,7 +512,9 @@ describe("chain dropout guard", () => {
       },
     };
 
-    const result = await runGuard(asset, { now, state });
+    const result = await runGuard(asset, { now, state, fxFallbackRates: { peggedEUR: 1.12 } });
+    if (peg === "peggedEUR") expect(mocks.nativeAggregate).toHaveBeenCalledWith(
+      expect.objectContaining({ id }), 1.12, expect.any(Map), undefined);
 
     expect(result.quarantinedAssetIds).toEqual([id]);
     expect(asset).toMatchObject(restoredGuard("quarantined"));

@@ -106,10 +106,10 @@ describe("tracked holder source contracts", () => {
       expect(onOutcome).toHaveBeenCalledTimes(readers.length);
       const row = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(MORPHO_RATE_LIMIT_CACHE_KEY).first<{ value: string }>();
       expect(parseMorphoRateLimitBackoff(row?.value, startSec)).toMatchObject({
-        origin: "yield-direct", source: "retry-after", backoffUntilSec: startSec + 604800,
+        origin: "yield-direct", source: "retry-after", backoffUntilSec: startSec + 21_600,
       });
-      clock.mockReturnValue((startSec + 604800) * 1000);
-      await readers[0]!.run({ db, startSec: startSec + 604800 });
+      clock.mockReturnValue((startSec + 21_600) * 1000);
+      await readers[0]!.run({ db, startSec: startSec + 21_600 });
       expect(request).toHaveBeenCalledTimes(2);
     } finally {
       request.mockRestore();

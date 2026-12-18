@@ -147,13 +147,18 @@ function createClaimToken(nowSec: number): string {
   return cryptoObj?.randomUUID?.() ?? `${nowSec}:${Math.random().toString(36).slice(2)}`;
 }
 
-async function claimDelivery(
+export function weeklyTwitterMarkerKey(date: string): string {
+  return `weekly-recap:twitter-sent:${date}`;
+}
+
+export async function queueTwitterDigestDelivery(
   db: D1Database,
   key: string,
   editionNumber: number | null,
   nowSec: number,
   signal?: AbortSignal,
-): Promise<{ record: TwitterDigestDeliveryRecord; value: string } | TwitterDigestLedgerResult> {
+) {
+  throwIfAborted(signal);
   const queued: TwitterDigestDeliveryRecord = {
     schemaVersion: 1,
     state: "queued",
@@ -172,9 +177,20 @@ async function claimDelivery(
     signal,
   );
 
+  return { queued, queuedValue, inserted: Number(insert.meta.changes ?? 0) === 1 };
+}
+
+async function claimDelivery(
+  db: D1Database,
+  key: string,
+  editionNumber: number | null,
+  nowSec: number,
+  signal?: AbortSignal,
+): Promise<{ record: TwitterDigestDeliveryRecord; value: string } | TwitterDigestLedgerResult> {
+  const { queued, queuedValue, inserted } = await queueTwitterDigestDelivery(db, key, editionNumber, nowSec, signal);
   let candidate = queued;
   let candidateValue = queuedValue;
-  if (Number(insert.meta.changes ?? 0) === 0) {
+  if (!inserted) {
     const row = await runWithOverloadRetry(() =>
       db
         .prepare("SELECT value FROM cache WHERE key = ?")

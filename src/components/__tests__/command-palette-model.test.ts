@@ -204,6 +204,12 @@ describe("command palette action helpers", () => {
     removeFromWatchlist: vi.fn(), clearWatchlist: vi.fn(),
   });
 
+  it("asks for an explicit ID before running an ambiguous command", () => {
+    const parsed = parsePaletteInput("portfolio USDC USDS DAI");
+    expect(buildVerbPreview(parsed)).toMatchObject({ runnable: false, sublabel: expect.stringContaining("usds-sky") });
+    expect(executeParsedVerb(parsed, makeExecutor())).toBe(false);
+  });
+
   it("clamps selected index when the result set shrinks or empties", () => {
     expect(clampCommandPaletteSelectedIndex(4, 2)).toBe(1);
     expect(clampCommandPaletteSelectedIndex(1, 0)).toBe(0);

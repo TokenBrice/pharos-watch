@@ -170,7 +170,7 @@ function resolvePoolShapeFamily(poolType?: string | null, protocol?: string | nu
   if (normalized === "aero-stable") return "generic";
   // Aero Slipstream rows (direct `aero-slipstream-<fee>`, DefiLlama
   // `aero-slipstream`) are concentrated liquidity, never the basic family.
-  if (normalized.startsWith("aero-slipstream")) return "concentrated";
+  if (normalized.startsWith("aero-slipstream") || normalized.startsWith("aerodrome-slipstream")) return "concentrated";
   if (normalized.includes("orderbook")) return "orderbook";
   if (normalized.includes("weighted")) {
     // DL Balancer V3 rows often omit the stable subtype in `project`, so the

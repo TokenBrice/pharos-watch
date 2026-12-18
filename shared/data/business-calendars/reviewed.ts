@@ -21,10 +21,17 @@ const tables: ReviewedBusinessCalendar[] = [
   },
   {
     id: "brazil-b3-national", timezone: "America/Sao_Paulo",
-    coverage: { from: "2026-01-01", to: "2026-12-31" }, weekendDays: [0, 6],
-    holidays: ["2026-01-01", "2026-02-16", "2026-02-17", "2026-04-03", "2026-04-21", "2026-05-01", "2026-06-04", "2026-09-07", "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-24", "2026-12-25", "2026-12-31"],
-    sourceUrls: ["https://www.b3.com.br/data/files/93/65/8E/25/9FE9B9109B5E99B9AC094EA8/CL%20003-2026-VNC%20ERRATA_CALENDARIO%20DE%20FERIADOS%20EM%202026%20E%20FUNCIONAMENTO%20DA%20B3%20EM%2018022026%20QUARTAFEIRA%20DE%20CINZAS_EN.pdf"], reviewedAt: "2026-10-05",
-    notes: "B3 national banking/settlement calendar, including Carnival and Corpus Christi; Christmas Eve/New Year's Eve conservatively excluded for bank-delivered cash and centrally cleared settlement. November 15 is a Sunday national holiday. Ash Wednesday retains a settlement day; local Sao Paulo holidays are not B3 closures. No 2027 calendar has been reviewed.",
+    coverage: { from: "2026-01-01", to: "2027-12-31" }, weekendDays: [0, 6],
+    holidays: [
+      "2026-01-01", "2026-02-16", "2026-02-17", "2026-04-03", "2026-04-21", "2026-05-01", "2026-06-04", "2026-09-07", "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-24", "2026-12-25", "2026-12-31",
+      "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26", "2027-04-21", "2027-05-01", "2027-05-27", "2027-09-07", "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-24", "2027-12-25", "2027-12-31",
+    ],
+    sourceUrls: [
+      "https://www.b3.com.br/data/files/93/65/8E/25/9FE9B9109B5E99B9AC094EA8/CL%20003-2026-VNC%20ERRATA_CALENDARIO%20DE%20FERIADOS%20EM%202026%20E%20FUNCIONAMENTO%20DA%20B3%20EM%2018022026%20QUARTAFEIRA%20DE%20CINZAS_EN.pdf",
+      "https://www.anbima.com.br/feriados/fer_nacionais/2027.asp",
+      "https://b3.com.br/pt_br/solucoes/plataformas/puma-trading-system/para-participantes-e-traders/calendario-de-negociacao/",
+    ], reviewedAt: "2026-12-18",
+    notes: "B3 national banking/settlement calendar, including Carnival and Corpus Christi; Christmas Eve/New Year's Eve conservatively excluded for bank-delivered cash and centrally cleared settlement. Ash Wednesday retains a settlement day; local Sao Paulo holidays are not B3 closures.",
   },
   {
     id: "us-federal-reserve", timezone: "America/New_York",
@@ -38,10 +45,16 @@ const tables: ReviewedBusinessCalendar[] = [
   },
   {
     id: "frankfurt-banking-target", timezone: "Europe/Berlin",
-    coverage: { from: "2026-01-01", to: "2026-12-31" }, weekendDays: [0, 6],
-    holidays: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-25", "2026-06-04", "2026-10-03", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],
-    sourceUrls: ["https://www.bundesbank.de/resource/blob/764518/84d26dc9e3e0cc1e6e3042290df060ff/472B63F073F071307366337C94F8C870/feiertage-in-deutschland-1-data.pdf"], reviewedAt: "2026-10-05",
-    notes: "Union of TARGET, Germany-wide, Hesse and Bundesbank non-business days. Midas' Frankfurt banks/clearing-system definition is not a Liechtenstein calendar; unidentified relevant commercial banks or clearing systems are still conditional gates. No 2027 calendar has been reviewed.",
+    coverage: { from: "2026-01-01", to: "2027-12-31" }, weekendDays: [0, 6],
+    holidays: [
+      "2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-25", "2026-06-04", "2026-10-03", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31",
+      "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-17", "2027-05-27", "2027-10-03", "2027-12-24", "2027-12-25", "2027-12-26", "2027-12-31",
+    ],
+    sourceUrls: [
+      "https://www.ecb.europa.eu/ecb/contacts/working-hours/html/index.en.html",
+      "https://www.bundesbank.de/resource/blob/764518/3629a4cd43381209f860d4e5a190fede/472B63F073F071307366337C94F8C870/feiertage-in-deutschland-1-data.pdf",
+    ], reviewedAt: "2026-12-18",
+    notes: "Union of TARGET, Germany-wide, Hesse and Bundesbank non-business days. Midas' Frankfurt banks/clearing-system definition is not a Liechtenstein calendar; unidentified relevant commercial banks or clearing systems are still conditional gates.",
   },
   {
     id: "hong-kong-banking", timezone: "Asia/Hong_Kong",

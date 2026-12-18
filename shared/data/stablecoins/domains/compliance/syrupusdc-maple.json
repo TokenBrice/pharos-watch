@@ -53,7 +53,7 @@
     "daspOfferSaleStatus": "not-applicable",
     "notes": "GENIUS scope was assessed explicitly because syrupUSDC is a prominent dollar-denominated asset that can be confused with a payment stablecoin. Its yield-bearing lending-receipt and DeFi-collateral structure supports the conservative non-payment-token classification.",
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "references": [
       {
         "label": "GENIUS Act enacted text: payment stablecoin definition",

@@ -38,6 +38,7 @@ export const BUILD_ID_INPUT_FILES = [
  */
 const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/annotations",
+  "shared/data/failure-scenario-documents.json",
   "shared/data/methodology-changelogs/blacklist-tracker",
   "shared/data/methodology-changelogs/chain-health",
   "shared/data/methodology-changelogs/depeg-dews",

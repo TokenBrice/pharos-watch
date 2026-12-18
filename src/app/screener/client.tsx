@@ -10,7 +10,9 @@ import { getSupplyChangePercent } from "@/components/stablecoin-directory/stable
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { logosById } from "@/lib/logos";
 import { usePegSummary, useReportCardsV9Table, useStressSignals, useDexLiquidityTable } from "@/hooks/api-hooks";
-import { useSort } from "@/hooks/use-sort";
+import { getNextSortState } from "@/hooks/use-sort";
+import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useCoinStates } from "@/hooks/use-coin-states";
 import { buildQueryFreshnessGroup } from "@/lib/query-refetch-group";
@@ -181,13 +183,16 @@ export function ScreenerClient() {
     window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
   }, [hasHydrated]);
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const { searchParams, replaceParams, getParam, setParam } = useUrlFilters();
+  const { searchInput, setSearchInput, deferredSearch } = useUrlSearchSync("screener", { getParam, setParam });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const resetFilters = useCallback(() => {
-    setSearchQuery("");
-    setFilters(SCREENER_FILTER_DEFAULTS);
-  }, [setFilters]);
+    setSearchInput("");
+    replaceParams((params) => {
+      for (const key of [...Object.keys(SCREENER_URL_SCHEMA), "q", "sort", "dir"]) params.delete(key);
+    });
+  }, [replaceParams, setSearchInput]);
 
   const handleToggleSelect = useCallback((coinId: string) => {
     setSelectedIds((prev) => (prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]));
@@ -300,7 +305,7 @@ export function ScreenerClient() {
     // Deadline states wait for the visitor's day clock: loading until then, never zero matches.
     clock: { loading: !clockReady, hasData: clockReady },
   });
-  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const normalizedSearch = deferredSearch.trim().toLowerCase();
   const filteredRows = useMemo(() => {
     if (scoreFilterDataState !== "ready") return [];
     const base = applyFilters(allRows, filters);
@@ -325,7 +330,19 @@ export function ScreenerClient() {
         row.id.toLowerCase().includes(normalizedSearch),
     ).length;
   }, [allRows, filteredRows.length, filters, normalizedSearch, scoreFilterDataState]);
-  const { sortKey, sortDirection, toggleSort, getAriaSortValue } = useSort<ScreenerSortKey>("safetyScore", "desc");
+  const sortKeys: ScreenerSortKey[] = ["name", "supply", "pegScore", "dewsScore", "liquidityScore", "safetyScore", "mintAuthorityScore"];
+  const sortKey = sortKeys.find((key) => key === searchParams.get("sort")) ?? "safetyScore";
+  const sortDirection = searchParams.get("dir") === "asc" ? "asc" : "desc";
+  const toggleSort = (key: ScreenerSortKey) => {
+    const next = getNextSortState({ key: sortKey, direction: sortDirection }, key);
+    replaceParams((params) => {
+      if (next.key === "safetyScore") params.delete("sort");
+      else params.set("sort", next.key);
+      if (next.direction === "desc") params.delete("dir");
+      else params.set("dir", next.direction);
+    });
+  };
+  const getAriaSortValue = (key: string) => key !== sortKey ? "none" : sortDirection === "asc" ? "ascending" : "descending";
   const sortedRows = useMemo(
     () => sortScreenerRows(filteredRows, sortKey, sortDirection),
     [filteredRows, sortKey, sortDirection],
@@ -426,8 +443,8 @@ export function ScreenerClient() {
     <div className="space-y-4">
       <ScreenerToolbar
         filters={filters}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        searchQuery={searchInput}
+        onSearchChange={setSearchInput}
         matchingRows={matchingRows}
         totalRows={totalRows}
         fundCount={SCREENABLE_FUND_COUNT}

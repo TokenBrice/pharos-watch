@@ -43,7 +43,12 @@ export function assessCapturedDexGeneration(
     dexCaptureAgeSec: capturedDexUpdatedAt === null ? null : nowSec - capturedDexUpdatedAt,
     dexCaptureMaxAgeSec: DEX_LIQUIDITY_EVIDENCE_MAX_AGE_SEC,
   };
-  if (fixedInput.dexGenerationId === live.generationId) return { ...evidence, verdict: "current" as const, admitted: true };
+  if (fixedInput.dexGenerationId === live.generationId) {
+    if (evidence.stablecoinsCaptureAgeSec < 0 || (evidence.dexCaptureAgeSec !== null && evidence.dexCaptureAgeSec < 0)) {
+      return { ...evidence, verdict: "future-dated" as const, admitted: false };
+    }
+    return { ...evidence, verdict: "current" as const, admitted: true };
+  }
   const wellFormed = (generationId: string, updatedAt: number | null): updatedAt is number =>
     updatedAt !== null && Number.isSafeInteger(updatedAt) && generationId === `dex-liquidity-${updatedAt}`;
   const verdict = !wellFormed(fixedInput.dexGenerationId, capturedDexUpdatedAt) ||

@@ -280,7 +280,7 @@ function buildYieldRowFacet(
   consolidatedVariants: readonly YieldConsolidatedVariant[] = [],
 ): YieldRowFacet {
   const sourceDepthLens = getSourceDepthLens(row);
-  const inWatchlist = watchlistIds?.has(row.id) ?? false;
+  const inWatchlist = Boolean(watchlistIds && (watchlistIds.has(row.id) || consolidatedVariants.some(({ id }) => watchlistIds.has(id))));
   const sourceChanged = row.provenance?.sourceSwitch === true;
   const coinStates = resolveYieldRowCoinStates(row, statesById, consolidatedVariants);
   const meta = TRACKED_META_BY_ID.get(row.id);

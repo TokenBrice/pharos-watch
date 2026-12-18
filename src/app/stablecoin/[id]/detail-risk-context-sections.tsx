@@ -1,22 +1,15 @@
 "use client";
 
+import { oracleModuleSize } from "@/components/stablecoin-detail/oracle-module-size";
+import { useDetailRail } from "@/hooks/use-is-mobile";
 import { Suspense, type ReactNode, type Ref } from "react";
 import { ChartPie, Unlink } from "lucide-react";
 import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { AccessPosturePanel } from "@/components/stablecoin-detail/access-posture-panel";
-import { BACKING_METRICS_ANCHOR_ID, BackingMetricsCard } from "@/components/stablecoin-detail/backing-metrics-card";
-import { BridgingDeploymentsModule } from "@/components/stablecoin-detail/bridging-card";
 import { CustodyModule } from "@/components/stablecoin-detail/custody-card";
 import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
-import { FailureScenarioModule } from "@/components/stablecoin-detail/failure-scenario/failure-scenario-module";
 import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
-import { FreezeSeizureModule } from "@/components/stablecoin-detail/freeze-seizure-card";
 import { DependencyContextShell } from "@/components/stablecoin-detail/dependency-context-shell";
-import { MintAuthoritySection } from "@/components/stablecoin-detail/mint-authority-section";
-import {
-  OracleLiquidationSection,
-  oracleModuleSize,
-} from "@/components/stablecoin-detail/oracle-liquidation-section";
 import { NoHolderRouteSection } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { RegulatoryStandingCard } from "@/components/stablecoin-detail/regulatory-standing-card";
 import type {
@@ -43,6 +36,12 @@ import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-clien
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { resolveMechanismArchetype } from "@shared/lib/classification";
 import {
+  BackingMetricsCard,
+  BridgingDeploymentsModule,
+  FailureScenarioModule,
+  FreezeSeizureModule,
+  MintAuthoritySection,
+  OracleLiquidationSection,
   ContagionSnapshot,
   DEWSDetail,
   FlowsSection,
@@ -239,6 +238,11 @@ function BoardTileGrid({
   twins?: readonly BoardTile[];
   rows: readonly BoardRow[];
 }) {
+  const rail = useDetailRail();
+  if (rail) {
+    twins = [];
+    rows = rows.filter((row) => !row.belowXlOnly);
+  }
   if (tiles.length === 0 && twins.length === 0 && rows.length === 0) return null;
   const placements = resolveBoardGridPlacement(tiles.length, twins.length);
   const items = [...tiles, ...twins];
@@ -280,7 +284,7 @@ function BackingBoard({ shared, visibility }: { shared: DetailSharedModules; vis
     ? [{
         key: "backing-metrics",
         render: (stripForm) => (
-          <BackingMetricsCard view={backingMetrics} id={BACKING_METRICS_ANCHOR_ID} stripForm={stripForm} />
+          <BackingMetricsCard view={backingMetrics} id="collateralization" stripForm={stripForm} />
         ),
       }]
     : [];
@@ -310,6 +314,7 @@ function ExitBoard({
   const routePlaceholder = viewModel.redemptionBackstop
     ? <Skeleton id="redemption" className="h-[320px] w-full rounded-xl" />
     : <NoHolderRouteSection coinId={viewModel.coin.id} />;
+  const rail = useDetailRail();
   return (
     <PillarBoard id="exit-evidence" title="Exit evidence" visibility={visibility}>
       {shared.redemptionEvidence.kind === "route" ? (
@@ -362,7 +367,7 @@ function ExitBoard({
       ) : null}
       {/* The xl rail carries the Access posture card; below xl this strip
           keeps it with the exit evidence it scores. */}
-      <AccessPosturePanel variant="strip" className="xl:hidden" rows={shared.accessRows} review={transferReview} />
+      {!rail && <AccessPosturePanel variant="strip" className="xl:hidden" rows={shared.accessRows} review={transferReview} />}
     </PillarBoard>
   );
 }

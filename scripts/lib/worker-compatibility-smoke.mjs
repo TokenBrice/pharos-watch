@@ -16,16 +16,19 @@ export function isolatedSmokeConfig(source, sourcePath, entryPath, date) {
   const root = dirname(sourcePath);
   const values = Object.fromEntries(assignments.filter(({ section }) => section === "root").map(({ key, value }) => [key, value]));
   if (!values.main || !values.compatibility_date || !values.compatibility_flags) throw new Error("Incomplete source runtime config");
-  const aliases = Object.fromEntries(assignments.filter(({ section }) => section === "alias").map(({ key, value }) => [unquote(key), resolve(root, unquote(value))]));
+  const aliases = Object.fromEntries(assignments.filter(({ section }) => section === "alias").map(({ key, value }) => [key, resolve(root, unquote(value))]));
+  const heavy = basename(sourcePath) === "wrangler.heavy.toml";
   return {
+    ...(heavy ? { r2_buckets: [{ binding: "SAFETY_CAPTURE_ARCHIVE", bucket_name: "local-catalog" }] } : {}),
     name: "pharos-isolated-runtime-smoke", main: entryPath,
     compatibility_date: date || unquote(values.compatibility_date),
     compatibility_flags: JSON.parse(values.compatibility_flags),
     minify: values.minify === "true", keep_names: values.keep_names === "true",
-    tsconfig: resolve(root, "tsconfig.json"), alias: aliases,
+    alias: aliases,
     workers_dev: false, preview_urls: false,
     version_metadata: { binding: "CF_VERSION_METADATA" },
-    rules: [{ type: "Data", globs: ["**/*.ttf"], fallthrough: true }, { type: "CompiledWasm", globs: ["**/*.wasm"], fallthrough: true }],
+    rules: [{ type: "Data", globs: ["**/*.ttf"], fallthrough: true }, { type: "CompiledWasm", globs: ["**/*.wasm"], fallthrough: true },
+      ...(heavy ? [{ type: "Text", globs: ["**/coins.worker-full.generated.json"], fallthrough: true }] : [])],
     d1_databases: [{ binding: "DB", database_name: "stablecoin-db", database_id: "00000000-0000-0000-0000-000000000000", migrations_dir: resolve(root, "migrations") }],
   };
 }

@@ -715,6 +715,8 @@ function withOpenEvidence(mutate?: (e: V9OpenEvidence) => void) {
 
 function annotatedResponse() {
   const response = boundedResponse();
+  response.cards[0]!.witnessTexts = ["mechanism"];
+  response.cards[0]!.localCauseGaps = ["~0"];
   response.documentationCauseGaps = ["asset:gap:mechanism"];
   const evidence = openEvidence();
   evidence.documentation = { questions: 1, datums: 1, facts: 1, reasons: [{ reason: "no-scoring-path", datums: 1 }] };
@@ -781,7 +783,10 @@ describe("open-evidence publication contract", () => {
     const unresolved = annotatedResponse();
     unresolved.documentationCauseGaps = ["asset:gap:missing"];
     expect(ok(unresolved)).toBe(false);
-    expect(ok(annotatedResponse())).toBe(true);
+    const interned = annotatedResponse();
+    expect(ok(interned)).toBe(true);
+    interned.cards[0]!.localCauseGaps = ["~1"];
+    expect(ok(interned)).toBe(false);
   });
 
   it("reconciles per-card carries, published card membership and the issuer review window", () => {

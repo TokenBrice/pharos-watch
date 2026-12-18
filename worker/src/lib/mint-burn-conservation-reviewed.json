@@ -3,6 +3,92 @@
   "entries": [
     {
       "chainId": "arbitrum",
+      "stablecoinId": "pyusdx-moonpay",
+      "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x0568D0a74145fd557b3541897bc6878f5C6e9C8c?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "PYUSDX",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x8dfb7c8ce5e67ace965520b134b4aca8fd71c5e0",
+          "implementationSourceVerified": true,
+          "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Runtime byte-identical to Ethereum."
+        },
+        "externalMatches": [
+          {
+            "source": "issuer",
+            "value": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+            "matches": true,
+            "detail": "M0 PYUSDx platform address directory and chain-specific mint-authority review: https://docs.m0.org/resources/addresses/pyusdx-platform"
+          }
+        ],
+        "onChain": {
+          "block": 515035868,
+          "blockHash": "0x664615e01354163cb795d4bca6603ccb387742aaa19cd3909e608351791b327c",
+          "decimals": 6,
+          "symbol": "PYUSDx",
+          "name": "PYUSDx",
+          "totalSupplyRaw": "443589530573",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint / distributeReward",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "claimFor and automatic yield claims",
+          "internal": "_claimFor",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "burn",
+          "internal": "burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "PYUSDXStorage.totalSupply changes by mint and reward amounts, gross yieldWithFee on claim, and issuer burns. Each emits one matching zero-side Transfer. Unclaimed yield is outside the stored total. Both ordinary and forced transfers reject zero recipients."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Arbitrum One for logs.",
+      "windows": [
+        {
+          "fromBlock": 514821977,
+          "fromBlockHash": "0x3b7bb2dd693f6d66485f0e9d9ef2e7c9ec6c67d925ea5a3ed7c145c6c9d26d4d",
+          "fromTimestamp": 1792002379,
+          "toBlock": 514822977,
+          "toBlockHash": "0xf1a7e972ed2b7f7dfa81df6ef1df0691b0293aade17534d584bba7383eb00522",
+          "toTimestamp": 1792002649,
+          "mintRaw": "3690000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "3690000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "d5667b15d980f5881be34fa5126e6f7440cbd1d20395235947364246a57394bf"
+        }
+      ],
+      "reviewedAt": "2026-12-18",
+      "reviewer": "Codex"
+    },
+    {
+      "chainId": "arbitrum",
       "stablecoinId": "usdai-usd-ai",
       "address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
       "decimals": 18,
@@ -305,6 +391,92 @@
       "windows": [],
       "reviewedAt": "2026-09-30",
       "reviewer": "Claude OUSD promotion review"
+    },
+    {
+      "chainId": "base",
+      "stablecoinId": "pyusdx-moonpay",
+      "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x0568D0a74145fd557b3541897bc6878f5C6e9C8c?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "PYUSDX",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x23ca665c8a73292fc7ac2cc4493d2ce883bba468",
+          "implementationSourceVerified": true,
+          "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Executable runtime identical to Ethereum after removing Solidity CBOR metadata (53 bytes)."
+        },
+        "externalMatches": [
+          {
+            "source": "issuer",
+            "value": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+            "matches": true,
+            "detail": "M0 PYUSDx platform address directory and chain-specific mint-authority review: https://docs.m0.org/resources/addresses/pyusdx-platform"
+          }
+        ],
+        "onChain": {
+          "block": 52635861,
+          "blockHash": "0x65e017de1c000c0474560b17540abc5e91e00d0ba2a37cbc54c5c8bc06d6044c",
+          "decimals": 6,
+          "symbol": "PYUSDx",
+          "name": "PYUSDx",
+          "totalSupplyRaw": "100000",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint / distributeReward",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "claimFor and automatic yield claims",
+          "internal": "_claimFor",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "burn",
+          "internal": "burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "PYUSDXStorage.totalSupply changes by mint and reward amounts, gross yieldWithFee on claim, and issuer burns. Each emits one matching zero-side Transfer. Unclaimed yield is outside the stored total. Both ordinary and forced transfers reject zero recipients."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Tenderly for logs.",
+      "windows": [
+        {
+          "fromBlock": 50784236,
+          "fromBlockHash": "0x4c6b423c99d11abcf06753dbbe26f9bacd570ee32d0e6b6341a6ed1f60029dbf",
+          "fromTimestamp": 1788357819,
+          "toBlock": 50785236,
+          "toBlockHash": "0x0fc6f3d7e3138459d2fa4868c5c6191d9abc678336b972d9059ee6b41dbc9c74",
+          "toTimestamp": 1788359819,
+          "mintRaw": "100000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "100000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "d5667b15d980f5881be34fa5126e6f7440cbd1d20395235947364246a57394bf"
+        }
+      ],
+      "reviewedAt": "2026-12-18",
+      "reviewer": "Codex"
     },
     {
       "chainId": "ethereum",
@@ -6213,6 +6385,92 @@
     },
     {
       "chainId": "ethereum",
+      "stablecoinId": "pyusdx-moonpay",
+      "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x0568D0a74145fd557b3541897bc6878f5C6e9C8c?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "PYUSDX",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x0568d0a74145fd557b3541897bc6878f5c6e9c8c",
+          "implementationSourceVerified": true,
+          "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Exact Sourcify runtime match."
+        },
+        "externalMatches": [
+          {
+            "source": "issuer",
+            "value": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+            "matches": true,
+            "detail": "M0 PYUSDx platform address directory and chain-specific mint-authority review: https://docs.m0.org/resources/addresses/pyusdx-platform"
+          }
+        ],
+        "onChain": {
+          "block": 26224000,
+          "blockHash": "0x24082e58befeeee563104530cff186a3cb569aa85f0684212674b6dc14d8525a",
+          "decimals": 6,
+          "symbol": "PYUSDx",
+          "name": "PYUSDx",
+          "totalSupplyRaw": "104975131155132",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint / distributeReward",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "claimFor and automatic yield claims",
+          "internal": "_claimFor",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "burn",
+          "internal": "burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "PYUSDXStorage.totalSupply changes by mint and reward amounts, gross yieldWithFee on claim, and issuer burns. Each emits one matching zero-side Transfer. Unclaimed yield is outside the stored total. Both ordinary and forced transfers reject zero recipients."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Tenderly for logs.",
+      "windows": [
+        {
+          "fromBlock": 26222000,
+          "fromBlockHash": "0x35a3da3bf2df03fe135b3b1d66e12312e043f449b9835857f1741620d7045428",
+          "fromTimestamp": 1792357223,
+          "toBlock": 26223000,
+          "toBlockHash": "0xc8066974375e3c4dc479f2dfddada055444c25f21179f4ef099bfb5afcdefd07",
+          "toTimestamp": 1792369259,
+          "mintRaw": "216843536809",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "216843536809",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "d5667b15d980f5881be34fa5126e6f7440cbd1d20395235947364246a57394bf"
+        }
+      ],
+      "reviewedAt": "2026-12-18",
+      "reviewer": "Codex"
+    },
+    {
+      "chainId": "ethereum",
       "stablecoinId": "reusd-re-protocol",
       "address": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72",
       "decimals": 18,
@@ -6987,6 +7245,87 @@
       ],
       "reviewedAt": "2026-09-22",
       "reviewer": "SemA41"
+    },
+    {
+      "chainId": "ethereum",
+      "stablecoinId": "sofid-sofi",
+      "address": "0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x69eDf9Fa820Df057E493635ed1dB6b9E5F8124A0?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "Stablecoin",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x69edf9fa820df057e493635ed1db6b9e5f8124a0",
+          "implementationSourceVerified": true,
+          "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Exact Sourcify runtime match."
+        },
+        "externalMatches": [
+          {
+            "source": "defillama",
+            "llamaId": 430,
+            "value": "0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
+            "matches": true,
+            "detail": "stablecoins.llama.fi/stablecoin/430 address"
+          }
+        ],
+        "onChain": {
+          "block": 26224000,
+          "blockHash": "0x24082e58befeeee563104530cff186a3cb569aa85f0684212674b6dc14d8525a",
+          "decimals": 6,
+          "symbol": "SOFID",
+          "name": "SoFiUSD",
+          "totalSupplyRaw": "100077224000000",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint / mintBatch / bridgeMint / bridgeMintBatch",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "burn / bridgeBurn / destroyBlacklistedFunds",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "Stablecoin._update routes through ERC20PausableUpgradeable. Blacklistable._update changes the stored ERC20 total by value on each zero side and emits Transfer for that value. Batch issuance repeats the same path per recipient. Blacklist flags affect balances only."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Tenderly for logs.",
+      "windows": [
+        {
+          "fromBlock": 25897804,
+          "fromBlockHash": "0xb0290ab55d3989df5109b2c9c8df33feb2b391cbd733f3aeec6fdb4b9181dd13",
+          "fromTimestamp": 1788450815,
+          "toBlock": 25898804,
+          "toBlockHash": "0xf29744fe1002b000eafe287c98f2b666807e5814dcd6341274bc0b7bf65a419c",
+          "toTimestamp": 1788462875,
+          "mintRaw": "100000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "100000000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "9864cf6778628f7636f173bba23a2aa542527b44506001efa15bde99a2cbdf1b"
+        }
+      ],
+      "reviewedAt": "2026-12-18",
+      "reviewer": "Codex"
     },
     {
       "chainId": "ethereum",
@@ -10707,6 +11046,87 @@
       ],
       "reviewedAt": "2026-09-22",
       "reviewer": "SemA23"
+    },
+    {
+      "chainId": "ethereum",
+      "stablecoinId": "usdx-axis",
+      "address": "0xa1fa7777974312f7d801a8880714a218f76233f8",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x7c4Ba7477F180b0370338F722C3717B3fbFDA1C6?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "USDx",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x7c4ba7477f180b0370338f722c3717b3fbfda1c6",
+          "implementationSourceVerified": true,
+          "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Exact Sourcify runtime match."
+        },
+        "externalMatches": [
+          {
+            "source": "defillama",
+            "llamaId": 442,
+            "value": "0xa1fa7777974312f7d801a8880714a218f76233f8",
+            "matches": true,
+            "detail": "stablecoins.llama.fi/stablecoin/442 address"
+          }
+        ],
+        "onChain": {
+          "block": 26224000,
+          "blockHash": "0x24082e58befeeee563104530cff186a3cb569aa85f0684212674b6dc14d8525a",
+          "decimals": 18,
+          "symbol": "USDx",
+          "name": "USDx",
+          "totalSupplyRaw": "67043373720829458777178837",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint / bridgeMint",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "burn / burnFrom / bridgeBurn",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "USDx._update applies restrictions before delegating to the OpenZeppelin ERC20 update. Each zero side changes stored total supply by the Transfer amount. Ordinary transfers reject zero recipients."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Tenderly for logs.",
+      "windows": [
+        {
+          "fromBlock": 26216750,
+          "fromBlockHash": "0xd84d6de45cb474eb3f5a749680349869dc3783aaaafa571d72a0ef57978b7cdc",
+          "fromTimestamp": 1792293995,
+          "toBlock": 26217750,
+          "toBlockHash": "0x3ceccee2b15d3eefcb317039014308bf74c83e40f0e280971a8de2c3e3e3c08a",
+          "toTimestamp": 1792306067,
+          "mintRaw": "800000000000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "800000000000000000000000",
+          "residualRaw": "0",
+          "logCount": 2,
+          "journalSha256": "fb9d4cbd26c26c6ec3dd25f7ed697381fbf6c1a4a68a5c9de09223b8e035d4bc"
+        }
+      ],
+      "reviewedAt": "2026-12-18",
+      "reviewer": "Codex"
     },
     {
       "chainId": "ethereum",

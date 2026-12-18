@@ -87,7 +87,8 @@ export function RecentFreezesCard(): React.JSX.Element {
     eventType: "all",
     sortBy: "date",
     sortDirection: "desc",
-    limit: 200,
+    // Allow for releases and unpriced events among the latest interventions.
+    limit: MAX_RECENT * 4,
     offset: 0,
   });
   const summaryQuery = useBlacklistSummary();

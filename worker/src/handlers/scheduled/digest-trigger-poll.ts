@@ -41,7 +41,12 @@ import {
   summarizeSkippedScheduledJob,
   summarizeThrownScheduledJob,
 } from "./slot-summary";
-import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
+import {
+  DIGEST_META_TYPE_SQL,
+  NON_BLOCKED_DIGEST_SQL_FILTER,
+  NON_INTERNAL_DIGEST_SQL_FILTER,
+} from "../../lib/digest-sql-filters";
+import { readTwitterDigestDeliveryStatus, weeklyTwitterMarkerKey } from "../../lib/twitter-digest-ledger";
 import { runWeeklyRecapForRuntime } from "./weekly-recap-invocation";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -350,6 +355,23 @@ async function runDailyDigestWithResume(
   );
 }
 
+async function hasWeeklyEdition(db: D1Database, dayStart: number): Promise<boolean> {
+  const existing = await db
+    .prepare(
+      `SELECT 1 AS present
+         FROM daily_digest
+        WHERE generated_at >= ?
+          AND generated_at < ?
+          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
+          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
+          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
+        LIMIT 1`,
+    )
+    .bind(dayStart, dayStart + 86_400)
+    .first<{ present: number }>();
+  return existing != null;
+}
+
 async function runWeeklyResumeIfDue(
   runtime: ScheduledRuntimeContext,
   startedMs: number,
@@ -362,19 +384,7 @@ async function runWeeklyResumeIfDue(
     return null;
   }
   const dayStart = bucketUnixSecondsToUtcDay(runtime.slotStartedAt);
-  const existing = await runtime.db
-    .prepare(
-      `SELECT 1 AS present
-         FROM daily_digest
-        WHERE generated_at >= ?
-          AND generated_at < ?
-          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
-          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-        LIMIT 1`,
-    )
-    .bind(dayStart, dayStart + 86_400)
-    .first<{ present: number }>();
-  if (existing) return null;
+  if (await hasWeeklyEdition(runtime.db, dayStart)) return null;
   // Window on the scheduled slot, not wall-clock start: a delayed Monday poll
   // executed after midnight still generates Monday's edition and must count.
   const priorRuns = await runtime.db
@@ -603,7 +613,17 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
         return { status: "skipped_neutral", metadata: noStartReason };
       }
       claimedPayload = claim;
-      if (payload.kind === "weekly") return runWeeklyRecapForRuntime(runtime, signal, reportProgress);
+      if (payload.kind === "weekly") {
+        // The poll already drained Telegram. Only recover an existing edition
+        // when X has durable evidence permitting another attempt.
+        const dayStart = bucketUnixSecondsToUtcDay(runtime.slotStartedAt);
+        if (await hasWeeklyEdition(runtime.db, dayStart) &&
+          (!buildTwitterCreds(runtime.env) ||
+            await readTwitterDigestDeliveryStatus(runtime.db, weeklyTwitterMarkerKey(formatIsoDate(dayStart))) !== null)) {
+          return { status: "skipped_neutral", metadata: "weekly-recap-exists" };
+        }
+        return runWeeklyRecapForRuntime(runtime, signal, reportProgress);
+      }
       return runDailyDigestWithResume(runtime, true, signal, reportProgress);
     })) ?? null;
   } catch (err) {

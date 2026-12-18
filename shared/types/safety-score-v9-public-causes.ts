@@ -1,5 +1,5 @@
 import { V9_QUALITY_PILLARS } from "./safety-score-v9-quality-pillars";
-import { readV9PublicCausePathReference, type V9PublicCauseGapTable, type V9PublicCauseGapContext } from "./safety-score-v9-public-cause-gaps";
+import { collectV9PublicCauseGapIds, readV9PublicCausePathReference, type V9PublicCauseGapTable, type V9PublicCauseGapContext } from "./safety-score-v9-public-cause-gaps";
 import { z } from "zod";
 import { canonicalTextArray } from "./safety-score-v9-fact-primitives";
 import { V9_PUBLIC_EVIDENCE_FACT_COLUMNS as FACT, resolveEvidenceFactPath, type V9EvidenceFactContext } from "./safety-score-v9-public-evidence-facts";
@@ -101,7 +101,10 @@ export function refineV9PublicGapReferences(card: V9PublicCauseGapTable, ctx: Pi
   if (referenced.some((used) => used === 0)) ctx.addIssue({ code: "custom", message: "Every card gap table entry must be referenced" });
 }
 
-export function refineV9PublicGapContext(response: V9PublicCauseGapContext & { cards: readonly V9PublicCauseGapTable[] }, ctx: Pick<z.RefinementCtx, "addIssue">): void {
+export function refineV9PublicGapContext(
+  response: V9PublicCauseGapContext & { cards: readonly V9PublicCauseGapTable[]; documentationCauseGaps?: readonly string[] },
+  ctx: Pick<z.RefinementCtx, "addIssue">,
+): void {
   const used = new Uint8Array(response.foreignCauseGaps.length);
   for (const card of response.cards) {
     const prefix = `${card.id}:gap:`;
@@ -114,4 +117,19 @@ export function refineV9PublicGapContext(response: V9PublicCauseGapContext & { c
     }
   }
   if (used.some((value) => value === 0)) ctx.addIssue({ code: "custom", path: ["foreignCauseGaps"], message: "Every publication gap table entry must be referenced" });
+  if (response.documentationCauseGaps?.length) {
+    let resolvable: Set<string>;
+    try {
+      resolvable = collectV9PublicCauseGapIds(response);
+    } catch (error) {
+      ctx.addIssue({ code: "custom", path: ["cards"], message: error instanceof Error ? error.message : "Invalid cause gap table" });
+      return;
+    }
+    response.documentationCauseGaps.forEach((gapId, index) => {
+      if (!resolvable.has(gapId)) {
+        ctx.addIssue({ code: "custom", path: ["documentationCauseGaps", index],
+          message: "Documentation cause gaps must resolve to a published card or foreign gap" });
+      }
+    });
+  }
 }

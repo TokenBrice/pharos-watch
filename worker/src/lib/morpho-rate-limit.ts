@@ -8,7 +8,7 @@ import { isRecord } from "@shared/lib/type-guards";
 export const MORPHO_RATE_LIMIT_CACHE_KEY = "yield:supplemental-sources:v1:morpho-backoff";
 export const MORPHO_RATE_LIMIT_BACKOFF_REASON = "morpho-rate-limited-backoff";
 const MORPHO_RATE_LIMIT_DEFAULT_BACKOFF_SEC = 600;
-const MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC = 7 * 86_400;
+const MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC = 6 * 3_600;
 const MORPHO_RATE_LIMIT_MAX_FUTURE_SKEW_SEC = 60;
 
 type MorphoRateLimitBackoffSource = "retry-after" | "default";
@@ -47,7 +47,7 @@ function buildMorphoRateLimitBackoffPayload(
   origin: MorphoRateLimitOrigin,
 ): string {
   return JSON.stringify({
-    backoffUntilSec: recordedAtSec + backoff.backoffSec,
+    backoffUntilSec: recordedAtSec + Math.min(backoff.backoffSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC),
     reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
     source: backoff.source,
     recordedAtSec,
@@ -120,14 +120,14 @@ export async function persistMorphoRateLimitBackoff(
       + "AND CAST(json_extract(cache.value, '$.recordedAtSec') AS INTEGER) >= 0 "
       + "AND CAST(json_extract(cache.value, '$.recordedAtSec') AS INTEGER) <= ? + 60 "
       + "AND CAST(json_extract(cache.value, '$.backoffUntilSec') AS INTEGER) > CAST(json_extract(cache.value, '$.recordedAtSec') AS INTEGER) "
-      + "AND CAST(json_extract(cache.value, '$.backoffUntilSec') AS INTEGER) - CAST(json_extract(cache.value, '$.recordedAtSec') AS INTEGER) <= 604800 "
+      + "AND CAST(json_extract(cache.value, '$.backoffUntilSec') AS INTEGER) - CAST(json_extract(cache.value, '$.recordedAtSec') AS INTEGER) <= ? "
       + "THEN CAST(json_extract(cache.value, '$.backoffUntilSec') AS INTEGER) "
       + "ELSE 0 END < CAST(json_extract(excluded.value, '$.backoffUntilSec') AS INTEGER)",
     )
-    .bind(MORPHO_RATE_LIMIT_CACHE_KEY, payload, recordedAtSec, checkNowSec)
+    .bind(MORPHO_RATE_LIMIT_CACHE_KEY, payload, recordedAtSec, checkNowSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC)
     .run();
   const attempted: PersistedMorphoRateLimitBackoff = {
-    backoffUntilSec: recordedAtSec + backoff.backoffSec,
+    backoffUntilSec: recordedAtSec + Math.min(backoff.backoffSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC),
     reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
     source: backoff.source,
     recordedAtSec,

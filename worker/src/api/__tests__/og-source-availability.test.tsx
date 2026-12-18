@@ -398,6 +398,7 @@ describe("admitted dated scorecard rendering", () => {
   it("renders the published grade, available pillars, date and registered logo", async () => {
     const res = await ogCard();
     expect(res.status).toBe(200);
+    expect(cc(res)).toBe("public, max-age=300, s-maxage=300");
     const meta = scorecardMetadata(res);
     expect(meta.subject).toMatchObject({ score: 82, grade: "A", pillars: [{ id: "backing", score: 90, grade: "A+" }, { id: "control", score: 0, grade: "F" }] });
     expect(meta.publication.methodologyVersion).toBe("10.37");

@@ -20,7 +20,7 @@ import {
   fetchCurrentNativePegQuotes,
   type NativePegQuoteSession,
 } from "../../lib/native-peg-quotes";
-import type { DepegDetectionRow, HydratedDepegDetection } from "./types";
+import type { HydratedDepegDetection } from "./types";
 import {
   applyHydratedEscalationMetadata,
   OPEN_DEPEG_EVENTS_BASE_SELECT,
@@ -29,6 +29,24 @@ import {
 } from "./escalation";
 import { deriveDetectionPegRates } from "./reference-policy";
 import { persistActiveNativeEventQuotes } from "../../lib/native-peg-quote-cache";
+
+// Page past the admission ceiling so older excess rows can recover too.
+export async function loadOpenEventPages<Row extends { id: number }>(
+  statement: D1PreparedStatement, signal?: AbortSignal, ...prefix: number[]
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  const pageSize = MAX_OPEN_DEPEG_EVENTS + 1;
+  let afterId = 0;
+  for (;;) {
+    throwIfAborted(signal);
+    const page = (await statement.bind(...prefix, afterId, pageSize).all<Row>()).results;
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+    const lastId = Math.max(...page.map((row) => row.id));
+    if (!(lastId > afterId)) throw new Error("depeg_events cursor did not advance");
+    afterId = lastId;
+  }
+}
 
 export async function hydrateDepegDetection(
   db: D1Database,
@@ -66,12 +84,12 @@ export async function hydrateDepegDetection(
   let rawOpenRows: HydratedOpenEventRawRow[];
   let usedBaseFallback = false;
   try {
-    const openResult = await db
-      .prepare(OPEN_DEPEG_EVENTS_HYDRATION_SELECT)
-      .bind(DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, MAX_OPEN_DEPEG_EVENTS)
-      .all<HydratedOpenEventRawRow>();
-    rawOpenRows = openResult.results ?? [];
+    rawOpenRows = await loadOpenEventPages<HydratedOpenEventRawRow>(
+      db.prepare(OPEN_DEPEG_EVENTS_HYDRATION_SELECT), signal,
+      DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
+    );
   } catch (err) {
+    throwIfAborted(signal);
     // Any auxiliary metadata failure (missing table, malformed JSON/BLOB in DDR tables)
     // falls back to the base open-event query without marking onset as canonically hydrated,
     // so display-only escalation metadata never aborts detection or wipes carried state.
@@ -83,11 +101,7 @@ export async function hydrateDepegDetection(
       toErrorMessage(err),
     );
     usedBaseFallback = true;
-    const fallbackResult = await db
-      .prepare(OPEN_DEPEG_EVENTS_BASE_SELECT)
-      .bind(MAX_OPEN_DEPEG_EVENTS)
-      .all<DepegDetectionRow>();
-    rawOpenRows = fallbackResult.results ?? [];
+    rawOpenRows = await loadOpenEventPages<HydratedOpenEventRawRow>(db.prepare(OPEN_DEPEG_EVENTS_BASE_SELECT), signal);
   }
   const openRows = usedBaseFallback
     ? rawOpenRows.map((row) => ({ ...row, escalation_metadata_hydrated: false }))
@@ -102,7 +116,7 @@ export async function hydrateDepegDetection(
 
   throwIfAborted(signal);
   const { rates: pegRates, sources: pegRateSources, counts: pegRateCounts, referenceContext } = await deriveDetectionPegRates(
-    db, openRowsLimitReached ? [] : assets, PSI_ELIGIBLE_META_BY_ID,
+    db, assets, PSI_ELIGIBLE_META_BY_ID,
     new Set(openRows.map((row) => row.stablecoin_id)), fxFallbackRates, detectionFxState, now,
   );
 
@@ -117,7 +131,7 @@ export async function hydrateDepegDetection(
     dexPriceSources,
     dexPoolChallengers,
     nativePegQuotes,
-    openRows: openRowsLimitReached ? [] : openRows,
+    openRows,
     openRowsLimitReached,
   };
 }

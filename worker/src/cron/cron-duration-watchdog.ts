@@ -1,3 +1,4 @@
+import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import type { CronResult } from "../lib/cron-logger";
 import { CRON_TIMEOUT_MS } from "../lib/cron-timeouts";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../lib/d1-overload-retry";
@@ -10,7 +11,7 @@ import { STALE_SLOT_ERROR } from "../lib/scheduled-slot-reconciliation";
  * Duration-trend watchdog for status-tracked cron jobs with explicit app-level
  * timeouts (`CRON_TIMEOUT_MS`). sync-stablecoins already averages ~70% of its
  * 8-min ceiling and has hit the cap in production; adding the next provider
- * to a near-budget slot would tip it over with no warning. Reports degraded when a
+ * to a near-budget slot would tip it over with no warning. Records a finding when a
  * job's 7-day average crosses 80% of its ceiling or it hits the cap 3+ times
  * in a week, so capacity is budgeted before the timeout starts truncating
  * runs. Per-job stats are always emitted in cron metadata for trend review, and
@@ -25,8 +26,8 @@ const SLOT_ABANDONMENT_ALERT_RATIO = 0.1;
 const SLOT_ABANDONMENT_RECENT_WINDOW_SEC = 24 * 3600;
 const RUNTIME_CAP_RECENT_WINDOW_SEC = 24 * 3600;
 const LOOKBACK_SEC = 7 * 86400;
-// Skip jobs with too few recent runs (fresh deploys, paused lanes) — a 7d
-// average over a handful of runs is noise, not a trend.
+// Daily jobs can only accumulate seven scheduled samples in the lookback.
+const MIN_DAILY_RUNS_FOR_TREND = 5;
 const MIN_RUNS_FOR_TREND = 20;
 const MIN_SLOTS_FOR_ABANDONMENT_TREND = 20;
 const STALE_SLOT_CHILD_ERROR = "scheduled slot heartbeat stale; child job progress abandoned";
@@ -142,8 +143,9 @@ function isRecent(timestampSec: number | null, nowSec: number, windowSec: number
 }
 
 function runtimeFiredRuleIds(stats: JobDurationStats, nowSec: number): string[] {
+  const minRuns = CRON_INTERVALS[stats.job] >= 86400 ? MIN_DAILY_RUNS_FOR_TREND : MIN_RUNS_FOR_TREND;
   return [
-    ...(stats.runs >= MIN_RUNS_FOR_TREND && stats.avgRatio >= DURATION_ALERT_AVG_RATIO ? ["duration-average"] : []),
+    ...(stats.runs >= minRuns && stats.avgRatio >= DURATION_ALERT_AVG_RATIO ? ["duration-average"] : []),
     ...(stats.recentCapHits >= DURATION_ALERT_CAP_HITS
       && isRecent(stats.latestCapHitAt, nowSec, RUNTIME_CAP_RECENT_WINDOW_SEC) ? ["duration-cap-hits"] : []),
     ...(stats.recentBudgetTruncations >= DURATION_ALERT_BUDGET_TRUNCATIONS

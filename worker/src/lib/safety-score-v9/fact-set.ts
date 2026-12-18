@@ -789,7 +789,7 @@ function factSetHeader(
       redemption: {
         generationId: fixedInput.redemptionGenerationId,
         payloadSha256: fixedInput.redemptionPayloadFingerprint,
-        observedAtSec: fixedInput.inputFreshness.redemptionBackstops.updatedAt ?? extension.sources.unavailableRedemptionObservedAtSec,
+        observedAtSec: fixedInput.inputFreshness.redemptionBackstops.updatedAt,
       },
       liveReserves: {
         generationId: extension.sources.liveReserves.generationId,
