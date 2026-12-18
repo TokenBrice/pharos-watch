@@ -459,14 +459,15 @@ describe("QuoterV2 pinned-block replay proofs", () => {
     ]);
   });
 
-  it("retries failed inner quotes as serialized singletons", async () => {
+  it("retries empty and wrapped inner reverts as singletons", async () => {
     const { fixture, target, deployment } = firstReplay();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
       async (_chain: string, calls: Array<{ label: string }>) =>
         calls.map((call, index) => ({
           label: call.label,
           success: calls.length === 1 || index === 0,
-          returnData: calls.length === 1 || index === 0 ? fixture.quoteReturnData : "0x",
+          returnData: calls.length === 1 || index === 0 ? fixture.quoteReturnData : index === 1 ? "0x"
+            : "0x08c379a0" + encodeAbiParameters([{ type: "string" }], ["Unexpected error"]).slice(2),
         })),
     );
 
@@ -495,7 +496,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
       passesCostBound: false,
       reverted: true,
     });
-    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(2);
+    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps RPC transport failures operationally degraded", async () => {

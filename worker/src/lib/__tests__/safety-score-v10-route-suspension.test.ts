@@ -326,6 +326,8 @@ describe("reviewed exact-channel suspension", () => {
       },
     };
     const physicalToUsd = structuredClone(getRedemptionBackstopConfig(id)!.physicalToUsd!);
+    physicalToUsd.reviewedAt = "2026-09-01";
+    physicalToUsd.reviewExpiresAt = "2027-01-01";
     physicalToUsd.fees = { issuerFeeBps: 0, issuerFixedUsd: 0, deliveryUsdPerLot: 0,
       insuranceBps: 0, assayUsdPerLot: 0, taxBps: 0, conversionBps: 0 };
     physicalToUsd.settlementLegs = [{ leg: "issuer-release", maximumBusinessDays: 1 }];

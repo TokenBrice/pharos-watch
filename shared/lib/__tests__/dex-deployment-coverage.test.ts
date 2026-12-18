@@ -241,6 +241,7 @@ describe("DEX deployment coverage ownership", () => {
         "kava-swap",
       ]),
     ).toBe(true);
+    expect(isCensusProviderSetSupersededByRegistry("kava", "usdx", ["curve"])).toBe(true);
     expect(isCensusProviderSetSupersededByRegistry("kava", "usdx", ["curve", "kava-swap"])).toBe(false);
   });
 

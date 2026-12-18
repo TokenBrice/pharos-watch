@@ -33,7 +33,7 @@ const TEMPORAL_CONFIRMATION_LABEL = `temporal:${Math.round(DEPEG_PENDING_MIN_AGE
 
 export function evaluatePromotionDecision(
   args: PromotionDecisionInput & { reopenEscalationCandidate?: ReopenEscalationCandidate | null },
-): D1PreparedStatement[] {
+): { promoted: boolean; statements: D1PreparedStatement[] } {
   const { db, plan, evidence, now, reopenEscalationCandidate } = args;
   const {
     row,
@@ -168,12 +168,13 @@ export function evaluatePromotionDecision(
       reopenEscalationCandidate,
       event.pegType,
     );
-    return [
+    const statements = [
       buildInsertDepegEventStmt(db, event, eventReceipt, escalationCarryForward),
       buildPendingOutcomeStmt(
         db,
         row,
-        outcomeState,
+        // DDR joins promoted outcomes on the admitted event onset.
+        { ...outcomeState, firstSeenAt: startedAt },
         "promoted",
         now,
         outcomeEvidence,
@@ -181,6 +182,7 @@ export function evaluatePromotionDecision(
       ),
       buildDeletePendingStmt(db, row),
     ];
+    return { promoted: true, statements };
   }
 
   const statuses = [evidence.offchainStatus, evidence.dexStatus, evidence.cexStatus, evidence.poolStatus];
@@ -209,7 +211,7 @@ export function evaluatePromotionDecision(
       `[depeg-confirm] Rejected ${row.symbol}: secondary evidence opposes pending direction ` +
       `(offchain=${evidence.offchainStatus}, dex=${evidence.dexStatus}, cex=${evidence.cexStatus}, pool=${evidence.poolStatus})`,
     );
-    return buildOutcomeAndDeleteStmts(
+    const statements = buildOutcomeAndDeleteStmts(
       db,
       row,
       outcomeState,
@@ -218,6 +220,7 @@ export function evaluatePromotionDecision(
       evidence,
       reason,
     );
+    return { promoted: false, statements };
   }
 
   if (isExpired && finalExpiryExceeded) {
@@ -226,7 +229,7 @@ export function evaluatePromotionDecision(
       `[depeg-confirm] Expired pending for ${row.symbol}: ${Math.round(age / 60)}min without confirmation ` +
       `(limit ${Math.round(expiryLimitSec / 60)}min)`,
     );
-    return buildOutcomeAndDeleteStmts(
+    const statements = buildOutcomeAndDeleteStmts(
       db,
       row,
       outcomeState,
@@ -235,6 +238,7 @@ export function evaluatePromotionDecision(
       evidence,
       `expired-after:${age}s;limit:${expiryLimitSec}s`,
     );
+    return { promoted: false, statements };
   }
 
   if (isExpired) {
@@ -246,5 +250,5 @@ export function evaluatePromotionDecision(
     );
   }
 
-  return [];
+  return { promoted: false, statements: [] };
 }

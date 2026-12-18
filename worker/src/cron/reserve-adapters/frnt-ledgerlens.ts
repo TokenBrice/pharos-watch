@@ -188,6 +188,7 @@ export async function fetchFrntLedgerlensReserves(
   return adaptFrntLedgerlens(await fetchJsonWithRetry<unknown>(input.url, signal, 12_000, ctx, {
     // TanStack Start's server-function CSRF guard now 403s GETs that lack the
     // browser's same-origin fetch-metadata header (observed 2026-10-13).
+    redirect: "manual",
     headers: { "x-tsr-serverFn": "true", Accept: "application/json", "Sec-Fetch-Site": "same-origin" }, maxResponseBytes: 256_000,
   }));
 }

@@ -1,3 +1,4 @@
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -150,6 +151,7 @@ function normalizeMakinaInput(strategy: unknown, allocations: unknown, params: M
       })),
       positions: allocationWire.data.positions.map((row) => ({ ...row, value: amount(row.value) })),
     },
+    latestGeneratedAt: Math.max(strategyWire.meta.generated_at, allocationWire.meta.generated_at),
     sourceTimestamp: Math.min(strategyWire.meta.generated_at, allocationWire.meta.generated_at),
   };
 }
@@ -680,8 +682,11 @@ export function adaptMakinaStrategyReserves(
   redemptionState?: MakinaRedemptionState | null,
   redemptionWarning?: LiveReserveWarning,
   sameRunMachineAccounting?: MakinaMachineAccounting,
+  nowSec = Math.floor(Date.now() / 1000),
 ): AdapterResult {
-  const { strategyData, allocationData, sourceTimestamp: inputTimestamp } = normalizeMakinaInput(strategy, allocations, params);
+  const { strategyData, allocationData, latestGeneratedAt, sourceTimestamp: inputTimestamp } = normalizeMakinaInput(strategy, allocations, params);
+  const latestAllowed = nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
+  if (latestGeneratedAt > latestAllowed) throw new Error("makina-strategy future generated_at");
   const strategyAddress = strategyData.address;
   if (strategyAddress?.toLowerCase() !== params.machineAddress.toLowerCase()) {
     throw new Error("makina-strategy machine address mismatch");
@@ -775,6 +780,7 @@ export function adaptMakinaStrategyReserves(
     chainTotals.set(chainId, (chainTotals.get(chainId) ?? 0) + signedValue);
 
     const updatedAt = entry.updated_at;
+    if (updatedAt != null && updatedAt > latestAllowed) throw new Error("makina-strategy future position updated_at");
     if (updatedAt == null) missingTimestampPositionCount += 1;
     else if (oldestPositionUpdatedAt == null || updatedAt < oldestPositionUpdatedAt) {
       oldestPositionUpdatedAt = updatedAt;
@@ -1060,5 +1066,6 @@ export async function fetchMakinaStrategyReserves(
     redemptionRead.state,
     redemptionRead.warning,
     redemptionRead.machineAccounting,
+    ctx?.nowSec,
   );
 }

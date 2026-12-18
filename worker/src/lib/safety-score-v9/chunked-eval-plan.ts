@@ -1,3 +1,4 @@
+import { collectV9PublicCauseGapIds } from "@shared/types/safety-score-v9-public-cause-gaps";
 import { z } from "zod";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type {
@@ -259,22 +260,6 @@ export function partitionV9DependencyChunks(
     exportedUpstreamsByChunk: exportedSets.map((set) => [...set].sort(compareText)),
     requiredPriorChunksByChunk: requiredPriorSets.map((set) => [...set].sort((a, b) => a - b)),
   };
-}
-
-function collectV9AssetUpstreamsMap(
-  assets: readonly Pick<V9PlanningFacts, "assetId" | "dependencies" | "reserveExposures">[],
-): Map<string, readonly string[]> {
-  const map = new Map<string, readonly string[]>();
-  for (const asset of assets) {
-    map.set(
-      asset.assetId,
-      uniqueSorted([
-        ...asset.dependencies.edges.map((edge) => edge.upstreamAssetId),
-        ...asset.reserveExposures.flatMap((exposure) => (exposure.trackedAssetId === null ? [] : [exposure.trackedAssetId])),
-      ]),
-    );
-  }
-  return map;
 }
 
 function projectChunkUpstreamSnapshot(
@@ -730,10 +715,7 @@ export async function assembleV9ChunkedCandidate(input: {
 
   let documentationCauseGaps: string[] | undefined;
   if (carriers.causeGapIds.length > 0) {
-    const resolvable = new Set<string>(foreignCauseGaps);
-    for (const card of cards) {
-      for (const gapId of card.localCauseGaps) resolvable.add(`${card.id}:gap:${gapId}`);
-    }
+    const resolvable = collectV9PublicCauseGapIds({ cards, foreignCauseGaps });
     documentationCauseGaps = uniqueSorted(carriers.causeGapIds.filter((id) => resolvable.has(id)));
   }
 
@@ -836,13 +818,25 @@ export function planV9ChunkedEvaluation(input: V9ChunkCompilerInput & {
 }) {
   const source = createSafetyScoreV9BaselineExtensionSource(input.fixedInput, input.extensionOptions);
   const planningById = new Map<string, V9PlanningFacts>();
+  const upstreams = new Map<string, string[]>();
   const { factSet, quarantines, bridgeJoinDiagnostics } = planSafetyScoreV9FactSet(
     input.fixedInput, source, input.evaluationFailures, input.verifiedEmptyExitByAssetId,
-    (asset) => { planningById.set(asset.assetId, projectPlanningFacts(asset, input.policy)); },
+    (asset) => {
+      const facts = projectPlanningFacts(asset, input.policy);
+      planningById.set(asset.assetId, facts);
+      // Partitioning deduplicates and sorts the cross-chunk sets. A single
+      // chunk needs no lookup-only upstream references.
+      if (input.fixedInput.activeAssetIds.length <= input.maxChunkAssets) return;
+      const ids = facts.dependencies.edges.map((edge) => edge.upstreamAssetId);
+      for (const exposure of facts.reserveExposures) {
+        if (exposure.trackedAssetId !== null) ids.push(exposure.trackedAssetId);
+      }
+      if (ids.length > 0) upstreams.set(asset.assetId, ids);
+    },
   );
   const assets = [...planningById.values()];
   const dependencyPlan = buildV9DependencyEvaluationPlan({ activeAssetIds: factSet.activeAssetIds, assets });
-  const partition = partitionV9DependencyChunks(dependencyPlan, collectV9AssetUpstreamsMap(assets), input.maxChunkAssets);
+  const partition = partitionV9DependencyChunks(dependencyPlan, upstreams, input.maxChunkAssets);
   const { v9FactSetDigest, ...factSetHeader } = factSet;
   return {
     factSetHeader,
@@ -860,7 +854,7 @@ export function planV9ChunkedEvaluation(input: V9ChunkCompilerInput & {
     marketRanks: Object.fromEntries(marketRankByAsset(assets, factSet.activeAssetIds)),
     commonModeSignals: Object.fromEntries(commonModeSignalsByAsset(dependencyPlan, input.policy, planningById)),
     quarantines,
-    quarantineAffectedAssetIds: quarantineAffectedAssetIds({ assets }, quarantines),
+    quarantineAffectedAssetIds: quarantines.length === 0 ? [] : quarantineAffectedAssetIds({ assets }, quarantines),
     bridgeJoinDiagnostics,
   };
 }

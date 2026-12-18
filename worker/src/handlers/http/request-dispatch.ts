@@ -220,6 +220,7 @@ export async function handleHttpRequestImpl(
   const routeResponse = await route(
     buildRouteContext({
       request: routedRequest,
+      representationUrl: edgeCache.cacheKey.url,
       url,
       env,
       execCtx: ctx,
@@ -235,6 +236,8 @@ export async function handleHttpRequestImpl(
   const response = finalizeProducerClockResponse(routeResponse);
   recordTelegramIngressHandlerResponse(routedRequest, url, response);
   recordRequestSource(isMcpPlanDeniedResponse(response));
+  // Snapshot origin conditionals already carry the scoped validator.
+  if (response.status === 304) return applyCors(withApiKeyRateLimitHeader(response, apiKey));
   const cacheResponse = scopeResponseEtag(response, edgeCache.cacheKey.url, !edgeCache.skipCache, safetyScoreResponsePolicy(response));
   if (isOgHead) return applyCors(cacheResponse);
   writeEdgeCache(edgeCache, cacheResponse, ctx);

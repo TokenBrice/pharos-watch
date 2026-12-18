@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_COMPARE_COINS } from "@/lib/compare-config";
 import { useEffect, useState } from "react";
 import { logosById } from "@/lib/logos";
 import { useCompareSelection } from "@/hooks/use-compare-selection";
@@ -67,6 +68,9 @@ export function CompareClient() {
       />
       <CompareScopeHero coinOptions={coinOptions} selectedCount={selectedIds.length} />
       <CompareSelectionPanel selection={selection} share={share} logos={logos} coinStatesById={data.coinStatesById} />
+      {selectedIds.length === MAX_COMPARE_COINS && (
+        <p role="status" className="text-xs text-muted-foreground">Compare shows up to {MAX_COMPARE_COINS} coins. Remove one to add another.</p>
+      )}
       {selectedIds.length >= 2 && (
         <CompareResultsPanel
           data={data}

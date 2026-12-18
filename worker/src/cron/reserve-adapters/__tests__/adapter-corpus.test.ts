@@ -277,6 +277,7 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
         sourceTimestamp: 1_757_000_000,
         freshnessMode: "verified",
         redemption: {
+          blockNumber: 23_000_000, sourceTimestamp: 1_757_000_000,
           capacityUsd: 9_310_000,
           capacityKind: "live-direct-bounded",
           freshnessKind: "same-run-onchain",
@@ -285,7 +286,7 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
         },
       },
       warnings: [expect.objectContaining({ code: "por-supply-chain-omitted", effect: "info" })],
-      absentMetadata: ["redemption.sourceTimestamp"],
+      absentMetadata: [],
       requestIncludes: [{ url: SUPERSTATE_LIQUIDITY_URL, method: "GET" }],
     },
   },

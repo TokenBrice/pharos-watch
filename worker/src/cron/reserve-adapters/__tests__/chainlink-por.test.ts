@@ -329,6 +329,12 @@ describe("fetchChainlinkPorReserves", () => {
     params: baseParams,
   };
 
+  it("rejects excessive feed decimals before scaling the answer", async () => {
+    const now = 1_700_000_000;
+    await expect(runPor(makePorCoin({ contracts: [] }), config, porNetwork({ updatedAt: now, feedDecimals: 37n }), now))
+      .rejects.toThrow(/feed decimals/);
+  });
+
   it("withholds the ratio when an unscoped roster has an unreadable non-EVM deployment", async () => {
     const coin = makePorCoin({
       contracts: [

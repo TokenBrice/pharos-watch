@@ -8,7 +8,7 @@ Per-coin, forward-looking stress score (0-100) for depeg stress. It is not a cal
 
 DEWS shares its methodology versioning with the Depeg Tracker pipeline. Both resolve their published version and changelog through `shared/lib/methodology-versions/registry.ts`.
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-dews -->`v6.61`<!-- GENERATED-END: methodology-version-depeg-dews -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-dews -->`v6.62`<!-- GENERATED-END: methodology-version-depeg-dews -->
 - **Public changelog page:** `/methodology/depeg-changelog/`
 - **Canonical constants:** `shared/lib/methodology-versions/constants.ts`
 
@@ -220,7 +220,9 @@ Structured evidence is additive with warning-string evidence and the final Yield
 - **NAV tokens** (`flags.navToken`): Excluded entirely (price appreciates, not pegged)
 - **Non-USD pegs:** S_diverg dampened by 0.7 factor (noisier FX pricing)
 - **Coins under $1B:** S_supply dampened via the log size factor (full signal only at $1B+)
-- **No DEX data:** S_pool and S_liq marked unavailable, weight redistributed
+- **No DEX data for one asset:** S_pool and S_liq are unavailable and their weight is redistributed.
+- **Missing cohort inputs:** An empty current liquidity publication or unavailable published mint/burn gauge records a source failure and withholds the new generation. The gauge failure retains its typed reason. An admitted window with no events can still establish zero flow.
+- **Daily dataset sealing:** The current DEWS generation must match the pointer’s row count and stablecoin ID digest. Legacy pointers without proof remain readable for compatibility, but sealing fails with `dews-coverage-unverified`. Previously sealed days remain unchanged.
 - **No blacklist tracking:** S_black unavailable for most coins
 - **New coins / no history:** Signals gracefully degrade to unavailable; Supply Velocity is unavailable until at least one previous-day or previous-week supply anchor exists
 - **Malformed core persisted inputs:** An eligible asset with unreadable previous stress-signal JSON or yield warning JSON is quarantined before scoring and contagion. Healthy peers can publish; `malformedPersistedInputs` retains the source, context, asset, decode `reason`, and `degradesRun: false`. Optional unreadable pool detail remains component-only unavailability. Only unscopable cohort-invalidating core inputs add `malformed-persisted-inputs` to global `degradedSources`.

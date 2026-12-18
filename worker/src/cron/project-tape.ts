@@ -20,6 +20,7 @@ import { recordCronFailure, type CronProgressReporter } from "../lib/cron-logger
 import { TAPE_PROJECTOR_JOBS, type ProjectTapeJob } from "../lib/tape-projectors/registry";
 import { D1_RESOURCE_WINDOW_MS, d1RetryDisposition, isD1ResourceWindowError } from "../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../lib/abort";
+import { getCache, setCache } from "../lib/db-cache";
 import { createD1CostTracker } from "../lib/d1-cost";
 
 // Only guarded upserts and first-observation catalogs are replay-safe after
@@ -30,6 +31,18 @@ const REPLAY_SAFE_CLASSES = new Set([
   "freeze.blocked", "freeze.unblocked", "freeze.destroyed", "mint_burn.large_flow",
   "methodology.bumped", "cemetery.entry.added", "lifecycle.tracked.frozen",
 ]);
+
+const FULL_SWEEP_KEY = "tape:last-full-reconcile-at";
+
+async function readLastFullSweep(db: D1Database, signal?: AbortSignal): Promise<number | null> {
+  try {
+    const last = Number((await getCache(db, FULL_SWEEP_KEY, signal))?.value);
+    return Number.isSafeInteger(last) && last > 0 ? last : null;
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    return null;
+  }
+}
 
 export async function projectTape(
   db: D1Database,
@@ -43,6 +56,10 @@ export async function projectTape(
   let total = 0;
   let advancedAny = false;
   const startedMs = Date.now();
+  const startedAt = Math.floor(startedMs / 1000);
+  const lastSweep = await readLastFullSweep(db, signal);
+  const fullSweep = lastSweep == null || lastSweep > startedAt || startedAt - lastSweep >= 86_400;
+  const reconciliationWindow = fullSweep ? "90d" : "7d";
   const publishProgress = async (
     stage: string,
     className: string | null,
@@ -68,7 +85,7 @@ export async function projectTape(
   const runProjector = async (job: ProjectTapeJob) => {
     throwIfAborted(signal);
     try {
-      return await job.run(db);
+      return await job.run(db, { fullSweep });
     } catch (err) {
       rethrowIfAborted(err, signal);
       if (remainingWindowWaits === 0 || !REPLAY_SAFE_CLASSES.has(job.name)
@@ -76,7 +93,7 @@ export async function projectTape(
       remainingWindowWaits--;
       await sleepWithSignal(D1_RESOURCE_WINDOW_MS + Math.round(Math.random() * 1_000), signal);
       throwIfAborted(signal);
-      return job.run(db);
+      return job.run(db, { fullSweep });
     }
   };
 
@@ -110,6 +127,7 @@ export async function projectTape(
   }
 
   const hasFailure = Object.values(perClass).some((projected) => projected === -1);
+  if (fullSweep && !hasFailure) await setCache(db, FULL_SWEEP_KEY, String(startedAt), signal);
   return {
     status: hasFailure ? "degraded" : "ok",
     itemCount: total,
@@ -119,6 +137,6 @@ export async function projectTape(
       productive: !hasFailure,
       reason: hasFailure ? "tape-projector-failed" : "tape-projection-current",
     },
-    metadata: JSON.stringify({ reason: hasFailure ? "tape-projector-failed" : "tape-projection-completed", perClass, ...(hasFailure ? { classFailures } : {}), watermarkAdvanced: advancedAny, d1Cost: d1Cost.snapshot() }),
+    metadata: JSON.stringify({ reason: hasFailure ? "tape-projector-failed" : "tape-projection-completed", reconciliationWindow, perClass, ...(hasFailure ? { classFailures } : {}), watermarkAdvanced: advancedAny, d1Cost: d1Cost.snapshot() }),
   };
 }

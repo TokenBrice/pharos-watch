@@ -498,8 +498,8 @@ describe("selector snapshot contract", () => {
     expect(rec.confidenceReasons).toContain("missing-critical-safetyOverall");
   });
 
-  it("keeps a stored selector-v2.0 snapshot on the current-generation read path", () => {
-    const rec = expectValid(buildTradingSnapshotWithMissingSlot("selector-v2.0", CURRENT_TRADING_SLOTS, "safetyOverall")).recommended[0]!;
+  it.each(["selector-v2.0", "selector-v2.16"])("keeps a stored %s snapshot on the current-generation read path", (version) => {
+    const rec = expectValid(buildTradingSnapshotWithMissingSlot(version, CURRENT_TRADING_SLOTS, "safetyOverall")).recommended[0]!;
     expect(rec.score).toBe(78);
     expect(rec.confidenceReasons).toContain("missing-critical-safetyOverall");
   });
@@ -517,6 +517,7 @@ describe("selector snapshot contract", () => {
     expect(snapshot.recommended[0]!.components).toEqual(buildTradingSlots(slots, "bluechip"));
     const verified = createVerifiedSelectorSnapshot(snapshot);
     expect(validateSelectorSnapshotResponse(JSON.parse(JSON.stringify(verified)))).toEqual({ ok: true, snapshot: verified });
+    expectInvalid(stored("selector-v2.16"));
     expectInvalid(stored(SELECTOR_VERSION));
   });
 

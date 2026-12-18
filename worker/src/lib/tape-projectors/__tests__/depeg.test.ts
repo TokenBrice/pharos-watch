@@ -145,6 +145,7 @@ describe("depeg projector", () => {
 
     insert.run(3, "dai-makerdao", RECONCILIATION_SINCE - 1);
     expect(await projectDepegOpened(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegOpened(db, { dryRun: true, fullSweep: true })).toMatchObject({ projected: 1 });
     expect(await projectDepegOpened(db, { since: 0, until: RECONCILIATION_SINCE })).toEqual({
       projected: 1, advanced: RECONCILIATION_SINCE - 1,
     });
@@ -160,7 +161,11 @@ describe("depeg projector", () => {
     insert.run(1, "usdt-tether", SEC - 900, SEC, 1, "recovered-primary");
     insert.run(2, "usdc-circle", SEC - 7200, SEC - 3600, null, null);
     insert.run(3, "dai-makerdao", SEC - 10000, SEC - 8000, null, "superseded-direction");
+    const prepare = vi.spyOn(db, "prepare");
     expect(await projectDepegResolved(db)).toEqual({ projected: 1, advanced: SEC });
+    const sql = prepare.mock.calls.find(([query]) => query.includes("FROM depeg_events") && query.includes("ended_at > ?"))![0];
+    const plan = sqlite.prepare("EXPLAIN QUERY PLAN " + sql).all().map(row => row.detail).join();
+    expect(plan).toContain("SEARCH depeg_events USING INDEX idx_depeg_resolved_ended");
     sqlite.prepare("UPDATE depeg_events SET close_reason = 'recovered-native', recovery_price = 1 WHERE id = 2").run();
     expect(await projectDepegResolved(db, { maxRows: 1, dryRun: true })).toEqual({ projected: 1, advanced: null });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM tape_events").get()?.count).toBe(1);

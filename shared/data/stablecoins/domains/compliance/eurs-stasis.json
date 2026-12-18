@@ -53,7 +53,7 @@
     "monthlyAttestationPresent": false,
     "notes": "EURS is a foreign, euro-referenced payment stablecoin. STASIS describes EU use and U.S. legal opinions; no token-specific U.S. PPSI approval, state-qualified approval, official application or registered foreign-issuer exception was located as of 2026-10-07. The foreign pathway remains unknown. The MFSA public register identifies the exact issuer with a deregistered legacy whitepaper and no other authorisations; that is foreign licensing context, not U.S. GENIUS enforcement. STASIS publishes daily reserve information and describes quarterly verification and annual audits, not a publicly located monthly attestation. The FAQ licensing-update statement referring to later 2023 is stale and does not evidence a pending current application. Expected Act effective date remains January 18, 2027.",
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "references": [
       {
         "label": "OCC Bulletin 2026-3: GENIUS Act proposed rule and foreign issuer framework",

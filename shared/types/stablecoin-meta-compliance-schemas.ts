@@ -48,6 +48,7 @@ export const JurisdictionSchema = z
 
 export const MicaProfileSchema = z
   .object({
+    reviewedAt: ReviewDateSchema.optional(),
     status: z.enum(MICA_STATUS_VALUES),
     tokenType: z.enum(MICA_TOKEN_TYPE_VALUES).optional(),
     authorizationType: z.enum(MICA_AUTHORIZATION_TYPE_VALUES).optional(),

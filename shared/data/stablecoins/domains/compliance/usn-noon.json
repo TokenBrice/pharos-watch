@@ -158,7 +158,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "USN is marketed as a transferable non-yielding dollar-pegged stored-value token, supporting payment design and stable-value expectation. However, July 31, 2026 binding terms promise verified users redemption into Supported Stablecoins, initially USDC and USDT, at USD 1 worth per USN, not payment in national currency or a bank deposit. GENIUS section 2(22)(A)(ii)(I) expressly excludes a digital asset denominated in fixed monetary value from the required redemption consideration; the OCC proposal repeats that distinction. No separate binding fiat-cash redemption obligation was located, so the payment-stablecoin threshold remains unclear rather than presumed solely from the dollar peg.",
       "references": [

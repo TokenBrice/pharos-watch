@@ -17,7 +17,7 @@ import {
   SNAPSHOT_DATE_PATTERN,
 } from "@shared/lib/api-endpoints";
 import { SNAPSHOT_INDEX_LIMIT_QUERY } from "@shared/lib/api-endpoints/queries";
-import { errorResponse, jsonResponse } from "../lib/api-response";
+import { conditionalGetResponse, errorResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { tryParseJson } from "../lib/json-parse";
 import {
@@ -528,12 +528,34 @@ export const handleSnapshotsIndex = async (
   }, { headers: { "Cache-Control": CACHE_PROFILES.archive } });
 };
 
+interface SnapshotCondition {
+  request: Request;
+  representationUrl?: string;
+}
+
+function snapshotNotModified(condition: SnapshotCondition | undefined, etag: string, coin = false): Response | null {
+  if (!condition?.representationUrl) return null;
+  const tags = condition.request.headers.get("If-None-Match");
+  // A wildcard alone cannot establish that the coin exists in this archive.
+  if (!tags || (coin && tags.includes("*"))) return null;
+  const probe = new Response(null, { headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": IMMUTABLE_CACHE_CONTROL, ETag: etag,
+  } });
+  const response = conditionalGetResponse(condition.request, scopeResponseEtag(probe, condition.representationUrl, true));
+  return response.status === 304 ? response : null;
+}
+
 export const handleSnapshotDay = async (
   db: D1Database,
   date: string,
+  condition?: SnapshotCondition,
 ): Promise<Response> => {
   const loaded = await loadSnapshotBytes(db, date);
   if (loaded instanceof Response) return loaded;
+  const etag = `"${loaded.row.content_hash}"`;
+  const unchanged = snapshotNotModified(condition, etag);
+  if (unchanged) return unchanged;
 
   const parsed = await parseStoredSnapshot(loaded.row, date);
   if (parsed instanceof Response) return parsed;
@@ -543,7 +565,7 @@ export const handleSnapshotDay = async (
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": IMMUTABLE_CACHE_CONTROL,
-      ETag: `"${loaded.row.content_hash}"`,
+      ETag: etag,
     },
   });
 };
@@ -552,9 +574,13 @@ export const handleSnapshotCoin = async (
   db: D1Database,
   date: string,
   stablecoinId: string,
+  condition?: SnapshotCondition,
 ): Promise<Response> => {
   const loaded = await loadSnapshotBytes(db, date);
   if (loaded instanceof Response) return loaded;
+  const etag = `"${loaded.row.content_hash}-${stablecoinId}"`;
+  const unchanged = snapshotNotModified(condition, etag, true);
+  if (unchanged) return unchanged;
 
   const parsed = await parseStoredSnapshot(loaded.row, date);
   if (parsed instanceof Response) return parsed;
@@ -596,7 +622,7 @@ export const handleSnapshotCoin = async (
   return jsonResponse(projected, {
     headers: {
       "Cache-Control": IMMUTABLE_CACHE_CONTROL,
-      ETag: `"${loaded.row.content_hash}-${stablecoinId}"`,
+      ETag: etag,
     },
   });
 };

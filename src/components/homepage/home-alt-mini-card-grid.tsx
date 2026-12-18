@@ -1,5 +1,6 @@
 "use client";
 
+import { useMediaQuery } from "@/hooks/use-is-mobile";
 import Link from "next/link";
 import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -395,27 +396,29 @@ function MobilePulseKpiGrid(): React.JSX.Element {
 //   Row 2 holds Supply moves and FreezeWatch side by side.
 // - Mobile (< md): dense 2x3 Pulse KPI tile grid.
 export function HomeAltMiniCardGrid(): React.JSX.Element {
+  const desktop = useMediaQuery("(min-width: 48rem)");
   return (
     <HomeSectionErrorBoundary name="mini-card grid">
-      <MobilePulseKpiGrid />
-      <div className="@container hidden space-y-3 md:block" data-testid="desktop-pulse-bento">
-        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:auto-rows-[minmax(322px,auto)] @4xl:grid-cols-3">
-          <ActiveDepegsCard />
-          <PegHealthCard />
-          <div className="pharos-card-shell grid h-full grid-rows-[1fr_1fr] overflow-hidden">
-            <div className="min-h-0 border-b border-border/50">
-              <PsiBandCard embedded />
-            </div>
-            <div className="min-h-0">
-              <MintBurnCard embedded />
+      {!desktop ? <MobilePulseKpiGrid /> : (
+        <div className="@container hidden space-y-3 md:block" data-testid="desktop-pulse-bento">
+          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:auto-rows-[minmax(322px,auto)] @4xl:grid-cols-3">
+            <ActiveDepegsCard />
+            <PegHealthCard />
+            <div className="pharos-card-shell grid h-full grid-rows-[1fr_1fr] overflow-hidden">
+              <div className="min-h-0 border-b border-border/50">
+                <PsiBandCard embedded />
+              </div>
+              <div className="min-h-0">
+                <MintBurnCard embedded />
+              </div>
             </div>
           </div>
+          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+            <SupplyMovesCard />
+            <RecentFreezesCard />
+          </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
-          <SupplyMovesCard />
-          <RecentFreezesCard />
-        </div>
-      </div>
+      )}
     </HomeSectionErrorBoundary>
   );
 }

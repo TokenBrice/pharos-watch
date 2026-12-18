@@ -91,7 +91,9 @@ export function prepareJsonPost(url: string, body: unknown, signal: AbortSignal,
   const headers = buildRequestHeaders(
     { "Content-Type": "application/json", "User-Agent": ADAPTER_USER_AGENT }, options?.headers,
   );
-  const redirect = options?.redirect ?? "follow";
+  // Workers supports manual/follow. Reject 3xx through the non-OK path
+  // without forwarding credentials or replaying the POST at another URL.
+  const redirect = options?.redirect ?? "manual";
   return {
     headers, redirect, serializedBody,
     async execute<T>(onBodyRead: BodyReadObserver): Promise<T> {

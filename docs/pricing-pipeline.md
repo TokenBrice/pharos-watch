@@ -33,12 +33,14 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.63`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.64`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
 
 The [public Pricing changelog](https://pharos.watch/methodology/pricing-pipeline-changelog/) owns release chronology, activation dates and retained historical behavior. Supply admission, historical-bucket conservation and repair clocks remain governed by the [supply contract](https://github.com/TokenBrice/pharos-watch/blob/main/docs/supply-snapshot.md#supply-data-source), not by a second Pricing specification.
+
+CoinGecko gap fills share one two-publication carry allowance across omissions and provider outages. Each carry needs an eligible reviewed pair. Native dropout repairs for non-USD pegs require an admitted FX rate.
 
 Pricing v6.67 keeps a provider aggregate history bucket on a chain-dropout carry only when every carried chain's own packet row still reports that window at the carried baseline; an absent, zero or divergent bucket, or an attribution-ambiguous held total, leaves that window null. The [supply contract](https://github.com/TokenBrice/pharos-watch/blob/main/docs/supply-snapshot.md#chain-dropout-guard) owns the detailed carry condition.
 
@@ -225,6 +227,8 @@ When multiple clusters have the same size, the winner is chosen deterministicall
 5. stable alphabetical source label as the final tie-break
 
 Source labels list agreeing sources alphabetically, joined with `+` without truncation (one source uses its name directly). Internal provenance ranks the cluster's best member by configured weight, trust tier, reference proximity, then alphabetical source key.
+
+The internal `sync-stablecoins` metadata samples the first ten unique `(stablecoinId, reason)` `rejectedSevereQuotes` per run from primary CoinGecko micro-volume rejections and uncorroborated severe downside at primary selection or intake prevalidation. Each row records the asset ID, price, reference price, absolute deviation in rounded basis points, rejection reason, observation time and 24-hour USD volume. Unknown clocks and volumes stay null. This sample never supplies a price, corroboration or a pending depeg. The terminal metadata size guard can omit it. Authoritative ERC-4626 NAV pricing for `syrupUSDC` remains intentionally deferred pending pricing methodology review.
 
 Severe fixed-peg downside candidate evidence survives prevalidation and post-enrichment validation while price, source and confidence match the selected primary result. If fallback replaces it, post-enrichment validation combines the current fallback quote with same-run primary candidates, so corroborated low-confidence depegs survive without admitting unrelated, correlated list-only or stale prices.
 

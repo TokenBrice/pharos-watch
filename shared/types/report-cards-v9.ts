@@ -376,21 +376,6 @@ export function refineReportCardsV9Response(
   }
   const openEvidence = response.openEvidence ?? null;
   const documentationCauseGaps = response.documentationCauseGaps;
-  if (documentationCauseGaps !== undefined) {
-    const resolvable = new Set(response.foreignCauseGaps);
-    for (const card of response.cards) {
-      for (const gapId of card.localCauseGaps) resolvable.add(`${card.id}:gap:${gapId}`);
-    }
-    documentationCauseGaps.forEach((gapId, index) => {
-      if (!resolvable.has(gapId)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["documentationCauseGaps", index],
-          message: "Documentation cause gaps must resolve to a published card or foreign gap",
-        });
-      }
-    });
-  }
   openEvidence?.byCard.forEach((entry, index) => {
     const card = cardsById.get(entry.id);
     if (card === undefined) {

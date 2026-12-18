@@ -6,6 +6,7 @@ import {
   makeWorkerReportCardsV9Response,
   makeWorkerV9Card,
 } from "../../test-helpers/report-cards-v9";
+import { scopeResponseEtag } from "../../lib/api-response";
 import { handleSnapshotCoin, handleSnapshotDay, handleSnapshotsIndex } from "../snapshot";
 
 const ISO_DATE = "2026-05-16";
@@ -326,6 +327,20 @@ describe("handleSnapshotDay", () => {
     const db = mockD1([{ match: "FROM public_snapshots", rows: [], first: null }]);
     const res = await handleSnapshotDay(db, ISO_DATE);
     expect(res.status).toBe(404);
+  });
+
+  it.each([false, true])("revalidates scoped tags before inflation (coin=%s)", async (coin) => {
+    const row = await buildSnapshotRow();
+    const representationUrl = "https://x/api/snapshot/example";
+    const read = (request: Request, payload_gz = row.payload_gz) => {
+      const db = snapshotRowDb({ ...row, payload_gz }), ctx = { request, representationUrl };
+      return coin ? handleSnapshotCoin(db, ISO_DATE, "usdc-circle", ctx) : handleSnapshotDay(db, ISO_DATE, ctx);
+    };
+    const first = scopeResponseEtag(await read(new Request(representationUrl)), representationUrl, true);
+    const tag = first.headers.get("ETag")!;
+    const request = new Request(representationUrl, { headers: { "If-None-Match": `"other", ${tag.slice(2)}` } });
+    const response = await read(request, row.payload_gz.slice(0, 2));
+    expect([response.status, response.headers.get("ETag"), response.body]).toEqual([304, tag, null]);
   });
 
   it("returns the decompressed JSON envelope with the immutable cache header", async () => {

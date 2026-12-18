@@ -183,6 +183,14 @@ describe("runCronDurationWatchdog", () => {
     })]));
   });
 
+  it.each([4, 5])("requires five daily samples for duration trends (%i runs)", async (n) => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const insert = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status) VALUES ('daily-digest', ?, ?, 'ok')");
+    for (let i = 1; i <= n; i++) insert.run(NOW_SEC - i * 86400, CRON_TIMEOUT_MS["daily-digest"] * 0.9);
+    const result = await runCronDurationWatchdog(db);
+    expect(JSON.parse(result.metadata!).runtimeBreaching).toEqual(n === 5 ? ["daily-digest"] : []);
+  });
+
   it("ignores jobs with too few runs for a trend", async () => {
     const db = watchdogDb([
       statsMatcher("sync-stablecoins", { n: 5, avg_ms: Math.round(SYNC_TIMEOUT_MS * 0.95), max_ms: SYNC_TIMEOUT_MS, cap_hits: 0 }),

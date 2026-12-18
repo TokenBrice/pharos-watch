@@ -32,6 +32,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import reserveBoundFactRegistry from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import supplyAttributionRegistry from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
@@ -51,6 +52,7 @@ import { admitV10ReserveObservation, resolveV10ReserveObservationDeploymentRefs 
 import { parseBoundedDateSec, ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
+import type { V9QualityPillar } from "@shared/types/safety-score-v9-quality-pillars";
 import { ExitExecutionModelReviewSchema } from "@shared/types/exit-route";
 import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
 import { V9MechanismRiskReviewSchema } from "@shared/types/safety-score-v9-backing";
@@ -62,6 +64,7 @@ import {
 import { ComponentEvidenceBindingSchema, ResearchEvidenceSchema } from "@shared/types/safety-score-v9-research-evidence";
 import { ReserveObservationEnvelopeSchema } from "@shared/types/safety-score-v9-reserve-scope";
 import { sha256HexFromUtf8Chunks } from "../src/lib/hash";
+import { evidenceGapClassificationsFor } from "../src/lib/safety-score-v9/fact-set-context";
 import { getSafetyScoreV9MechanismOverlayEvidence } from "../src/lib/safety-score-v9/extension-mechanism";
 import { resolveReviewedReserveAdmission } from "../src/lib/safety-score-v9/extension-reserves";
 import { REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES } from "../src/lib/safety-score-v9/supply-attribution-contract";
@@ -271,6 +274,7 @@ export function renderCurationExpiryQueue(
 
 export type EvidenceFamily =
   | "execution-review"
+  | "physical-to-usd"
   | "supply-plan"
   | "supply-partition"
   | "supply-row-exclusion"
@@ -285,7 +289,7 @@ export type EvidenceFamily =
   | "assurance-report";
 
 export const EVIDENCE_FAMILIES: readonly EvidenceFamily[] = [
-  "execution-review", "supply-plan", "supply-partition", "supply-row-exclusion", "supply-native-single-route",
+  "execution-review", "physical-to-usd", "supply-plan", "supply-partition", "supply-row-exclusion", "supply-native-single-route",
   "mint-control", "bridge-control", "scoped-control-question", "transfer-review", "transfer-scope",
   "reserve-observation", "reserve-bound-fact", "assurance-report",
 ];
@@ -352,8 +356,10 @@ export interface ProducerRefreshedCensus {
 
 /** Canonical authored registries; injectable so tests never depend on live registry counts. */
 export interface CurationExpirySources {
+  classificationsFor: typeof evidenceGapClassificationsFor;
   metaById: ReadonlyMap<string, Meta>;
   executionReviews: readonly unknown[];
+  redemptionConfigs?: Readonly<typeof REDEMPTION_BACKSTOP_CONFIGS>;
   supplyAttribution: {
     reviews?: readonly unknown[];
     providerChainPartitionReviews?: readonly unknown[];
@@ -382,7 +388,9 @@ function loadOperationalResilienceOverlays(): readonly unknown[] | null {
 export function defaultCurationExpirySources(): CurationExpirySources {
   return {
     metaById: ACTIVE_META_BY_ID,
+    classificationsFor: evidenceGapClassificationsFor,
     executionReviews: executionReviewRegistry.reviews,
+    redemptionConfigs: REDEMPTION_BACKSTOP_CONFIGS,
     supplyAttribution: supplyAttributionRegistry,
     economicPlanQuarantines: REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES,
     transferReviews: transferReviewRegistry.reviews,
@@ -407,6 +415,7 @@ export interface CurationExpiryReport {
   census: EvidenceFamilyCensus[];
   producerRefreshed: ProducerRefreshedCensus[];
   inactiveHistory: InactiveHistoryCensus[];
+  nondisclosure: NondisclosureExpiry[];
 }
 
 const DAY_SEC = 86_400;
@@ -765,6 +774,24 @@ function enumerateProjections(
       routesByDigest.set(digest, [...(routesByDigest.get(digest) ?? []), { assetId: asset.assetId, scoreEligible: route.scoreEligible }]);
     }
   }
+  for (const [assetId, config] of Object.entries(sources.redemptionConfigs ?? {})) {
+    const review = config.physicalToUsd;
+    if (!review) continue;
+    const reviewed = dateStartSec(review.reviewedAt);
+    const expires = dateStartSec(review.reviewExpiresAt);
+    const policyEnd = reviewed + POLICY.semantic.exit.physicalToUsd.termsMaxAgeSec;
+    projections.push({
+      family: "physical-to-usd", assetId, scope: review.metal,
+      source: `REDEMPTION_BACKSTOP_CONFIGS/${assetId}/physicalToUsd`,
+      clocks: { reviewedAt: review.reviewedAt, reviewExpiresAt: review.reviewExpiresAt },
+      startSec: reviewed,
+      terms: [
+        { label: "physicalToUsd.reviewExpiresAt", atSec: expires, inclusive: true },
+        { label: "physicalToUsd.termsMaxAgeSec", atSec: policyEnd, inclusive: true },
+      ],
+      admission: () => ({ state: "admitted", reason: "physical terms review current, independent of market price" }),
+    });
+  }
   sources.executionReviews.forEach((raw, index) => {
     const source = `exit-execution-model-reviews-v1.json#/reviews/${index}`;
     isolate("execution-review", null, source, () => {
@@ -1029,6 +1056,36 @@ function compareFamilyRows(left: EvidenceFamilyRow, right: EvidenceFamilyRow): n
     left.scope.localeCompare(right.scope);
 }
 
+interface NondisclosureExpiry {
+  assetId: string;
+  id: string;
+  pillar: V9QualityPillar;
+  lastAdmittedSec: number;
+}
+
+// The registry describes reviewed scopes. A captured gap may have a different
+// cause or no longer exist, so these are review deadlines only.
+function nondisclosureExpiries(
+  sources: CurationExpirySources, clockSec: number, diagnostics: CensusDiagnostic[],
+): NondisclosureExpiry[] {
+  const rows: NondisclosureExpiry[] = [];
+  for (const assetId of sources.metaById.keys()) {
+    try {
+      for (const entry of sources.classificationsFor(assetId)) {
+        if (entry.cause !== "C") continue;
+        const start = Date.parse(entry.reviewedAt) / 1_000;
+        const lastAdmittedSec = Math.floor(start + V9_REVIEW_EVIDENCE_MAX_AGE_SEC);
+        if (start <= clockSec && clockSec <= lastAdmittedSec) {
+          rows.push({ assetId, id: entry.id, pillar: entry.scope.pillar, lastAdmittedSec });
+        }
+      }
+    } catch (error) {
+      diagnostics.push({ family: "nondisclosure", assetId, scope: "classifications", message: errorMessage(error) });
+    }
+  }
+  return rows.sort((a, b) => a.lastAdmittedSec - b.lastAdmittedSec || a.id.localeCompare(b.id));
+}
+
 export function buildCurationExpiryReport(
   replay: Replay,
   lookaheadDays: number,
@@ -1040,6 +1097,7 @@ export function buildCurationExpiryReport(
   const clockSec = fixedInput.clockSec;
   const windowEndSec = horizon === null ? clockSec + lookaheadDays * DAY_SEC : horizon.startSec;
   const diagnostics: CensusDiagnostic[] = [];
+  const nondisclosure = nondisclosureExpiries(sources, clockSec, diagnostics);
   const reserveRows = buildCurationExpiryQueue(replay, lookaheadDays, sources.metaById, diagnostics, horizon);
   const joins: ReplayJoins = {
     compiled: indexAssets("pipeline.compiledFacts.assets", replay.pipeline.compiledFacts?.assets, CompiledAssetSchema, diagnostics),
@@ -1132,6 +1190,7 @@ export function buildCurationExpiryReport(
     status: diagnostics.length > 0 ? "partial" : "complete",
     diagnostics,
     reserveRows,
+    nondisclosure,
     upcoming: upcoming.sort(compareFamilyRows),
     lapsed: lapsed.sort(compareFamilyRows),
     census: [...census.values()],
@@ -1238,6 +1297,29 @@ function familyTable(rows: readonly EvidenceFamilyRow[]): string[] {
   return lines;
 }
 
+function nondisclosureTable(report: CurationExpiryReport): string[] {
+  const months = new Map<string, Record<V9QualityPillar, number>>();
+  const total = { backing: 0, control: 0, exit: 0 };
+  const end = report.horizon?.startSec ?? report.capture.clockSec + report.lookaheadDays! * DAY_SEC;
+  const due: string[] = [];
+  for (const row of report.nondisclosure) {
+    const month = isoSec(row.lastAdmittedSec).slice(0, 7);
+    const counts = months.get(month) ?? { backing: 0, control: 0, exit: 0 };
+    counts[row.pillar]++;
+    total[row.pillar]++;
+    months.set(month, counts);
+    if (row.lastAdmittedSec < end) due.push(`- ${isoSec(row.lastAdmittedSec)} · ${row.assetId} · ${row.pillar} · ${cell(row.id)}`);
+  }
+  return [
+    "## Nondisclosure review expiries (C → U)", "",
+    `All current C classifications for active assets, grouped by last admitted UTC month (review + ${V9_REVIEW_EVIDENCE_MAX_AGE_SEC / DAY_SEC} days). An unresolved scope can revert to U after that second. Counts are reviewed scopes, not predicted score changes.`, "",
+    "| Month | Backing | Control | Exit |", "|---|---:|---:|---:|",
+    ...[...months].map(([month, counts]) => `| ${month} | ${counts.backing} | ${counts.control} | ${counts.exit} |`),
+    `| Total | ${total.backing} | ${total.control} | ${total.exit} |`, "",
+    `Last admitted within the selected window (${due.length})`, "", ...due, "",
+  ];
+}
+
 export function renderCurationExpiryReport(
   report: CurationExpiryReport,
   options: RenderCurationExpiryReportOptions = {},
@@ -1268,6 +1350,7 @@ export function renderCurationExpiryReport(
     ? "No enrolled family record reaches its effective boundary within the lookahead."
     : `No enrolled family record reaches its effective boundary before ${report.horizon.date}T00:00:00Z.`;
   lines.push(...(report.upcoming.length === 0 ? [noUpcoming] : familyTable(report.upcoming)), "");
+  lines.push(...nondisclosureTable(report));
   if (options.byWeek === true) {
     const weeks = groupRenewalCalendar(report.upcoming);
     lines.push("## Renewal calendar by UTC week (Monday start)", "");

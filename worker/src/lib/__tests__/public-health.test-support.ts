@@ -307,6 +307,13 @@ export function makeMintBurnAssessmentDb(
           }),
     },
     { match: "blacklist-gap-aggregate", rows: [], first: options.blacklistAggregate ?? { total: 0, missing: 0, missing_recent: 0 }, ...(options.blacklistError ? { throwError: options.blacklistError } : {}) },
+    {
+      match: "GROUP BY job",
+      rows: ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
+        job, started_at: nowSec - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
+      })),
+      ...(options.producerHistoryError ? { throwError: options.producerHistoryError } : {}),
+    },
     { match: "SELECT 1", rows: [], first: options.dbSentinelMissing ? null : { value: 1 }, ...(options.dbError ? { throwError: options.dbError } : {}) },
     { match: "cache WHERE key IN", rows: options.cacheMissing ? cacheRows.filter((row) => row.key !== "stablecoins") : cacheRows,
       ...(options.cacheError ? { throwError: options.cacheError } : {}) },
@@ -358,13 +365,6 @@ export function makeMintBurnAssessmentDb(
     },
     { match: "SELECT key, value FROM cache WHERE key >= 'circuit:' AND key < 'circuit;'", rows: [], ...(options.circuitError ? { throwError: options.circuitError } : {}) },
     { match: "blacklist-gap-metrics-cache-read", rows: [], first: null },
-    {
-      match: "GROUP BY job",
-      rows: ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
-        job, started_at: nowSec - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
-      })),
-      ...(options.producerHistoryError ? { throwError: options.producerHistoryError } : {}),
-    },
     {
       match: "SELECT status",
       matchBinds: ["sync-mint-burn"],

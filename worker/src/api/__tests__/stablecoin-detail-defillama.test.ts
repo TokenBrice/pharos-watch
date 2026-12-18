@@ -227,8 +227,8 @@ describe("DefiLlama detail bounded materialization", () => {
     const detail = makeDetailHelpers();
     const response = await callDetail(db, "usdt-tether", "1", detail);
     expect(response.status).toBe(502);
-    expect(fetch).toHaveBeenCalledTimes(3);
-    expect(cancellations).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(cancellations).toHaveBeenCalledTimes(1);
     expect(detail.createFreshResponseFromBody).not.toHaveBeenCalled();
     expect(detailCircuitWrites(db)).toEqual([expect.objectContaining({ consecutiveFailures: 1 })]);
   });
