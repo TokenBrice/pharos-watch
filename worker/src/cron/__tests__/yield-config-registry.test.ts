@@ -255,7 +255,7 @@ describe("yield config registry", () => {
     for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "ftusd-flying-tulip"]) {
       expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
     }
-    expect(YIELD_POOL_MAP["usdu-unitas"]).toBe("7f980c43-5b87-4690-a11a-b0e8a5e37a63");
+    expect(YIELD_POOL_MAP["usdu-unitas"]).toBeUndefined();
     expect(YIELD_POOL_MAP["yzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
     expect(YIELD_POOL_MAP["fxusd-f-x-protocol"]).toBe("abd6c9e1-3b52-459a-a31b-9022a4dcf7e2");
     // Flying Tulip stays non-yield-bearing; Ethereum sftUSD staking publishes via
@@ -323,6 +323,7 @@ describe("yield config registry", () => {
   });
 
   it("requires every safety-bypass id to have a deterministic lending override", () => {
+    expect(autoLendingPoolsById["usdm-moneta"]).toBeUndefined();
     for (const stablecoinId of AUTO_LENDING_SAFETY_BYPASS_IDS) {
       expect(autoLendingPoolsById[stablecoinId], stablecoinId).toBeTruthy();
     }
@@ -357,6 +358,8 @@ describe("yield config registry", () => {
   });
 
   it("keeps rejected gross holder-yield pins absent and intentional gaps effective", () => {
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "susd-solayer")?.strategies)
+      .toMatchObject([{ kind: "intentional-gap", lifecycleReason: { code: "accrual-ended" } }]);
     expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     expect(YIELD_ADAPTER_LIFECYCLE["usdn-smardex"]?.lifecycle).toBe("intentional-gap");
@@ -467,11 +470,12 @@ describe("yield config registry", () => {
     }
   });
 
-  it("keeps intentional gaps attached to tracked coins", () => {
-    for (const stablecoinId of Object.keys(INTENTIONAL_GAP_REASONS)) {
-      expect(trackedCoinsById.has(stablecoinId), stablecoinId).toBe(true);
+  it("keeps intentional gaps attached to tracked coins and pre-launch reasons current", () => {
+    for (const id of Object.keys(INTENTIONAL_GAP_REASONS)) {
+      const coin = trackedCoinsById.get(id);
+      expect(coin, id).toBeDefined();
+      if (YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code === "pre-launch") expect(coin?.status, id).toBe("pre-launch");
     }
-
   });
 
   it("keeps exact-pool overrides separate from the yield-bearing manifest", () => {
