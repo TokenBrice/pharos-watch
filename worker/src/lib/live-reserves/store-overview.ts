@@ -524,7 +524,7 @@ async function loadFreshAuthoritativeReserveSnapshots(
     loadReserveSyncStateMap(db),
     loadReserveCompositionRowMap(db),
   ]);
-  const snapshots = new Map<string, AuthoritativeReserveSnapshot>();
+  const snapshots = new Map<string, AuthoritativeReserveSnapshot & { admission: LiveReserveAdmissionResult }>();
   const lenderBookCandidatesById = new Map<string, LenderBookCandidate>();
 
   const coinsById = new Map(configuredCoins.map((coin) => [coin.id, coin]));
@@ -542,7 +542,7 @@ async function loadFreshAuthoritativeReserveSnapshots(
       const source = parseLiveReserveAdapterParams(config.adapter, config.params).redemptionLiquidity?.source;
       if (source !== "morpho-vault-v1" && source !== "morpho-vault-v2") continue;
       const warnings = record.warnings.filter(warning =>
-        warning.effect !== "degraded" || warning.code !== `${source}-rate-limited`);
+        warning.effect !== "degraded" || (warning.code !== `${source}-rate-limited` && warning.code !== `${source}-cooldown-skipped`));
       if (warnings.length === record.warnings.length || !evaluateLiveReserveAdmission(
         { ...record, warnings, warningCount: warnings.length }, syncState, coin, now, freshnessSec, minSlices,
       ).eligible) continue;
@@ -551,6 +551,7 @@ async function loadFreshAuthoritativeReserveSnapshots(
     }
 
     snapshots.set(coin.id, {
+      admission,
       stablecoinId: coin.id,
       slices: record.slices,
       fetchedAt: record.fetchedAt,
@@ -584,6 +585,7 @@ export async function loadFreshIndependentLiveReserveMap(
         coinId,
         {
           source: snapshot.source,
+          admission: snapshot.admission,
           fetchedAt: snapshot.fetchedAt,
           ...(snapshot.metadata.balanceSheetScope === undefined ? {} : { balanceSheetScope: snapshot.metadata.balanceSheetScope }),
           ...(snapshot.metadata.sharedBookAssetIds === undefined ? {} : { sharedBookAssetIds: snapshot.metadata.sharedBookAssetIds }),

@@ -955,9 +955,9 @@ describe("v10.19 lender-book wire and policy admission", () => {
   const policy = loadV9CandidateMethodologyPolicy().policy.semantic.backing.lenderCollateralBook;
   const complete = book(YIELD, clockSec);
 
-  it("isolates only the matching rate-limited Morpho liquidity warning and requires every other reserve gate", async () => {
+  it.each(["rate-limited", "cooldown-skipped"])("isolates only the matching Morpho %s warning and requires every other reserve gate", async (cause) => {
     const { composition, sync } = rateLimitedRows(PRIME, clockSec, book(PRIME, clockSec));
-    const warning = { code: "morpho-vault-v2-rate-limited", message: "429", effect: "degraded" };
+    const warning = { code: `morpho-vault-v2-${cause}`, message: "429", effect: "degraded" };
     const withWarnings = (...warnings: (typeof warning)[]) => ({
       warning_count: warnings.length, warnings: JSON.stringify(warnings),
     });
@@ -973,7 +973,7 @@ describe("v10.19 lender-book wire and policy admission", () => {
     for (const overrides of [
       { config_fingerprint: "0".repeat(64) }, { attempt_id: "wrong" }, { adapter_evidence_class: "weak-live-probe" },
       { warning_count: 2 }, withWarnings({ ...warning, effect: "fatal" }),
-      withWarnings({ ...warning, code: "morpho-vault-v1-rate-limited" }),
+      withWarnings({ ...warning, code: `morpho-vault-v1-${cause}` }),
       withWarnings({ ...warning, code: "morpho-vault-v2-liquidity-unavailable" }),
       withWarnings(warning, { ...warning, code: "another-degradation" }),
       withWarnings(warning, { ...warning, effect: "fatal" }),
