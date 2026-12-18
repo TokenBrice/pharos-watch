@@ -645,7 +645,10 @@ describe("buildPrimaryConsensusResults", () => {
     expect(results.has("a7a5-old-vector")).toBe(false);
     expect([results.get("u")?.price, results.get("n")?.price]).toEqual([0.85, 1.4]);
     expect(rejectedCgReasons.get("a7a5-old-vector")).toBe("coingecko_micro_volume_outlier");
-    expect(stats).toMatchObject({ cgMicroVolumeRejected: 1, cgVolumeUnavailable: 1, cgOnly: 2 });
+    expect(stats).toMatchObject({ cgMicroVolumeRejected: 1, cgVolumeUnavailable: 1, cgOnly: 2, rejectedSevereQuotes: [{
+      stablecoinId: "a7a5-old-vector", price: 0.001774, referencePrice: 0.01218, deviationBps: 8544,
+      volume24hUsd: 7.06, observedAt: nowSec - 10, reason: "coingecko_micro_volume_outlier",
+    }] });
     expect(providerDiagnostics[0]?.assetAttempts?.[0]).toMatchObject({ assetId: "a7a5-old-vector", result: "rejected", rejectionClass: "coingecko_micro_volume_outlier" });
   });
 

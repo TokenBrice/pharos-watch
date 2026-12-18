@@ -7,7 +7,22 @@ import { stampPriceMetadata } from "./shared";
 
 export type { PeggedAsset } from "../../lib/pegged-asset";
 
+export interface RejectedSevereQuote {
+  stablecoinId: string;
+  price: number;
+  referencePrice: number;
+  deviationBps: number;
+  volume24hUsd: number | null;
+  observedAt: number | null;
+  reason: string;
+}
+
+export function recordRejectedQuote(rows: RejectedSevereQuote[] | undefined, quote: RejectedSevereQuote): void {
+  if (rows && rows.length < 10) rows.push(quote);
+}
+
 export interface PriceValidationStats {
+  rejectedSevereQuotes?: RejectedSevereQuote[];
   attempted: number;
   high: number;
   singleSource: number;

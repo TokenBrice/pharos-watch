@@ -4,10 +4,11 @@ import { relativeBps } from "@shared/lib/depeg-signals";
 import {
   buildPriceValidationContext,
   getFreshReferencePriceForContext,
+  getReferencePriceForContext,
   type PriceValidationContext,
   type PriceValidationReferences,
 } from "../../lib/price-validation";
-import type { PeggedAsset, PrimaryPriceResult } from "./enrich-prices-shared";
+import { recordRejectedQuote, type RejectedSevereQuote, type PeggedAsset, type PrimaryPriceResult } from "./enrich-prices-shared";
 import { assetPriceObservationClock, clearPriceMetadata, stampPriceMetadata, validateAssetPricingSourceFreshness } from "./shared";
 import { classifyPrimaryDepegTrust } from "../../lib/depeg-trust-policy";
 import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
@@ -190,7 +191,27 @@ function stampExistingSingleSource(asset: PeggedAsset, syncStartSec: number): vo
   );
 }
 
+function observeDownsideRejection(
+  rows: RejectedSevereQuote[] | undefined,
+  reason: string,
+  context: PriceValidationContext,
+  references: PriceValidationReferences | undefined,
+  stablecoinId: string,
+  price: number,
+  observedAt: number | null,
+): void {
+  if (!rows || reason !== "severe_downside_requires_corroboration") return;
+  const referencePrice = getReferencePriceForContext(context, references);
+  if (referencePrice == null) return;
+  const deviation = relativeBps(price, referencePrice);
+  if (deviation) recordRejectedQuote(rows, {
+    stablecoinId, price, observedAt, referencePrice,
+    deviationBps: Math.round(deviation.absRawBps), volume24hUsd: null, reason,
+  });
+}
+
 interface ApplyPrimaryCandidateInput {
+  rejectedSevereQuotes?: RejectedSevereQuote[];
   asset: PeggedAsset;
   candidate: PrimaryPriceWithFiatPremiumEvidence;
   previousTrustedPrice: PreviousTrustedPrice | null;
@@ -229,6 +250,8 @@ function applyPrimaryCandidate(input: ApplyPrimaryCandidateInput): string | null
     listFillDefault: asset.priceListFillDefault ? { ...asset.priceListFillDefault, upstreamSource: null } : null,
   });
   if (!decision.accepted) {
+    observeDownsideRejection(input.rejectedSevereQuotes, decision.reason, validationContext, validationReferences,
+      asset.id, candidate.price, candidate.observedAt ?? null);
     return decision.reason;
   }
 
@@ -388,6 +411,7 @@ export function buildPreviousTrustedPriceLookup(
 }
 
 export function prevalidatePrices(input: {
+  rejectedSevereQuotes?: RejectedSevereQuote[];
   assets: PeggedAsset[];
   primaryPriceResults?: Map<string, PrimaryPriceResult>;
   previousTrustedPrices?: Map<string, PreviousTrustedPrice>;
@@ -420,6 +444,8 @@ export function prevalidatePrices(input: {
       openConfirmedDepeg: openConfirmedDepegs?.get(asset.id) ?? null,
     });
     if (!decision.accepted) {
+      observeDownsideRejection(input.rejectedSevereQuotes, decision.reason, validationContexts.get(asset), validationReferences,
+        asset.id, asset.price, asset.priceObservedAt ?? null);
       logWorkerEventArgs("handler", "warn",
         `[sync-stablecoins] ${logLabel} for ${asset.symbol} (id=${asset.id}): ` +
         `$${asset.price} (${decision.reason})`,
@@ -439,6 +465,7 @@ export function prevalidatePrices(input: {
  * budget using the original observation, and defaults `supplySource` to `"defillama"`.
  */
 export function applyConsensusResults(input: {
+  rejectedSevereQuotes?: RejectedSevereQuote[];
   assets: PeggedAsset[];
   primaryPriceResults: Map<string, PrimaryPriceResult>;
   previousTrustedPrices?: Map<string, PreviousTrustedPrice>;
@@ -477,6 +504,7 @@ export function applyConsensusResults(input: {
       }
     } else {
       const rejectionReason = applyPrimaryCandidate({
+        rejectedSevereQuotes: input.rejectedSevereQuotes,
         asset,
         candidate: primaryPriceResult,
         previousTrustedPrice: previousTrustedPrices?.get(asset.id) ?? null,
