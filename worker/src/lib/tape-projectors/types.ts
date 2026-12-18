@@ -18,7 +18,7 @@ export interface ProjectorOptions {
    * Override the per-class watermark. For source-row-time projectors this is
    * epoch seconds and behaves as a strict greater-than filter on the source
    * row's timestamp column. NULL/undefined normally uses the persisted watermark;
-   * depeg opened/resolved, freeze and mint/burn reconcile trailing 90-day identities.
+   * depeg opened/resolved, freeze and mint/burn reconcile recent identities and sweep 90 days daily.
    */
   since?: number | null;
   /** Inclusive upper bound on source-row timestamp (epoch seconds). */
@@ -40,10 +40,14 @@ export type Projector = (db: D1Database, options?: ProjectorOptions) => Promise<
 
 export const DEFAULT_BATCH_LIMIT = 500;
 /** Bounds scheduled reconciliation reads; older repairs use explicit admin since. */
-export const SOURCE_RECONCILIATION_LOOKBACK_SEC = 90 * 86400;
+export const SOURCE_RECONCILIATION_LOOKBACK_SEC = 7 * 86400;
 
 export function sourceReconciliationSince(options?: ProjectorOptions): number {
-  return options?.since ?? Math.max(0, Math.floor(Date.now() / 1000) - SOURCE_RECONCILIATION_LOOKBACK_SEC);
+  if (options?.since != null) return options.since;
+  const now = Math.floor(Date.now() / 1000);
+  // Two half-hour slots cover late repairs even if one invocation misses its slot.
+  const fullSweep = options?.until != null || now % 86400 < 3600;
+  return Math.max(0, now - (fullSweep ? 90 * 86400 : SOURCE_RECONCILIATION_LOOKBACK_SEC));
 }
 
 export interface ResolvedProjectorOptions {
