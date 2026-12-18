@@ -367,7 +367,7 @@ describe("deployment-resolver", () => {
   });
 });
 
-const NOW_SEC = 1_795_300_000;
+const NOW_SEC = 1_797_600_000;
 function freezeNow(nowSec = NOW_SEC) {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(nowSec * 1000);
@@ -837,7 +837,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
 
     const cardSvg = await (await b(db, "usdc-circle", "?style=card&theme=dark")).text();
     expect(cardSvg).toContain(`data:image/svg+xml;base64,${btoa(svgLogo)}`);
-    expect(cardSvg).toContain("21 Nov 2026"); expect(cardSvg).toContain("88/100");
+    expect(cardSvg).toContain("18 Dec 2026"); expect(cardSvg).toContain("88/100");
     expect((await b(db, "usdc-circle", "?style=card&theme=light")).status).toBe(200);
     expect(await (await b(db, "dai-makerdao", "?style=card&theme=light", "HEAD")).text()).toBe("");
     expect(spy).toHaveBeenCalledTimes(1);
@@ -845,7 +845,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     const nrRes = await b(db, "dai-makerdao", "?style=card&theme=light");
     expect(nrRes.status).toBe(200); expect(nrRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const nrSvg = await nrRes.text();
-    for (const s of ["NR", "Not rated", "data:image/webp;base64,", "21 Nov 2026"]) expect(nrSvg).toContain(s);
+    for (const s of ["NR", "Not rated", "data:image/webp;base64,", "18 Dec 2026"]) expect(nrSvg).toContain(s);
 
     const gapRes = await b(db, "usdt-tether");
     expect([gapRes.status, gapRes.headers.get("Cache-Control"), gapRes.headers.get("X-Badge-Reason")]).toEqual([200, "no-store", "pipeline-gap"]);
