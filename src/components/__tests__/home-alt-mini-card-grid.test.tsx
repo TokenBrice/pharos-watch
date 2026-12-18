@@ -3,7 +3,7 @@
 import { installMatchMediaMock } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltMiniCardGrid } from "@/components/homepage/home-alt-mini-card-grid";
 import { DailyDigestCard } from "@/components/home-alt-mini-cards/daily-digest-card";
 import { makeStablecoin as makeStablecoinFixture } from "@shared/test-utils/stablecoin";
@@ -55,6 +55,10 @@ function makeMovedCoin(id: string, symbol: string, currentSupply: number, previo
     supplyChangeBaselines: { week: { observedAt: nowSec - 7 * 86_400, circulatingUsd: previousWeekSupply, circulatingNative: previousWeekSupply } },
   };
 }
+
+beforeEach(() => {
+  installMatchMediaMock(false);
+});
 
 afterEach(() => {
   hookState.peg = { data: undefined, isLoading: false, error: null };

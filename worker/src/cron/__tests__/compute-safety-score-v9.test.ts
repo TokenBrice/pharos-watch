@@ -152,6 +152,8 @@ function mockPublishedPreparation() {
 describe("computeSafetyScoreV9", () => {
   beforeEach(() => {
     fixedInput = { ...validNativeInput, pegDataById: {} };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(fixedInput.clockSec * 1_000);
     const generation = {
       generationId: `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`,
       sourceClockSec: fixedInput.clockSec,

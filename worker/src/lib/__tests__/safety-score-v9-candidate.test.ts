@@ -1532,6 +1532,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
 
 it("preserves cross-chunk parity when a reserve-only reference targets a later chunk", async () => {
   const fixtures = createLatestSchemaFixtureTracker();
+  let nowSpy: ReturnType<typeof vi.spyOn> | undefined;
   try {
     coverageFloorOverride.value = 3;
     const [mono, chunk] = [fixtures.open(), fixtures.open()];
@@ -1539,6 +1540,7 @@ it("preserves cross-chunk parity when a reserve-only reference targets a later c
     const raw = createNativeSafetyScoreV9CohortInput(ids);
     raw.liveReserveMap["bold-liquity"] = [{ name: "Tether", pct: 100, risk: "low", coinId: "usdt-tether" }];
     const input = makePublishableV9Input(raw);
+    nowSpy = vi.spyOn(Date, "now").mockReturnValue(input.clockSec * 1_000);
     const payload = await prepareV9SeedPayload(input);
     await Promise.all([seedPreparedV9Db(mono.db, payload), seedPreparedV9Db(chunk.db, payload)]);
     let first: V9ContinuationMessage | undefined;
@@ -1565,6 +1567,7 @@ it("preserves cross-chunk parity when a reserve-only reference targets a later c
     expect(await loadSafetyScoreV9Publication(chunk.db)).toEqual(expected);
   } finally {
     coverageFloorOverride.value = undefined;
+    nowSpy?.mockRestore();
     fixtures.closeAll();
   }
 });
@@ -1572,6 +1575,7 @@ it("preserves cross-chunk parity when a reserve-only reference targets a later c
 it("quarantines all epoch projection failures together and retries an atomic epoch rollback", async () => {
   const fixtures = createLatestSchemaFixtureTracker();
   let projectionMock: ReturnType<typeof vi.spyOn> | undefined;
+  let nowSpy: ReturnType<typeof vi.spyOn> | undefined;
   try {
     coverageFloorOverride.value = 3;
     const { db, sqlite } = fixtures.open();
@@ -1581,6 +1585,7 @@ it("quarantines all epoch projection failures together and retries an atomic epo
       return assertCard(card);
     });
     const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(["usdc-circle", "usds-sky", "susds-sky", "buidl-blackrock"]));
+    nowSpy = vi.spyOn(Date, "now").mockReturnValue(input.clockSec * 1_000);
     await seedPreparedV9Db(db, await prepareV9SeedPayload(input));
     let first: V9ContinuationMessage | undefined;
     await computeSafetyScoreV9(db, undefined, undefined, {
@@ -1612,6 +1617,7 @@ it("quarantines all epoch projection failures together and retries an atomic epo
     expect(await loadV9EvalRun(db, first!.runId)).toMatchObject({ fact_set_digest: mono.candidate.factSetDigest });
   } finally {
     coverageFloorOverride.value = undefined;
+    nowSpy?.mockRestore();
     projectionMock?.mockRestore();
     fixtures.closeAll();
   }
