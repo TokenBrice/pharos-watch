@@ -222,6 +222,13 @@ describe("scheduled recovery checkpoint", () => {
     await advanceLiveReserveCheckpoint(db, owner, { nextItemKey: null, itemsDone: 1 });
     await setLiveReserveCheckpointChildDisposition(db, owner, "sync-live-reserves", "running");
     await expect(continueLiveReserveCheckpoint(db, owner)).rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
+    const reason = "reserve-seal-overload:seal-batch";
+    await setLiveReserveCheckpointChildDisposition(db, owner, owner.job, "failed");
+    await continueLiveReserveCheckpoint(db, owner, reason);
+    expect(await loadLiveReserveCheckpoint(db, owner)).toMatchObject({
+      state: "ready", error: reason, itemsDone: 1, nextItemKey: null,
+      childDispositions: { "sync-live-reserves": "continuation_pending" },
+    });
   });
 
   it.each(["pre-commit", "post-commit"] as const)("acknowledges its exact recovery claim after %s response loss", async (failure) => {

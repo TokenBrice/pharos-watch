@@ -300,9 +300,17 @@ export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeCont
     if (mainSummary.jobsErrored === 0 && mainSummary.jobsSkipped === 0) {
       await continueLiveReserveCheckpoint(runtime.db, identity);
     } else if (mainFailedAfterQueueExhaustion) {
-      await finishLiveReserveCheckpoint(runtime.db, identity, {
-        state: "failed", error: "live reserve queue exhausted without a successful result",
-      });
+      const reason = mainSummary.jobs.find((job) => job.job === identity.job)?.reason;
+      // One cron-only retry. The producer resumes at the exhausted frontier,
+      // carrying its persisted cohort grade without fetching adapters again.
+      if (reason?.startsWith("reserve-seal-overload:") && checkpointAfterMain.error == null) {
+        await continueLiveReserveCheckpoint(runtime.db, identity, reason);
+      } else {
+        await finishLiveReserveCheckpoint(runtime.db, identity, {
+          state: "failed", error: reason?.startsWith("reserve-seal") ? reason
+            : "live reserve queue exhausted without a successful result",
+        });
+      }
     }
     const summary = mergeScheduledSlotSummaries(summaries);
     // Only successful, durably ready producer handoffs may chain immediately.

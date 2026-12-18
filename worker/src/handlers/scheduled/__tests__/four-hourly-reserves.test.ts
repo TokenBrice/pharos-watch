@@ -319,6 +319,20 @@ describe("runFourHourlyReserveSyncSlot", () => {
     expect(errorRecord.errorStack).toContain("sync blew up");
   });
 
+  it("allows one cron reseal after a transient seal failure", async () => {
+    const code = "reserve-seal-overload:load-prior";
+    for (const error of [null, code]) {
+      const cp = { ...recoveryCheckpoint(), itemsDone: 1, itemsTotal: 1, error };
+      vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(cp);
+      vi.mocked(syncLiveReserves).mockRejectedValueOnce(Object.assign(Error("D1 DB is overloaded"), { code }));
+      expect((await runFourHourlyReserveSyncSlot(buildRuntime(cp))).reserveContinuation).toBeUndefined();
+      if (!error) expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    }
+    expect(continueLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
+    expect(finishLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
+    expect(syncRedemptionBackstops).not.toHaveBeenCalled();
+  });
+
   it("terminalizes an exhausted all-error queue while still running the independent chains", async () => {
     const exhaustedCheckpoint = {
       ...recoveryCheckpoint({}, 2), nextItemKey: null, itemsDone: 20, itemsTotal: 20,
