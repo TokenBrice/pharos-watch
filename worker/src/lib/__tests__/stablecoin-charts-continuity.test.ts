@@ -318,6 +318,10 @@ describe("stablecoin-charts reconciliation", () => {
 
   it("excludes a DefiLlama-charted asset that carries no registry llamaId", () => {
     expect(STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map(({ id }) => id)).not.toContain("sofid-sofi");
+    const dlCutoff = Date.UTC(2026, 11, 17) / 1000;
+    for (const id of ["brlv-crown", "idrt-rupiah-token", "zarp-zarp", "usg-tangent", "zaru-blocktower", "cngn-compliant-naira", "audx-aussie-dollar-token", "myrc-blox"]) {
+      expect(STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.find((c) => c.id === id)?.inactiveFrom, id).toBe(dlCutoff);
+    }
   });
 
   it("merges structural supplemental history into the base chart series", () => {
@@ -391,7 +395,7 @@ describe("stablecoin-charts reconciliation", () => {
     const pre = cutover - 86_400;
     const post = cutover + 86_400;
     const v1Fund = ACTIVE_META_BY_ID.get("eutbl-spiko")!;
-    const keptCoin = ACTIVE_META_BY_ID.get("usg-tangent")!;
+    const keptCoin = ACTIVE_META_BY_ID.get("thusd-theo")!;
     const v2OnlyCoin = ACTIVE_META_BY_ID.get("paxg-paxos")!;
     const configs = buildDateFencedSupplementalChartConfigs(
       new Set([v1Fund.id, keptCoin.id]),
