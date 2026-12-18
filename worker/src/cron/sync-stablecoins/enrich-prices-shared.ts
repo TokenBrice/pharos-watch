@@ -18,7 +18,9 @@ export interface RejectedSevereQuote {
 }
 
 export function recordRejectedQuote(rows: RejectedSevereQuote[] | undefined, quote: RejectedSevereQuote): void {
-  if (rows && rows.length < 10) rows.push(quote);
+  if (!rows || rows.length >= 10) return;
+  if (rows.some((r) => r.stablecoinId === quote.stablecoinId && r.reason === quote.reason)) return;
+  rows.push(quote);
 }
 
 export interface PriceValidationStats {
