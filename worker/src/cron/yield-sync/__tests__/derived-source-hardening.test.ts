@@ -63,9 +63,10 @@ describe("derived source admission", () => {
       expect(result.resolved.some((entry) => entry.id === id && entry.yield?.dataSource === "price-derived")).toBe(false);
       expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === id)).toBeUndefined();
     }
-    for (const id of ["aa-falconx-mev-capital", "stusd-stoneyield"]) {
-      expect(result.resolved.find((entry) => entry.id === id && entry.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
-    }
+    expect(result.resolved.find((entry) => entry.id === "aa-falconx-mev-capital" && entry.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
+    // stusd-stoneyield is quarantined, so it leaves active yield resolution and the adapter manifest.
+    expect(result.resolved.some((entry) => entry.id === "stusd-stoneyield")).toBe(false);
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "stusd-stoneyield")).toBeUndefined();
     expect(isPriceDerivedYieldEligible("usda-avalon")).toBe(false);
     expect(isPriceDerivedYieldEligible("aa-falconx-mev-capital", INTENTIONAL_GAP_REASONS["stkgho-umbrella-aave"])).toBe(false);
   });

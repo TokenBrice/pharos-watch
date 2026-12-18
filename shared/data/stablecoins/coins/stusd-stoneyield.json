@@ -58,5 +58,15 @@
       ]
     }
   ],
-  "launchDate": "2025-12-05"
+  "launchDate": "2025-12-05",
+  "status": "quarantined",
+  "listingStatusReview": {
+    "changedAt": "2026-12-18",
+    "reviewBy": "2027-01-17",
+    "reason": "2026-12-18 quarantine: supply carry expired 2026-12-18T07:46Z; CoinGecko quote frozen at 2026-12-04 with 0 tickers, no DEX pairs, and no holder unwrap or redemption lane on STUSDWrapper. Re-source a live supply/price lane.",
+    "source": {
+      "label": "CoinGecko page for StoneYield USD (last updated 2026-12-04; checked 2026-12-18)",
+      "url": "https://www.coingecko.com/en/coins/stoneyield-usd"
+    }
+  }
 }
