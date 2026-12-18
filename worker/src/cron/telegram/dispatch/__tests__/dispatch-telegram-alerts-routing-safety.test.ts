@@ -104,6 +104,9 @@ async function dispatchMetadata(harness: { db: D1Database }) {
   return (await dispatchWithMetadata(harness)).metadata;
 }
 
+const usdcSafety = (grade: string, score: number, methodologyVersion: string) =>
+  ({ [USDC]: { grade, score, methodologyVersion } });
+
 describe("dispatchTelegramAlerts", () => {
   beforeEach(resetDispatchTelegramAlertsTest);
   afterEach(cleanupDispatchTelegramAlertsTest);
@@ -113,8 +116,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       dews: { [USDC]: "CALM" },
-      safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09" } },
-      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 78, "7.09"),
+      safetySource: usdcSafety("C", 61, "7.09"),
     });
     harness.seed({
       dews: [{ stablecoinId: USDC, signals: { supply: { value: 45, available: true } } }],
@@ -157,10 +160,10 @@ describe("dispatchTelegramAlerts", () => {
     seedDispatchSnapshots(harness, {
       dews: { [USDC]: "CALM" },
       safety: makeSafetySnapshotCache(
-        { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.08" } },
+        usdcSafety("B", 78, "7.08"),
         "legacy-generation",
       ).value,
-      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "9.0" } },
+      safetySource: usdcSafety("C", 61, "9.0"),
     });
     harness.seed({
       dews: [{ stablecoinId: USDC }],
@@ -184,10 +187,10 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       safety: makeSafetySnapshotCache(
-        { [USDC]: { grade: "B", score: 78, methodologyVersion: "9.0" } },
+        usdcSafety("B", 78, "9.0"),
         "legacy-generation",
       ).value,
-      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "9.0" } },
+      safetySource: usdcSafety("C", 61, "9.0"),
     });
     harness.seed({ ...global("12345", { safety: true }) });
     const heldSafetySnapshot = readCacheValue(harness.sqlite, "alert:safety-snapshot");
@@ -231,9 +234,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("keeps global (all-stablecoin) safety follows roll-up only: no live send", async () => {
     const harness = createDispatchHarness();
-    const safety = { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } };
+    const safety = usdcSafety("C+", 66, "7.09");
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 70, "7.09"),
       safetySource: safety,
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...global("777", { safety: true }) });
@@ -283,8 +286,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     mockRunTelegramRollupStep.mockRejectedValueOnce(new Error("roll-up down"));
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
-      safetySource: { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 70, "7.09"),
+      safetySource: usdcSafety("C+", 66, "7.09"),
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
@@ -441,7 +444,7 @@ describe("dispatchTelegramAlerts", () => {
     seedDispatchSnapshots(harness, {
       // Baseline B with no pending move: the drop to D is first seen this run.
       safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", pendingSinceSec: now } },
-      safetySource: { [USDC]: { grade: "D", score: 44, methodologyVersion: "7.09" } },
+      safetySource: usdcSafety("D", 44, "7.09"),
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
@@ -461,7 +464,7 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", lastAlertedAtSec: now - 3600 } },
-      safetySource: { [USDC]: { grade: "D", score: 44, methodologyVersion: "7.09" } },
+      safetySource: usdcSafety("D", 44, "7.09"),
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
@@ -540,9 +543,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("lets a per-coin safety follow override the global material-only safety tier", async () => {
     const harness = createDispatchHarness();
-    const safety = { [USDC]: { grade: "C+", score: 64, methodologyVersion: "7.09" } };
+    const safety = usdcSafety("C+", 64, "7.09");
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 65, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 65, "7.09"),
       safetySource: safety,
     });
     harness.seed({
@@ -558,9 +561,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("lets a restrictive per-coin safety mode suppress the global safety tier", async () => {
     const harness = createDispatchHarness();
-    const safety = { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } };
+    const safety = usdcSafety("C+", 66, "7.09");
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 70, "7.09"),
       safetySource: safety,
     });
     harness.seed({
@@ -1296,7 +1299,7 @@ function healthySources(
   dews: Array<{ stablecoinId: string; score?: number; band?: "CALM" | "WATCH" | "ALERT" | "WARNING" | "DANGER" }> = [],
 ) {
   const now = nowS();
-  const safety = { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09" } };
+  const safety = usdcSafety("B", 78, "7.09");
   harness.seed({ dews, cache: defaultDispatchCaches() });
   seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" }, safety, safetySource: safety, updatedAt: now - 60 });
 }

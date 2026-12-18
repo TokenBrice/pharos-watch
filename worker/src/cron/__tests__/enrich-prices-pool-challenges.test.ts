@@ -27,6 +27,12 @@ function ethereumPool(price: number, tvlUsd: number, protocol: string, observedA
 }
 
 
+function challenge(input: Parameters<typeof makePoolChallengeInputs>[0]) {
+  const { results, pools, pegTypes, stats } = makePoolChallengeInputs(input);
+  const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
+  return { results, pools, pegTypes, stats, downgrades };
+}
+
 describe("pool challenge — soft-only high confidence downgrade", () => {
   afterEach(() => {
     cleanupEnrichMissingPricesTest();
@@ -210,14 +216,13 @@ describe("applyPoolChallenge", () => {
       pool("curve-high", "curve", 1, 100_000_000, 300_000),
       pool("balancer", "balancer", 0.8, 1_000_000),
     ], 100_000);
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: rows.map((row) => ({
         price: row.priceUsd, tvlUsd: row.tvlUsd, protocol: row.protocol, chain: row.chain,
       })),
     });
-    applyPoolChallenge(results, pools, pegTypes, stats);
     expect(results.get("dusd-test")).toMatchObject({ source: "pool-tvl-weighted", price: 0.8, confidence: "low" });
     expect(rows.find((row) => row.poolId === "curve-high")).toMatchObject({ sourceFamily: "cg_onchain", tvlUsd: 300_000 });
   });
@@ -286,7 +291,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("stays at the boundary: replacement still fires when diverging protocols are not outnumbered", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
@@ -296,8 +301,6 @@ describe("applyPoolChallenge", () => {
         ethereumPool(1.001, 200_000, "uniswap-v3"),
       ],
     });
-
-    applyPoolChallenge(results, pools, pegTypes, stats);
 
     // Two diverging protocols against two corroborating ones still replaces:
     // the precedence guard only blocks a diverging minority.
@@ -382,11 +385,9 @@ describe("applyPoolChallenge", () => {
       pools: [ethereumPool(0.8, 12_000_000, "balancer"), ethereumPool(0.82, 12_000_000, "balancer")],
     },
   ])("$title", ({ assetId, pools: observations }) => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId, result: makePriceConsensusResult(), pools: observations,
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
     const result = results.get(assetId)!;
 
     expect(downgrades).toBe(1);
@@ -471,7 +472,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("replaces recovered soft consensus when multiple high-TVL DEX protocols directionally corroborate a depeg", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId: "apxusd-apyx",
       result: makePriceConsensusResult({
         price: 0.9996,
@@ -493,8 +494,6 @@ describe("applyPoolChallenge", () => {
           ethereumPool(0.9551, 7_500_000, "uniswap-v4", 1_780_700_020),
       ],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
     const result = results.get("apxusd-apyx")!;
 
     expect(downgrades).toBe(1);
@@ -506,7 +505,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("ignores incoherent high-TVL outliers when coherent DEX protocols directionally corroborate a depeg", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult({
         selectedSource: "coingecko",
@@ -527,8 +526,6 @@ describe("applyPoolChallenge", () => {
           ethereumPool(0.93, 6_000_000, "balancer", 1_780_700_040),
       ],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
     const result = results.get("dusd-test")!;
 
     expect(downgrades).toBe(1);
@@ -540,7 +537,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("does not replace with high-TVL DEX protocols that disagree directionally or incoherently", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
@@ -548,8 +545,6 @@ describe("applyPoolChallenge", () => {
           ethereumPool(0.955, 7_000_000, "uniswap-v4"),
       ],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
     const result = results.get("dusd-test")!;
 
     expect(downgrades).toBe(1);
@@ -559,7 +554,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("treats promoted DEX sources as pool-challenge eligible when no exempt hard source agrees", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult({
         source: "balancer-dex+coingecko",
@@ -572,15 +567,13 @@ describe("applyPoolChallenge", () => {
       ],
     });
 
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
-
     expect(downgrades).toBe(1);
     expect(results.get("dusd-test")!.confidence).toBe("low");
     expect(results.get("dusd-test")!.source).toBe("pool-tvl-weighted");
   });
 
   it("uses protocol-level medians before cross-protocol replacement", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
@@ -589,8 +582,6 @@ describe("applyPoolChallenge", () => {
           ethereumPool(0.84, 300_000, "uniswap"),
       ],
     });
-
-    applyPoolChallenge(results, pools, pegTypes, stats);
 
     expect(results.get("dusd-test")!.source).toBe("pool-tvl-weighted");
     expect(results.get("dusd-test")!.price).toBeCloseTo(0.81, 6);
@@ -650,7 +641,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it.each([undefined, { pyth: ["oracle:pyth"], coingecko: ["venue:kraken"] }])("preserves corroborated severe downside with lineage %j", (upstreamKeysBySource) => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, stats, downgrades } = challenge({
       assetId: "usr-resolv",
       result: makePriceConsensusResult({
         price: 0.1525,
@@ -673,8 +664,6 @@ describe("applyPoolChallenge", () => {
       ],
       stats: { high: 0, singleSource: 1 },
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
     const result = results.get("usr-resolv")!;
 
     expect(downgrades).toBe(1);
@@ -687,7 +676,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("does NOT count a protocol as diverging when its protocol-level median still agrees", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId: "usr-test",
       result: makePriceConsensusResult({ price: 0.125 }),
       pools: [
@@ -698,8 +687,6 @@ describe("applyPoolChallenge", () => {
           ethereumPool(0.1294, 72_578, "curve"),
       ],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
 
     // The uniswap group's outlier pool does not make it diverging: bunni is the
     // only diverging protocol, and uniswap's median plus curve strictly outvote
@@ -712,7 +699,7 @@ describe("applyPoolChallenge", () => {
   });
 
   it("skips results with hard sources in agreeSources", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { downgrades } = challenge({
       assetId: "usdt-tether",
       result: makePriceConsensusResult({
         source: "coingecko+binance",
@@ -721,8 +708,6 @@ describe("applyPoolChallenge", () => {
       }),
       pools: [{ price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" }],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
 
     expect(downgrades).toBe(0); // binance is a hard source
   });
@@ -766,7 +751,7 @@ describe("applyPoolChallenge", () => {
 
   it("replaces price when exactly 2 independent protocols hit the boundary", () => {
     // Two protocols each at ~500 bps → divergingProtocolGroups.length >= 2 → TVL-weighted median.
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results, downgrades } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
@@ -774,8 +759,6 @@ describe("applyPoolChallenge", () => {
           ethereumPool(0.95, 400_000, "uniswap"),
       ],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
 
     expect(downgrades).toBe(1);
     expect(results.get("dusd-test")!.confidence).toBe("low");
@@ -793,13 +776,11 @@ describe("applyPoolChallenge", () => {
       { price: 0.82, tvlUsd: 300_000, protocol: "uniswap", chain: "ethereum", observedAt: 800,
         pricePoolKeys: [second], upstreamKeys: [second, "venue:kraken"] },
     ];
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult({ observedAt: 5_000, observedAtMode: "upstream" }),
       pools: observations,
     });
-
-    applyPoolChallenge(results, pools, pegTypes, stats);
 
     const updated = results.get("dusd-test")!;
     expect(updated.source).toBe("pool-tvl-weighted");
@@ -816,7 +797,7 @@ describe("applyPoolChallenge", () => {
     // curve-dex was read this run but held out of the vote by the co-leg budget
     // (v6.68), so it has no pre-replacement price. A non-voting candidate cannot
     // disagree with the replacement.
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    const { results } = challenge({
       assetId: "dusd-test",
       result: makePriceConsensusResult({
         candidateSources: ["coingecko", "defillama-list", "curve-dex"],
@@ -828,8 +809,6 @@ describe("applyPoolChallenge", () => {
         ethereumPool(0.82, 500_000, "balancer"),
       ],
     });
-
-    applyPoolChallenge(results, pools, pegTypes, stats);
 
     const updated = results.get("dusd-test")!;
     expect(updated.source).toBe("pool-tvl-weighted");

@@ -14,12 +14,29 @@ import { buildSupplementalAsset } from "../shared";
 import { normalizeStablecoinsPayload, mergeSupplementalLastKnownGood } from "../../shared";
 import { validateAndWriteStablecoinsCache } from "../../cache-publication";
 import { overlayFallbackCuratedAggregateSupply } from "../../fallback-intake";
-import capture from "./fixtures/sfrax-stock-2026-10-21.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+
+type EvmCapture = {
+  block: evmRpc.EvmBlockHeader;
+  requests: { id: number; params: [{ to: string; data: string }, unknown] }[];
+  responses: { id: number; result: string }[];
+};
+type SolanaCapture = {
+  block: { timestamp: number };
+  request: { params: unknown[] };
+  response: { result: { value: { owner: string; data: string[] }[] } };
+};
+const capture = readGzipJsonFixture<{
+  readStartedAt: number;
+  readCompletedAt: number;
+  expectedFloatRaw18: string;
+  expectedChainRaw18: Record<string, string>;
+  chains: Record<string, EvmCapture | SolanaCapture> & { solana: SolanaCapture };
+}>(new URL("./fixtures/sfrax-stock-2026-10-21.json.gz", import.meta.url));
 
 const NOW = capture.readCompletedAt;
 const PRICE = 1.25; // Explicit synthetic test scalar; the fixture is a token-stock observation, not a market quote.
 const meta = TRACKED_META_BY_ID.get("sfrax-frax")!;
-type EvmCapture = typeof capture.chains.ethereum;
 const evmCaptures = Object.fromEntries(Object.entries(capture.chains).filter(([chain]) => chain !== "solana")) as Record<string, EvmCapture>;
 const databases = createLatestSchemaFixtureTracker();
 let missingChain: string | undefined;
@@ -31,7 +48,7 @@ let solanaValue: typeof capture.chains.solana.response;
 
 function capturedWord(packet: EvmCapture, target: string, data: string): string | null {
   const request = packet.requests.find((request) => {
-    const call = request.params[0] as { to: string; data: string };
+    const call = request.params[0];
     return call.to.toLowerCase() === target.toLowerCase() && call.data === data;
   });
   return request ? packet.responses.find((response) => response.id === request.id)?.result ?? null : null;

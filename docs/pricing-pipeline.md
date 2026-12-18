@@ -125,6 +125,8 @@ The effective observation clock is the earlier of book retrieval and parent upst
 
 ## Primary Consensus
 
+See also [Nominal-reference recovery boundary](#nominal-reference-recovery-boundary), [Consensus Rules](#consensus-rules), [Publication Pool Challenge](#publication-pool-challenge), [Timestamp Semantics](#timestamp-semantics), [Downstream Trust Semantics](#downstream-trust-semantics).
+
 Observed native pairs carry venue lineage. A fiat translation carries FX provider and clock and dates the USD price at its older admitted input. A held or daily fixing gives an indicative translation. Offshore CNH requires offshore evidence. Premiums at or above the 19% fiat band require independently dated same-unit corroboration. Reviewed venue mirrors count once. Primary votes compare the reported price-forming pools and conversion venues across legs. A shared input or explicitly unverified Curve pool cannot supply another vote. A DEX group with an incomplete conversion receipt remains display-only. The DEX writer withholds legacy aggregate clocks for overlaps with configured Curve pools, direct USD venues and other counted protocols. Fresh protocol quotes with complete receipts survive configured overlaps in `lineageSources`, where consensus checks them against the upstreams of the quotes it actually received. Rollback readers see only the legacy projection. Older DEX rows that omit lineage retain their legacy admission. Curve and Coinbase USDC markets require a dated USDC/USD conversion. Coinbase book time and Jupiter block time date the market observation. Clockless CoinGecko observations remain diagnostic for primary voting. A modern replay entry preserves its unknown market clock. Rows written before the sync clock existed can use the legacy update timestamp.
 
 `fetchPrimaryPrices()` combines DefiLlama intake, CoinGecko, curated exchange tickers, Curve, reserve NAV and promoted DEX observations in the critical 15-minute depeg path, then applies pool challenge. Registered protocol/NAV overrides may replace that result afterward. Fresh verified legacy FX rates retain their numeric reference and clear the outage timer for their currency. With an explicit empty FX evidence map, a selected direct rate lacks the observation needed for admission. A selected peer median uses its contributor clocks. Missing-price fallback/exact-address requests remain outside this invocation: broad corroboration is hourly; short-lived contract, Jupiter, exact-address and exact-DEX quotes refresh quarter-hourly.
@@ -177,7 +179,7 @@ Kraken's curated `KRAKEN_MARKETS` and Coinbase's `COINBASE_PRODUCTS` books suppl
 
 USYC and reUSD use `detailProvider: "coingecko"` so their supplemental lane admits a fresh CoinGecko price and market cap without a live DefiLlama row after DefiLlama's 2026-10-14 delisting; an admitted row's primary supply still wins. (USDY, USP, USD3, and ISC previously used the same supplemental path prior to their listing policy 2.0 delisting.)
 
-### Nominal-reference recovery boundary
+## Nominal-reference recovery boundary
 
 `protocol-par` is a nominal reference, never an observed market quote. The current nominal routes are Bima USBD, Quill USDQ (`usdq-quill`, not Quantoz USDQ), Mento XOFm, Mento ZARm and the M0 extension KAST USDK (`usdk-kast`) on M0's reviewed 1:1 USDC redemption route. `isObservedPrice()` rejects both the nominal observation mode and any composite source containing `protocol-par`; a fresh sync timestamp does not make parity observed.
 
@@ -200,7 +202,7 @@ The DL coins API (`coins.llama.fi/prices/current/coingecko:{id}`) is excluded fr
 
 `DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` blocks exact-contract lookups when DefiLlama maps a deployment to the wrong instrument. Missing-price enrichment and short-lived refresh skip excluded addresses and reject returned quotes. Historical mint/burn price repair skips the exact-contract chart (`repair:defillama-contract-chart-event-day`) but can still use CoinGecko and DefiLlama `coingecko:` charts. `reviewBy` records a manual recheck date. Entries remain active until removed. Remove the entry once the contract quote matches the intended instrument and differs from the misidentified one.
 
-### Consensus Rules
+## Consensus Rules
 
 Before clustering, duplicate source keys collapse to their median, maximum configured weight and conservative observation time. Keys sharing a `depegSourceFamily` then reduce to its strongest representative: correlated provider deployments or CoinGecko list/ticker lanes cannot add votes or median weight.
 
@@ -232,7 +234,7 @@ The publication gate also compares the upstream identities carried for each prim
 
 When a fixed-peg asset already has an open, confirmed row in `depeg_events` (`ended_at IS NULL`, excluding reviewed disputes and never `depeg_pending`), and at least two live independent source families (`depegSourceFamily` plus disjoint `upstreamKeys` where carried, excluding `cached_replay` and `nominal_reference`) confirm that same direction beyond the peg threshold and agree within `OPEN_DEPEG_CONTINUITY_MAX_SPREAD_BPS` (500 bps), publication waives severe-downside all-list-aggregator withholding, the 5%–50% `fallback_search` dead zone, and non-recovery temporal-jump withholding. Staged fallback validation merges same-run primary candidates into its candidate pool under the same independence rule. Any quote admitted only by this path publishes at `priceConfidence: "low"` with `pricePublicationReason: "open-confirmed-depeg-continuity"` (projected on `/api/stablecoins`, `/api/stablecoin/:id`, `/api/stablecoin-summary/:id`, `/api/stablecoin-live-summary/:id`, and `/api/peg-summary`, and cleared whenever replaced, nominal, or unavailable). Outside that condition — including no open confirmed event, `depeg_pending` only, a single source family, shared upstream identity, spread > 500 bps, opposite or recovery-direction moves, cached replays, hard numeric/exact-par/fill-default failures, or an unavailable open-depeg read (`open-depeg-read-failed`, `open-depeg-limit-reached`, `open-depeg-row-invalid`) — standard publication rules stay unchanged, and `sync-stablecoins` metadata records `openDepegContinuity` (plus `quality.openDepegContinuityUnavailableReason` on read unavailability without degrading publication).
 
-### Publication Pool Challenge
+## Publication Pool Challenge
 
 `sync-stablecoins` invokes the pool challenge after primary consensus on every 15-minute publication. It remains a critical depeg safeguard: current published challenger pools can downgrade a weak soft-source result or replace it under the independent-protocol rules below; the hourly fallback/address corroboration phase does not replace this check.
 
@@ -261,7 +263,7 @@ This catches weak-source agreement derived from small pools while larger pools s
 
 ---
 
-### Timestamp Semantics
+## Timestamp Semantics
 
 FX reference observation, nominal publication and retrieval are distinct. Open Exchange Rates provides hourly observations during the open FX session. Frankfurter uses TARGET fixing dates. The observation is stamped at ECB concertation (14:10 Europe/Berlin), with a separate nominal publication time. Date-only secondary feeds use a conservative UTC day-start observation. Carries preserve source and observation age. Intraday peg comparisons require clocks within two hours of one another and post-reopen repricing evidence. Peg medians exclude NAV-derived evidence from the traded closure quorum. [Admission and calibration](./depeg-detection.md#reference-admission-and-calibration)
 
@@ -284,7 +286,7 @@ The hourly DEX writer selects deduplicated plausible contributors whose valid, p
 
 The hourly DEX writer separately retains original quote clocks in `dex_prices.price_sources_json`: per-family `observedAt` and aggregate-contributor `aggregateObservedAt`, independent of the row's publication `updated_at`. Original registry price clocks survive pool shaping, deduplication and scoring-stage serialization; an old quote wrapped in a new generation remains old evidence. Aggregate affirmative admission validates original clock evidence before protocol filtering: nonempty legacy arrays use the oldest repeated `aggregateObservedAt`; the writer preserves a valid aggregate with no display lane as `{aggregateObservedAt,sources:[]}`, projected publicly as an empty source list. Missing, invalid, nonpositive, nonfinite or future evidence withholds admission. It cannot inherit publication time or the clocks of surviving protocol lanes; a valid aggregate remains available even when none survive. The existing strict aggregate age boundaries apply to that original clock: below 75 minutes with at least $1M source TVL for depeg uses, or below two hourly intervals plus the stage lead with at least $250K for UI comparison and the reviewed VUSD primary tier. Primary consensus and its co-leg budget use the same original clock. Protocol admission retains its separate inclusive 35-minute family and 75-minute aggregate gates; admitted sources expose original `observedAt` as the internal `updatedAt` consumed by promoted lanes. Raw aggregates remain available under separate conservative veto policies. Strict reader activation follows an accepted clocked-writer publication, not the writer deployment alone.
 
-### Downstream Trust Semantics
+## Downstream Trust Semantics
 
 Public FX evidence ships off by default. The scheduled stablecoins writer omits the observations field on both normal and fallback publications. Readers keep the existing peg comparison on those generations. A publication with the field, including an empty map, activates reference admission. See [deployment and rollback](./deployment-process.md#reference-and-supply-rollout).
 
