@@ -228,9 +228,10 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     })]);
     const { syncLiveReserves } = await import("../sync-live-reserves");
 
+    const { signal } = new AbortController();
     const result = await syncLiveReserves(
       db,
-      new AbortController().signal,
+      signal,
       {},
       undefined,
       { ...TIGHT_BUDGET, maxCoinsPerSlice: COHORT_SIZE },
@@ -241,7 +242,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     expect(sealAcceptedReserveGeneration).toHaveBeenCalledWith(expect.anything(), identity, expect.any(String),
       CONFIGURED_COINS.map((coin) => coin.id), expect.objectContaining({
         status: "ok", itemCount: COHORT_SIZE, productivity: result.productivity,
-      }));
+      }), undefined, { signal, deadlineMs: JSON.parse(result.metadata!).finalizationDeadlineMs });
     const sealedResult = vi.mocked(sealAcceptedReserveGeneration).mock.calls[0]![4];
     expect(JSON.parse(result.metadata!)).toEqual({
       ...JSON.parse(sealedResult.metadata!),

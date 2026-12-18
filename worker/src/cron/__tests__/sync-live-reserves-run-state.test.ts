@@ -132,7 +132,7 @@ describe("recordDeferredTail", () => {
         successAt,
         config.adapter,
         successAttemptId,
-        JSON.stringify({ freshnessMode: "not-applicable" }),
+        JSON.stringify({ freshnessMode: "verified", sourceTimestamp: successAt }),
         computeLiveReserveConfigFingerprint(config),
       );
 

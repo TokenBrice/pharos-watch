@@ -587,6 +587,8 @@ export async function syncRedemptionBackstops(
 
   const writeStartedAt = Date.now();
   const writeResult = await upsertRedemptionBackstopSnapshots(db, snapshots, {
+    signal,
+    deadlineMs: rpcOptions?.deadlineMs,
     expectedCount: configuredIds.length,
     metadata: runMetadata,
   });

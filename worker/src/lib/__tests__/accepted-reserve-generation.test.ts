@@ -595,7 +595,7 @@ describe("reserve feed review policy", () => {
     await check(s, review, null, history(review, {}, true));
     const r = { ...review, warningCodes: ["same"] };
     for (const effect of ["degraded", "fatal", "invalid"]) {
-      const db = history(r, { warnings: JSON.stringify([{ code: "same", effect }]) });
+      const db = history(r, { warning_count: 1, warnings: JSON.stringify([{ code: "same", message: "same", effect }]) });
       await check(s, r, effect === "degraded" ? r : null, db);
     }
   });

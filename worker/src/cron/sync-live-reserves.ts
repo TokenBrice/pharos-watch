@@ -316,7 +316,7 @@ async function runReserveCoinQueue(args: {
     });
     counts.attemptedCoins++;
     // A warning may be informational. Older producers omit the persisted status on sync.
-    const attemptStatus = result.persistedFailure?.lastStatus ?? ("attemptStatus" in result ? result.attemptStatus : null);
+    const attemptStatus = result.persistedFailure?.lastStatus ?? result.attemptStatus;
     if (attemptStatus === "degraded" && degraded != null) degraded++;
     if (attemptStatus == null && result.status === "synced" && result.hasWarnings) degraded = null;
     phaseTimings.adapter += result.adapterDurationMs;
@@ -542,10 +542,15 @@ export async function syncLiveReserves(
     adapterLatency: telemetry.finalize(),
     adapterTelemetryProgress: telemetry.progress(),
   });
+  const metadata = JSON.parse(result.metadata ?? "{}");
   if (checkpointIdentity && queueResult.counts.deferredCoins === 0) {
-    const accepted = await sealAcceptedReserveGeneration(db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result);
+    const accepted = await sealAcceptedReserveGeneration(
+      db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result,
+      undefined, { signal, deadlineMs: metadata.finalizationDeadlineMs },
+    );
     if (accepted) {
-      result.metadata = JSON.stringify({ ...JSON.parse(result.metadata ?? "{}"), acceptedReserveGenerationId: accepted.generationId, acceptedReserveContentSha256: accepted.contentSha256 });
+      metadata.acceptedReserveGenerationId = accepted.generationId;
+      metadata.acceptedReserveContentSha256 = accepted.contentSha256;
     }
   }
   const { attemptedCoins, synced, failed, circuitSkipped, deferredCoins } = queueResult.counts;
@@ -560,7 +565,7 @@ export async function syncLiveReserves(
   return {
     ...result,
     metadata: JSON.stringify({
-      ...JSON.parse(result.metadata ?? "{}"),
+      ...metadata,
       d1Cost: d1Cost.snapshot(),
       resourcePressure: getRequestResourceSnapshot(effectiveAdapterCtx, "terminal"),
     }),
