@@ -202,7 +202,7 @@ describe("buildDuplicateOpenEventRepair", () => {
     expect(buildDuplicateOpenEventRepair(raw).commands).toEqual([]);
     const rawNullEsc = [{ ...raw[0]!, peak_escalation_anchor_bps: null, peak_escalated_at: null }, { ...raw[1]!, peak_escalation_anchor_bps: null, peak_escalated_at: null, price_coverage_json: covJson(t0 + 600), last_trusted_price_at: t0 + 600 }];
     expect(buildDuplicateOpenEventRepair(rawNullEsc).commands).toEqual([]);
-    const hydrated = (sqlite.prepare(OPEN_DEPEG_EVENTS_HYDRATION_SELECT).all(DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, 200) as unknown as HydratedOpenEventRawRow[]).map(applyHydratedEscalationMetadata);
+    const hydrated = (sqlite.prepare(OPEN_DEPEG_EVENTS_HYDRATION_SELECT).all(DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, 0, 200) as unknown as HydratedOpenEventRawRow[]).map(applyHydratedEscalationMetadata);
     expect([...hydrated].sort((a, b) => a.id - b.id).map((r) => [r.id, r.reviewed_disputed])).toEqual([[1, false], [2, false], [3, true]]);
     const r1 = hydrated.find((r) => r.id === 1)!, r2 = hydrated.find((r) => r.id === 2)!, r3 = hydrated.find((r) => r.id === 3)!;
     // Disputed earliest row must never delete a younger clean row; all-disputed defers destructive repair.

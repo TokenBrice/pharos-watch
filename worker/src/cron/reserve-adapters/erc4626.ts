@@ -70,6 +70,8 @@ export function computeErc4626NavConsistencyFromResult({
   const warnings: LiveReserveWarning[] = [];
 
   if (totalSupplyRaw == null || totalSupplyRaw <= 0n || !convertResult) {
+    warnings.push(reserveDegradedWarning("erc4626-nav-unavailable",
+      "Missing or nonpositive supply or unavailable convertToAssets read prevents NAV verification"));
     return { warnings };
   }
 

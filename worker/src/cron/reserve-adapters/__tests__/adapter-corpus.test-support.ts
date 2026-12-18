@@ -332,7 +332,7 @@ const BTCFI_HANDLERS_ENDPOINT = "https://www.btcfi.one/api/getAvailableBtcfiHand
 // values). The coin's real config is the chain=tron feed, so the replay also
 // answers the same-run TronGrid PSM probe from the adapter test's pinned words.
 const USDD_LATEST_ENDPOINT = "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron";
-const USDD_TRON_GRID_ENDPOINT = "https://api.trongrid.io/wallet/triggerconstantcontract";
+const USDD_TRON_GRID_ENDPOINT = "https://api.trongrid.io/walletsolidity/triggerconstantcontract";
 const USDD_NOW_SEC = 1_774_281_600 + 3_600;
 const USDD_HISTORY_ENDPOINT = "https://app-api.usdd.io/data-platform/collateral-history?chain=tron"
   + `&startTime=${USDD_NOW_SEC * 1000 - 86_400_000}&endTime=${USDD_NOW_SEC * 1000}`;
@@ -823,9 +823,8 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
     makinaNetworkSpec(),
     "a position's updated_at timestamp is dropped",
     makinaNetworkSpec({ allocations: MAKINA_ALLOCATIONS_DRIFTED }),
-    // Just after the oldest captured position update, which bounds the result's
-    // freshness below both envelope generated_at instants.
-    { nowSec: 1_785_265_103 + 600, outcome: "degraded" },
+    // Replay after both generated_at instants. The oldest position still bounds freshness.
+    { nowSec: 1_785_317_301, outcome: "degraded" },
   ),
   reservoir: jsonReplay(
     "rusd-reservoir",

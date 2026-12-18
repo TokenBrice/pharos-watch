@@ -13,14 +13,28 @@ const SQLITE_NOW_MS_EXPRESSION = "CAST((julianday('now') - 2440587.5) * 86400000
 
 const serializeWarnings = (w: readonly unknown[]): string | null => (w.length > 0 ? JSON.stringify(w) : null);
 
+export interface ReserveCompositionPayloadRow {
+  slices: string;
+  metadata: string;
+  warnings: string | null;
+}
+
+// At most 4 KiB per successful snapshot, excluding the fixed index columns.
+function historyPayload(payload: ReserveCompositionPayloadRow) {
+  const bytes = new TextEncoder().encode(payload.slices + payload.metadata + (payload.warnings ?? "")).length;
+  return bytes <= 4096
+    ? [payload.slices, payload.metadata, payload.warnings]
+    : ["", JSON.stringify({ payloadOmitted: "size-limit", bytes }), null];
+}
+
 const HISTORY_TARGETS = {
   composition: {
     table: "reserve_composition_history",
     columns: ["stablecoin_id", "fetched_at", "adapter_key", "attempt_id", "payload_sha256", "slices", "metadata", "warnings",
       "warning_count", "adapter_source_model", "adapter_evidence_class"],
-    insertValues: (record: ReserveCompositionRecord, payloadSha256: string | null = null) => [
+    insertValues: (record: ReserveCompositionRecord, payloadSha256: string, payload: ReserveCompositionPayloadRow) => [
       record.stablecoinId, record.fetchedAt, record.source, record.attemptId ?? null, payloadSha256,
-      "", "{}", null, record.warningCount, record.adapterSourceModel, record.adapterEvidenceClass],
+      ...historyPayload(payload), record.warningCount, record.adapterSourceModel, record.adapterEvidenceClass],
   },
   attempt: {
     table: "reserve_sync_attempt_history",
@@ -129,11 +143,12 @@ ${RESERVE_COMPOSITION_CONFLICT_ASSIGNMENTS}
 export const buildReserveCompositionHistoryInsertStatement = (
   db: D1Database,
   record: ReserveCompositionRecord,
-  payloadSha256: string | null = null,
+  payloadSha256: string,
+  payload: ReserveCompositionPayloadRow,
 ) => buildHistoryInsertStatement(
   db,
   HISTORY_TARGETS.composition,
-  HISTORY_TARGETS.composition.insertValues(record, payloadSha256),
+  HISTORY_TARGETS.composition.insertValues(record, payloadSha256, payload),
   `SELECT 1 ${AUTHORITATIVE_SNAPSHOT_JOIN} AND c.fetched_at = ?`,
   [record.stablecoinId, record.attemptId ?? null, record.fetchedAt],
 );

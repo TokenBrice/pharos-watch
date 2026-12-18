@@ -24,6 +24,8 @@ Coin options derive from `CLIENT_ACTIVE_STABLECOINS`, excluding every other life
 
 ## Persistence And Sharing
 
+Local holdings support **Since my last review**. Mark reviewed stores the browser time and each holding’s ID, lifecycle, safety grade, absolute peg deviation band (unknown when unavailable), open depeg flag and GENIUS review date in `pharos:portfolio:review:v1`. No amounts are saved in this snapshot. Shared URL portfolios neither display nor overwrite it. Corrupt holdings remain untouched until the reader exports the raw text or confirms a reset. Compare opens at most the first five holdings.
+
 Shared `?p=<encoded-holdings>` takes priority over the local `pharos:portfolio` JSON array. Both discard unknown or noncanonical IDs, reject invalid amounts and merge duplicate holdings. Only deliberate local edits write to storage. A missing key or explicit `[]` starts empty. Failed reads, malformed JSON, non-arrays and nonempty arrays with no usable holdings block writes. Initialization and storage events never write back normalized holdings.
 
 `src/lib/portfolio-storage.ts` applies each edit to the latest stored holdings. Web Locks serialize cooperating writers where available. The fallback rechecks the raw value and retries a changed revision, but localStorage has no atomic compare-and-swap. Same-document notifications and cross-tab storage events make subscribers reread the saved value, so a failed write cannot publish unsaved holdings. A starter mix checks for empty storage inside the mutation. Watchlist feedback counts only additions that committed. Leaving an unchanged amount field cannot overwrite a newer value, and changing portfolio ownership discards the pending draft.

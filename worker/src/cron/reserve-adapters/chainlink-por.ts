@@ -1,3 +1,4 @@
+import { validateDecimals } from "./slice-math";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiabilityRatioUnavailableReason, LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -219,7 +220,7 @@ export async function fetchChainlinkPorReserves(
   if (rawDecimals == null) {
     throw new Error("chainlink-por: decimals() call failed");
   }
-  const decimals = Number(rawDecimals);
+  const decimals = validateDecimals(rawDecimals, "chainlink-por feed decimals");
 
   const rawRoundData = resultData("feed-latest-round-data");
   if (rawRoundData == null) {

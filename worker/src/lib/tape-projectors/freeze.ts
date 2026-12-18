@@ -125,6 +125,7 @@ async function projectFreezeVariant(
   options: ProjectorOptions | undefined,
 ): Promise<ProjectorResult> {
   const cursorKey = spec.slug;
+  const reconcileSince = sourceReconciliationSince(options);
   const { since, until, limit } = await resolveProjectorOptions(db, cursorKey, options);
   // Run even when every source identity was already projected, and outside
   // source-time bounds: migration overlap/rollback rows can be any age.
@@ -150,7 +151,7 @@ async function projectFreezeVariant(
   // or recovery-attempt window. Old source timestamps alone never replay history.
   const changedRows = (await db.prepare(
     `WITH changed AS MATERIALIZED (
-       SELECT rowid FROM blacklist_events INDEXED BY idx_be_timestamp
+       SELECT rowid FROM blacklist_events
         WHERE timestamp > ? AND event_type = ?
        UNION
        SELECT rowid FROM blacklist_events INDEXED BY idx_blacklist_events_attempted_type
@@ -169,7 +170,7 @@ async function projectFreezeVariant(
           CASE WHEN json_valid(t.payload_json) THEN json_extract(t.payload_json, '$.amountUsdAtEvent') END
             IS NOT b.amount_usd_at_event)
       ORDER BY b.timestamp ASC, b.rowid ASC LIMIT ?`,
-  ).bind(sourceReconciliationSince(options), spec.eventType, spec.eventType, sourceReconciliationSince(options), spec.transition,
+  ).bind(reconcileSince, spec.eventType, spec.eventType, reconcileSince, spec.transition,
     ...(until == null ? [] : [until]), limit).all<BlacklistSourceRow>()).results ?? [];
   const retracted = changedRows.filter((row) => row.suppression_reason != null);
   if (options?.dryRun !== true) {
@@ -196,7 +197,7 @@ async function projectFreezeVariant(
       )`,
     trailingBinds: [spec.eventType, spec.transition],
     orderBySql: "timestamp ASC, rowid ASC",
-    since: sourceReconciliationSince(options),
+    since: reconcileSince,
     until,
     limit,
     getTime: (row) => row.timestamp,

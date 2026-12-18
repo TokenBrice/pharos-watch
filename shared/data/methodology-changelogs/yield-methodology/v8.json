@@ -1,5 +1,18 @@
 [
   {
+    "version": "8.67",
+    "title": "Check benchmark dates before replacement",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Every benchmark provider must supply a fixing inside its observation window before replacing a retained market rate.",
+    "impact": [
+      "Only the Thursday euro fixing before Easter gets a sixth day to cover the closure and Tuesday collection.",
+      "A fivefold or larger change between same-sign rates fails when either rate has an absolute value of at least 0.25%. Smaller levels, zero and sign crossings remain eligible within 50 basis points."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.66",
     "title": "Require current supply for yield discovery",
     "date": "2026-12-11",

@@ -1,6 +1,6 @@
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
 import { logCronEvent } from "../../lib/cron-logger";
-import { assessYieldBenchmarkRate, isYieldBenchmarkFixingEffective } from "@shared/lib/yield-benchmark-freshness";
+import { assessYieldBenchmarkRate, benchmarkRecordAgeSeconds, classifyYieldBenchmarkFreshness, getYieldBenchmarkRecordMaxAgeSeconds, isYieldBenchmarkFixingEffective } from "@shared/lib/yield-benchmark-freshness";
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import type { Env } from "../../lib/env";
 import { throwIfAborted } from "../../lib/abort";
@@ -183,6 +183,19 @@ export async function resolveBenchmarkProvider(params: {
       const fetched = outcome && "result" in outcome ? outcome.result : outcome;
       responseDiagnostics.push(...outcome?.responseDiagnostics ?? []);
       if (!fetched) continue;
+      // Reject stale fixings before they can replace market or level-shift evidence.
+      const { recordDate } = fetched;
+      const { ageSeconds } = assessFreshnessTimestamp(fetchedAt, fetched.fetchedAt ?? fetchedAt);
+      if (classifyYieldBenchmarkFreshness(
+        { key, ageSeconds, isFallback: false, fallbackMode: null },
+        { recordDate, nowSec: fetchedAt, maxRecordAgeSec: getYieldBenchmarkRecordMaxAgeSeconds(key, recordDate) },
+      ) !== "healthy") {
+        const diagnostic = responseDiagnostics.at(-1);
+        if (diagnostic?.recordDate === recordDate && diagnostic.failure == null) {
+          diagnostic.failure = (benchmarkRecordAgeSeconds(recordDate, fetchedAt) ?? 0) < 0 ? "future-record" : "stale-record";
+        }
+        continue;
+      }
       const assessment = assessYieldBenchmarkRate(
         key, fetched.rate, previousMarketRate,
         previousRejection ? { recordDate: fetched.recordDate, nowSec: fetchedAt, previousRejection } : undefined,

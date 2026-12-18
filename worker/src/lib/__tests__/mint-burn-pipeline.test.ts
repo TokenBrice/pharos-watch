@@ -103,7 +103,7 @@ describe("mint-burn shared pipeline modules", () => {
 
   it("can insert a receipt-aware OUSD event at the documented rollout floor", async () => {
     const guide = readFileSync(new URL("../../../../docs/deployment-process.md", import.meta.url), "utf8");
-    const rollout = guide.split("### Reference and supply rollout")[1]?.split("\n##")[0];
+    const rollout = guide.split("## Reference and supply rollout")[1]?.split("\n##")[0];
     const floor = rollout?.match(/worker\/migrations\/(\d{4}_[\w-]+\.sql)\)/)?.[1];
     const directory = new URL("../../../migrations/", import.meta.url);
     const migrations = readdirSync(directory).filter((name) => name.endsWith(".sql")).sort();

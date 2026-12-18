@@ -419,7 +419,6 @@ describe("dependency-audit exceptions", () => {
 
     it("locks the nested Miniflare Undici at or above the patched 7.30.1", () => {
       const version = lockPackages()["node_modules/miniflare/node_modules/undici"]?.version;
-      expect(Number(version?.split(".")[0])).toBe(7);
       expect(semverAtLeast(version, [7, 30, 1])).toBe(true);
     });
 

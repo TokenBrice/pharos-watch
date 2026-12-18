@@ -15,6 +15,8 @@ import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosu
 import { ScoreBandSpectrum, type SpectrumBand } from "@/components/stablecoin-detail/score-band-spectrum";
 import { ScorePill } from "@/components/stablecoin-detail/score-pill";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { hasMintAuthorityModuleData } from "@/lib/stablecoin-detail-mint-authority-view-model";
+export { hasMintAuthorityModuleData };
 import type { ControlPostureView } from "@/lib/control-posture";
 import type {
   MintAuthorityDetailControlViewModel,
@@ -368,16 +370,6 @@ function MintAuthorityScoreBreakdown({ score }: { score: MintAuthorityDetailScor
       </div>
     </ModuleDisclosure>
   );
-}
-
-/**
- * Whether the module has anything to render: a review, or published issuance
- * diagnostics for an unreviewed coin. When false, `MintAuthoritySection`
- * renders nothing and the page shows its own "Not reviewed" state.
- */
-export function hasMintAuthorityModuleData(profile: MintAuthorityDetailViewModel | null | undefined): boolean {
-  if (!profile) return false;
-  return profile.status === "reviewed" || profile.processDiagnostics.length > 0 || profile.processMetrics.length > 0;
 }
 
 /**

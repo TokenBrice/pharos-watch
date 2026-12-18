@@ -144,6 +144,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "Fully admitted immutable asset values and the unchanged canonical fact-set digest remain authoritative; the index only reuses private compressed bytes and cannot retain prior generations.",
   },
   {
+    sourcePath: "shared/lib/safety-score-v9/exit-execution.ts",
+    stateNames: ["bundledReviewIndexes"],
+    owner: "Safety Score V9 execution review lookup",
+    kind: "cache",
+    resetOrTtl: "WeakMap keyed by the bundled review array, reset on isolate recycle.",
+    durableTruth: "Only the bundled execution review registry supplies digest aliases. Each certificate checks policy, identity and clocks independently.",
+  },
+  {
     sourcePath: "shared/lib/safety-score-v9/formula.ts",
     stateNames: ["validatedScoringInputs"],
     owner: "Safety Score V9 immutable scoring-input validation",
@@ -276,7 +284,7 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     stateNames: ["lastMonthlyQuotaWarnMinute", "monthlyUsageReadsInFlight"],
     owner: "API-key monthly quota fail-open logging and read coalescing",
     kind: "coordination",
-    resetOrTtl: "One warn log per UTC minute per isolate for unavailable monthly usage evidence; one shared in-flight usage read per key, cleared when it settles; resets on isolate recycle.",
+    resetOrTtl: "One warn log per UTC minute per isolate for unavailable monthly usage evidence; one shared in-flight usage read per key and UTC month, cleared when it settles; resets on isolate recycle.",
     durableTruth: "D1 api_key_monthly_usage and the per-key quota are authoritative; the flags only bound logging and deduplicate concurrent reads, never admission.",
   },
   {
@@ -308,7 +316,7 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     stateNames: ["_ak"],
     owner: "API-key authentication and fallback limiting",
     kind: "cache",
-    resetOrTtl: "Key lookups are fresh for 5 seconds (2,048 entries); usage, fallback limiter, lookup-block, D1 over-quota, monthly usage and monthly usage read-failure memo maps cap at 4,096 entries. Lookup blocks expire at the minute boundary; over-quota memos apply only to the same minute and a limit below the observed count; monthly usage memos are fresh for 300 seconds within the same UTC month and failed reads block re-reads for 60 seconds; all reset with the isolate.",
+    resetOrTtl: "Key lookups are fresh for 5 seconds (2,048 entries); usage, fallback limiter, lookup-block, D1 over-quota, monthly usage and monthly usage read-failure memo maps cap at 4,096 entries. Lookup blocks expire at the minute boundary; over-quota memos apply only to the same minute and a limit below the observed count; monthly usage memos are fresh for 300 seconds within the same UTC month and failed reads block re-reads for up to 60 seconds or until UTC month rollover; all reset with the isolate.",
     durableTruth: "D1 API-key, rate-limit, last-used and api_key_monthly_usage rows are authoritative; lookup blocks reuse native limiter rejection, over-quota memos reuse only D1-confirmed rejection, monthly usage memos only reuse the memoized rollup row, and local fallback limiting is emergency-only.",
   },
   {

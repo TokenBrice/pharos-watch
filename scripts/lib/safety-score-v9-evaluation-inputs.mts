@@ -373,5 +373,6 @@ export const V9_SCORE_INPUT_DATA_PATHS = [
 export const V9_EVALUATION_BUILD_SOURCE_PATHS = [
   ...V9_SCORE_EVALUATOR_SOURCE_PATHS,
   ...V9_SCORE_INPUT_DATA_PATHS,
+  "shared/types/worker-catalog.ts",
   "worker/src/lib/full-stablecoin-catalog.ts",
 ] as const;

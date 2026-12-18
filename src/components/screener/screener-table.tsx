@@ -1,5 +1,6 @@
 "use client";
 
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, GitCompareArrows, Wallet, X } from "lucide-react";
@@ -258,7 +259,7 @@ export function ScreenerTable({
     scopeRef: tableRef,
     enabled: dataState === "ready",
   });
-  const compareHref = cursorId ? buildLiveCompareUrl([cursorId]) : null;
+  const compareHref = cursorId && CLIENT_TRACKED_META_BY_ID.get(cursorId)?.status !== "pre-launch" ? buildLiveCompareUrl([cursorId]) : null;
 
   // P8: numeric column sort (keys 1-9 map onto the data columns).
   const toggleSort = sort.toggleSort;
@@ -402,7 +403,8 @@ function ScreenerBatchTray({
 
   if (selectedIds.length === 0) return null;
 
-  const compareIds = selectedIds.slice(0, MAX_COMPARE_COINS);
+  const eligible = selectedIds.filter((id) => CLIENT_TRACKED_META_BY_ID.get(id)?.status !== "pre-launch");
+  const compareIds = eligible.slice(0, MAX_COMPARE_COINS);
   const compareHref = buildLiveCompareUrl(compareIds);
   const portfolioHref = buildPortfolioCoinsHref(selectedIds);
   const shareableIds = selectedIds.slice(0, COPY_LINK_LIMIT);
@@ -440,7 +442,9 @@ function ScreenerBatchTray({
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5 sm:ml-1">
-          <Link
+          {eligible.length < selectedIds.length && <span className="text-xs">Compare excludes pre-launch coins.</span>}
+          {eligible.length > MAX_COMPARE_COINS && <span className="text-xs">Comparing the first {MAX_COMPARE_COINS} eligible coins.</span>}
+          {compareIds.length > 0 && <Link
             href={compareHref}
             title={
               selectedIds.length > MAX_COMPARE_COINS
@@ -451,7 +455,7 @@ function ScreenerBatchTray({
           >
             <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Compare ({compareIds.length})</span>
-          </Link>
+          </Link>}
 
           <Link
             href={portfolioHref}

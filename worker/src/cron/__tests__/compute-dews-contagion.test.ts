@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { aggregateFlowCacheKey } from "../../lib/mint-burn-flow-cache-keys";
 import { createDewsDb } from "./compute-dews.test-support";
 import { computeDEWS } from "../../lib/dews";
 
@@ -108,6 +109,9 @@ var insertedSignals: Record<string, { score: number; band: string; signalsJson: 
 vi.mock("../../lib/db-cache", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../lib/db-cache")>(),
   getCache: vi.fn(async (_db: unknown, key: string) => {
+    if (key === aggregateFlowCacheKey(24)) return {
+      value: JSON.stringify({ gauge: {}, coins: [], chains: [] }), updatedAt: Math.floor(Date.now() / 1000),
+    } as never;
     if (key === "dews:bootstrap-complete" || key === "dews:published-generation") return null;
     return {
       value: JSON.stringify({

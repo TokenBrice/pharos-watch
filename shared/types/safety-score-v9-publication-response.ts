@@ -88,17 +88,6 @@ function refineResponse(
   }
   const cardsById = new Map(response.cards.map((card) => [card.id, card]));
   const documentationCauseGaps = response.documentationCauseGaps;
-  if (documentationCauseGaps !== undefined) {
-    const resolvable = new Set(response.foreignCauseGaps);
-    for (const card of response.cards) {
-      for (const gapId of card.localCauseGaps) resolvable.add(`${card.id}:gap:${gapId}`);
-    }
-    documentationCauseGaps.forEach((gapId, index) => {
-      if (!resolvable.has(gapId)) {
-        issue(ctx, ["documentationCauseGaps", index], "Documentation cause gaps must resolve to a published card or foreign gap");
-      }
-    });
-  }
   if (response.openEvidence !== undefined) {
     if (documentationCauseGaps === undefined && response.openEvidence.documentation.datums > 0) {
       issue(ctx, ["documentationCauseGaps"], "Documentation datums require the publication documentation gap set");

@@ -176,7 +176,7 @@ describe("detectDepegEvents", () => {
     ]);
   });
 
-  it("skips detection and emits a degraded warning when open-event hydration reaches its limit", async () => {
+  it("skips new pending writes and emits a degraded warning when open-event hydration reaches its limit", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const db = mockD1([{ match: "depeg_events", rows: Array.from({ length: 200 }, (_, id) => openRow({ id, stablecoin_id: `open-${id}`, symbol: `OPEN${id}`, started_at: 1_700_000_000, recovery_first_seen_at: null })) }, { match: "dex_prices", rows: [] }]);
     const sqls = trackPrepare(db);
@@ -185,12 +185,12 @@ describe("detectDepegEvents", () => {
     expect(warnSpy.mock.calls.map(([m]) => String(m))).toContainEqual(expect.stringContaining('"event":"depeg_open_event_limit_reached"'));
   });
 
-  it("skips orphan cleanup and emits a degraded warning when its open-event query reaches the limit", async () => {
+  it("continues orphan cleanup and emits a degraded warning when its open-event query reaches the limit", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const db = mockD1([{ match: "SELECT open_event.*", rows: [] }, { match: "SELECT id, stablecoin_id, started_at FROM depeg_events", rows: Array.from({ length: 200 }, (_, id) => ({ id, stablecoin_id: `orphan-${id}`, started_at: 1_700_000_000 })) }, { match: "dex_prices", rows: [] }]);
+    const db = mockD1([{ match: "SELECT open_event.*", rows: [] }, { match: "UPDATE depeg_events SET ended_at", rows: [] }, { match: "SELECT id, stablecoin_id FROM depeg_events", rows: [] }, { match: "SELECT id, stablecoin_id, started_at FROM depeg_events", rows: Array.from({ length: 200 }, (_, id) => ({ id, stablecoin_id: `orphan-${id}`, started_at: 1_700_000_000 })) }, { match: "dex_prices", rows: [] }]);
     const sqls = trackPrepare(db);
     await detectDepegEvents(db, [usdt(1.001)]);
-    expect(sqls.some((s) => s.includes("UPDATE depeg_events SET ended_at"))).toBe(false);
+    expect(sqls.filter(isCloseEventUpdate)).toHaveLength(200);
     expect(warnSpy.mock.calls.map(([m]) => String(m))).toContainEqual(expect.stringContaining('"pass":"orphan-cleanup"'));
   });
 

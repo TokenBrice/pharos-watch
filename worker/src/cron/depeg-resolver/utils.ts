@@ -1,3 +1,4 @@
+import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
 import type { DdrCoinStructural } from "@shared/lib/depeg-resolver";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { bytesToHex } from "../../lib/hash";
@@ -34,7 +35,7 @@ export interface DdrV9DependencyCard {
    * from the engine that now owns mint risk. Nullable on older publications.
    */
   breakdowns?: {
-    control?: { components: readonly { kind: string; posture: string }[] } | null;
+    control?: { components: readonly { key?: string; kind: string; posture: string }[] } | null;
   } | null;
 }
 
@@ -47,7 +48,7 @@ function hasFrozenOrDeadUpstream(card: DdrV9DependencyCard): boolean {
 }
 
 function publishedMintPosture(card: DdrV9DependencyCard): string | null {
-  const mint = card.breakdowns?.control?.components.find((component) => component.kind === "mint");
+  const mint = findV9NativeMintComponent(card.breakdowns?.control?.components);
   return mint?.posture ?? null;
 }
 

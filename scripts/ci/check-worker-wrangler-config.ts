@@ -83,7 +83,11 @@ export function evaluateWorkerWranglerConfig(
   if (role === "public") {
     const rateLimits = toml.split(/^\s*\[\[ratelimits\]\].*$/m).slice(1).map((block) => parseAssignments(block));
     const namespaces = rateLimits.map((entries) => unquote(entries.find(({ key }) => key === "namespace_id")?.value));
-    for (const [name, limit] of [["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600], ["KEY_PICKUP_RATE_LIMIT", 10]] as const) {
+    for (const [name, limit] of [
+      ["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600], ["KEY_PICKUP_RATE_LIMIT", 10],
+      ["DONOR_KEY_CLAIM_RATE_LIMIT", 10], ["SAFETY_GRADES_RATE_LIMIT", 60], ["FEEDBACK_PREAUTH_RATE_LIMIT", 20],
+      ["API_KEY_LOOKUP_RATE_LIMIT", 300], ["OG_IMAGE_RATE_LIMIT", 120],
+    ] as const) {
       const matches = rateLimits.filter((entries) => unquote(entries.find(({ key }) => key === "name")?.value) === name);
       const entries = matches[0] ?? [];
       const namespace = unquote(entries.find(({ key }) => key === "namespace_id")?.value);

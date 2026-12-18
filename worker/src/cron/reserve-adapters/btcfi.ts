@@ -54,12 +54,10 @@ const REVIEWED_HANDLER_SYMBOL_PINS: Readonly<Record<number, string>> = {
 /**
  * Reviewed risk tiers for collateral symbols the canonical reserve-asset
  * taxonomy does not carry. Bifrost's "Unified" bridge representations stack
- * issuer custody on bridge custody, so JPYC collateral sits in the same
- * medium tier as the canonical wrapped-BTC handlers rather than the low
- * tier of a native fiat-cash claim.
+ * issuer custody on bridge custody, as reviewed in the BTCUSD sidecar.
  */
 const REVIEWED_HANDLER_SYMBOL_RISK: Readonly<Record<string, ReserveSlice["risk"]>> = {
-  JPYC: "medium",
+  JPYC: "high",
 };
 
 export function adaptBtcfi(market: BtcfiMarketRow[], handlers: BtcfiHandlerRow[]): AdapterResult {
@@ -95,8 +93,8 @@ export function adaptBtcfi(market: BtcfiMarketRow[], handlers: BtcfiHandlerRow[]
     }
 
     const normalized = symbol.trim().toUpperCase();
-    const risk = getCanonicalReserveAssetRisk(normalized)
-      ?? REVIEWED_HANDLER_SYMBOL_RISK[normalized]
+    const risk = REVIEWED_HANDLER_SYMBOL_RISK[normalized]
+      ?? getCanonicalReserveAssetRisk(normalized)
       ?? null;
     total += value;
 
@@ -113,7 +111,8 @@ export function adaptBtcfi(market: BtcfiMarketRow[], handlers: BtcfiHandlerRow[]
 
   const sliceInputs = Array.from(symbolValues.entries()).map(([symbol, { value, risk }]) => ({
     sourceKey: `btcfi:${symbol.toLowerCase()}`,
-    name: symbol,
+    name: symbol === "JPYC" ? "Unified JPYC (Bifrost JPYC representation)" : symbol,
+    ...(symbol === "JPYC" ? { coinId: "jpyc-jpyc", depType: "collateral" as const, assetClass: "stablecoin" as const } : {}),
     value,
     risk,
   }));

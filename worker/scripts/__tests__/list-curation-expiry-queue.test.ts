@@ -160,7 +160,7 @@ const isoDate = (sec: number) => isoSec(sec).slice(0, 10);
 
 function emptySources(o: Partial<CurationExpirySources> = {}): CurationExpirySources {
   const metaById = new Map<string, StablecoinMeta>();
-  const s: CurationExpirySources = { metaById, executionReviews: [], supplyAttribution: {}, economicPlanQuarantines: new Map(), transferReviews: [], reserveBoundFacts: {}, wrapperReviews: {}, operationalResilienceOverlays: null, ...o };
+  const s: CurationExpirySources = { classificationsFor: () => [], metaById, executionReviews: [], supplyAttribution: {}, economicPlanQuarantines: new Map(), transferReviews: [], reserveBoundFacts: {}, wrapperReviews: {}, operationalResilienceOverlays: null, ...o };
   if (!o.metaById) {
     const r = [...s.executionReviews, ...Object.values(s.supplyAttribution).flat(), ...s.transferReviews] as { assetId?: string; identity?: { assetId?: string } }[];
     for (const id of [...Object.keys(s.reserveBoundFacts), ...r.map((x) => x.assetId ?? x.identity?.assetId)]) if (id) metaById.set(id, {} as never);
@@ -461,14 +461,18 @@ describe("buildCurationExpiryReport evidence families", () => {
     expect(absent.records).toBeNull();
   });
 
-  it("omits non-active assets", () => {
+  it("omits inactive assets and keeps C scopes through their last second", () => {
     const t = 1795651200, rep = familyReplay(), src = defaultCurationExpirySources(); rep.pipeline.fixedInput.clockSec = t;
     const u = src.reserveBoundFacts["usdy-ondo-finance"]!, r = buildCurationExpiryReport(rep, 45, emptySources({
+      classificationsFor: () => [0, 1].map(age => ({ cause: "C", scope: { pillar: "backing" }, id: "review",
+        reviewedAt: isoSec(t - V9_REVIEW_EVIDENCE_MAX_AGE_SEC - age) })) as never,
       metaById: new Map([["ok", {} as never]]), reserveBoundFacts: { ok: u, off: u },
       executionReviews: [executionReview("off", isoSec(t - DAY), isoSec(t - 1))],
       supplyAttribution: { reviews: [{ assetId: "off", reviewedAtSec: t - DAY, expiresAtSec: t + DAY }] },
       transferReviews: [transferReview("off", "2026-11-25", { reviewedAt: "2026-11-25", expiresAt: "2026-11-27" })],
     }));
+    expect(r.nondisclosure).toHaveLength(1);
+    expect(renderCurationExpiryReport(r)).toContain("ok · backing · review");
     const l = buildCurationExpiryReport(rep, 45, src);
     expect([rowKeys(r.upcoming), r.lapsed, r.census.filter((c) => c.inactive === 1).map((c) => c.family), [...l.upcoming, ...l.lapsed].every((x) => ACTIVE_META_BY_ID.has(x.assetId))]).toEqual([
       [["reserve-bound-fact", "ok", "unknown"]], [], ["execution-review", "supply-plan", "transfer-review", "transfer-scope", "reserve-bound-fact"], true,
@@ -478,6 +482,12 @@ describe("buildCurationExpiryReport evidence families", () => {
 
 describe("evidence family boundary parity with production resolvers (canonical registries)", () => {
   const { boundaries, diagnostics } = enumerateEvidenceFamilyBoundaries(replayFixture(), defaultCurationExpirySources());
+
+  it("queues commodity reviews at UTC midnight", () => {
+    const rows = boundaries.filter((row) => row.family === "physical-to-usd");
+    expect(rows.some((row) => row.lastAdmittedSec === Date.parse("2027-02-25T00:00:00Z") / 1000
+      && row.controllingBudget === "physicalToUsd.reviewExpiresAt")).toBe(true);
+  });
 
   it("parses every canonical record without census diagnostics", () => {
     expect(diagnostics).toEqual([]);

@@ -104,6 +104,9 @@ async function dispatchMetadata(harness: { db: D1Database }) {
   return (await dispatchWithMetadata(harness)).metadata;
 }
 
+const usdcSafety = (grade: string, score: number, methodologyVersion: string) =>
+  ({ [USDC]: { grade, score, methodologyVersion } });
+
 describe("dispatchTelegramAlerts", () => {
   beforeEach(resetDispatchTelegramAlertsTest);
   afterEach(cleanupDispatchTelegramAlertsTest);
@@ -113,8 +116,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       dews: { [USDC]: "CALM" },
-      safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09" } },
-      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 78, "7.09"),
+      safetySource: usdcSafety("C", 61, "7.09"),
     });
     harness.seed({
       dews: [{ stablecoinId: USDC, signals: { supply: { value: 45, available: true } } }],
@@ -157,10 +160,10 @@ describe("dispatchTelegramAlerts", () => {
     seedDispatchSnapshots(harness, {
       dews: { [USDC]: "CALM" },
       safety: makeSafetySnapshotCache(
-        { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.08" } },
+        usdcSafety("B", 78, "7.08"),
         "legacy-generation",
       ).value,
-      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "9.0" } },
+      safetySource: usdcSafety("C", 61, "9.0"),
     });
     harness.seed({
       dews: [{ stablecoinId: USDC }],
@@ -184,10 +187,10 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       safety: makeSafetySnapshotCache(
-        { [USDC]: { grade: "B", score: 78, methodologyVersion: "9.0" } },
+        usdcSafety("B", 78, "9.0"),
         "legacy-generation",
       ).value,
-      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "9.0" } },
+      safetySource: usdcSafety("C", 61, "9.0"),
     });
     harness.seed({ ...global("12345", { safety: true }) });
     const heldSafetySnapshot = readCacheValue(harness.sqlite, "alert:safety-snapshot");
@@ -231,9 +234,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("keeps global (all-stablecoin) safety follows roll-up only: no live send", async () => {
     const harness = createDispatchHarness();
-    const safety = { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } };
+    const safety = usdcSafety("C+", 66, "7.09");
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 70, "7.09"),
       safetySource: safety,
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...global("777", { safety: true }) });
@@ -283,8 +286,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     mockRunTelegramRollupStep.mockRejectedValueOnce(new Error("roll-up down"));
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
-      safetySource: { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 70, "7.09"),
+      safetySource: usdcSafety("C+", 66, "7.09"),
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
@@ -441,7 +444,7 @@ describe("dispatchTelegramAlerts", () => {
     seedDispatchSnapshots(harness, {
       // Baseline B with no pending move: the drop to D is first seen this run.
       safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", pendingSinceSec: now } },
-      safetySource: { [USDC]: { grade: "D", score: 44, methodologyVersion: "7.09" } },
+      safetySource: usdcSafety("D", 44, "7.09"),
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
@@ -461,7 +464,7 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", lastAlertedAtSec: now - 3600 } },
-      safetySource: { [USDC]: { grade: "D", score: 44, methodologyVersion: "7.09" } },
+      safetySource: usdcSafety("D", 44, "7.09"),
     });
     harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
@@ -540,9 +543,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("lets a per-coin safety follow override the global material-only safety tier", async () => {
     const harness = createDispatchHarness();
-    const safety = { [USDC]: { grade: "C+", score: 64, methodologyVersion: "7.09" } };
+    const safety = usdcSafety("C+", 64, "7.09");
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 65, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 65, "7.09"),
       safetySource: safety,
     });
     harness.seed({
@@ -558,9 +561,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("lets a restrictive per-coin safety mode suppress the global safety tier", async () => {
     const harness = createDispatchHarness();
-    const safety = { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } };
+    const safety = usdcSafety("C+", 66, "7.09");
     seedDispatchSnapshots(harness, {
-      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safety: usdcSafety("B", 70, "7.09"),
       safetySource: safety,
     });
     harness.seed({
@@ -1296,7 +1299,7 @@ function healthySources(
   dews: Array<{ stablecoinId: string; score?: number; band?: "CALM" | "WATCH" | "ALERT" | "WARNING" | "DANGER" }> = [],
 ) {
   const now = nowS();
-  const safety = { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09" } };
+  const safety = usdcSafety("B", 78, "7.09");
   harness.seed({ dews, cache: defaultDispatchCaches() });
   seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" }, safety, safetySource: safety, updatedAt: now - 60 });
 }
@@ -1467,36 +1470,37 @@ describe("dispatchTelegramAlerts", () => {
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs").get()).toEqual({ count: 0 });
   });
 
-  it("publishes a retry-ceiling drop as a max-attempts fallback, not a permanent failure", async () => {
-    const now = nowS();
-    const harness = createBaseDispatchHarness();
-    seedActiveChats(harness, now, "12345");
-    // Nineteen transient retries put the next 429 at the defensive ceiling, inside TTL.
-    seedQueuedDelivery(harness, "broadcast", 19);
-    scriptTelegramDeliveries({
-      ok: false,
-      blocked: false,
-      retryable: true,
-      permanentFailure: false,
-      statusCode: 429,
-      errorClass: "rate_limit",
-      delivery: "retryable_failure",
-      retryAfterSec: 1,
+  const failRes = (statusCode: number, errorClass: "bad_request" | "auth_error" | "rate_limit" | "blocked" | "server_error") => {
+    const blocked = errorClass === "blocked";
+    const retryable = errorClass === "rate_limit" || errorClass === "server_error";
+    return { ok: false as const, blocked, retryable, permanentFailure: !blocked && !retryable, statusCode, errorClass, delivery: (blocked ? "blocked" : retryable ? "retryable_failure" : "permanent_failure") as "blocked" | "retryable_failure" | "permanent_failure", retryAfterSec: errorClass === "rate_limit" ? 1 : null };
+  };
+
+  it.each([[400, "bad_request", true], [401, "auth_error", false], [429, "rate_limit", false]] as const)(
+    "classifies Telegram %i for drops and breaker", async (code, cls, healthy) => {
+      const h = createBaseDispatchHarness();
+      seedActiveChats(h, nowS(), "12345");
+      seedQueuedDelivery(h, "broadcast", 19);
+      scriptTelegramDeliveries(failRes(code, cls));
+      const m = JSON.parse((await dispatch(h)).metadata);
+      expect(mockRecordOutcome).toHaveBeenCalledWith(h.db, CIRCUIT_SOURCE.TELEGRAM_API, healthy);
+      expect(h.sqlite.prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '12345'").get())
+        .toEqual({ state: "failed", attempts: 20, reason: code === 429 ? "max_attempts" : cls });
+      expect([m.pendingDropped, m.pendingDroppedMaxAttemptsFallback, m.pendingDroppedPermanentFailure])
+        .toEqual([1, Number(code === 429), Number(code !== 429)]);
     });
 
-    const metadata = JSON.parse((await dispatch(harness)).metadata);
-
-    // The row really did exhaust transient retries rather than hit a permanent
-    // Telegram rejection.
-    expect(
-      harness.sqlite
-        .prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '12345'")
-        .get(),
-    ).toEqual({ state: "failed", attempts: 20, reason: "max_attempts" });
-
-    expect(metadata.pendingDropped).toBe(1);
-    expect(metadata.pendingDroppedMaxAttemptsFallback).toBe(1);
-    expect(metadata.pendingDroppedPermanentFailure).toBe(0);
+  it("trips breaker on blocked+5xx mix", async () => {
+    const h = createBaseDispatchHarness();
+    const now = nowS();
+    seedActiveChats(h, now, "12345", "67890");
+    insertJobs(h, now, ["b:1", "broadcast", "{}", "ready"], ["b:2", "broadcast", "{}", "ready"]);
+    for (const [j, c] of [["b:1", "12345"], ["b:2", "67890"]]) {
+      h.sqlite.prepare("INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, state, next_attempt_at, expires_at, created_at) VALUES (?, 'broadcast', ?, 'notice', 'n', 'h', 'pending', ?, ?, ?)").run(j, c, now, now + 3600, now);
+    }
+    scriptTelegramDeliveries(failRes(403, "blocked"), failRes(500, "server_error"));
+    await dispatch(h);
+    expect(mockRecordOutcome).toHaveBeenCalledWith(h.db, CIRCUIT_SOURCE.TELEGRAM_API, false);
   });
 
   describe("roll-up transitions commit with their baselines", () => {

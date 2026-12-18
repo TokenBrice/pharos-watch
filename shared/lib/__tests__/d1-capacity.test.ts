@@ -24,7 +24,7 @@ describe("assessD1Capacity", () => {
     expect(result.nextThresholdPercent).toBe(next);
   });
 
-  it("forecasts from the shortest valid regression window", () => {
+  it("forecasts from the only valid regression window", () => {
     const current = { observedAt: NOW, databaseSizeBytes: 7 * GB };
     const result = assessD1Capacity(current, [
       { observedAt: NOW - 29 * 86_400, databaseSizeBytes: 4.1 * GB },
@@ -38,6 +38,16 @@ describe("assessD1Capacity", () => {
     expect(result.daysUntilExhaustion).toBe(30);
     expect(result.nextThresholdPercent).toBe(75);
     expect(result.nextThresholdAt).toBe(NOW + 5 * 86_400);
+  });
+
+  it("keeps sustained growth visible through a quiet day", () => {
+    const result = assessD1Capacity({ observedAt: NOW, databaseSizeBytes: 5 * GB },
+      [7, 4, 1, 0.5].map(days => ({
+        observedAt: NOW - days * 86400,
+        databaseSizeBytes: 5 * GB - (days <= 1 ? 10 : 25) * days * 1e6,
+      })));
+    expect(result.conservativeWindow).toBe("7d");
+    expect(result.daysUntilExhaustion).toBeLessThan(210);
   });
 
   it("does not invent an exhaustion date from insufficient or shrinking history", () => {

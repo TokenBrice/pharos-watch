@@ -10,6 +10,7 @@ vi.mock("../../lib/db", async (importOriginal) => {
 });
 
 import { ACTIVE_IDS, ACTIVE_STABLECOINS, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import { batchExecute, executeAtomicBatch } from "../../lib/db";
@@ -486,7 +487,7 @@ describe("dex-liquidity persistence", () => {
       chain: deployment.chain,
       contract_address: deployment.address,
       outcome: "verified_no_pools",
-      provider_set_json: JSON.stringify(["coingecko"]),
+      provider_set_json: JSON.stringify(getDexDiscoveryProviders(deployment.chain, deployment.address)),
       reason: "A provider completed the direct-token query with no eligible pool",
       observed_pool_count: 0,
       observed_at: nowSec - 60,

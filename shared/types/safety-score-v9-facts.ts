@@ -2084,7 +2084,7 @@ const V9FactSourceFingerprintsV2Schema = z
   .object({
     registry: V9FactSourceIdentityV2Schema,
     dex: V9FactSourceIdentityV2Schema,
-    redemption: V9FactSourceIdentityV2Schema,
+    redemption: V9FactSourceIdentityV2Schema.extend({ observedAtSec: UnixSecondsSchema.nullable() }),
     liveReserves: V9FactSourceIdentityV2Schema,
     chainSupply: V9FactSourceIdentityV2Schema,
     peg: V9FactSourceIdentityV2Schema,
@@ -2397,7 +2397,7 @@ function validateFactSetHeader(value: Omit<V9FactSetCoreV3, "assets">, ctx: z.Re
     issue(ctx, ["compiledAtSec"], "compiledAtSec cannot predate asOfSec");
   }
   for (const [source, identity] of Object.entries(value.sourceFingerprints)) {
-    if (identity.observedAtSec > value.asOfSec) {
+    if (identity.observedAtSec !== null && identity.observedAtSec > value.asOfSec) {
       issue(ctx, ["sourceFingerprints", source, "observedAtSec"], "Source observation is later than asOfSec");
     }
   }

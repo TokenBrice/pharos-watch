@@ -163,7 +163,7 @@ export interface RiskCheckDependencySources {
   ddr: { reason: string | null; snapshot: DdrResponse | null; view: DdrResponse | null; expired: boolean };
   dex: { readOk: boolean; cohortUpdatedAt: number | null; generationId: string | null };
   redemption: { ok: false } | { ok: true; run: { run_id: string; max_updated_at: number | null } };
-  complianceUpdatedAt: number;
+  complianceUpdatedAt: number | null;
 }
 
 /** Per-producer dependency metadata (R3 / R4): each graded against its own budget. */
@@ -257,7 +257,9 @@ export function gradeRiskCheckDependencies(sources: RiskCheckDependencySources):
     ddr: ddrDep,
     dexLiquidity: dexDep,
     redemptionBackstops: redemptionDep,
-    compliance: gradeDependency(COMPLIANCE_POLICY, sources.complianceUpdatedAt, nowSec),
+    compliance: sources.complianceUpdatedAt == null
+      ? unavailableDependency(COMPLIANCE_POLICY, "missing-review-date", nowSec)
+      : gradeDependency(COMPLIANCE_POLICY, sources.complianceUpdatedAt, nowSec),
   };
 }
 

@@ -599,7 +599,7 @@ async function runDetector(input: DecisionInput, db: SimulatorDb, evidence: Evid
         (source === "dex:aggregate" && evidence?.dexAggregate === null)) continue;
       gaps.push(source);
     }
-    statements = evaluatePromotionDecision({ db, plan, now: input.now, evidence: confirmation });
+    statements = evaluatePromotionDecision({ db, plan, now: input.now, evidence: confirmation }).statements;
     statements.unshift(...buildPendingClosureHoldStatements(db, pending, null));
   }
   if (statements.length) await db.batch(statements);

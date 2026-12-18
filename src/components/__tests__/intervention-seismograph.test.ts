@@ -136,7 +136,7 @@ describe("InterventionSeismograph", () => {
       isLoading: false,
     }));
 
-    const chart = screen.getByRole("img", { name: "Quarterly intervention seismograph" });
+    const chart = screen.getByRole("slider", { name: "Quarterly intervention seismograph" });
     const titles = [...chart.querySelectorAll("rect title")];
     const counts = { blacklist: 3, unblacklist: 1, destroy: 2 };
     for (const [index, key] of (["destroy", "blacklist", "unblacklist"] as const).entries()) {
@@ -149,19 +149,27 @@ describe("InterventionSeismograph", () => {
     }
   });
 
-  it("renders Y-axis ticks, gridlines, and interactive ChartTooltipSurface on quarter hover", () => {
+  it("keeps quarter focus after pointer exit", () => {
     const { container } = render(
       createElement(InterventionSeismograph, {
-        stats: makeStats({ USDC: [{ quarter: "Q1 '26", blacklist: 120, unblacklist: 20, destroy: 10 }] }),
+        stats: makeStats({ USDC: [{ quarter: "Q4 '25", blacklist: 1, unblacklist: 0, destroy: 0 }, { quarter: "Q1 '26", blacklist: 120, unblacklist: 20, destroy: 10 }] }),
         chart: [],
         isLoading: false,
       }),
     );
 
     expect(container.querySelectorAll("[data-seismograph-ytick]").length).toBeGreaterThanOrEqual(2);
-    const chart = screen.getByRole("img", { name: "Quarterly intervention seismograph" });
-    const quarterGroup = chart.querySelector("g");
+    const chart = screen.getByRole("slider", { name: "Quarterly intervention seismograph" });
+    const quarterGroup = chart.querySelectorAll("g")[1];
     expect(quarterGroup).not.toBeNull();
+    fireEvent.mouseEnter(quarterGroup!);
+    fireEvent.focus(chart);
+    fireEvent.mouseLeave(chart.parentElement!);
+    expect(chart.getAttribute("aria-valuetext")).toContain("120");
+    fireEvent.keyDown(chart, { key: "End" });
+    expect(chart.getAttribute("aria-valuenow")).toBe(chart.getAttribute("aria-valuemax"));
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(chart.getAttribute("aria-valuetext")).toContain("freezes");
     fireEvent.mouseEnter(quarterGroup!);
 
     const tooltip = screen.getByTestId("seismograph-tooltip");
