@@ -500,15 +500,14 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
   "euroe-membrane": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_COVERAGE_EXPANSION_AT),
+    settlementModel: "days",
     costModel: documentedVariableFee(
       "EUROe is redeemable 1:1 through Membrane's verified-customer platform; public materials reviewed do not expose one global fixed redemption fee", "documented-variable",
     ),
     docs: [
-      sourceRef("EUROe transparency", "https://www.euroe.com/transparency-and-regulation", ["capacity", "access"]),
-      sourceRefFull("Terms of Membrane Platform", "https://www.euroe.com/legal/terms-of-membrane-platform"),
-      sourceRef("Get EUROe", "https://www.euroe.com/get-euroe", ["route", "access", "settlement"]),
+      sourceRef("Paxos notice for EUROe holders", "https://www.paxos.com/euroe-redemptions", ["route", "capacity", "access", "settlement"]),
     ],
-    notes: ["Modeled route is Membrane's account-gated EUR issue/redeem platform, not secondary-market euro liquidity"],
+    notes: ["Paxos now offers redemption only for legacy EUROe holders, with EUR paid by SEPA or bank transfer after KYC and no published receipt deadline."],
   },
   "xauh-herculis": {
     ...commodityIssuerBase,

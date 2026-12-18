@@ -268,6 +268,7 @@ export const USDT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
     reviewedAt: REVIEWED_MAJOR_ISSUER_REDEMPTION_AT,
+    settlementModel: "days",
     costModel: {
       ...documentedVariableFee("0.10% with a $1,000 minimum", "documented-variable"),
       // T1: the issuer fee page states the redemption fee outright — 0.10%
@@ -281,9 +282,10 @@ export const USDT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
     },
     docs: [
       sourceRef("Tether Transparency", "https://tether.to/en/transparency", ["capacity"]),
-      sourceRefRouteCapacityAccess("Tether legal terms", "https://tether.to/en/legal/"),
+      sourceRef("Tether legal terms", "https://tether.to/en/legal/", ["route", "capacity", "access", "settlement"]),
       sourceRef("Tether fees", "https://tether.to/en/fees/", ["fees", "access"]),
     ],
+    notes: ["Tether may delay or suspend redemptions and sets no deadline for credit to the verified customer's bank account."],
   },
 };
 
@@ -326,6 +328,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_COVERAGE_EXPANSION_AT),
     holderEligibility: "issuer-discretionary",
+    settlementModel: "queued",
     v9RouteReviewTerms: { settlementModel: "queued" },
     costModel: undisclosedReviewedFee(
       "GBPe redemption requires an additional non-EUR contract; public business terms permit fees but publish no complete applicable GBP fee ceiling",
@@ -339,7 +342,10 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       sourceRefFull("Monerium financial information", "https://monerium.com/financial-information/"),
       sourceRef("Monerium GBPe knowledge base: GBP IBANs not currently offered", "https://help.monerium.com/article/12-gbpe-ibans", ["route", "access"]),
     ],
-    notes: ["GBPe is not the generally available EUR/SEPA rail: direct non-EUR redemption requires Monerium's additional contractual agreement. The public GBP IBAN channel is unavailable; bespoke contractual redemption is not declared suspended or zero-capacity."],
+    notes: [
+      "GBPe is not the generally available EUR/SEPA rail: direct non-EUR redemption requires Monerium's additional contractual agreement. The public GBP IBAN channel is unavailable; bespoke contractual redemption is not declared suspended or zero-capacity.",
+      "Monerium executes requests as soon as possible but cannot guarantee its payment partners' transfer times.",
+    ],
   },
   "qcad-stablecorp": {
     ...issuerBase,
@@ -549,6 +555,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
   "jtrsy-anemoy": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
+    settlementModel: "days",
     outputAssetType: "nav",
     costModel: fixedFee(
       0,
@@ -564,11 +571,11 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       sourceRef(
         "Centrifuge JTRSY STEP II application",
         "https://forum.arbitrum.foundation/t/centrifuge-janus-henderson-anemoy-treasury-fund-jtrsy-step-ii-application/23496",
-        ["fees"],
+        ["fees", "settlement"],
       ),
     ],
     notes: [
-      "Modeled as whitelisted Professional Investor redemption through the Centrifuge issuer rail; async vault processing can delay settlement.",
+      "Centrifuge describes standard redemption for whitelisted professional investors as T+1 banking day, with instant or intraday liquidity available separately through the Anemoy Liquidity Network.",
     ],
   },
   "jaaa-janus-henderson-anemoy": {
@@ -680,6 +687,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
   "krwq-iq": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
+    settlementModel: "days",
     routeStatus: "open",
     executionModel: "opaque",
     costModel: undisclosedReviewedFee(
@@ -688,10 +696,12 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     docs: [
       sourceRefFull("KRWQ homepage", "https://www.krwq.cash/"),
       sourceRef("KRWQ mint/redeem", "https://www.krwq.cash/mint", ["route", "access"]),
+      sourceRef("KRWQ terms of service", "https://www.krwq.cash/terms", ["access", "settlement"]),
       sourceRef("KRWQ whitepaper", "https://www.krwq.cash/whitepaper.pdf", ["capacity", "fees", "access"]),
     ],
     notes: [
       "Modeled as KYC-gated KRWQ platform redemption; public materials still point to future formal attestations, so reserve transparency remains separate from route existence.",
+      "KRWQ describes instant wallet transfers but gives no payout deadline for redemption through whitelisted institutional partners.",
     ],
   },
   "sofid-sofi": {
