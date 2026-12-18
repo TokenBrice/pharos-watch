@@ -192,8 +192,7 @@ export function summarizeRedemptionGenerationSkew(input: NativeSafetyScoreV9Inpu
   for (const row of rows) {
     if (!row.reserveInput) continue;
     reserveGenerationId = row.reserveInput.generationId;
-    const admission = input.liveReserveProvenanceMap[row.stablecoinId]?.admission;
-    const attemptId = admission?.freshness?.attemptId;
+    const attemptId = input.liveReserveProvenanceMap[row.stablecoinId]?.attemptId;
     if (attemptId == null || row.reserveInput.attemptId == null) continue;
     comparedReserveAssets++;
     if (attemptId !== row.reserveInput.attemptId) differingReserveAttempts++;

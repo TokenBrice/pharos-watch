@@ -7,7 +7,7 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { sha256Hex } from "./hash";
-import { isRetriableD1OverloadError, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { isD1DeadlineExpiredError, isRetriableD1OverloadError, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { publishFencedAtomicBatch } from "./fenced-atomic-publish";
 import { logWorkerEvent } from "./structured-log";
 import { hasFatalReserveWarnings } from "./live-reserves/store-shared";
@@ -42,16 +42,16 @@ interface ReserveReadOptions extends OverloadRetryOptions {
   signal?: AbortSignal;
 }
 
-function readSealRow(db: D1Database, options: ReserveReadOptions) {
+function readSealRow(db: D1Database, options: ReserveReadOptions, maxRetries = 3) {
   return runWithOverloadRetry(() => db.prepare("SELECT value FROM cache WHERE key = ?")
-    .bind(ACCEPTED_RESERVE_GENERATION_KEY).first<{ value: string }>(), 3, options.signal, options);
+    .bind(ACCEPTED_RESERVE_GENERATION_KEY).first<{ value: string }>(), maxRetries, options.signal, options);
 }
 
 export async function loadAcceptedReserveGeneration(db: D1Database, options: ReserveReadOptions = {}): Promise<AcceptedReserveGeneration> {
   let row: { value: string } | null;
   try { row = await readSealRow(db, options); }
   catch (error) {
-    logWorkerEvent({ scope: "lib", event: "readback-seal", message: "Failed to load accepted reserve generation", error });
+    logWorkerEvent({ scope: "lib", event: "accepted-reserve-load-failed", message: "Failed to load accepted reserve generation", error });
     if (options.signal?.aborted) throw error;
     throw new AcceptedReserveViewError("accepted-reserve-view-unavailable");
   }
@@ -63,7 +63,12 @@ class ReserveSealError extends Error {
   readonly code: string;
   constructor(phase: string, cause: unknown) {
     super(`reserve-seal:${phase}: ${String(cause)}`, { cause });
-    this.code = `${isRetriableD1OverloadError(cause) ? "reserve-seal-overload" : "reserve-seal"}:${phase}`;
+    const prefix = isRetriableD1OverloadError(cause)
+      ? "reserve-seal-overload"
+      : isD1DeadlineExpiredError(cause)
+        ? "reserve-seal-deadline"
+        : "reserve-seal";
+    this.code = `${prefix}:${phase}`;
   }
 }
 
@@ -171,8 +176,9 @@ export async function sealAcceptedReserveGeneration(
     event: "reserve-seal-bytes", job: identity.job, message: "Reserve seal UTF-8 bind sizes",
     metadata: { generationId: envelope.generationId, envelopeBytes, priorEnvelopeBytes },
   });
-  const readback = () => sealPhase("readback-seal", retry, async () => {
-    const row = await readSealRow(db, retry);
+  const readback = (allowPastDeadline = false) => sealPhase("readback-seal", retry, async () => {
+    const readOptions = allowPastDeadline ? { ...retry, deadlineMs: undefined, waitOutResourceWindow: false } : retry;
+    const row = await readSealRow(db, readOptions, allowPastDeadline ? 1 : 3);
     return row ? decodeAcceptedReserveGeneration(row.value) : null;
   });
   const published = await sealPhase("seal-batch", retry, () => publishFencedAtomicBatch<AcceptedReserveGeneration | "acknowledged">(db, {
@@ -186,14 +192,14 @@ export async function sealAcceptedReserveGeneration(
     ],
     committed: ([checkpoint]) => checkpoint.meta.changes === 1 ? "acknowledged" : null,
     verifyCommitted: async () => {
-      const served = await readback();
+      const served = await readback(true);
       return served?.generationId === envelope.generationId && served.contentSha256 === envelope.contentSha256 ? served : null;
     },
   }));
   // Only an acknowledged checkpoint update may accept an older replay's
   // retained same-root or newer seal instead of this exact generation.
   if (published !== "acknowledged") return published;
-  const served = await readback();
+  const served = await readback(true);
   if (!served) throw new AcceptedReserveViewError("accepted-reserve-view-unavailable");
   return served;
 }

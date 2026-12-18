@@ -51,6 +51,9 @@ export interface OnChainRateConfig {
   tvlRead?: {
     kind: "erc4626-total-assets";
     decimals: number;
+    /** Reviewed underlying asset for vaults whose reserve adapter is not `erc4626-single-asset`. */
+    assetCoinId?: string;
+    expectedAssetAddress?: string;
   };
 }
 

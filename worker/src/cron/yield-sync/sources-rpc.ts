@@ -369,7 +369,10 @@ export interface OnChainRateResult {
   explorerResolvedCount?: number;
 }
 
-type YieldPriceEvidence = Pick<StablecoinData, "price" | "priceSource" | "priceObservedAt" | "priceUpdatedAt" | "priceObservedAtMode">;
+type YieldPriceEvidence = Pick<StablecoinData, "price" | "priceSource" | "priceObservedAt" | "priceUpdatedAt" | "priceObservedAtMode"> & {
+  /** Admitted stablecoins cache row clock when loaded via loadYieldPriceEvidence. */
+  generationUpdatedAt?: number;
+};
 export type YieldPriceMap = ReadonlyMap<string, YieldPriceEvidence>;
 
 /** Same generation gate as Aave. A preloaded row lets core reuse the supply snapshot. */
@@ -382,7 +385,15 @@ export async function loadYieldPriceEvidence(
   if (!Number.isSafeInteger(context.startSec) || !cache || cache.kind === "error" || !cache.payload || cache.updatedAt == null ||
       !Number.isSafeInteger(cache.updatedAt) || cache.updatedAt <= 0 || cache.updatedAt > context.startSec ||
       context.startSec - cache.updatedAt > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) return new Map();
-  return new Map(cache.payload.peggedAssets.map((asset) => [asset.id, asset]));
+  const generationUpdatedAt = cache.updatedAt;
+  return new Map(cache.payload.peggedAssets.map((asset) => [asset.id, {
+    price: asset.price,
+    priceSource: asset.priceSource,
+    priceObservedAt: asset.priceObservedAt,
+    priceUpdatedAt: asset.priceUpdatedAt,
+    priceObservedAtMode: asset.priceObservedAtMode,
+    generationUpdatedAt,
+  }]));
 }
 
 function observedUsdPrice(price?: YieldPriceEvidence): number | null {
@@ -390,14 +401,21 @@ function observedUsdPrice(price?: YieldPriceEvidence): number | null {
   const nowSec = Math.floor(Date.now() / 1000);
   if (!price || !hasPublishableCurrentPrice(price) || !isObservedPrice(price) ||
       typeof price.price !== "number" || !Number.isFinite(price.price) || price.price <= 0 ||
-      !Number.isSafeInteger(observedAt) || observedAt! <= 0 || observedAt! > nowSec ||
-      !validateCompositePricingSourceFreshness({
-        source: price.priceSource ?? "",
-        observedAt,
-        observedAtMode: price.priceObservedAtMode,
-        nowSec,
-        requireObservedAt: true,
-      }).accepted) return null;
+      !Number.isSafeInteger(observedAt) || observedAt! <= 0 || observedAt! > nowSec) return null;
+  // Yield lanes (:55/:25) run up to ~12 min after stablecoins publish, so check
+  // per-source quote budgets at the admitted generation clock while keeping the
+  // wall-clock future rejection above (loadYieldPriceEvidence bounds cache age).
+  const genAt = price.generationUpdatedAt;
+  if (genAt != null && (!Number.isSafeInteger(genAt) || genAt <= 0 || genAt > nowSec ||
+      nowSec - genAt > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC + 600)) return null;
+  const referenceSec = genAt != null ? Math.min(nowSec, genAt) : nowSec;
+  if (!validateCompositePricingSourceFreshness({
+    source: price.priceSource ?? "",
+    observedAt,
+    observedAtMode: price.priceObservedAtMode,
+    nowSec: referenceSec,
+    requireObservedAt: true,
+  }).accepted) return null;
   return price.price;
 }
 
@@ -416,23 +434,38 @@ export function yieldTokenTvlUsd(raw: bigint, decimals: number, evidence?: Yield
 
 type RateConfig = (typeof ON_CHAIN_RATE_CONFIGS)[number];
 
-function vaultAssetEvidence(config: RateConfig, prices?: YieldPriceMap): YieldPriceEvidence | undefined {
-  if (!prices || config.tvlRead?.kind !== "erc4626-total-assets") return;
-  const vault = WORKER_TRACKED_META_BY_ID.get(config.stablecoinId);
-  const parentId = vault?.variantOf;
-  const reserve = vault?.liveReservesConfig;
-  const slice = reserve?.params?.slice;
-  // A wrapper's own price is per share. Bind totalAssets to the reviewed
-  // underlying on this deployment, never to an inferred symbol or peg.
-  if (!parentId || reserve?.adapter !== "erc4626-single-asset" ||
-      deploymentFor(config.stablecoinId, config.chain)?.address.toLowerCase() !== config.contract.toLowerCase() ||
-      !slice || typeof slice !== "object" || !("expectedAssetAddress" in slice) ||
-      typeof slice.expectedAssetAddress !== "string" || ("coinId" in slice && slice.coinId !== parentId)) return;
-  const asset = deploymentFor(parentId, config.chain);
-  if (!asset || asset.address.toLowerCase() !== slice.expectedAssetAddress.toLowerCase() ||
-      asset.decimals !== config.tvlRead.decimals) return;
-  const price = prices.get(parentId);
-  return observedUsdPrice(price) == null ? undefined : price;
+type VaultAssetBinding =
+  | { status: "ok"; evidence: YieldPriceEvidence }
+  | { status: "no-prices" | "unpriced" | "unbound" };
+
+function vaultAssetEvidence(config: RateConfig, prices?: YieldPriceMap): VaultAssetBinding {
+  if (!prices) return { status: "no-prices" };
+  if (config.tvlRead?.kind !== "erc4626-total-assets" ||
+      deploymentFor(config.stablecoinId, config.chain)?.address.toLowerCase() !== config.contract.toLowerCase()) {
+    return { status: "unbound" };
+  }
+  let assetCoinId = config.tvlRead.assetCoinId;
+  let expectedAssetAddress = config.tvlRead.expectedAssetAddress;
+  if (!assetCoinId || !expectedAssetAddress) {
+    const vault = WORKER_TRACKED_META_BY_ID.get(config.stablecoinId);
+    const parentId = vault?.variantOf;
+    const reserve = vault?.liveReservesConfig;
+    const slice = reserve?.params?.slice;
+    // A wrapper's own price is per share. Bind totalAssets to the reviewed
+    // underlying on this deployment, never to an inferred symbol or peg.
+    if (!parentId || reserve?.adapter !== "erc4626-single-asset" ||
+        !slice || typeof slice !== "object" || !("expectedAssetAddress" in slice) ||
+        typeof slice.expectedAssetAddress !== "string" || ("coinId" in slice && slice.coinId !== parentId)) {
+      return { status: "unbound" };
+    }
+    assetCoinId = parentId;
+    expectedAssetAddress = slice.expectedAssetAddress;
+  }
+  const asset = deploymentFor(assetCoinId, config.chain);
+  if (!asset || asset.address.toLowerCase() !== expectedAssetAddress.toLowerCase() ||
+      asset.decimals !== config.tvlRead.decimals) return { status: "unbound" };
+  const price = prices.get(assetCoinId);
+  return price && observedUsdPrice(price) != null ? { status: "ok", evidence: price } : { status: "unpriced" };
 }
 
 const ERC4626_TOTAL_ASSETS_SELECTOR = "0x01e1d114";
@@ -487,14 +520,15 @@ async function readRateBatch(
         const batch = await fetchEvmRpcBatchDetailed(chain, pending.map(({ config, data }) => ({
           method: "eth_call", params: [{ to: config.contract, data }, "latest"],
         })), { ...options, chainRpcs, excludeSupplementalRpc: true });
-        if (!requestOptions(budget)) return;
         if (batch) {
           for (const [index, read] of pending.entries()) {
             const result = batch.results[index];
             if (isHexBytes(result)) read.raw = parseUint256Hex(result) ?? read.raw;
           }
+          if (!requestOptions(budget)) return;
           continue;
         }
+        if (!requestOptions(budget)) return;
       } catch {
         if (budget.signal.aborted) return;
       }
@@ -510,8 +544,8 @@ async function readRateBatch(
       const raw = await fetchEvmUint256AtBlock(chain, read.config.contract, read.data, "latest", {
         ...attempt, chainRpcs, excludeSupplementalRpc: true,
       }).catch(() => null);
-      if (!requestOptions(budget)) return;
       if (raw != null) read.raw = raw;
+      if (!requestOptions(budget)) return;
     }
   }
 
@@ -528,9 +562,9 @@ async function readRateBatch(
     const raw = await fetchEtherscanUint256AtBlock(evmChainId, read.config.contract, read.data, "latest", {
       signal: budget.signal, timeoutMs: options.timeoutMs, apiKey: etherscanApiKey,
     }).catch(() => null);
-    if (!requestOptions(budget)) break;
     if (raw) read.raw = raw;
-    else read.failure = `${rpcStatus}|${raw === 0n ? "etherscan-zero-rate" : "etherscan-empty"}`;
+    else if (requestOptions(budget)) read.failure = `${rpcStatus}|${raw === 0n ? "etherscan-zero-rate" : "etherscan-empty"}`;
+    if (!requestOptions(budget)) break;
   }
 }
 
@@ -564,6 +598,7 @@ export async function fetchOnChainRates(
   const budget = { signal: stage.signal, deadlineMs };
   const byChain = new Map<string, RateRead[]>();
   const reads: RateRead[] = [];
+  let tvlBindingUnavailableCount = 0;
   try {
     for (const config of ON_CHAIN_RATE_CONFIGS) {
       const read: RateRead = { config, data: "" };
@@ -589,10 +624,14 @@ export async function fetchOnChainRates(
       }, { signal });
     await runBatches(batches);
     await runBatches(batches.map((batch) => batch.flatMap((read) => {
-      if (!read.raw) return [];
-      const evidence = vaultAssetEvidence(read.config, options.prices);
-      if (!evidence) return [];
-      read.tvl = { config: read.config, data: ERC4626_TOTAL_ASSETS_SELECTOR, evidence };
+      if (!read.raw || !read.config.tvlRead) return [];
+      const binding = vaultAssetEvidence(read.config, options.prices);
+      if (binding.status === "unbound") {
+        tvlBindingUnavailableCount++;
+        return [];
+      }
+      if (binding.status !== "ok") return [];
+      read.tvl = { config: read.config, data: ERC4626_TOTAL_ASSETS_SELECTOR, evidence: binding.evidence };
       return [read.tvl];
     })));
   } finally {
@@ -622,6 +661,7 @@ export async function fetchOnChainRates(
     });
   }
   if (tvlDeadlineCount) failureCounts["tvl-deadline-exceeded"] = tvlDeadlineCount;
+  if (tvlBindingUnavailableCount) failureCounts["tvl-binding-unavailable"] = tvlBindingUnavailableCount;
   const totalFailures = Object.values(failureCounts).reduce((s, n) => s + n, 0);
   if (totalFailures > 0) {
     const breakdown = Object.entries(failureCounts).map(([k, v]) => `${k}=${v}`).join(", ");

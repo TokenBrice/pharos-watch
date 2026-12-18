@@ -614,7 +614,6 @@ export async function fetchErc4626SingleAssetReserves(
           ? projectErc4626RedemptionTelemetry(redemptionCapacity)
           : usesInfiniFiUnstake ? {}
             : { capacityKind: unboundedCrosschainRoute ? "documented-bound" as const : "documented-eventual" as const }),
-        ...(usesInfiniFiUnstake && redemptionCapacity ? { outputAssetKeys: redemptionCapacity.outputAssetKeys } : {}),
         ...(unboundedCrosschainRoute ? {
           settlementBoundUnproven: true,
           freshnessKind: unboundedCrosschainRoute.freshnessKind,

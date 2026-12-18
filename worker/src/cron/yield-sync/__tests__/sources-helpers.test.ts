@@ -177,6 +177,12 @@ it("uses USD reward denominators, simple BOLD interest and crvUSD underlying val
   });
   const lusd = await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, prices("lusd-liquity"));
   expect(lusd?.apyReward).toBeCloseTo(2 * (1 - 0.5 ** (1 / 365)) * 36500 / 12);
+  const lagPrices = (obs: number) => loadYieldPriceEvidence({ startSec: now, db: {} as D1Database }, {
+    updatedAt: now - 600,
+    value: JSON.stringify({ peggedAssets: [{ id: "lusd-liquity", symbol: "LUSD", price: 1.2, priceSource: "curve-onchain", priceObservedAt: obs, priceObservedAtMode: "upstream", priceUpdatedAt: null }] }),
+  });
+  expect((await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, await lagPrices(now - 540)))?.sourceTvlUsd).toBe(12);
+  expect(await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, await lagPrices(now - 1200))).toBeNull();
   expect(await fetchBprotocolLqtyOnlySource(now, undefined, chains)).toBeNull();
   const bold = await fetchLiquityV2StabilityPoolSource(now, LIQUITY_V2_SP_CONFIG, undefined, chains, prices("bold-liquity"));
   expect(bold).toMatchObject({ currentApy: expect.closeTo(7.5), sourceTvlUsd: 36, yieldSource: expect.stringContaining("APR") });

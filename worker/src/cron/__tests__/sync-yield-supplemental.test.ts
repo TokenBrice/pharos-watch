@@ -571,6 +571,20 @@ describe("syncYieldSupplemental", () => {
     expect(fetchPendleMarketSources).not.toHaveBeenCalled();
   });
 
+  it("skips a proven degraded family already retried within the catch-up cadence", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    vi.mocked(getCaches).mockResolvedValue(new Map([
+      [getYieldSupplementalFamilyCacheKey("beefy"), familyRow(now - 20)],
+      [getYieldSupplementalRunOutcomeCacheKey(), {
+        value: JSON.stringify({ version: 1, degradedFamilies: ["beefy"], degradedCatchUpAttemptedAt: { beefy: now - 3600 } }),
+        updatedAt: now - 3600,
+      }],
+    ]));
+    const { result } = await runSync({ families: ["beefy"], catchUpMinMarkerAgeSec: 14400 });
+    expect(result.status).toBe("skipped_neutral");
+    expect(fetchBeefySources).not.toHaveBeenCalled();
+  });
+
   it("proves catch-up satisfied only after validating every current family artifact", async () => {
     const updatedAt = Math.floor(Date.now() / 1000) - 3 * 3600;
     vi.mocked(getCaches).mockResolvedValue(new Map(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [getYieldSupplementalFamilyCacheKey(f), familyRow(updatedAt)])));

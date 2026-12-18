@@ -303,7 +303,7 @@ export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeCont
       const reason = mainSummary.jobs.find((job) => job.job === identity.job)?.reason;
       // One cron-only retry. The producer resumes at the exhausted frontier,
       // carrying its persisted cohort grade without fetching adapters again.
-      if (reason?.startsWith("reserve-seal-overload:") && checkpointAfterMain.error == null) {
+      if ((reason?.startsWith("reserve-seal-overload:") || reason?.startsWith("reserve-seal-deadline:")) && checkpointAfterMain.error == null) {
         await continueLiveReserveCheckpoint(runtime.db, identity, reason);
       } else {
         await finishLiveReserveCheckpoint(runtime.db, identity, {

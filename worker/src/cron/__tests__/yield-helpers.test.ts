@@ -648,6 +648,18 @@ describe("findBestLendingPool", () => {
     expect(findBestLendingPool("USDH", [{ ...candidates[0], underlyingTokens: ["0xabc", "0xdef"] }], allowlist, { contractAddresses: ethereum("0xabc") })).toBeNull();
   });
 
+  it("matches Hyperliquid L1 pools carrying 20-byte EVM addresses against hyperevm contracts", () => {
+    const addr = "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70";
+    const pool = makeDlYieldPool({ pool: "2bae7cf8", symbol: "FEUSD", project: "aave-v3", chain: "Hyperliquid L1", stablecoin: true, underlyingTokens: [addr] });
+    expect(findBestLendingPool("FEUSD", [pool], allowlist, {
+      chainFilter: new Set(["hyperevm"]),
+      contractAddresses: new Map([["hyperevm", new Set([addr])]]),
+    })?.pool).toBe("2bae7cf8");
+    expect(findBestLendingPool("FEUSD", [pool], allowlist, {
+      contractAddresses: ethereum(addr),
+    })).toBeNull();
+  });
+
   it("returns null when symbol-only matching is explicitly disallowed", () => {
     const result = findBestLendingPool("USDT", pools, allowlist, { allowSymbolMatch: () => false });
     expect(result).toBeNull();

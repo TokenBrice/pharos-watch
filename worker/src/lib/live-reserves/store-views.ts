@@ -127,7 +127,7 @@ function describeSnapshotIssue(issue: SnapshotIntegrityIssue): string {
     case "invalid-sum":
       return issue.message;
     case "unknown-adapter-source":
-      return "Stored live reserve snapshot references an unknown adapter";
+      return "Stored live reserve snapshot has unknown adapter provenance";
     default:
       return "Stored live reserve snapshot is invalid";
   }

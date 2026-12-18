@@ -395,13 +395,14 @@ export async function syncRedemptionBackstops(
   };
   const coverageOutcomeCounts: Record<string, number> = {};
   const sourceFailures: Record<string, number> = {};
+  const exitExecutionFailures: Record<string, number> = {};
   for (const { failureReason } of results) {
     if (failureReason) sourceFailures[failureReason.code] = (sourceFailures[failureReason.code] ?? 0) + 1;
   }
   for (const { resolutionState, executionRouteFailures } of snapshots) {
     coverageOutcomeCounts[resolutionState] = (coverageOutcomeCounts[resolutionState] ?? 0) + 1;
     for (const { responsibility } of executionRouteFailures ?? []) {
-      sourceFailures[responsibility] = (sourceFailures[responsibility] ?? 0) + 1;
+      exitExecutionFailures[responsibility] = (exitExecutionFailures[responsibility] ?? 0) + 1;
     }
   }
   const failedIds = configuredIds.filter((_id, index) => results[index].failed);
@@ -516,6 +517,7 @@ export async function syncRedemptionBackstops(
     latencySummary,
     coverageOutcomeCounts,
     sourceFailures,
+    ...(Object.keys(exitExecutionFailures).length > 0 ? { exitExecutionFailures } : {}),
     directObserverAttemptedCount,
     // Bound direct evidence retains its source clock even if a market incident overrides the status.
     directObserverSucceededCount: results.filter((result) =>
@@ -571,7 +573,7 @@ export async function syncRedemptionBackstops(
 
   // Keep the accepted generation on systemic failure. Impairment alone
   // is a legitimate adverse observation and must still be published.
-  if (resolvedCount === 0 && (blockingReason || missingCapacityCount > 0)) {
+  if (resolvedCount === 0 && (blockingReason || runtimeMissingCapacityCount > 0)) {
     return createCronResult({
       status: "error",
       itemCount: 0,
@@ -586,9 +588,10 @@ export async function syncRedemptionBackstops(
   }
 
   const writeStartedAt = Date.now();
+  // rpcOptions.deadlineMs bounds observer RPCs; do not starve the fenced D1
+  // completion write with an RPC-stage deadline. Cancellation still flows via signal.
   const writeResult = await upsertRedemptionBackstopSnapshots(db, snapshots, {
     signal,
-    deadlineMs: rpcOptions?.deadlineMs,
     expectedCount: configuredIds.length,
     metadata: runMetadata,
   });

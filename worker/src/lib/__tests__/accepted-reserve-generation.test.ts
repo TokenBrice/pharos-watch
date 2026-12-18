@@ -44,7 +44,8 @@ async function harness(slot = CLOCK, fetchedAt = CLOCK - 60) {
     status: Parameters<typeof sealAcceptedReserveGeneration>[4]["status"],
     completedAt = CLOCK,
     checkpoint = identity,
-  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt);
+    options?: Parameters<typeof sealAcceptedReserveGeneration>[6],
+  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt, options);
   return { sqlite, db, ids, seal };
 }
 
@@ -169,6 +170,12 @@ describe("producer-owned accepted reserve generations", () => {
     }));
     const accepted = await h.seal("degraded");
     expect(accepted?.members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(0);
+  });
+
+  it("tags deadline expiry as reseal-eligible reserve-seal-deadline", async () => {
+    const h = await harness();
+    await expect(h.seal("ok", CLOCK, undefined, { deadlineMs: Date.now() - 1 }))
+      .rejects.toMatchObject({ code: "reserve-seal-deadline:load-cohort" });
   });
 
   it.each([

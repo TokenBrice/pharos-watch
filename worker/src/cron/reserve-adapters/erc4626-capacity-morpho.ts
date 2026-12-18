@@ -269,7 +269,7 @@ async function fetchMorphoReadJson(
       );
       if (response?.status !== 429 && isMorphoRateLimitedSync(ctx)) {
         await cancelResponseBodyQuietly(response);
-        return { kind: "unavailable", detail: "shared cooldown began during request", cacheable: false };
+        return { kind: "cooldown-skipped" };
       }
       if (!response) {
         // Local budget exhaustion / timeouts must not poison shared run-wide caches.

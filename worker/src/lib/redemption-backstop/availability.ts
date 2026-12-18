@@ -317,6 +317,12 @@ export async function loadSevereActiveDepegAvailabilityMap(
     const dependencySymbol = getTrackedSymbol(dependencyId);
     const isParentImpairment = meta.variantOf === dependencyId || meta.pegReferenceId === dependencyId;
     if (evaluation.evidenceState === "uncertain") {
+      if (ownAssetIncident?.routeStatus === "degraded") {
+        // Keep the confirmed severe own-asset verdict instead of downgrading it
+        // to unknown, while still blocking a live-open override via the output dependency.
+        result.set(meta.id, { ...ownAssetIncident, outputImpairedDependencyId: dependencyId });
+        continue;
+      }
       result.set(meta.id, {
         ...(ownAssetIncident ? { ownAssetIncident } : {}),
         routeStatus: "unknown",

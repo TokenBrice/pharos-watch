@@ -17,6 +17,12 @@ export function d1RetryDisposition(err: unknown): "rejected" | "ambiguous" | nul
   return null;
 }
 
+const D1_DEADLINE_EXPIRED_MESSAGE = "D1 deadline expired";
+
+export function isD1DeadlineExpiredError(err: unknown): boolean {
+  return err instanceof Error && err.message === D1_DEADLINE_EXPIRED_MESSAGE;
+}
+
 export function isRetriableD1OverloadError(err: unknown): boolean {
   return d1RetryDisposition(err) != null;
 }
@@ -70,7 +76,7 @@ export async function runWithOverloadRetry<T>(
   let waitedOutWindow = false;
   while (true) {
     if (signal?.aborted) throw d1AbortReason(signal);
-    if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) throw new Error("D1 deadline expired");
+    if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) throw new Error(D1_DEADLINE_EXPIRED_MESSAGE);
     try {
       return await fn();
     } catch (err) {

@@ -433,7 +433,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
           dataSource: "onchain",
           exchangeRate: null,
           sourceKey: `onchain:${config.stablecoinId}`,
-          yieldSource: `${config.sourceLabel} - APR`,
+          yieldSource: config.sourceLabel,
           yieldType: "lending-vault",
         }),
       );

@@ -54,6 +54,22 @@ function normalizeChainFilter(filter: Set<string> | undefined): Set<string> | un
       .filter((chain): chain is string => chain !== null),
   );
 }
+const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
+
+function resolvePoolChain(pool: { chain?: string; underlyingTokens?: string[] | null }): string {
+  const chain = normalizeChainId(pool.chain) ?? "";
+  // DeFiLlama labels HyperEVM pools "Hyperliquid L1" (`hyperliquid`) while emitting
+  // 20-byte EVM addresses (native Hyperliquid L1 spot token IDs are 16-byte).
+  if (
+    chain === "hyperliquid" &&
+    pool.underlyingTokens?.length &&
+    pool.underlyingTokens.every((token) => EVM_ADDRESS_RE.test(token.trim()))
+  ) {
+    return "hyperevm";
+  }
+  return chain;
+}
+
 function isChainAllowed(filter: Set<string> | undefined, chain: string | undefined): boolean {
   if (!filter || !chain) return true;
   const chainId = normalizeChainId(chain);
@@ -349,13 +365,13 @@ export function matchAllDlPools(
           pool.stablecoin &&
           YIELD_TOKENIZATION_PROJECTS[(pool.project ?? "").trim().toLowerCase()] !== true &&
           !isReservedForAnotherCoin(pool.pool) &&
-          isEligibleChain(pool.chain),
+          isEligibleChain(resolvePoolChain(pool) || pool.chain),
       );
 
       const sameSymbolCounts = new Map<string, number>();
       for (const pool of baseCandidates) {
         if (normalizeDexSymbol(pool.symbol) !== sym) continue;
-        const chain = normalizeChainId(pool.chain ?? "") ?? "";
+        const chain = resolvePoolChain(pool);
         sameSymbolCounts.set(chain, (sameSymbolCounts.get(chain) ?? 0) + 1);
       }
       // Legacy address lists are only meaningful in a single-chain candidate set.
@@ -363,11 +379,12 @@ export function matchAllDlPools(
         ? new Set(addresses.map(normalizeTokenAddress))
         : undefined;
       const addressCandidates = addresses
-        ? baseCandidates.filter((pool) =>
-          corroboratesUnderlyingSet(pool, Array.isArray(addresses) ? singleChain : addresses.get(normalizeChainId(pool.chain) ?? ""))
-          && normalizeDexSymbol(pool.symbol) === sym
-          && sameSymbolCounts.get(normalizeChainId(pool.chain ?? "") ?? "") === 1,
-        )
+        ? baseCandidates.filter((pool) => {
+          const chain = resolvePoolChain(pool);
+          return corroboratesUnderlyingSet(pool, Array.isArray(addresses) ? singleChain : addresses.get(chain))
+            && normalizeDexSymbol(pool.symbol) === sym
+            && sameSymbolCounts.get(chain) === 1;
+        })
         : [];
       if (addressCandidates.length > 0) {
         const best = addressCandidates.reduce((a, b) => b.tvlUsd > a.tvlUsd ? b : a);
@@ -381,7 +398,7 @@ export function matchAllDlPools(
           normalizeDexSymbol(pool.symbol) === sym
           && (!addresses || (
             !pool.underlyingTokens?.length
-            && sameSymbolCounts.get(normalizeChainId(pool.chain ?? "") ?? "") === 1
+            && sameSymbolCounts.get(resolvePoolChain(pool)) === 1
           )),
         );
         if (symbolCandidates.length === 1) {
@@ -493,13 +510,13 @@ export function findBestLendingPool(
     !isBlockedYieldOpportunitySource(p) &&
     !reservedPoolIds.has(p.pool) &&
     !options?.isBlockedPool?.(p) &&
-    isChainAllowed(chainFilter, p.chain)
+    isChainAllowed(chainFilter, resolvePoolChain(p) || p.chain)
   );
 
   // Primary match: underlying token address match, gated on the pool holding a
   // single distinct underlying asset (or exactly the coin's own address set).
   const addressCandidates = addresses
-    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, addresses.get(normalizeChainId(pool.chain) ?? "")))
+    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, addresses.get(resolvePoolChain(pool))))
     : [];
   if (addressCandidates.length > 0) {
     const best = addressCandidates.reduce((a, b) => (b.tvlUsd > a.tvlUsd ? b : a));

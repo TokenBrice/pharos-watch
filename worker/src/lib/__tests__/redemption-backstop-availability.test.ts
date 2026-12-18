@@ -260,6 +260,20 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     })).toMatchObject({ impaired: true, routeStatus: "degraded", notes: [variant.ownAssetIncident!.routeStatusReason, variant.routeStatusReason] });
   });
 
+  it("keeps severe own-asset verdict over uncertain output while still blocking live-open", async () => {
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
+      { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
+    ], [["susds-sky", -4200]]);
+    const variant = result.get("susds-sky")!;
+    expect(variant).toMatchObject({ routeStatus: "degraded", activeDepegBps: 4200, outputImpairedDependencyId: "usds-sky" });
+    expect(mergeRedemptionRouteStatus({
+      staticEvidence: { routeStatus: "unknown", routeStatusSource: "static-config" },
+      liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" },
+      severeMarketImplied: variant, allowSevereMarketOpenException: true,
+    })).toMatchObject({ impaired: true, routeStatus: "degraded" });
+  });
+
   it("does not impair routes for severe upside depegs", async () => {
     const result = await incidentAvailability([
       { stablecoin_id: "usds-sky", peak_deviation_bps: 3100, direction: "above", started_at: 1_000_000 },

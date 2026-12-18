@@ -585,8 +585,8 @@ export async function loadFreshIndependentLiveReserveMap(
         coinId,
         {
           source: snapshot.source,
-          admission: snapshot.admission,
           fetchedAt: snapshot.fetchedAt,
+          ...(snapshot.admission?.freshness?.attemptId ? { attemptId: snapshot.admission.freshness.attemptId } : {}),
           ...(snapshot.metadata.balanceSheetScope === undefined ? {} : { balanceSheetScope: snapshot.metadata.balanceSheetScope }),
           ...(snapshot.metadata.sharedBookAssetIds === undefined ? {} : { sharedBookAssetIds: snapshot.metadata.sharedBookAssetIds }),
           ...(snapshot.metadata.sharedBookMeasuredHoldings === undefined ? {} : { sharedBookMeasuredHoldings: snapshot.metadata.sharedBookMeasuredHoldings }),

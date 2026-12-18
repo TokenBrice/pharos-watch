@@ -178,15 +178,24 @@ export async function syncYieldSupplemental(
     ? parseYieldSupplementalRunOutcomeDetailed(previousOutcomeRow.value)
     : null;
   const catchUpMinMarkerAgeSec = options?.catchUpMinMarkerAgeSec;
+  const degradedOnlyRetries = new Set<SupplementalSourceFamilyKey>();
   if (catchUpMinMarkerAgeSec != null) {
     const { newestMarkerSec: newestFamilyMarkerSec, provenFamilies } =
       await loadSupplementalCatchUpEvidence(db, startSec, catchUpMinMarkerAgeSec, families);
     signal?.throwIfAborted();
     const newestFamilyMarkerAgeSec =
       newestFamilyMarkerSec == null ? null : Math.max(0, startSec - newestFamilyMarkerSec);
-    families = families.filter((family) =>
-      previousOutcome?.degradedFamilies.includes(family) || !provenFamilies.some((entry) => entry.family === family),
-    );
+    const provenSet = new Set(provenFamilies.map((entry) => entry.family));
+    families = families.filter((family) => {
+      if (!provenSet.has(family)) return true;
+      if (!previousOutcome?.degradedFamilies.includes(family)) return false;
+      const lastAttempt = previousOutcome.degradedCatchUpAttemptedAt?.[family];
+      if (lastAttempt != null && lastAttempt <= startSec && startSec - lastAttempt < catchUpMinMarkerAgeSec) {
+        return false;
+      }
+      degradedOnlyRetries.add(family);
+      return true;
+    });
     if (families.length === 0) {
       const reason = "supplemental-catch-up-not-due";
       return {
@@ -486,6 +495,16 @@ export async function syncYieldSupplemental(
   ];
   const mergedReasons = Object.fromEntries(Object.entries(previousOutcome?.degradedFamilyReasons ?? {})
     .filter(([family]) => !families.includes(family as SupplementalSourceFamilyKey)));
+  const mergedDegradedCatchUp: Partial<Record<SupplementalSourceFamilyKey, number>> = {
+    ...previousOutcome?.degradedCatchUpAttemptedAt,
+  };
+  for (const family of families) {
+    if (catchUpMinMarkerAgeSec != null && degradedOnlyRetries.has(family) && degradedFamilies.includes(family)) {
+      mergedDegradedCatchUp[family] = startSec;
+    } else {
+      delete mergedDegradedCatchUp[family];
+    }
+  }
   await setCache(
     db,
     getYieldSupplementalRunOutcomeCacheKey(),
@@ -495,6 +514,7 @@ export async function syncYieldSupplemental(
       startSec,
       { ...mergedReasons, ...degradedFamilyReasons },
       { ...previousOutcome?.familySnapshotHashes, ...familySnapshotHashes },
+      mergedDegradedCatchUp,
     ),
     signal,
   );

@@ -201,7 +201,20 @@ export async function fetchBprotocolLqtyOnlySource(
 
   const sourceTvlUsd = yieldTokenTvlUsd(totalLusdDepositsRaw, 18, prices?.get(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId));
   const totalLqtyIssued = Number(totalLqtyIssuedRaw) / 1e18;
-  if (sourceTvlUsd == null) return null;
+  if (sourceTvlUsd == null) {
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-yield-data",
+      level: "warn",
+      event: "lusd-price-unavailable",
+      message: "Skipping B.Protocol LUSD stability pool row: fresh admitted USD price unavailable",
+      metadata: {
+        stablecoinId: OPTIONAL_YIELD_SOURCES.lusd.stablecoinId,
+        hasPriceEvidence: Boolean(prices?.has(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId)),
+      },
+    });
+    return null;
+  }
   if (!Number.isFinite(totalLqtyIssued) || totalLqtyIssued < 0) return null;
 
   const remainingLqtyRewards = Math.max(
@@ -336,7 +349,7 @@ export async function fetchLiquityV2StabilityPoolSource(
     dataSource: "onchain",
     exchangeRate: null,
     sourceKey: buildOnChainSourceKey(config.stablecoinId),
-    yieldSource: `${config.sourceLabel} - APR`,
+    yieldSource: config.sourceLabel,
     yieldType: OPTIONAL_YIELD_SOURCES.bold.yieldType,
     // B11 — see fetchBprotocolLqtyOnlySource: the missing stamp made
     // lusd-liquity, bold-liquity and bd-basedollar permanently unscored.

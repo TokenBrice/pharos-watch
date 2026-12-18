@@ -655,7 +655,9 @@ describe("live-reserves-store", () => {
     ]);
 
     const scoringMap = await loadFreshIndependentLiveReserveMap(db, now + 100);
-    expect(scoringMap.provenanceById.get(independentVerified!.coin.id)?.admission).toMatchObject({ eligible: true, reasons: [] });
+    const prov = scoringMap.provenanceById.get(independentVerified!.coin.id);
+    expect(prov).toMatchObject({ source: independentVerified!.coin.liveReservesConfig!.adapter, fetchedAt: now });
+    expect(prov).not.toHaveProperty("admission");
     expect(scoringMap.get(independentVerified!.coin.id)).toEqual([{ name: "Verified independent reserves", pct: 100, risk: "low" }]);
     expect(scoringMap.get(independentLatestState!.coin.id)).toEqual([{ name: "Latest-state reserves", pct: 100, risk: "medium" }]);
     expect(scoringMap.has(independentUnverified!.coin.id)).toBe(false);

@@ -31,6 +31,7 @@ export interface RedemptionBackstopRunRetentionResult {
 
 const REDEMPTION_BACKSTOP_RUN_RETENTION_SEC = 14 * DAY_SECONDS;
 const REDEMPTION_BACKSTOP_RUN_RETENTION_BATCH_SIZE = 100;
+const REDEMPTION_BACKSTOP_ORPHAN_ROW_BATCH_SIZE = 500;
 /** Daily history has no current reader; retained 90 days for future track-record use (owner ruling 2026-07-22). */
 const REDEMPTION_BACKSTOP_HISTORY_RETENTION_SEC = 90 * DAY_SECONDS;
 const REDEMPTION_BACKSTOP_HISTORY_RETENTION_BATCH_SIZE = 500;
@@ -508,12 +509,13 @@ export async function pruneRedemptionBackstopRunRetention(
   }
 
   try {
+    const orphanBatchSize = input.batchSize ?? REDEMPTION_BACKSTOP_ORPHAN_ROW_BATCH_SIZE;
     for (;;) {
       if (stopBeforeNextBatch()) break;
-      const deletedRows = await deleteOrphanRedemptionBackstopRunRowsBatch(db, { ...budget, batchSize });
+      const deletedRows = await deleteOrphanRedemptionBackstopRunRowsBatch(db, { ...budget, batchSize: orphanBatchSize });
       batchesProcessed += 1;
       runRowsDeletedCount += deletedRows;
-      if (deletedRows < batchSize) break;
+      if (deletedRows < orphanBatchSize) break;
     }
   } catch (error) {
     const message = toErrorMessage(error);
@@ -698,11 +700,12 @@ export async function upsertRedemptionBackstopSnapshots(
       ],
       committed: ([history, completion]) => completion.meta.changes === 1 ? history.meta.changes : null,
       verifyCommitted: async () => {
+        const readOptions = { ...retry, deadlineMs: undefined, waitOutResourceWindow: false };
         const completed = await runWithOverloadRetry(() => db.prepare(
           `SELECT written_count FROM redemption_backstop_runs
             WHERE run_id = ? AND status = 'completed' AND completed_at IS NOT NULL
               AND expected_count = ? AND written_count = ?`,
-        ).bind(runId, expectedCount, rowCount.rowCount).first<{ written_count: number }>(), 3, budget.signal, retry);
+        ).bind(runId, expectedCount, rowCount.rowCount).first<{ written_count: number }>(), 1, budget.signal, readOptions);
         return completed?.written_count ?? null;
       },
     });

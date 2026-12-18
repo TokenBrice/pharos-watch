@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { LIVE_RESERVE_STRUCTURAL_DEGRADED_WARNING_CODES } from "@shared/lib/live-reserve-reliability";
 import { LIVE_RESERVE_WARNING_EFFECT_VALUES } from "@shared/types/live-reserve-core";
 import { ReserveSyncAdapterReliabilitySchema, ReserveSyncStatusSchema, type ReserveSyncStatus } from "@shared/types/live-reserves";
@@ -156,22 +156,10 @@ const RESERVE_SYNC_RELIABILITY_ROLLUP_CACHE_KEY = "reserve-sync-reliability-roll
 const RELIABILITY_REFRESH_ATTEMPT_KEY = "reserve-sync-reliability-rollup:refresh-attempt:v1";
 const RESERVE_SYNC_RELIABILITY_ROLLUP_MAX_AGE_SEC = 3_600;
 
-// Optional on retained pre-split cache entries. Never infer a zero count from an absent diagnostic.
-const FailureShareSchema = z.strictObject({
-  count: ReserveSyncAdapterReliabilitySchema.shape.attempts,
-  rate: ReserveSyncAdapterReliabilitySchema.shape.successRate,
-});
-const ReliabilityRowSchema = ReserveSyncAdapterReliabilitySchema.extend({
-  failureBreakdown: z.strictObject({
-    transport: FailureShareSchema, evidence: FailureShareSchema,
-    staleness: FailureShareSchema, other: FailureShareSchema,
-  }).optional(),
-});
-
 interface ReliabilityRollupCachePayload {
   computedAt: number;
   windowSec: number;
-  rows: z.output<typeof ReliabilityRowSchema>[];
+  rows: z.output<typeof ReserveSyncAdapterReliabilitySchema>[];
 }
 
 // Retain observations across invocation-local D1 wrappers, never refresh authority.
@@ -188,7 +176,7 @@ function parseReliabilityRollupCache(value: string): ReliabilityRollupCachePaylo
   const { computedAt, windowSec, rows } = parsed as Record<string, unknown>;
   if (typeof computedAt !== "number" || !Number.isFinite(computedAt)) return null;
   if (typeof windowSec !== "number" || !Number.isFinite(windowSec)) return null;
-  const parsedRows = ReliabilityRowSchema.array().safeParse(rows);
+  const parsedRows = ReserveSyncAdapterReliabilitySchema.array().safeParse(rows);
   return parsedRows.success ? { computedAt, windowSec, rows: parsedRows.data } : null;
 }
 
@@ -346,7 +334,8 @@ async function scanReliabilityRollup(
                     OR (COALESCE(a.category, 'unknown') = 'unknown' AND (a.error_text LIKE '%network%'
                       OR a.error_text LIKE '%timed out%' OR a.error_text LIKE '%timeout%' OR a.error_text LIKE '%rate limit%')) THEN 'transport'
                   WHEN v.staleness OR a.category IN ('source-stale', 'staleness')
-                    OR a.error_text LIKE '%source-date-out-of-bounds%' THEN 'staleness'
+                    OR a.error_text LIKE '%source-date-out-of-bounds%'
+                    OR a.error_text LIKE '%x-stale%' THEN 'staleness'
                   WHEN v.evidence OR a.category IN ('schema-shape', 'corroboration-mismatch', 'parser-drift', 'parse-failure')
                     OR a.error_text LIKE '%reconcil%' OR a.error_text LIKE '%envelope%'
                     OR (a.category = 'validation' AND a.warning_count = 0) THEN 'evidence'
