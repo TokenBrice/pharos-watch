@@ -27,12 +27,14 @@ import {
   getSupplementalFamilyStaleThresholdSec,
   resolveYieldSourceKeyRoute,
   type SupplementalSourceFamilyKey,
+  type SupplementalFamiliesWithRunner,
+  SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
 } from "./family-registry";
 import { getRankingStaleThresholdMs, readDefiLlamaBatchTimestamp } from "../../lib/yield-ranking-helpers";
 import {
   MORPHO_RATE_LIMIT_BACKOFF_REASON,
-  MORPHO_RATE_LIMIT_CACHE_KEY,
+  morphoRateLimitCacheKey,
   parseMorphoRateLimitBackoff,
 } from "../../lib/morpho-rate-limit";
 import {
@@ -574,21 +576,21 @@ export function parseYieldSupplementalCountDropState(
   }
 }
 
-export type RateLimitedSupplementalFamilyKey = "pendle" | "morpho";
+export type RateLimitedSupplementalFamilyKey = SupplementalFamiliesWithRunner<"rate-limited">;
 
-export const RATE_LIMITED_SUPPLEMENTAL_FAMILY_KEYS: readonly RateLimitedSupplementalFamilyKey[] = [
-  "pendle",
-  "morpho",
-];
+export const RATE_LIMITED_SUPPLEMENTAL_FAMILY_KEYS = SUPPLEMENTAL_SOURCE_FAMILY_KEYS.filter(
+  (family): family is RateLimitedSupplementalFamilyKey =>
+    SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].capabilities.runner === "rate-limited",
+);
 
 /** PENDLE-RL / MORPHO-RL: machine-readable causes recorded when unkeyed quota backoff degrades the family. */
 export const PENDLE_RATE_LIMIT_BACKOFF_REASON = "pendle-rate-limited-backoff";
 export { MORPHO_RATE_LIMIT_BACKOFF_REASON };
 
-export const SUPPLEMENTAL_FAMILY_RATE_LIMIT_BACKOFF_REASONS: Record<RateLimitedSupplementalFamilyKey, string> = {
+export const SUPPLEMENTAL_FAMILY_RATE_LIMIT_BACKOFF_REASONS = {
   pendle: PENDLE_RATE_LIMIT_BACKOFF_REASON,
   morpho: MORPHO_RATE_LIMIT_BACKOFF_REASON,
-};
+} as const satisfies Record<RateLimitedSupplementalFamilyKey, string>;
 
 export type YieldSupplementalFamilyBackoffSource =
   | "retry-after"
@@ -614,7 +616,7 @@ export interface YieldSupplementalFamilyBackoff {
 export function getYieldSupplementalFamilyBackoffCacheKey(
   family: RateLimitedSupplementalFamilyKey,
 ): string {
-  if (family === "morpho") return MORPHO_RATE_LIMIT_CACHE_KEY;
+  if (family === "morpho") return morphoRateLimitCacheKey("yield-supplemental");
   return `${YIELD_SUPPLEMENTAL_FAMILY_CACHE_PREFIX}${family}-backoff`;
 }
 
@@ -646,8 +648,7 @@ export function parseYieldSupplementalFamilyBackoff(
   raw: string | null | undefined,
   nowSec: number,
 ): YieldSupplementalFamilyBackoff | null {
-  // Both producer and publisher must interpret the shared row exactly as reserves do.
-  if (family === "morpho") return parseMorphoRateLimitBackoff(raw, nowSec);
+  if (family === "morpho") return parseMorphoRateLimitBackoff(raw, nowSec, "yield-supplemental");
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;

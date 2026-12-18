@@ -319,6 +319,21 @@ describe("syncYieldSupplemental", () => {
       expect(result.status).toBeUndefined();
     });
 
+    it("isolates unreadable gates and ignores pre-split reserve cooldowns", async () => {
+      const families = ["morpho", "pendle"] as const;
+      vi.mocked(getCaches).mockRejectedValueOnce(new Error("D1")).mockRejectedValueOnce(new Error("D1"));
+      const context = { db: mockD1(), startSec: START_SEC, families };
+      const { familyResults } = await loadSupplementalSourceFamilies(context);
+      for (const family of families) {
+        expect(fetcher(family)).not.toHaveBeenCalled();
+        expect(familyResults.find(r => r.key === family)?.degradedReason).toBe(`${family}-lane-state-read-failed`);
+      }
+      const value = JSON.stringify({ origin: "reserve-adapter", recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec });
+      vi.mocked(getCaches).mockResolvedValueOnce(new Map([[getYieldSupplementalFamilyBackoffCacheKey("morpho"), { value, updatedAt: START_SEC }]]));
+      await loadSupplementalSourceFamilies({ ...context, families: ["morpho"] });
+      expect(fetchMorphoVaultSources).toHaveBeenCalledOnce();
+    });
+
     it("fails closed when the retained family baseline cannot be read", async () => {
       vi.mocked(getCaches).mockRejectedValueOnce(new Error("d1 unavailable"));
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
@@ -348,7 +363,7 @@ describe("syncYieldSupplemental", () => {
       ["morpho", 9 * 3600, "retry-after", MORPHO_RATE_LIMIT_BACKOFF_REASON],
     ] as const)("degrades %s when stale row waits out backoff", async (family, ageSec, source, reason) => {
       const key = getYieldSupplementalFamilyCacheKey(family);
-      const origin = family === "morpho" ? { origin: "reserve-adapter" } : {};
+      const origin = family === "morpho" ? { origin: "yield-supplemental" } : {};
       const backoff = { ...origin, reason, source, recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec };
       vi.mocked(getCaches).mockResolvedValue(new Map([
         [key, familyRow(START_SEC - ageSec)],
@@ -676,6 +691,14 @@ describe("syncYieldSupplemental", () => {
         yield: expect.objectContaining({ sourceKey: `aave-v3-onchain:base:${BASE_USDC_ADDR.toLowerCase()}`, currentApy: 3.5, sourceTvlUsd: 40_000_000 }),
       }),
     ]);
+  });
+
+  it("folds EVM addresses while preserving case-sensitive token identities", async () => {
+    vi.mocked(fetchBeefySources).mockResolvedValue(healthyFamilyFetch(
+      ["ethereum", "solana", "sui", "cardano"].flatMap(chain =>
+        [USDC_ADDR, USDC_ADDR.toLowerCase()].map(address => beefyCandidate({ chain, address }))),
+    ));
+    expect((await runSync()).result.itemCount).toBe(7);
   });
 
   it("dedupes on the newest observation and reports the drop count", async () => {

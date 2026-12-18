@@ -32,9 +32,36 @@ import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants"
 import { appendPoolFamilyYieldSources, getActiveStablecoinMeta } from "../yield-sync/resolve-pools";
 import { buildMorphoFilters, resolveMorphoTrackedAsset } from "../yield-sync/optional-source-identity";
 import type { ResolvedYieldEntry } from "../yield-sync/types";
+import { fetchMorphoVaultSources } from "../yield-sync/sources-optional-vaults";
+import { MORPHO_V2_VAULTS } from "../yield-sync/family-registry";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 
 afterEach(() => vi.restoreAllMocks());
+
+it("binds V2 history to the reviewed deposit, provider clock and publication safety floor", async () => {
+  const id = "mxnb-juno", chain_id = 8453, timestamp = Math.floor(Date.now() / 1000) - 60;
+  const vault_address = "0x08cc279532f159bdb450ebc0baf6562f585ded58", key = `${chain_id}:${vault_address}`;
+  const asset = "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa";
+  const row = { chain_id, vault_address, asset_address: asset, name: "MXNB" };
+  const replies = new Map<string, unknown>([
+    ["/v0/vaults-v1?limit=1000", { data: [] }], ["/v0/vaults-v2?limit=1000", { data: [row] }],
+    [`/v0/tokens/${chain_id}:${asset}/price`, { data: { chain_id, address: asset, timestamp, price: 0.05 } }],
+    [`/v1/vaults-v2/${key}/state`, { data: { chain_id, address: vault_address, last_accrual_timestamp: timestamp, total_assets: "10000000000000" } }],
+    [`/v0/vaults-v2/${key}/apy/history?lookback=six_hours`, { params: row, data: [{ timestamp, apy: 0.02, apy_excluding_loss: 0.04 }] }],
+  ]);
+  vi.spyOn(globalThis, "fetch").mockImplementation(async url => Response.json(replies.get(String(url).replace("https://api.morpho.org", ""))));
+  const fetchVaults = () => fetchMorphoVaultSources(undefined, MORPHO_V2_VAULTS);
+  const { candidates } = await fetchVaults();
+  expect(candidates[0]?.yield).toMatchObject({ currentApy: 2, apyReward: null, sourceObservedAt: timestamp, sourceTvlUsd: 500000 });
+  for (const score of [38, 50]) {
+    const resolved: ResolvedYieldEntry[] = [];
+    appendPoolFamilyYieldSources({ resolved, dlPools: [], supplementalCandidates: candidates, stablecoinSupplyMapState: "ok",
+      stablecoinSupplyById: new Map([[id, 1e7]]), safetySnapshotAvailable: true, safetyScores: new Map([[id, { score, grade: "C" }]]) });
+    expect(resolved).toHaveLength(score === 50 ? 1 : 0);
+  }
+  row.asset_address = vault_address;
+  expect(await fetchVaults()).toMatchObject({ candidates: [], degradedReason: "morpho-vault-identity-mismatch" });
+});
 
 describe("getRankingStaleThresholdMs", () => {
   it("keeps price-derived rows on the daily snapshot threshold", () => {
@@ -651,6 +678,13 @@ describe("findBestLendingPool", () => {
   it("matches Hyperliquid L1 pools carrying 20-byte EVM addresses against hyperevm contracts", () => {
     const addr = "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70";
     const pool = makeDlYieldPool({ pool: "2bae7cf8", symbol: "FEUSD", project: "aave-v3", chain: "Hyperliquid L1", stablecoin: true, underlyingTokens: [addr] });
+    const resolved: ResolvedYieldEntry[] = [{ id: "test", symbol: pool.symbol, yield: {
+      ...pool, currentApy: 5, dataSource: "defillama", sourcePool: pool.pool, sourceKey: pool.pool,
+      exchangeRate: null, sourceTvlUsd: pool.tvlUsd,
+    } }];
+    appendPoolFamilyYieldSources({ resolved, dlPools: [pool], supplementalCandidates: [],
+      stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map(), safetySnapshotAvailable: true, safetyScores: new Map() });
+    expect(resolved[0].yield?.chain).toBe("hyperevm");
     for (const chain of ["hyperevm", "hyperliquid"]) {
       const options = { chainFilter: new Set([chain]), contractAddresses: new Map([[chain, new Set([addr])]]) };
       expect(findBestLendingPool("FEUSD", [pool], allowlist, options)?.pool).toBe(pool.pool);
