@@ -17,12 +17,21 @@ import {
   type CoverageMatrixSortKey,
 } from "@/components/coverage/coverage-matrix-controls";
 import type { CoveragePageData } from "@/lib/coverage-matrix-model";
+import { buildCoverageFeatureSummary } from "@/lib/coverage";
+import { coverageLensFeatures } from "@/lib/coverage-features";
+import { useYieldAdapterManifest } from "@/hooks/api-hooks";
 import { useCoveragePageModel } from "@/hooks/use-coverage-page-model";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useUrlState } from "@/hooks/use-url-state";
 
 export default function CoveragePageClient(data: CoveragePageData) {
   const model = useCoveragePageModel(data);
+  const manifest = useYieldAdapterManifest();
+  const strategies = manifest.isError ? undefined : manifest.data?.entries;
+  const lenses = useMemo(
+    () => coverageLensFeatures(strategies).map((feature) => buildCoverageFeatureSummary(feature, model.rows)),
+    [model.rows, strategies],
+  );
   const prefersReducedMotion = usePrefersReducedMotion();
   const { state: matrixUrlState, patchState: patchMatrixUrlState } = useUrlState(COVERAGE_MATRIX_URL_SCHEMA);
   const deferredSearch = useDeferredValue(model.search);
@@ -64,7 +73,7 @@ export default function CoveragePageClient(data: CoveragePageData) {
         <CoverageMatrixDataStateCard state={model.isStablecoinDataUnavailable ? "error" : "loading"} />
       ) : (
         <>
-          <CoverageFeatureSnapshotCard {...model} onFilterFeature={handleSnapshotFilter} />
+          <CoverageFeatureSnapshotCard {...model} lenses={lenses} onFilterFeature={handleSnapshotFilter} />
           <CoverageSafetyScoreDataCard safetyScoreDataCoverage={model.safetyScoreDataCoverage} />
           <CoveragePricingSourcesCard
             pricingSources={model.pricingSources}
