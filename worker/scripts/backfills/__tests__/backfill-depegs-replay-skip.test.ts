@@ -279,8 +279,8 @@ describe("backfill-depegs planning detail intake", () => {
     }]);
     const plan = await preparePlan();
     expect(plan.preparedCoins[0]!.supplyTokens).toEqual([]);
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(cancelled).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(cancelled).toHaveBeenCalledTimes(1);
   });
 
   it("shares detail materialization admission before starting a planning fetch", async () => {

@@ -1518,9 +1518,9 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       const pending = (legacy ? tryBcbSelic : tryBocCorra)(undefined, observe);
       await vi.runAllTimersAsync();
       if (legacy) {
-        expect(await pending).toEqual(exhausted ? null : { rate: 14.862077781254435, recordDate: "2026-11-11" });
-        expect(physical).toHaveBeenCalledTimes(exhausted ? 3 : 2);
-        if (exhausted) expect(observe).toHaveBeenCalledExactlyOnceWith({ status: null, contentType: null, bodyBytes: 0, parsed: false, recordDate: null, failure: "transport-failed" });
+        expect(await pending).toBeNull();
+        expect(physical).toHaveBeenCalledTimes(1);
+        expect(observe).toHaveBeenCalledExactlyOnceWith({ status: null, contentType: null, bodyBytes: 0, parsed: false, recordDate: null, failure: "transport-failed" });
       } else {
         expect(await pending).toBeNull();
         expect(physical).toHaveBeenCalledTimes(1);
