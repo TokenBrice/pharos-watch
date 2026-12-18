@@ -548,7 +548,10 @@ async function verifyInlineFallback(
   }
   const bytes = toUint8Array(inlineRow.payload_gz);
   if (!bytes) return null;
-  const inflated = await inflateGzipBounded(bytes, PUBLIC_SNAPSHOT_ARCHIVE_MAX_INFLATED_BYTES);
+  const inflated = await inflateGzipBounded(
+    bytes,
+    Math.min(inlineRow.byte_size, PUBLIC_SNAPSHOT_ARCHIVE_MAX_INFLATED_BYTES),
+  );
   if (!inflated || inflated.byteLength !== inlineRow.byte_size) return null;
   if (await sha256Hex(inflated) !== inlineRow.content_hash) return null;
   const parsed = parseSnapshotPayload(inlineRow, new TextDecoder().decode(inflated), date);
