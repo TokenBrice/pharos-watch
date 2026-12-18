@@ -28,11 +28,13 @@ import {
 } from "../dex-liquidity/token-resolution";
 import {
   COMPOUND_V3_COMETS,
+  MORPHO_V2_VAULTS,
   AAVE_V3_PINNED_RESERVES,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   getSupplementalFamilyStaleThresholdSec,
   type SupplementalSourceFamilyKey,
+  type SupplementalFamiliesWithRunner,
   resolveYieldSourceKeyRoute,
 } from "./family-registry";
 import {
@@ -95,7 +97,7 @@ export interface SupplementalSourceFamilyResult {
    * refused the call). The writer leaves the family cache row untouched and the
    * run stays non-degraded while the retained row is inside its staleness budget.
    */
-  skipReason?: "pendle-cadence-not-due" | "pendle-rate-limited-backoff" | "morpho-rate-limited-backoff";
+  skipReason?: "pendle-cadence-not-due" | typeof SUPPLEMENTAL_FAMILY_RATE_LIMIT_BACKOFF_REASONS[RateLimitedSupplementalFamilyKey];
   /** R4: machine-readable cause carried into the run-outcome row when degraded. */
   degradedReason?: string;
   backoff?: YieldSupplementalFamilyBackoff | null;
@@ -407,7 +409,7 @@ function buildAaveSourceKey(stablecoinId: string, chain: string, assetAddress: s
 }
 
 interface SimpleSupplementalFamily {
-  key: "yearnKong" | "beefy" | "roycoDawn";
+  key: SupplementalFamiliesWithRunner<"simple">;
   label: string;
   fetch: (signal?: AbortSignal) => Promise<{
     candidates: ResolvedYieldCandidate[];
@@ -445,21 +447,23 @@ async function runRateLimitedSupplementalFamily(
   const familyKey = getYieldSupplementalFamilyCacheKey(family);
   const backoffKey = getYieldSupplementalFamilyBackoffCacheKey(family);
   const backoffReason = SUPPLEMENTAL_FAMILY_RATE_LIMIT_BACKOFF_REASONS[family];
-  // A failed state read must not kill the whole producer run: fall back to an
-  // ungated fetch, which costs at most one upstream sweep.
+  // Failed admission is local to this family. Only a successful empty read bootstraps.
   let rows = new Map<string, { value: string; updatedAt: number }>();
   if (db) {
     try {
-      rows = await getCaches(db, [familyKey, backoffKey]);
+      rows = await getCaches(db, [familyKey, backoffKey], signal);
     } catch (error) {
+      signal?.throwIfAborted();
+      const degradedReason = `${family}-lane-state-read-failed`;
       logWorkerEvent({
         scope: "lib",
         job: "sync-yield-supplemental",
         level: "warn",
-        event: `${family}-lane-state-read-failed`,
-        message: `${label} state read failed; fetching without cadence/backoff gate`,
+        event: degradedReason,
+        message: `${label} state read failed, retaining the previous snapshot`,
         error,
       });
+      return { key: family, candidates: [], sourceFamilyCount: 0, status: "failed", degraded: true, degradedReason };
     }
   }
   const row = rows.get(familyKey);
@@ -549,11 +553,7 @@ async function runRateLimitedSupplementalFamily(
     backoff: backoff ?? null,
     ...(fresh
       ? {
-          skipReason: backoff
-            ? family === "morpho"
-              ? "morpho-rate-limited-backoff"
-              : "pendle-rate-limited-backoff"
-            : "pendle-cadence-not-due",
+          skipReason: backoff ? backoffReason : "pendle-cadence-not-due",
         }
       : { degradedReason: backoffReason }),
   };
@@ -689,7 +689,8 @@ const SUPPLEMENTAL_SOURCE_FAMILY_RUNNERS: Record<
   (context: SupplementalSourceFamilyContext) => Promise<SupplementalSourceFamilyResult>
 > = {
   morpho: (context) =>
-    runRateLimitedSupplementalFamily(context, "morpho", "Morpho supplemental family", fetchMorphoVaultSources),
+    runRateLimitedSupplementalFamily(context, "morpho", "Morpho supplemental family",
+      (signal) => fetchMorphoVaultSources(signal, MORPHO_V2_VAULTS)),
   pendle: (context) =>
     runRateLimitedSupplementalFamily(
       context,

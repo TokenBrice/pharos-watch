@@ -9,7 +9,6 @@ import {
   SUPPLEMENTAL_FAMILY_COUNT_DROP_CONFIRM_RUNS,
   SUPPLEMENTAL_FAMILY_COUNT_DROP_RATIO,
 } from "../lib/yield-ranking-helpers";
-import { normalizeTokenAddress } from "./dex-liquidity/token-resolution";
 import {
   buildYieldSupplementalCountDropState,
   buildYieldSupplementalFamilyCache,
@@ -26,6 +25,7 @@ import {
 import { parseYieldSupplementalRunOutcomeDetailed } from "./yield-sync/cache";
 import { loadSupplementalSourceFamilies, type SupplementalDedupeDiscardedValue } from "./yield-sync/sources-supplemental";
 import {
+  canonicalSupplementalAddress,
   getSupplementalFamilyStaleThresholdSec,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
@@ -50,7 +50,7 @@ function buildSupplementalCandidateDedupKey(candidate: ResolvedYieldCandidate): 
   if (!sourceKey) return null;
 
   const chain = (candidate.chain ?? "").trim().toLowerCase();
-  const address = normalizeTokenAddress(candidate.address ?? "");
+  const address = canonicalSupplementalAddress(chain, candidate.address ?? "");
   const symbol = candidate.symbol.trim().toUpperCase();
   const identity = address || symbol;
   return `${sourceKey}|${chain}|${identity}`;
@@ -367,10 +367,7 @@ export async function syncYieldSupplemental(
       // no cache write, no degraded-family entry. The staleness budget the
       // publication applies per family is what turns a long skip into a real
       // degradation; it is never masked here.
-      familyCacheResults[family.key] =
-        family.skipReason === "pendle-rate-limited-backoff" || family.skipReason === "morpho-rate-limited-backoff"
-          ? "skipped-backoff"
-          : "skipped-not-due";
+      familyCacheResults[family.key] = family.backoff ? "skipped-backoff" : "skipped-not-due";
       continue;
     }
     if (family.status !== "ok" || family.degraded) {
@@ -539,11 +536,8 @@ export async function syncYieldSupplemental(
   const familyPublished = Object.values(familyCacheResults).some(
     (status) => status === "published" || status === "empty-published",
   );
-  const pendleBackoff = familyResults.find((family) => family.key === "pendle")?.backoff;
-  const morphoBackoff = familyResults.find((family) => family.key === "morpho")?.backoff;
   const metadata = JSON.stringify({
-    ...(pendleBackoff ? { pendleBackoff } : {}),
-    ...(morphoBackoff ? { morphoBackoff } : {}),
+    ...Object.fromEntries(familyResults.flatMap(({ key, backoff }) => backoff ? [[`${key}Backoff`, backoff]] : [])),
     ...(familyPublished ? { outputPublishedAt: startSec } : {}),
     rowsRead: rawCandidateCount,
     rowsWritten: supplementalCandidatesWritten,

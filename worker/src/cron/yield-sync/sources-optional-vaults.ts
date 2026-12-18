@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -11,7 +12,7 @@ import { USER_AGENT } from "../../lib/constants";
 import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, fetchJsonWithRetry, fetchWithRetry } from "../../lib/fetch-retry";
 import { getCache } from "../../lib/db-cache";
 import {
-  MORPHO_RATE_LIMIT_CACHE_KEY,
+  morphoRateLimitCacheKey,
   MORPHO_RATE_LIMIT_BACKOFF_REASON,
   parseMorphoRateLimitBackoff,
   persistMorphoRateLimitBackoff,
@@ -21,6 +22,7 @@ import {
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../../lib/response-body";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { PENDLE_SUPPLEMENTAL_FETCH_CADENCE_SEC, STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
+import { MIN_LENDING_POOL_TVL_USD } from "../../lib/yield-config/policy";
 import { isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import {
   createOptionalSourceBudget,
@@ -109,7 +111,7 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
   };
 }
 
-const MORPHO_REST_V0_BASE_URL = "https://api.morpho.org/v0";
+const MORPHO_REST_BASE_URL = "https://api.morpho.org";
 const ETHEREUM_USDC_ADDRESS = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const ETHEREUM_USDC_DECIMALS = 6;
 const MORPHO_FEE_WAD_MAX = 10n ** 18n;
@@ -139,18 +141,18 @@ function parseMorphoRestStateTotalAssets(
   expectedVaultAddressLower: string,
 ): bigint | null {
   if (stateBody.data === null) return null;
-  if (!isRecord(stateBody.data)) throw new Error("Malformed Morpho V1 vault state");
+  if (!isRecord(stateBody.data)) throw new Error("Malformed Morpho vault state");
   if (
     stateBody.data.chain_id !== expectedChainId ||
     typeof stateBody.data.address !== "string" ||
     stateBody.data.address.toLowerCase() !== expectedVaultAddressLower
   ) {
-    throw new Error("Morpho V1 vault state identity mismatch");
+    throw new Error("Morpho vault state identity mismatch");
   }
-  if (stateBody.data.total_assets === undefined) throw new Error("Incomplete Morpho V1 vault state");
+  if (stateBody.data.total_assets === undefined) throw new Error("Incomplete Morpho vault state");
   if (stateBody.data.total_assets === null) return null;
   const totalAssetsRaw = parseUnsignedBigInt(stateBody.data.total_assets);
-  if (totalAssetsRaw == null) throw new Error("Malformed Morpho V1 vault state");
+  if (totalAssetsRaw == null) throw new Error("Malformed Morpho vault state");
   return totalAssetsRaw > 0n ? totalAssetsRaw : null;
 }
 
@@ -168,10 +170,10 @@ function parseMorphoRestLatestApyPoint(
     typeof historyParams.vault_address !== "string" ||
     historyParams.vault_address.toLowerCase() !== expectedVaultAddressLower
   ) {
-    throw new Error("Morpho V1 vault APY history identity mismatch");
+    throw new Error("Morpho vault APY history identity mismatch");
   }
   if (historyBody.data === null) return null;
-  if (!Array.isArray(historyBody.data)) throw new Error("Malformed Morpho V1 vault APY history");
+  if (!Array.isArray(historyBody.data)) throw new Error("Malformed Morpho vault APY history");
   if (historyBody.data.length === 0) return null;
 
   let latestPoint: Record<string, unknown> | null = null;
@@ -179,14 +181,14 @@ function parseMorphoRestLatestApyPoint(
   const lastHistoryItem: unknown = historyBody.data[historyBody.data.length - 1];
   for (const point of historyBody.data) {
     if (!isRecord(point) || point.timestamp === undefined || point.apy === undefined) {
-      throw new Error("Incomplete Morpho V1 vault APY history");
+      throw new Error("Incomplete Morpho vault APY history");
     }
     if (point.timestamp === null) {
       if (point === lastHistoryItem) return null;
       continue;
     }
     const ts = parseMorphoUnixTimestamp(point.timestamp);
-    if (ts == null) throw new Error("Malformed Morpho V1 vault APY history");
+    if (ts == null) throw new Error("Malformed Morpho vault APY history");
     if (ts >= sourceObservedAt) {
       sourceObservedAt = ts;
       latestPoint = point;
@@ -194,7 +196,7 @@ function parseMorphoRestLatestApyPoint(
   }
   if (!latestPoint) return null;
   if (latestPoint.apy === null) return null;
-  if (typeof latestPoint.apy !== "number") throw new Error("Malformed Morpho V1 vault APY history");
+  if (typeof latestPoint.apy !== "number") throw new Error("Malformed Morpho vault APY history");
   const netApy = getFiniteNumber(latestPoint.apy);
   if (netApy == null) return null;
 
@@ -221,16 +223,16 @@ function parseMorphoRestTokenPrice(
     typeof priceBody.data.address !== "string" ||
     priceBody.data.address.toLowerCase() !== expectedAssetAddressLower
   ) {
-    throw new Error("Morpho V1 token price identity mismatch");
+    throw new Error("Morpho token price identity mismatch");
   }
   if (priceBody.data.price === undefined || priceBody.data.timestamp === undefined) {
-    throw new Error("Incomplete Morpho V1 token price");
+    throw new Error("Incomplete Morpho token price");
   }
   if (priceBody.data.price === null || priceBody.data.timestamp === null) return null;
-  if (typeof priceBody.data.price !== "number") throw new Error("Malformed Morpho V1 token price");
+  if (typeof priceBody.data.price !== "number") throw new Error("Malformed Morpho token price");
   const assetPriceUsd = getFiniteNumber(priceBody.data.price);
   const priceTimestamp = parseMorphoUnixTimestamp(priceBody.data.timestamp);
-  if (priceTimestamp == null) throw new Error("Malformed Morpho V1 token price");
+  if (priceTimestamp == null) throw new Error("Malformed Morpho token price");
 
   const maxPriceTimestamp = Math.min(fetchedAtSec, referenceSec + MORPHO_PRICE_FUTURE_SKEW_SEC);
   if (
@@ -253,7 +255,7 @@ async function fetchMorphoRestJson(
   throwIfAborted(signal);
   let backoff: MorphoRateLimitBackoff | undefined;
   const result = await fetchJsonWithRetry<unknown>(
-    `${MORPHO_REST_V0_BASE_URL}${path}`,
+    `${MORPHO_REST_BASE_URL}/v0${path}`,
     { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
     0,
     {
@@ -280,8 +282,8 @@ export async function fetchMorphoNetVaultSource(
   signal: AbortSignal,
   db: D1Database,
 ): Promise<ResolvedYield | null> {
-  const row = await getCache(db, MORPHO_RATE_LIMIT_CACHE_KEY, signal);
-  if (parseMorphoRateLimitBackoff(row?.value, Math.floor(Date.now() / 1000))) {
+  const row = await getCache(db, morphoRateLimitCacheKey("yield-direct"), signal);
+  if (parseMorphoRateLimitBackoff(row?.value, Math.floor(Date.now() / 1000), "yield-direct")) {
     throw new Error(MORPHO_RATE_LIMIT_BACKOFF_REASON);
   }
   const vaultKey = `1:${config.vaultAddress}`;
@@ -518,7 +520,6 @@ function resolveBeefyTvl(tvlMap: BeefyTvlPayload, chain: string, vaultId: string
   return typeof flatTvl === "number" ? flatTvl : null;
 }
 
-const MORPHO_MIN_TVL_USD = 100_000;
 const PENDLE_MIN_EXPIRY_DAYS = 3;
 const PENDLE_MAX_EXPIRY_YEARS = 5;
 const PENDLE_MAX_IMPLIED_APY = 1;
@@ -576,7 +577,8 @@ type MorphoSupplementalFetchOutcome =
   | { kind: "http-error" }
   | { kind: "malformed" };
 
-interface TrackedMorphoV1Vault {
+interface TrackedMorphoVault {
+  version: "v1" | "v2";
   chainId: number;
   chain: string;
   vaultAddress: string;
@@ -590,7 +592,10 @@ interface TrackedMorphoV1Vault {
   decimals: number;
 }
 
-export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<SupplementalFamilyFetchResult> {
+export async function fetchMorphoVaultSources(
+  signal?: AbortSignal,
+  reviewedV2Vaults?: ReadonlyMap<string, string>,
+): Promise<SupplementalFamilyFetchResult> {
   const budget = createOptionalSourceBudget("Morpho vault sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
   const rateLimitController = new AbortController();
   const requestSignal = AbortSignal.any([budget.signal, rateLimitController.signal]);
@@ -599,13 +604,14 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
   const fetchMorphoSupplementalRestJson = async (
     path: string,
     maxResponseBytes: number,
+    apiVersion: "v0" | "v1" = "v0",
   ): Promise<MorphoSupplementalFetchOutcome> => {
     if (sharedRateLimited) return { kind: "rate-limited", rateLimited: sharedRateLimited };
     throwIfAborted(budget.budgetController.signal);
     if (signal?.aborted) throwIfAborted(signal);
     try {
       const response = await fetchWithRetry(
-        `${MORPHO_REST_V0_BASE_URL}${path}`,
+        `${MORPHO_REST_BASE_URL}/${apiVersion}${path}`,
         {
           headers: { Accept: "application/json", "User-Agent": USER_AGENT },
           signal: requestSignal,
@@ -633,7 +639,7 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
         }
         return { kind: "rate-limited", rateLimited };
       }
-      if (!response.ok) {
+      if (response.status !== 200) {
         await cancelResponseBodyQuietly(response);
         return { kind: "http-error" };
       }
@@ -673,72 +679,77 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
     if (filters.assetsByChainAddress.size === 0) return { candidates: [], degraded: false };
     const startSec = Math.floor(Date.now() / 1000);
 
-    // Stage 1: paginated V1 vault directory.
-    const trackedVaults: TrackedMorphoV1Vault[] = [];
-    const seenCursors = new Set<string>();
+    // Stage 1: exhaust each directory serially before any token or vault reads.
+    const trackedVaults: TrackedMorphoVault[] = [];
     const seenVaultKeys = new Set<string>();
-    let cursor: string | null = null;
-    let pageCount = 0;
-    while (true) {
-      throwIfAborted(budget.budgetController.signal);
-      if (pageCount >= MORPHO_REST_LIST_MAX_PAGES) {
-        return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
-      }
-      const path = cursor
-        ? `/vaults-v1?limit=${MORPHO_REST_LIST_LIMIT}&cursor=${encodeURIComponent(cursor)}`
-        : `/vaults-v1?limit=${MORPHO_REST_LIST_LIMIT}`;
-      const outcome = await fetchMorphoSupplementalRestJson(path, MORPHO_REST_LIST_MAX_RESPONSE_BYTES);
-      if (outcome.kind === "rate-limited") {
-        return { candidates: [], degraded: true, rateLimited: outcome.rateLimited };
-      }
-      if (outcome.kind !== "ok" || !Array.isArray(outcome.body.data)) {
-        return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
-      }
-      pageCount += 1;
-
-      for (const item of outcome.body.data) {
-        if (!isRecord(item)) continue;
-        if (typeof item.chain_id !== "number" || !Number.isSafeInteger(item.chain_id) || item.chain_id <= 0) {
-          continue;
+    for (const version of ["v1", "v2"] as const) {
+      if (version === "v2" && !reviewedV2Vaults?.size) continue;
+      const seenCursors = new Set<string>();
+      let cursor: string | null = null;
+      let pageCount = 0;
+      while (true) {
+        throwIfAborted(budget.budgetController.signal);
+        if (pageCount >= MORPHO_REST_LIST_MAX_PAGES) {
+          return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
         }
-        const chain = normalizeChainId(item.chain_id);
-        if (!chain) continue;
-        if (
-          !isNonEmptyString(item.vault_address) ||
-          !isNonEmptyString(item.name) ||
-          !isNonEmptyString(item.asset_address)
-        ) {
-          continue;
+        const path = cursor
+          ? `/vaults-${version}?limit=${MORPHO_REST_LIST_LIMIT}&cursor=${encodeURIComponent(cursor)}`
+          : `/vaults-${version}?limit=${MORPHO_REST_LIST_LIMIT}`;
+        const outcome = await fetchMorphoSupplementalRestJson(path, MORPHO_REST_LIST_MAX_RESPONSE_BYTES);
+        if (outcome.kind === "rate-limited") {
+          return { candidates: [], degraded: true, rateLimited: outcome.rateLimited };
         }
-        const trackedAsset = resolveMorphoTrackedAsset(filters, chain, item.asset_address);
-        if (!trackedAsset) continue;
-        const vaultAddressLower = item.vault_address.toLowerCase();
-        const dedupeKey = `${item.chain_id}:${vaultAddressLower}`;
-        if (seenVaultKeys.has(dedupeKey)) continue;
-        seenVaultKeys.add(dedupeKey);
-        const assetAddressLower = item.asset_address.toLowerCase();
-        trackedVaults.push({
-          chainId: item.chain_id,
-          chain,
-          vaultAddress: item.vault_address,
-          vaultAddressLower,
-          name: item.name,
-          assetAddress: item.asset_address,
-          assetAddressLower,
-          assetSelector: `${item.chain_id}:${assetAddressLower}`,
-          stablecoinId: trackedAsset.stablecoinId,
-          symbol: trackedAsset.symbol,
-          decimals: trackedAsset.decimals,
-        });
-      }
+        if (outcome.kind !== "ok" || !Array.isArray(outcome.body.data)) {
+          return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
+        }
+        pageCount += 1;
 
-      const nextCursor = outcome.body.cursor;
-      if (nextCursor === undefined || nextCursor === null || nextCursor === "") break;
-      if (typeof nextCursor !== "string" || seenCursors.has(nextCursor)) {
-        return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
+        for (const item of outcome.body.data) {
+          if (!isRecord(item)) continue;
+          if (typeof item.chain_id !== "number" || !Number.isSafeInteger(item.chain_id) || item.chain_id <= 0) {
+            continue;
+          }
+          const chain = normalizeChainId(item.chain_id);
+          if (!chain) continue;
+          if (!isNonEmptyString(item.vault_address)) continue;
+          const vaultAddressLower = canonicalEvmAddress(item.vault_address, { allowZero: false });
+          if (!vaultAddressLower) continue;
+          const dedupeKey = `${item.chain_id}:${vaultAddressLower}`;
+          const expectedId = reviewedV2Vaults?.get(dedupeKey);
+          if (version === "v2" && !expectedId) continue;
+          const assetAddressLower = canonicalEvmAddress(item.asset_address, { allowZero: false });
+          const trackedAsset = resolveMorphoTrackedAsset(filters, chain, assetAddressLower);
+          if (expectedId && (version !== "v2" || trackedAsset?.stablecoinId !== expectedId ||
+              !isNonEmptyString(item.name) || seenVaultKeys.has(dedupeKey))) {
+            return { candidates: [], degraded: true, degradedReason: "morpho-vault-identity-mismatch" };
+          }
+          if (!trackedAsset || !assetAddressLower || !isNonEmptyString(item.asset_address) ||
+              !isNonEmptyString(item.name) || seenVaultKeys.has(dedupeKey)) continue;
+          seenVaultKeys.add(dedupeKey);
+          trackedVaults.push({
+            version,
+            chainId: item.chain_id,
+            chain,
+            vaultAddress: item.vault_address,
+            vaultAddressLower,
+            name: item.name,
+            assetAddress: item.asset_address,
+            assetAddressLower,
+            assetSelector: `${item.chain_id}:${assetAddressLower}`,
+            stablecoinId: trackedAsset.stablecoinId,
+            symbol: trackedAsset.symbol,
+            decimals: trackedAsset.decimals,
+          });
+        }
+
+        const nextCursor = outcome.body.cursor;
+        if (nextCursor === undefined || nextCursor === null || nextCursor === "") break;
+        if (typeof nextCursor !== "string" || seenCursors.has(nextCursor)) {
+          return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
+        }
+        seenCursors.add(nextCursor);
+        cursor = nextCursor;
       }
-      seenCursors.add(nextCursor);
-      cursor = nextCursor;
     }
 
     if (trackedVaults.length === 0) return { candidates: [], degraded: false };
@@ -796,7 +807,7 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
     }
 
     // Stage 3: vault state reads and $100k TVL pre-filter.
-    const eligibleVaults: Array<TrackedMorphoV1Vault & { sourceTvlUsd: number }> = [];
+    const eligibleVaults: Array<TrackedMorphoVault & { sourceTvlUsd: number }> = [];
     for (let offset = 0; offset < trackedVaults.length; offset += MORPHO_REST_CONCURRENCY) {
       throwIfAborted(budget.budgetController.signal);
       const chunk = trackedVaults.slice(offset, offset + MORPHO_REST_CONCURRENCY);
@@ -804,8 +815,9 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
         chunk.map(async (vault) => ({
           vault,
           outcome: await fetchMorphoSupplementalRestJson(
-            `/vaults-v1/${vault.chainId}:${vault.vaultAddressLower}/state`,
+            `/vaults-${vault.version}/${vault.chainId}:${vault.vaultAddressLower}/state`,
             MORPHO_REST_MAX_RESPONSE_BYTES,
+            vault.version === "v2" ? "v1" : "v0",
           ),
         })),
       );
@@ -830,17 +842,24 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
           return { candidates: [], degraded: true, degradedReason: "morpho-fetch-failed" };
         }
         if (totalAssetsRaw == null) continue;
+        if (vault.version === "v2") {
+          const state = outcome.body.data;
+          const accruedAt = isRecord(state) ? parseMorphoUnixTimestamp(state.last_accrual_timestamp) : null;
+          if (accruedAt == null || accruedAt > Math.floor(Date.now() / 1000) ||
+              (startSec - accruedAt) * 1000 > STALE_THRESHOLD_MS) continue;
+        }
         const totalAssets = finiteDecimalNumberFromBigInt(totalAssetsRaw, vault.decimals);
         const assetPriceUsd = priceByAssetSelector.get(vault.assetSelector)!;
         const sourceTvlUsd = totalAssets != null ? totalAssets * assetPriceUsd : null;
-        if (sourceTvlUsd == null || !Number.isFinite(sourceTvlUsd) || sourceTvlUsd < MORPHO_MIN_TVL_USD) {
+        if (sourceTvlUsd == null || !Number.isFinite(sourceTvlUsd) || sourceTvlUsd < MIN_LENDING_POOL_TVL_USD) {
           continue;
         }
         eligibleVaults.push({ ...vault, sourceTvlUsd });
       }
     }
 
-    // Stage 4: clocked 6h realized post-fee native APY history for TVL-eligible vaults.
+    // Both versions use the clocked six-hour post-fee native APY, including
+    // losses. Never substitute apy_excluding_loss or add external incentives.
     const results: ResolvedYieldCandidate[] = [];
     for (let offset = 0; offset < eligibleVaults.length; offset += MORPHO_REST_CONCURRENCY) {
       throwIfAborted(budget.budgetController.signal);
@@ -849,7 +868,7 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
         chunk.map(async (vault) => ({
           vault,
           outcome: await fetchMorphoSupplementalRestJson(
-            `/vaults-v1/${vault.chainId}:${vault.vaultAddressLower}/apy/history?lookback=six_hours`,
+            `/vaults-${vault.version}/${vault.chainId}:${vault.vaultAddressLower}/apy/history?lookback=six_hours`,
             MORPHO_REST_MAX_RESPONSE_BYTES,
           ),
           apyCheckedAt: Math.floor(Date.now() / 1000),
@@ -891,7 +910,7 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
           currentApy,
           vault.vaultAddress,
           vault.sourceTvlUsd,
-          `protocol-api:morpho-vault:${vault.chain}:${vault.vaultAddressLower}`,
+          `protocol-api:morpho-vault:${vault.chain}:${vault.vaultAddressLower}${vault.version === "v2" ? ":v2" : ""}`,
           `Morpho: ${vault.name}`,
           "lending-opportunity",
           apyCheckedAt,
