@@ -1,5 +1,6 @@
 import { z } from "zod";
 import candidatePolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { LiveReserveAdmissionRejectionCodeSchema, ReserveFreshnessViewSchema } from "./reserve-input";
 import { isWellFormedDeploymentId } from "./deployment-id";
 import { CanonicalTextSchema, FractionSchema, NonNegativeFiniteSchema, Sha256Schema, StrictIsoDateSchema, UnixSecondsSchema, BaseInputGenerationIdSchema } from "./safety-schema-primitives";
 import { LenderBookObservationSchema, LenderBookFailedAttemptSchema } from "./safety-score-v9-lender-book";
@@ -88,6 +89,11 @@ export const ReserveBoundedFactsGenerationSchema = z.strictObject({
 export const LiveReserveSnapshotProvenanceShapeSchema = z.strictObject({
   source: CanonicalTextSchema, fetchedAt: UnixSecondsSchema, balanceSheetScope: z.literal("shared-sky-maker").optional(),
   sharedBookAssetIds: z.array(CanonicalTextSchema).optional(), sharedBookMeasuredHoldings: z.record(z.string(), NonNegativeFiniteSchema).optional(),
+  // Original composition read verdict. Legacy captures and book-only markers have none.
+  admission: z.strictObject({
+    eligible: z.boolean(), reasons: z.array(LiveReserveAdmissionRejectionCodeSchema),
+    freshness: ReserveFreshnessViewSchema.nullable(),
+  }).optional(),
   reserveObservation: ReserveObservationEnvelopeSchema.optional(),
   boundedFactsGeneration: ReserveBoundedFactsGenerationSchema.optional(),
   lenderBookObservation: LenderBookObservationSchema.optional(),

@@ -11,9 +11,9 @@ const PAGES_ARTIFACT_DIRECTORY = "out";
 // Cloudflare's effective limit lies between those observations. Leave headroom.
 export const WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES = 13.5e6;
 // Mirrors Wrangler's "Total Upload ... gzip" figure: one gzip stream over every
-// emitted module except private source maps. Calibrated on 2026-12-04 at
-// ~5.50 MB public (runtime catalog only) and ~12.74 MB heavy (~4.2% headroom):
-// catalog or bundle growth past it needs a reviewed budget change.
+// emitted module except private source maps. Calibrated on 2026-12-18 after
+// the R2 catalog offload at ~5.60 MB public and ~7.46 MB heavy, both gzip
+// against the 13.3 MB budget. Budget changes require review.
 export const WORKER_UPLOAD_GZIP_BUDGET_BYTES = 13.3e6;
 
 interface WorkerPackageRunResult {
@@ -42,10 +42,15 @@ function findSourceMaps(directory: string): string[] {
   return findFiles(directory, (name) => name.endsWith(".map"));
 }
 
+function gzipSizeReport(bytes: number, budget: number): string {
+  const remaining = budget - bytes;
+  return `${bytes} gzip bytes (budget ${budget}), headroom ${remaining} bytes (${(100 * remaining / budget).toFixed(2)}%).`;
+}
+
 export function checkUploadSize(directory: string): boolean {
   const modules = findFiles(directory, (name) => !name.endsWith(".map") && name !== "README.md").sort();
   const bytes = gzipSync(Buffer.concat(modules.map((path) => readFileSync(path)))).byteLength;
-  console.log(`Worker upload ${directory}: ${bytes} gzip bytes (budget ${WORKER_UPLOAD_GZIP_BUDGET_BYTES}).`);
+  console.log(`Worker upload ${directory}: ${gzipSizeReport(bytes, WORKER_UPLOAD_GZIP_BUDGET_BYTES)}`);
   if (bytes <= WORKER_UPLOAD_GZIP_BUDGET_BYTES) return true;
   console.error(`Worker upload ${directory} exceeds the ${WORKER_UPLOAD_GZIP_BUDGET_BYTES}-byte gzip upload budget.`);
   return false;
@@ -55,7 +60,7 @@ export function checkSourceMapSizes(directory: string): boolean {
   let valid = true;
   for (const path of findSourceMaps(directory)) {
     const bytes = gzipSync(readFileSync(path)).byteLength;
-    console.log(`Worker source map ${path}: ${bytes} gzip bytes (budget ${WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES}).`);
+    console.log(`Worker source map ${path}: ${gzipSizeReport(bytes, WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES)}`);
     if (bytes > WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES) {
       console.error(`Worker source map ${path} exceeds the ${WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES}-byte gzip budget.`);
       valid = false;

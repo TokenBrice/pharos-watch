@@ -313,7 +313,7 @@ describe("check-worker-package", () => {
     writeFileSync(join(root, "chunks", "large.js.map"), " ".repeat(WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES + 1));
     expect(checkSourceMapSizes(root)).toBe(true);
     expect(log).toHaveBeenCalledTimes(2);
-    expect(log).toHaveBeenCalledWith(expect.stringContaining("worker.js.map: 22 gzip bytes (budget 13500000)"));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("worker.js.map: 22 gzip bytes (budget 13500000), headroom 13499978 bytes (100.00%)"));
     expect(log).toHaveBeenCalledWith(expect.stringContaining("large.js.map:"));
   });
 
