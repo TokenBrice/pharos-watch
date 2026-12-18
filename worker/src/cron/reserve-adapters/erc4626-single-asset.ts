@@ -14,7 +14,7 @@ import {
   encodeUint256,
 } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word, strictUint256Decoder } from "../../lib/evm-abi-codec";
 import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { resolveCoinContractAddress } from "./evm";
 import {
@@ -201,7 +201,8 @@ export async function fetchErc4626SingleAssetReserves(
   if (!totalAssetsResult) {
     throw new Error(`ERC-4626 totalAssets() call failed for ${coin.id}`);
   }
-  const totalAssetsRaw = BigInt(totalAssetsResult);
+  const decodeAmount = strictUint256Decoder(`ERC-4626 ${coin.id}`);
+  const totalAssetsRaw = decodeAmount(totalAssetsResult, "totalAssets()");
   if (totalAssetsRaw <= 0n) {
     throw new Error(`ERC-4626 totalAssets() is zero for ${coin.id}`);
   }
@@ -225,8 +226,8 @@ export async function fetchErc4626SingleAssetReserves(
 
   // NAV cross-check: totalSupply() shares valued through convertToAssets() vs totalAssets()
   let totalSupplyRaw: bigint | undefined;
-  if (totalSupplyResult) {
-    totalSupplyRaw = BigInt(totalSupplyResult);
+  if (totalSupplyResult != null) {
+    totalSupplyRaw = decodeAmount(totalSupplyResult, "totalSupply()");
   }
   const stateWord = (label: string) => multicallResultOrNull(stateResults, label);
   const yieldSharing = decodeNonZeroAddressWord(stateWord("gateway-yield-sharing"));
@@ -262,6 +263,7 @@ export async function fetchErc4626SingleAssetReserves(
     ...batchOptions,
   });
   const convertResult = multicallResultOrNull(dependentResults, "convert-to-assets");
+  if (convertResult != null) decodeAmount(convertResult, "convertToAssets()");
   const navCheck = computeErc4626NavConsistencyFromResult({
     totalAssetsRaw,
     totalSupplyRaw,

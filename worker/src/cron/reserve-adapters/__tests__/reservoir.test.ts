@@ -14,6 +14,7 @@ const PREVIEW_REDEEM_SELECTOR = toFunctionSelector("previewRedeem(uint256)");
 
 
 const SAMPLE_RESPONSE: ReservoirReservesResponse = {
+  complete: true,
   assets: [
     { label: "Dolomite - USD1", totalBalanceValue: "30" },
     { label: "Euler - Sentora PYUSD", totalBalanceValue: "20" },
@@ -244,6 +245,10 @@ describe("adaptReservoirReserves", () => {
     expect(unknownAssets).toContain("Unmapped Reservoir balance-sheet total-assets gap");
     expect(sourceTotalGapPct).toBe(20);
     expect(slices).toEqual(expect.arrayContaining([{ sourceKey: "reservoir:unknown", name: "Unmapped reserve positions", pct: 20, risk: "high" }]));
+  });
+
+  it("rejects an explicitly incomplete balance sheet", async () => {
+    await expect(runReservoir("rusd-reservoir", { ...SAMPLE_RESPONSE, complete: false })).rejects.toThrow("incomplete");
   });
 
   it("emits unverified freshness for timestamp-less protocol API telemetry", async () => {

@@ -13,6 +13,7 @@ import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import {
   evaluateAdapterSnapshotAdmission,
+  installAdapterNetwork,
   runAdapter,
   expectValidAdapterOutput,
   expectWarnings,
@@ -1232,6 +1233,10 @@ describe("fetchJupUsdReserves", () => {
 
   it.each([
     ["a fresh matching snapshot", {}, null],
+    ["duplicate rows", { holdings: Array(2).fill({ name: "USDC", amount: "500000", decimals: 6 }) }, null],
+    ["a substitution", { holdings: [{ ...dataPayload.holdings[0], name: "USDtb" }] }, "diverges"],
+    ["a different mint", { holdings: [{ ...dataPayload.holdings[0], mint: "other" }] }, "diverges"],
+    ["a rescaled row", { holdings: [{ name: "USDC", amount: "1000", decimals: 3 }] }, "diverges"],
     ["a stale snapshot", { timestamp: 1_775_000_000_000 }, "s old"],
     ["a divergent snapshot", { totalSupply: "1100000" }, "diverges"],
     ["a seconds-scale clock", { timestamp: 1_776_000_000 }, "milliseconds"],
@@ -1243,6 +1248,17 @@ describe("fetchJupUsdReserves", () => {
       ? { freshnessMode: "unverified", details: { freshnessSource: "jupusd-transparency-api", freshnessReason: expect.stringContaining(reason) } }
       : { freshnessMode: "verified", sourceTimestamp: 1_776_000_000, details: { freshnessSource: "jupusd-snapshot-parity" } });
     if (reason) expect(result.metadata).not.toHaveProperty("sourceTimestamp");
+  });
+
+  it("settles both auxiliary reads on a core failure", async () => {
+    let cancelled = 0;
+    const stall = ({ signal }: Request) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => { cancelled++; reject(signal.reason); });
+    });
+    installAdapterNetwork(network({ data: { status: 404 }, oracle: stall, snapshots: stall }));
+    await expect(getReserveAdapter("jupusd")!.fetch(makeCoin(), makeConfig(), new AbortController().signal))
+      .rejects.toThrow("transparency data fetch failed");
+    expect(cancelled).toBe(2);
   });
 
   it("labels core transparency data fetch failures with the failing fetch", async () => {

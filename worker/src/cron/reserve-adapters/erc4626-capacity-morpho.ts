@@ -203,15 +203,21 @@ function morphoFailure(
   );
 }
 
+const MORPHO_THROTTLE_DETAILS = {
+  "rate-limited": "Read API rate limited",
+  "cooldown-skipped": "Read API request skipped during shared cooldown",
+} as const;
+
 type MorphoFetchOutcome =
   | { kind: "ok"; status: number; body: Record<string, unknown> }
   | { kind: "rate-limited" }
+  | { kind: "cooldown-skipped" }
   | { kind: "not-found" }
   | { kind: "unavailable"; detail: string; cacheable: boolean };
 
 class MorphoReadFailure extends Error {
   constructor(
-    readonly kind: "rate-limited" | "unavailable",
+    readonly kind: keyof typeof MORPHO_THROTTLE_DETAILS | "unavailable",
     message: string,
     readonly cacheable = true,
   ) {
@@ -226,7 +232,7 @@ async function fetchMorphoReadJson(
   ctx?: AdapterContext,
   options?: { passthrough404?: boolean; timeoutMs?: number; deadlineMs?: number; isDiagnostic?: boolean },
 ): Promise<MorphoFetchOutcome> {
-  if (await checkMorphoRateLimited(ctx)) return { kind: "rate-limited" };
+  if (await checkMorphoRateLimited(ctx)) return { kind: "cooldown-skipped" };
   const requestSignal = ctx?.abortSignal && ctx.abortSignal !== signal
     ? AbortSignal.any([signal, ctx.abortSignal])
     : signal;
@@ -234,7 +240,7 @@ async function fetchMorphoReadJson(
   const maxTimeoutMs = options?.timeoutMs ?? MORPHO_REQUEST_TIMEOUT_MS;
 
   return runAdapterIo(ctx, `morpho-read:${redactedUrl}`, async () => {
-    if (isMorphoRateLimitedSync(ctx)) return { kind: "rate-limited" };
+    if (isMorphoRateLimitedSync(ctx)) return { kind: "cooldown-skipped" };
     const effectiveDeadlineMs = options?.deadlineMs != null && ctx?.attemptDeadlineMs != null
       ? Math.min(options.deadlineMs, ctx.attemptDeadlineMs)
       : options?.deadlineMs ?? ctx?.attemptDeadlineMs;
@@ -261,9 +267,9 @@ async function fetchMorphoReadJson(
           beforeRequest: () => !isMorphoRateLimitedSync(ctx),
         },
       );
-      if (isMorphoRateLimitedSync(ctx)) {
+      if (response?.status !== 429 && isMorphoRateLimitedSync(ctx)) {
         await cancelResponseBodyQuietly(response);
-        return { kind: "rate-limited" };
+        return { kind: "unavailable", detail: "shared cooldown began during request", cacheable: false };
       }
       if (!response) {
         // Local budget exhaustion / timeouts must not poison shared run-wide caches.
@@ -316,9 +322,9 @@ async function fetchMorphoReadJson(
         bodyTimeout.dispose();
       }
     } catch (error) {
-      if (isMorphoRateLimitedSync(ctx)) return { kind: "rate-limited" };
       if (requestSignal.aborted) throw error;
       if (error instanceof FetchRequestNotStartedError) {
+        if (error.reason === "admission-denied" && isMorphoRateLimitedSync(ctx)) return { kind: "cooldown-skipped" };
         return { kind: "unavailable", detail: error.message, cacheable: false };
       }
       const isLocalTimeout = error instanceof DOMException && error.name === "TimeoutError";
@@ -362,8 +368,8 @@ async function fetchMorphoVaultDirectory(
             ? `${apiBaseUrl}${pathPrefix}?limit=${MORPHO_DIRECTORY_PAGE_LIMIT}&cursor=${encodeURIComponent(cursor)}`
             : `${apiBaseUrl}${pathPrefix}?limit=${MORPHO_DIRECTORY_PAGE_LIMIT}`;
           const outcome = await fetchMorphoReadJson(url, MORPHO_DIRECTORY_MAX_RESPONSE_BYTES, signal, ctx);
-          if (outcome.kind === "rate-limited") {
-            throw new MorphoReadFailure("rate-limited", "Read API rate limited", false);
+          if (outcome.kind === "rate-limited" || outcome.kind === "cooldown-skipped") {
+            throw new MorphoReadFailure(outcome.kind, MORPHO_THROTTLE_DETAILS[outcome.kind], false);
           }
           if (outcome.kind !== "ok") {
             const detail = outcome.kind === "unavailable" ? outcome.detail : "directory endpoint returned 404";
@@ -530,8 +536,8 @@ async function fetchMorphoTokenPriceUsd(
           ctx,
           { passthrough404: true, timeoutMs: MORPHO_DIAGNOSTIC_TIMEOUT_MS, deadlineMs, isDiagnostic: true },
         );
-        if (outcome.kind === "rate-limited") {
-          throw new MorphoReadFailure("rate-limited", "Read API rate limited", false);
+        if (outcome.kind === "rate-limited" || outcome.kind === "cooldown-skipped") {
+          throw new MorphoReadFailure(outcome.kind, MORPHO_THROTTLE_DETAILS[outcome.kind], false);
         }
         if (outcome.kind === "not-found") {
           return { value: null, cacheBytes: 64, basis: "declared-estimate" as const };
@@ -581,7 +587,7 @@ type MorphoLiquidityInput = MorphoProbeInput & {
 
 async function fetchMorphoVaultLiquidity(input: MorphoLiquidityInput): Promise<CapacityProbeResult> {
   if (await checkMorphoRateLimited(input.ctx)) {
-    return morphoFailure(input, "rate-limited", "Read API rate limited");
+    return morphoFailure(input, "cooldown-skipped", MORPHO_THROTTLE_DETAILS["cooldown-skipped"]);
   }
   const apiBaseUrl = (input.config.apiUrl ?? DEFAULT_MORPHO_API_BASE_URL).replace(/\/+$/, "");
   const vaultLower = input.contractAddress.toLowerCase();
@@ -595,8 +601,8 @@ async function fetchMorphoVaultLiquidity(input: MorphoLiquidityInput): Promise<C
       directory = await fetchMorphoVaultDirectory(apiBaseUrl, input.version, input.signal, input.ctx);
     } catch (error) {
       if (error instanceof MorphoReadFailure) {
-        return error.kind === "rate-limited"
-          ? morphoFailure(input, "rate-limited", "Read API rate limited")
+        return error.kind !== "unavailable"
+          ? morphoFailure(input, error.kind, error.message)
           : morphoFailure(input, "liquidity-unavailable", `directory fetch failed: ${error.message}`);
       }
       throw error;
@@ -631,8 +637,8 @@ async function fetchMorphoVaultLiquidity(input: MorphoLiquidityInput): Promise<C
       input.signal,
       input.ctx,
     );
-    if (stateOutcome.kind === "rate-limited") {
-      return morphoFailure(input, "rate-limited", "Read API rate limited");
+    if (stateOutcome.kind === "rate-limited" || stateOutcome.kind === "cooldown-skipped") {
+      return morphoFailure(input, stateOutcome.kind, MORPHO_THROTTLE_DETAILS[stateOutcome.kind]);
     }
     if (stateOutcome.kind !== "ok" || stateOutcome.status !== 200 || !isRecord(stateOutcome.body.data)) {
       return morphoFailure(input, "liquidity-unavailable", "state query returned no vault state");

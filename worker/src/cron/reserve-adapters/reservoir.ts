@@ -45,6 +45,8 @@ const ReservoirReservesResponseSchema = z.object({
   totalAssets: z.string(),
   totalLiabilities: z.string(),
   equity: z.string(),
+  // Older issuer payloads omit this flag.
+  complete: z.boolean().optional(),
 });
 
 export type ReservoirReservesResponse = z.output<typeof ReservoirReservesResponseSchema>;
@@ -417,6 +419,7 @@ export interface AdaptReservoirResult {
 }
 
 export function adaptReservoirReserves(payload: ReservoirReservesResponse): AdaptReservoirResult {
+  if (payload.complete === false) throw new Error("reservoir reserves payload marked incomplete");
   const totalAssets = Number(payload.totalAssets);
   if (!Number.isFinite(totalAssets) || totalAssets <= 0) {
     return {
@@ -498,14 +501,14 @@ async function fetchReservoirPayload(
   url: string,
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<ReservoirReservesResponse> {
+): Promise<{ payload: ReservoirReservesResponse; adapted: AdaptReservoirResult }> {
   // The same-origin fetch identity must follow the configured input host: the
   // three coins now fetch the protocol application's un-geofenced Vercel
   // deployment because the canonical app.reservoir.xyz zone answers Worker
   // egress with a country-gate 403 (the restricted list includes the US, and
   // both the browser-style and neutral identities receive it).
   const requestUrl = new URL(url);
-  return fetchWithBrowserFallback(
+  const payload = await fetchWithBrowserFallback(
     requestUrl.origin,
     new URL("/reserves", requestUrl.origin).toString(),
     async (headers) => {
@@ -527,17 +530,21 @@ async function fetchReservoirPayload(
     },
     signal,
   );
+  return { payload, adapted: adaptReservoirReserves(payload) };
 }
 
 export async function fetchReservoirReserves(
   coin: ReserveAdapterCoin,
   config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
+  parentSignal: AbortSignal,
+  parentCtx?: AdapterContext,
 ): Promise<AdapterResult> {
   const primaryInput = requireJsonInputFromConfig(config, "reservoir");
 
-  const [payload, observed] = await Promise.all([
+  const siblings = new AbortController();
+  const signal = AbortSignal.any([parentSignal, siblings.signal]);
+  const ctx = { ...parentCtx, abortSignal: signal };
+  const reads = [
     fetchReservoirPayload(primaryInput.url, signal, ctx),
     (async () => {
       try {
@@ -552,10 +559,15 @@ export async function fetchReservoirReserves(
         return null;
       }
     })(),
-  ]);
+  ] as const;
+  const [{ payload, adapted }, observed] = await Promise.all(reads).catch(async (error: unknown) => {
+    siblings.abort(error);
+    await Promise.allSettled(reads);
+    throw parentSignal.aborted ? parentSignal.reason : error;
+  });
+  if (parentSignal.aborted) throw parentSignal.reason;
   const psm = observed?.psm ?? null;
   const routeObserved = psm != null && (coin.id === "rusd-reservoir" || observed?.savings != null);
-  const adapted = adaptReservoirReserves(payload);
   const totalAssetsUsd = Number(payload.totalAssets);
   const totalLiabilitiesUsd = Number(payload.totalLiabilities);
   const shareholderEquityUsd = Number(payload.equity);
