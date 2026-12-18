@@ -153,11 +153,11 @@ export function isBlockedYieldOpportunitySource(params: {
  * sDOLA (board rows #2/#3). A candidate qualifies when its distinct underlying set
  * is a single address that matches, or when it equals the coin's own address set.
  */
-function corroboratesUnderlyingSet(
+export function corroboratesUnderlyingSet(
   pool: { underlyingTokens?: string[] | null },
-  matchedAddresses: ReadonlySet<string>,
+  matchedAddresses: ReadonlySet<string> | undefined,
 ): boolean {
-  if (matchedAddresses.size === 0) return false;
+  if (!matchedAddresses?.size) return false;
   const underlyings = new Set(
     (pool.underlyingTokens ?? [])
       .map((address) => normalizeTokenAddress(address))
@@ -280,7 +280,7 @@ export function matchAllDlPools(
   }>,
   options?: {
     chainFilter?: Set<string>;
-    contractAddresses?: string[];
+    contractAddresses?: ReadonlyMap<string, ReadonlySet<string>> | string[];
     reservedPoolIds?: Set<string>;
     /**
      * The coin's intrinsic yield is already read on-chain, so a symbol/address
@@ -294,7 +294,7 @@ export function matchAllDlPools(
   const seenUuids = new Set<string>();
   const nativeId = poolMap[stablecoinId];
   const reservedPoolIds = options?.reservedPoolIds ?? new Set<string>();
-  const contractSet = new Set((options?.contractAddresses ?? []).map((address) => normalizeTokenAddress(address)));
+  const addresses = options?.contractAddresses;
   const normalizedChainFilter = normalizeChainFilter(options?.chainFilter);
 
   const isEligibleChain = (poolChain: string | undefined): boolean => {
@@ -358,9 +358,13 @@ export function matchAllDlPools(
         const chain = normalizeChainId(pool.chain ?? "") ?? "";
         sameSymbolCounts.set(chain, (sameSymbolCounts.get(chain) ?? 0) + 1);
       }
-      const addressCandidates = contractSet.size > 0
+      // Legacy address lists are only meaningful in a single-chain candidate set.
+      const singleChain = Array.isArray(addresses) && sameSymbolCounts.size === 1
+        ? new Set(addresses.map(normalizeTokenAddress))
+        : undefined;
+      const addressCandidates = addresses
         ? baseCandidates.filter((pool) =>
-          corroboratesUnderlyingSet(pool, contractSet)
+          corroboratesUnderlyingSet(pool, Array.isArray(addresses) ? singleChain : addresses.get(normalizeChainId(pool.chain) ?? ""))
           && normalizeDexSymbol(pool.symbol) === sym
           && sameSymbolCounts.get(normalizeChainId(pool.chain ?? "") ?? "") === 1,
         )
@@ -375,7 +379,7 @@ export function matchAllDlPools(
         // same-symbol pool (docs: ambiguous fallback candidates are dropped).
         const symbolCandidates = baseCandidates.filter((pool) =>
           normalizeDexSymbol(pool.symbol) === sym
-          && (contractSet.size === 0 || (
+          && (!addresses || (
             !pool.underlyingTokens?.length
             && sameSymbolCounts.get(normalizeChainId(pool.chain ?? "") ?? "") === 1
           )),
@@ -449,9 +453,9 @@ export function findBestLendingPool(
   options?: {
     minApy?: number;
     minTvlUsd?: number;
-    contractAddresses?: string[];
+    contractAddresses?: ReadonlyMap<string, ReadonlySet<string>>;
     chainFilter?: Set<string>;
-    allowSymbolMatch?: boolean;
+    allowSymbolMatch?: (chain: string | undefined) => boolean;
     reservedPoolIds?: Set<string>;
     isBlockedPool?: (pool: {
       pool: string;
@@ -480,7 +484,7 @@ export function findBestLendingPool(
   const symbolKey = normalizeDexSymbol(symbol);
   const minApy = options?.minApy ?? 0;
   const minTvlUsd = options?.minTvlUsd ?? 0;
-  const contractSet = new Set((options?.contractAddresses ?? []).map((address) => normalizeTokenAddress(address)));
+  const addresses = options?.contractAddresses;
   const chainFilter = normalizeChainFilter(options?.chainFilter);
   const reservedPoolIds = options?.reservedPoolIds ?? new Set<string>();
 
@@ -494,8 +498,8 @@ export function findBestLendingPool(
 
   // Primary match: underlying token address match, gated on the pool holding a
   // single distinct underlying asset (or exactly the coin's own address set).
-  const addressCandidates = contractSet.size > 0
-    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, contractSet))
+  const addressCandidates = addresses
+    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, addresses.get(normalizeChainId(pool.chain) ?? "")))
     : [];
   if (addressCandidates.length > 0) {
     const best = addressCandidates.reduce((a, b) => (b.tvlUsd > a.tvlUsd ? b : a));
@@ -510,16 +514,12 @@ export function findBestLendingPool(
     };
   }
 
-  if (options?.allowSymbolMatch === false) {
-    return null;
-  }
-
   // Fallback: exact symbol, but only when the caller has determined it is safe.
   const symbolCandidates = baseCandidates.filter((pool) =>
     normalizeDexSymbol(pool.symbol) === symbolKey &&
     // Supplied deposit addresses take precedence over a coincident ticker.
-    (contractSet.size === 0 || (pool.underlyingTokens ?? []).length === 0 ||
-      corroboratesUnderlyingSet(pool, contractSet))
+    !pool.underlyingTokens?.length &&
+    (options?.allowSymbolMatch?.(pool.chain) ?? true)
   );
   if (symbolCandidates.length === 0) return null;
 

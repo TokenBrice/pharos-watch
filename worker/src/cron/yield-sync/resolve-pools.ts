@@ -10,10 +10,10 @@ import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, ResolvedYieldEntry, SafetyScoreSnapshot } from "./types";
 import { resolveYieldSourceLabel, resolveYieldTypeLabel } from "./source-risk";
 import { MIN_LENDING_POOL_APY, MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY, MIN_LENDING_POOL_TVL_USD, MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
-import { findBestLendingPool, isBlockedYieldOpportunitySource } from "../yield-helpers";
+import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource } from "../yield-helpers";
 import { type StablecoinSupplyMapState } from "./state";
 import { AUTO_LENDING_POOL_MAP, AUTO_LENDING_SAFETY_BYPASS_IDS, isAutoLendingCollisionBlockedForStablecoin, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yield-config/yield-config-lending-protocols";
-import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
+import { EXPLICIT_YIELD_SOURCE_POOL_MAP, type ExplicitYieldPoolConfig } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { buildYieldIdentityLookups, canUseSymbolOnlyYieldMatch, getTrackedContracts, resolveYieldCandidateStablecoinId } from "./identity";
@@ -36,17 +36,17 @@ export function buildDlChainFilter(
 
 export function getTrackedContractAddresses(
   meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">,
-  chain?: string | null,
-): string[] {
-  const normalizedChain = chain ? normalizeChainId(chain) : null;
-
-  return getTrackedContracts(meta)
-    .filter(
-      (contract) =>
-        !normalizedChain || normalizeChainId(contract.chain) === normalizedChain,
-    )
-    .map((contract) => normalizeTokenAddress(contract.address))
-    .filter(Boolean);
+): Map<string, Set<string>> {
+  const byChain = new Map<string, Set<string>>();
+  for (const contract of getTrackedContracts(meta)) {
+    const chain = normalizeChainId(contract.chain);
+    const address = normalizeTokenAddress(contract.address);
+    if (!chain || !address) continue;
+    const addresses = byChain.get(chain) ?? new Set<string>();
+    addresses.add(address);
+    byChain.set(chain, addresses);
+  }
+  return byChain;
 }
 
 const MIN_VARIANT_TVL_USD = 500_000;
@@ -288,6 +288,15 @@ const FINAL_TVL_ELIGIBILITY_YIELD_TYPES: Record<string, true> = Object.fromEntri
   [...EXTERNAL_OPPORTUNITY_YIELD_TYPES].map((yieldType) => [yieldType, true as const]),
 );
 
+function finalOpportunityTvlFloor(stablecoinId: string, chain: string | null | undefined, supply: Map<string, number>) {
+  const supplyUsd = supply.get(stablecoinId);
+  if (supplyUsd == null || !Number.isFinite(supplyUsd) || supplyUsd <= 0) return null;
+  return Math.max(
+    getLendingOpportunityAbsoluteTvlFloor(chain),
+    supplyUsd * MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY,
+  );
+}
+
 /**
  * Final fail-closed TVL eligibility pass for external venue rows.
  * Removes lending-opportunity / fixed-yield / structured-tranche candidates when
@@ -315,8 +324,8 @@ export function enforceExternalOpportunityTvlEligibility(
       continue;
     }
 
-    const supplyUsd = stablecoinSupplyById.get(entry.id);
-    if (typeof supplyUsd !== "number" || !Number.isFinite(supplyUsd) || supplyUsd <= 0) {
+    const requiredTvlUsd = finalOpportunityTvlFloor(entry.id, source.chain, stablecoinSupplyById);
+    if (requiredTvlUsd == null) {
       supplyUnavailableDrops += 1;
       continue;
     }
@@ -327,10 +336,6 @@ export function enforceExternalOpportunityTvlEligibility(
       continue;
     }
 
-    const requiredTvlUsd = Math.max(
-      getLendingOpportunityAbsoluteTvlFloor(source.chain ?? null),
-      supplyUsd * MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY,
-    );
     if (sourceTvlUsd < requiredTvlUsd) {
       tvlThinDrops += 1;
       continue;
@@ -366,7 +371,8 @@ export function enforceExternalOpportunityTvlEligibility(
 
 function matchesExplicitYieldPool(
   pool: DlPool,
-  config: (typeof EXPLICIT_YIELD_SOURCE_POOL_MAP)[string][number],
+  config: ExplicitYieldPoolConfig,
+  meta: NonNullable<ReturnType<typeof getActiveStablecoinMeta>>,
 ): boolean {
   const expectedChain = config.expectedChain ? normalizeYieldPoolChain(config.expectedChain) : null;
 
@@ -375,10 +381,44 @@ function matchesExplicitYieldPool(
   if (config.expectedSymbol && pool.symbol.trim().toLowerCase() !== config.expectedSymbol.trim().toLowerCase()) {
     return false;
   }
-  if (expectedChain && normalizeYieldPoolChain(pool.chain) !== expectedChain) return false;
-  if (pool.apy < (config.minApy ?? MIN_LENDING_POOL_APY)) return false;
-  if (pool.tvlUsd < (config.minTvlUsd ?? MIN_LENDING_POOL_TVL_USD)) return false;
-  return true;
+  const chain = normalizeYieldPoolChain(pool.chain);
+  if (!chain || (expectedChain && chain !== expectedChain)) return false;
+  if (!pool.underlyingTokens?.length) return true;
+  if (pool.underlyingTokens.some((token) => !token.trim())) return false;
+
+  // Hydration identifies the Polkadot asset by CoinGecko ID instead of a contract.
+  if (meta.id === "paxg-paxos" && chain === "polkadot" && config.expectedProject === "hydration-dex") {
+    return !!meta.geckoId && pool.underlyingTokens.every((token) => token === `coingecko:${meta.geckoId}`);
+  }
+  const addresses = getTrackedContractAddresses(meta).get(chain) ?? new Set<string>();
+  const variant = YIELD_VARIANT_MAP[meta.id];
+  if (variant?.variantAddress && normalizeChainId(variant.variantChain) === chain &&
+      variant.variantSymbol.toLowerCase() === config.expectedSymbol?.toLowerCase()) {
+    addresses.add(normalizeTokenAddress(variant.variantAddress));
+  }
+  return corroboratesUnderlyingSet(pool, addresses);
+}
+
+export function explainExplicitYieldPoolEligibility(
+  stablecoinId: string,
+  config: ExplicitYieldPoolConfig,
+  pool: DlPool,
+  supply: Map<string, number>,
+) {
+  const meta = getActiveStablecoinMeta(stablecoinId);
+  if (!meta || pool.pool !== config.poolId || !matchesExplicitYieldPool(pool, config, meta)) {
+    return { reason: "identity-mismatch", requiredMinTvlUsd: null };
+  }
+  if (!Number.isFinite(pool.apy) || pool.apy < (config.minApy ?? MIN_LENDING_POOL_APY)) {
+    return { reason: "below-apy-floor", requiredMinTvlUsd: null };
+  }
+  const floor = EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(config.yieldType)
+    ? finalOpportunityTvlFloor(stablecoinId, pool.chain, supply)
+    : 0;
+  if (floor == null) return { reason: "supply-unavailable", requiredMinTvlUsd: null };
+  const requiredMinTvlUsd = Math.max(config.minTvlUsd ?? MIN_LENDING_POOL_TVL_USD, floor);
+  const reason = !Number.isFinite(pool.tvlUsd) || pool.tvlUsd < requiredMinTvlUsd ? "below-tvl-floor" : null;
+  return { reason, requiredMinTvlUsd };
 }
 
 export type YieldCandidateAppendStatus = "appended" | "duplicate" | "size-gated" | "missing-meta";
@@ -573,22 +613,8 @@ function appendExplicitPoolSources(
       }
 
       const pool = dlPools.find((entry) => entry.pool === config.poolId);
-      if (!pool || !matchesExplicitYieldPool(pool, config)) {
-        continue;
-      }
-      if (
-        config.yieldType === "lending-opportunity" &&
-        !passesLendingOpportunitySizeGate({
-          stablecoinId,
-          poolChain: config.expectedChain ?? pool.chain,
-          sourceTvlUsd: pool.tvlUsd,
-          baseMinTvlUsd: config.minTvlUsd ?? getLendingOpportunityAbsoluteTvlFloor(config.expectedChain ?? pool.chain),
-          stablecoinSupplyById,
-          stablecoinSupplyMapState,
-        })
-      ) {
-        continue;
-      }
+      if (!pool || (EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(config.yieldType) && stablecoinSupplyMapState !== "ok")) continue;
+      if (explainExplicitYieldPoolEligibility(stablecoinId, config, pool, stablecoinSupplyById).reason) continue;
 
       resolved.push({
         id: meta.id,
@@ -680,10 +706,6 @@ function appendDynamicAutoLending(params: {
   for (const meta of lendingCandidates) {
     const chainFilter = buildDlChainFilter(meta);
     const contractAddresses = getTrackedContractAddresses(meta);
-    const allowSymbolMatch = chainFilter
-      ? Array.from(chainFilter).every((chain) => canUseSymbolOnlyYieldMatch(meta, identityLookups, chain))
-      : canUseSymbolOnlyYieldMatch(meta, identityLookups, null);
-
     const sameSymbolCounts = new Map<string, number>();
     for (const candidate of params.dlPools) {
       if (candidate.exposure !== "single" || normalizeDexSymbol(candidate.symbol) !== normalizeDexSymbol(meta.symbol)) continue;
@@ -699,7 +721,9 @@ function appendDynamicAutoLending(params: {
         minTvlUsd: 0,
         contractAddresses,
         chainFilter,
-        allowSymbolMatch,
+        allowSymbolMatch: (chain) => chainFilter
+          ? !!chain && canUseSymbolOnlyYieldMatch(meta, identityLookups, chain)
+          : canUseSymbolOnlyYieldMatch(meta, identityLookups, null),
         reservedPoolIds: params.reservedPoolIds,
         isBlockedPool: (candidate) => {
           if (isAutoLendingCollisionBlockedForStablecoin(meta.id, candidate)) return true;

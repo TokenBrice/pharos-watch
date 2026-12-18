@@ -22,17 +22,20 @@ import { YIELD_ADAPTER_MANIFEST } from "../lib/yield-config/yield-config";
 import { YIELD_POOL_MAP } from "../lib/yield-config/yield-config-pools";
 import { YIELD_WEIGHTED_POOL_GROUPS } from "../lib/yield-config/yield-config-weighted-pools";
 import { computeSafetyScoresSnapshot, type PublishedSafetyScoresResultMap } from "../lib/safety-scores";
-import { loadStablecoinSupplyMapFromCacheValue, type StablecoinSupplyMapLoadResult } from "./yield-sync/state";
+import { loadStablecoinSupplyMapFromCacheValue, type StablecoinSupplyMapState } from "./yield-sync/state";
 import type { YieldAdapterLifecycleEntry } from "../lib/yield-config/yield-config-registry";
 import { YIELD_ADAPTER_LIFECYCLE } from "../lib/yield-config/yield-config-rate-sources";
 import {
   applyYieldCoverageReviewDispositions,
   type YieldCoverageReviewDispositionSummary,
 } from "./yield-coverage-review-dispositions";
+import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { findStaleVenueRiskScores } from "@shared/lib/yield-source-risk-registry";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import { YieldCoverageAuditRankingsSchema, type YieldAdapterLifecycle } from "@shared/types/yield";
 import {
+  auditExplicitYieldPools,
   buildCoverageAuditOperatorQueue,
   buildProtocolCategoryLookupFromCachePayload,
   identifyCoverageGaps,
@@ -204,9 +207,20 @@ export function summarizeAdapterLifecycle(
   };
 }
 
-async function loadStablecoinSupplyMapForAudit(db: D1Database): Promise<StablecoinSupplyMapLoadResult> {
-  const stablecoinsCache = await getCache(db, "stablecoins");
-  return loadStablecoinSupplyMapFromCacheValue(stablecoinsCache?.value);
+async function loadStablecoinSupplyMapForAudit(db: D1Database, startSec: number) {
+  const row = await getCache(db, "stablecoins");
+  const supplyMeta = {
+    updatedAt: row?.updatedAt ?? null,
+    assessedAt: startSec,
+    maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
+  };
+  if (row) {
+    const clock = assessFreshnessTimestamp(startSec, row.updatedAt, 0);
+    const state: StablecoinSupplyMapState | null = clock.reason ??
+      (clock.ageSeconds != null && clock.ageSeconds > supplyMeta.maxAgeSec ? "stale" : null);
+    if (state) return { state, supplyById: new Map<string, number>(), supplyMeta };
+  }
+  return { ...loadStablecoinSupplyMapFromCacheValue(row?.value), supplyMeta };
 }
 
 async function loadSafetyScoresForAudit(db: D1Database): Promise<PublishedSafetyScoresResultMap> {
@@ -222,6 +236,7 @@ export async function runYieldCoverageAudit(
   signal?: AbortSignal,
   reportProgress?: CronProgressReporter,
 ): Promise<CronResult> {
+  const startSec = Math.floor(Date.now() / 1000);
   const reportAuditProgress = async (
     stage: string,
     message: string,
@@ -287,14 +302,6 @@ export async function runYieldCoverageAudit(
     });
   }
 
-  // Track the exact DL pool IDs already covered by static native mappings,
-  // explicit auto-discovery overrides, and curated exact-pool overrides.
-  const coveredPools = new Set([
-    ...Object.values(YIELD_POOL_MAP),
-    ...Object.values(AUTO_LENDING_POOL_MAP),
-    ...Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat().map((config) => config.poolId),
-    ...Object.values(YIELD_WEIGHTED_POOL_GROUPS).flatMap((config) => config.poolIds),
-  ]);
   const rankingsCacheRow = await readYieldRankingsCache(db);
   const rankingsCache = readCachedJson<unknown>(
     "yield-coverage-audit",
@@ -343,17 +350,10 @@ export async function runYieldCoverageAudit(
       })),
     ];
   });
-  const gaps = identifyCoverageGaps(
-    dlPools,
-    coveredPools,
-    LENDING_PROTOCOL_ALLOWLIST,
-    protocolCategoryLookup.categoriesByProject,
-    { publishedVenueRows, publishedStablecoinIds: publishedYieldIds },
-  );
   await reportAuditProgress("safety-supply-load", "Loading stablecoin supply and safety snapshots", 2, {
     providerFamilies: ["stablecoins-cache", "safety-scores"],
   });
-  const supplySnapshot = await loadStablecoinSupplyMapForAudit(db);
+  const supplySnapshot = await loadStablecoinSupplyMapForAudit(db, startSec);
   const stablecoinSupplyById = supplySnapshot.supplyById;
   const safetySnapshot = await loadSafetyScoresForAudit(db);
   await reportAuditProgress("safety-supply-load", "Loaded stablecoin supply and safety snapshots", 3, {
@@ -400,12 +400,28 @@ export async function runYieldCoverageAudit(
     return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: { reason, stablecoinSupplyMapState: supplySnapshot.state },
+      metadata: { reason, stablecoinSupplyMapState: supplySnapshot.state, supplyMeta: supplySnapshot.supplyMeta },
     });
   }
   // Every identifiable row the validator rejected (envelope, missing symbol,
   // null TVL, ...) was read this run, so its pin is unavailable rather than dead.
   const unavailablePoolIds = new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]);
+  const explicit = auditExplicitYieldPools(dlPools, stablecoinSupplyById, unavailablePoolIds);
+  // Failed pins have their own findings. Do not recommend adding them again.
+  const failedExplicitIds = new Set(explicit.failures.map((row) => row.pool));
+  const coveredPools = new Set([
+    ...Object.values(YIELD_POOL_MAP),
+    ...Object.values(AUTO_LENDING_POOL_MAP),
+    ...explicit.eligible,
+    ...Object.values(YIELD_WEIGHTED_POOL_GROUPS).flatMap((config) => config.poolIds),
+  ]);
+  const gaps = identifyCoverageGaps(
+    dlPools.filter((pool) => !failedExplicitIds.has(pool.pool)),
+    coveredPools,
+    LENDING_PROTOCOL_ALLOWLIST,
+    protocolCategoryLookup.categoriesByProject,
+    { publishedVenueRows, publishedStablecoinIds: publishedYieldIds },
+  );
   const staleAutoLendingOverrides = identifyStaleAutoLendingOverrides(dlPools, {
     stablecoinSupplyById,
     stablecoinSupplyMapState: supplySnapshot.state,
@@ -464,7 +480,7 @@ export async function runYieldCoverageAudit(
     gaps,
     manifestMissingIds,
     yieldBearingMissingFromRankings,
-    staleAutoLendingOverrides,
+    staleAutoLendingOverrides: [...explicit.failures, ...staleAutoLendingOverrides],
     deadCuratedPins,
     staleVenueRiskScores,
   });
@@ -510,6 +526,7 @@ export async function runYieldCoverageAudit(
     deadCuratedPinCount: deadCuratedPins.length,
     lifecycleReviewDueCount: lifecycleBuckets.reviewDueAdapterCount,
     exactPoolOverrideCount: explicitPoolOverrides.length,
+    ineligibleExplicitPoolCount: explicit.failures.length,
     exactPoolOverrideNonYieldBearingOpportunityCount: exactPoolOverrideNonYieldBearingOpportunityIds.length,
     staleVenueRiskScoreCount: staleVenueRiskScores.length,
   };
@@ -522,6 +539,7 @@ export async function runYieldCoverageAudit(
     exactPoolOverrideYieldBearingCount: exactPoolOverrideYieldBearingIds.length,
     exactPoolOverrideYieldBearingIds,
     exactPoolOverrideNonYieldBearingOpportunityIds,
+    ineligibleExplicitPools: explicit.failures.slice(0, REPORT_HEADLINE_ITEM_LIMIT),
     exactPoolOverrides: explicitPoolOverrides.slice(0, REPORT_HEADLINE_ITEM_LIMIT),
     unmatchedHighTvlPools: gaps.unmatchedHighTvlPools.slice(0, REPORT_HEADLINE_ITEM_LIMIT),
     missingProtocols: gaps.missingProtocols.slice(0, REPORT_HEADLINE_ITEM_LIMIT),
@@ -549,6 +567,7 @@ export async function runYieldCoverageAudit(
       strategyLabels: entry.strategies.map((strategy) => strategy.label),
     })),
     poolMeta,
+    supplyMeta: supplySnapshot.supplyMeta,
     // R6: the dead-pin coverage verdicts above were classified against this
     // exact yield-rankings generation; name its clock so a stale cache reads as
     // stale rather than as a current cleanup decision.
@@ -626,6 +645,7 @@ export async function runYieldCoverageAudit(
     gaps.sourceFamilyAdapterRecommendations.length +
     gaps.lendingAllowlistRecommendations.length +
     gaps.venueRiskConfigMissing.length +
+    explicit.failures.length +
     staleAutoLendingOverrides.length +
     deadCuratedPins.length +
     staleVenueRiskScores.length +
