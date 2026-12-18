@@ -72,8 +72,17 @@ describe("live-reserves-store", () => {
       }
       expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_composition").get())
         .toEqual({ config_fingerprint: fingerprint });
+      expect(sqlite.prepare("SELECT slices, metadata FROM reserve_composition_history").get())
+        .toEqual(sqlite.prepare("SELECT slices, '{}' AS metadata FROM reserve_composition").get());
       expect(sqlite.prepare("SELECT COUNT(DISTINCT payload_sha256) AS count FROM reserve_composition_history").get())
         .toEqual({ count: 1 });
+      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("large"));
+      await finalizeReserveSuccess(db, "large", {
+        composition: { fetchedAt: 1002, metadata: { details: { label: "x".repeat(4096) } } },
+        syncState: { lastSuccessAt: 1002 },
+      });
+      expect(sqlite.prepare("SELECT json_extract(metadata, '$.payloadOmitted') AS reason FROM reserve_composition_history WHERE attempt_id = 'large'").get())
+        .toEqual({ reason: "size-limit" });
       await beginReserveSyncAttempt(db, reserveSyncAttemptInput("failure"));
       await finalizeReserveSyncAttempt(db, reserveSyncStateInput("failure", { lastStatus: "error" }));
       expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state").get())
