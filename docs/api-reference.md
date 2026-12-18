@@ -544,9 +544,15 @@ Tape `type=freeze.*` and `class=freeze` select the literal dot-delimited prefix 
 
 Source-retracted freeze and large mint/burn claims are absent from lists, search and counts. Exact lookup returns `404`, `Cache-Control: no-store` and `{ "error": "Event not found", "reason": "freeze-claim-retracted" }` (or `"flow-claim-retracted"` for a large mint/burn claim), without an event body. There is no public tombstone representation.
 
+### Compliance review clocks
+
+For compliance lists and dossiers, `_meta.updatedAt` is the newest non-future MiCA or GENIUS assessment date among returned coins, at midnight UTC. Risk check uses the same rule across resolved IDs for its compliance dependency. This is a latest update, not the oldest review or a guarantee of coverage. An empty or undated scope reports an unknown clock with reason `missing-review-date`. The GENIUS regime has its own review date and does not refresh assessments. Inspect each profile’s `reviewedAt` for individual age. MiCA dates are optional. Risk check retains `compliance.reviewedAt` for GENIUS and adds optional `compliance.micaReviewedAt`.
+
 ## Hosted MCP Server (`POST /api/mcp`)
 
 `POST https://api.pharos.watch/api/mcp` exposes a stateless Streamable HTTP Model Context Protocol (JSON-RPC 2.0) server with optional `X-API-Key` authentication (`GET /api/mcp` answers `405` with `Allow: POST`). Requests without an `X-API-Key` header are rate-limited per client network via `SAFETY_GRADES_RATE_LIMIT` (failing closed with `503` on binding failure and `429` over limit) and expose only the free `get_safety_grades` tool (matching `GET /api/safety-grades`, with optional `stablecoin` filtering). Passing a non-empty invalid `X-API-Key` returns HTTP `401` rather than falling back to anonymous mode. Any active API key (including `free_partner` and donor keys) unlocks six core tools, and `commercial` / `institutional` keys unlock all eight tools. Tool entitlements follow the backing REST endpoints (`shared/lib/api-endpoints/definitions.ts`): anonymous calls to keyed core tools fail before edge-cache reads with `isError: true`, `reason: "api_key_required"`, and `_meta.httpStatus: 401`; non-entitled calls to `get_risk_check` or `get_compliance` fail before edge-cache reads with `isError: true`, `reason: "plan_upgrade_required"`, and `_meta.httpStatus: 403` (non-billable against monthly quota), and unauthorized tools are omitted from `tools/list`. Bodies are bounded to `16 KiB` (`413` on overflow), JSON-RPC batch arrays are rejected with `-32600`, and all responses use `Cache-Control: no-store`. Supported `MCP-Protocol-Version` revisions are `2026-07-28`, `2025-11-25`, `2025-06-18`, and `2025-03-26` (missing header defaults to `2025-03-26`; unsupported values return HTTP `400`).
+
+Tool text summarizes the response. Read `structuredContent` for the complete payload and `_transport` for HTTP metadata, including `dataFreshnessBudget` and `dataFreshnessReason` when supplied. Combining `get_compliance`’s `id` with any list filter returns JSON-RPC error `-32602`. Unexpected tool failures return `-32603`.
 
 Supported methods: `initialize`, `notifications/initialized` (`202`), `ping`, `tools/list`, and `tools/call`. Eight read-only tools are exposed (`get_safety_grades`, `resolve_stablecoin`, `get_risk_check`, `get_compliance`, `get_safety_report_card`, `get_depeg_events`, `get_stress_signals`, `get_stablecoin_reserves`). Each tool's `inputSchema` is generated from the Zod argument schema that admits its calls, and `initialize` `instructions` plus per-tool access notes derive from the backing routes' `publicApiAccess` and `requiredKeyPlans`; `get_safety_report_card` mirrors the keyed `/api/report-cards/v9-detail` opt-ins (`freshness`, `payout`, `reserveAdmission`). Each tool call checks the Worker edge cache under its equivalent REST GET URL before lazily invoking the internal handler, preserving `_meta` and transport freshness headers (`X-Safety-Score-Status`, `X-Data-Updated-At`, `Warning`). Machine-readable MCP discovery metadata lives in root `server.json` (Official MCP Registry schema `2025-12-11`), `https://pharos.watch/.well-known/mcp/server-card.json`, and `https://pharos.watch/.well-known/ai-catalog.json`.
 
@@ -589,56 +595,56 @@ DEX [price publication](./dex-liquidity.md#dex-price-cross-validation). Malforme
 
 ### Public Endpoints Quick Reference
 
-Generated from `public/openapi.json` (`Pharos API` v2026-11). Total OpenAPI operations: **46**.
+Generated from `public/openapi.json` (`Pharos API` v2026-11). REST catalogue operations: **46**.
 
 | Method | Path | Summary | Tags | Auth | Parameters | Status codes |
 | ------ | ---- | ------- | ---- | ---- | ---------- | ------------ |
-| GET | `/api/events` | Tape events | Risk | `X-API-Key` required | `event` (query, optional, string); `type` (query, optional, string); `class` (query, optional, string); `coin` (query, optional, string); `pegCurrency` (query, optional, string); `chain` (query, optional, string); `q` (query, optional, string); `severityFloor` (query, optional, string); `since` (query, optional, integer); `until` (query, optional, integer); `cursor` (query, optional, string); `limit` (query, optional, integer); `includeTotal` (query, optional, boolean) | 200, 400, 401, 429, 503 |
-| GET | `/api/stablecoins` | List stablecoins | Stablecoins | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/stablecoin/{stablecoinId}` | Stablecoin detail | Stablecoins | `X-API-Key` required | `stablecoinId` (path, required, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/stablecoin-summary/{stablecoinId}` | Stablecoin summary | Stablecoins | `X-API-Key` required | `stablecoinId` (path, required, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/non-usd-share` | Non-USD share | Market Structure, History | `X-API-Key` required | `days` (query, optional, integer) | 200, 400, 401, 429, 503 |
-| GET | `/api/chains` | Chains | Chains | `X-API-Key` required | `chain` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/stablecoin-reserves/{stablecoinId}` | Stablecoin reserves | Stablecoins, Reserves | `X-API-Key` required | `stablecoinId` (path, required, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/stablecoin-charts` | Stablecoin charts | Stablecoins, History | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/blacklist` | Blacklist events | Blacklist | `X-API-Key` required | `stablecoin` (query, optional, string); `chain` (query, optional, string); `chainId` (query, optional, string); `eventType` (query, optional, string); `q` (query, optional, string); `sortBy` (query, optional, string); `sortDirection` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean) | 200, 400, 401, 429, 503 |
-| GET | `/api/blacklist-summary` | Blacklist summary | Blacklist | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/depeg-events` | Depeg incidents | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean) | 200, 400, 401, 429, 503 |
-| GET | `/api/depeg-resolver` | Depeg Duration Resolver | Risk, Peg Monitoring | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/depeg-resolver-review` | Depeg Duration Resolver Reviewer | Risk, Peg Monitoring | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/usds-status` | USDS freeze status | Risk | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/dex-liquidity` | DEX liquidity | Liquidity | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/dex-liquidity-history` | DEX liquidity history | Liquidity, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer) | 200, 400, 401, 429, 503 |
-| GET | `/api/supply-history` | Supply history | History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `range` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/daily-digest` | Daily digest | Digest | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/digest-archive` | Digest archive | Digest | `X-API-Key` required | `history` (query, optional, string); `cursor` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/digest-snapshot` | Digest snapshot | Digest | `X-API-Key` required | `date` (query, required, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/snapshots/index` | Public snapshot index | Digest | `X-API-Key` required | `limit` (query, optional, integer); `cursor` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/snapshots/{date}.json` | Public snapshot for a single day | Digest, History | `X-API-Key` required | `date` (path, required, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/snapshot/{date}/stablecoin/{stablecoinId}` | Public snapshot projection for a single coin | Digest, Stablecoins, History | `X-API-Key` required | `date` (path, required, string); `stablecoinId` (path, required, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/health` | Health check | Health | exempt | — | 200, 400, 503 |
-| GET | `/api/public-status-history` | Public status history | Status | `X-API-Key` required | `limit` (query, optional, integer); `window` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/telegram-pulse` | Telegram pulse | Status | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/stability-index` | Pharos Stability Index | Risk | `X-API-Key` required | `detail` (query, optional, boolean); `days` (query, optional, integer) | 200, 400, 401, 429, 503 |
+| GET | `/api/events` | Tape events | Risk | `X-API-Key` required | `event` (query, optional, string); `type` (query, optional, string); `class` (query, optional, string); `coin` (query, optional, string); `pegCurrency` (query, optional, string); `chain` (query, optional, string); `q` (query, optional, string); `severityFloor` (query, optional, string); `since` (query, optional, integer); `until` (query, optional, integer); `cursor` (query, optional, string); `limit` (query, optional, integer); `includeTotal` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/stablecoins` | List stablecoins | Stablecoins | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/stablecoin/{stablecoinId}` | Stablecoin detail | Stablecoins | `X-API-Key` required | `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/stablecoin-summary/{stablecoinId}` | Stablecoin summary | Stablecoins | `X-API-Key` required | `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/non-usd-share` | Non-USD share | Market Structure, History | `X-API-Key` required | `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/chains` | Chains | Chains | `X-API-Key` required | `chain` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/stablecoin-reserves/{stablecoinId}` | Stablecoin reserves | Stablecoins, Reserves | `X-API-Key` required | `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/stablecoin-charts` | Stablecoin charts | Stablecoins, History | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/blacklist` | Blacklist events | Blacklist | `X-API-Key` required | `stablecoin` (query, optional, string); `chain` (query, optional, string); `chainId` (query, optional, string); `eventType` (query, optional, string); `q` (query, optional, string); `sortBy` (query, optional, string); `sortDirection` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/blacklist-summary` | Blacklist summary | Blacklist | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/depeg-events` | Depeg incidents | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 409, 429, 503 |
+| GET | `/api/depeg-resolver` | Depeg Duration Resolver | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/depeg-resolver-review` | Depeg Duration Resolver Reviewer | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/usds-status` | USDS freeze status | Risk | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/dex-liquidity` | DEX liquidity | Liquidity | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/dex-liquidity-history` | DEX liquidity history | Liquidity, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/supply-history` | Supply history | History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `range` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/daily-digest` | Daily digest | Digest | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/digest-archive` | Digest archive | Digest | `X-API-Key` required | `history` (query, optional, string); `cursor` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 409, 429, 503 |
+| GET | `/api/digest-snapshot` | Digest snapshot | Digest | `X-API-Key` required | `date` (query, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/snapshots/index` | Public snapshot index | Digest | `X-API-Key` required | `limit` (query, optional, integer); `cursor` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/snapshots/{date}.json` | Public snapshot for a single day | Digest, History | `X-API-Key` required | `date` (path, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/snapshot/{date}/stablecoin/{stablecoinId}` | Public snapshot projection for a single coin | Digest, Stablecoins, History | `X-API-Key` required | `date` (path, required, string); `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/health` | Health check | Health | exempt | `If-None-Match` (header, optional, string) | 200, 304, 400, 503 |
+| GET | `/api/public-status-history` | Public status history | Status | `X-API-Key` required | `limit` (query, optional, integer); `window` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/telegram-pulse` | Telegram pulse | Status | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/stability-index` | Pharos Stability Index | Risk | `X-API-Key` required | `detail` (query, optional, boolean); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/report-cards/v9` | Safety Score V9 report cards | Risk | `X-API-Key` required | `freshness` (query, optional, string); `reserveAdmission` (query, optional, string) | 200, 400, 401, 429, 503 |
 | GET | `/api/report-cards/v9-detail` | Safety Score V9 report card detail | Risk | `X-API-Key` required | `stablecoin` (query, required, string); `freshness` (query, optional, string); `payout` (query, optional, string); `reserveAdmission` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/safety-grades` | Safety Score grades (no key) | Risk | exempt | — | 200, 400, 429, 503 |
-| GET | `/api/dependency-graph/v1` | Dependency graph (no key) | Risk | exempt | — | 200, 400, 429, 503 |
+| GET | `/api/safety-grades` | Safety Score grades (no key) | Risk | exempt | `If-None-Match` (header, optional, string) | 200, 304, 400, 429, 503 |
+| GET | `/api/dependency-graph/v1` | Dependency graph (no key) | Risk | exempt | `If-None-Match` (header, optional, string) | 200, 304, 400, 429, 503 |
 | GET | `/api/dependency-scenarios/v1` | Modeled dependency scenarios (no key) | Risk | exempt | — | 200, 400, 429, 503 |
-| GET | `/api/redemption-backstops` | Redemption backstops | Risk, Reserves | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/safety-score-history` | Safety score history | Risk, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer) | 200, 400, 401, 429, 503 |
-| GET | `/api/safety-score-history-v2` | Safety score history (identity-aware) | Risk, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer) | 200, 400, 401, 429, 503 |
-| GET | `/api/yield-rankings` | Yield rankings | Yield | `X-API-Key` required | `projection` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/yield-adapter-manifest` | Yield adapter manifest | Yield | `X-API-Key` required | — | 200, 400, 401, 429, 503 |
-| GET | `/api/yield-history` | Yield history | Yield, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `mode` (query, optional, string); `sourceKey` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/mint-burn-flows` | Mint and burn flows | Flows | `X-API-Key` required | `stablecoin` (query, optional, string); `hours` (query, optional, integer) | 200, 400, 401, 429, 503 |
-| GET | `/api/mint-burn-events` | Mint and burn events | Flows | `X-API-Key` required | `stablecoin` (query, required, string); `direction` (query, optional, string); `chain` (query, optional, string); `burnType` (query, optional, string); `scope` (query, optional, string); `minAmount` (query, optional, number); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean) | 200, 400, 401, 429, 503 |
-| GET | `/api/stress-signals` | Stress signals | Risk, Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `days` (query, optional, integer) | 200, 400, 401, 429, 503 |
-| GET | `/api/risk-check` | Unified risk check | Risk | `X-API-Key` required | `ids` (query, optional, string); `contracts` (query, optional, string) | 200, 400, 401, 403, 429, 503 |
-| GET | `/api/resolve` | Resolve contract address or ID | Stablecoins | `X-API-Key` required | `chain` (query, optional, string); `address` (query, optional, string); `id` (query, optional, string); `geckoId` (query, optional, string); `contracts` (query, optional, string) | 200, 400, 401, 429, 503 |
-| GET | `/api/compliance` | Compliance registry (MiCA & GENIUS) | Compliance | `X-API-Key` required | `regime` (query, optional, string); `micaStatus` (query, optional, string); `geniusStatus` (query, optional, string); `tokenType` (query, optional, string); `peg` (query, optional, string); `includePreLaunch` (query, optional, boolean) | 200, 400, 401, 403, 429, 503 |
-| GET | `/api/compliance/{stablecoinId}` | Compliance profile for one stablecoin | Compliance | `X-API-Key` required | `stablecoinId` (path, required, string) | 200, 400, 401, 403, 429, 503 |
+| GET | `/api/redemption-backstops` | Redemption backstops | Risk, Reserves | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/safety-score-history` | Safety score history | Risk, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/safety-score-history-v2` | Safety score history (identity-aware) | Risk, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/yield-rankings` | Yield rankings | Yield | `X-API-Key` required | `projection` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/yield-adapter-manifest` | Yield adapter manifest | Yield | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/yield-history` | Yield history | Yield, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `mode` (query, optional, string); `sourceKey` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/mint-burn-flows` | Mint and burn flows | Flows | `X-API-Key` required | `stablecoin` (query, optional, string); `hours` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/mint-burn-events` | Mint and burn events | Flows | `X-API-Key` required | `stablecoin` (query, required, string); `direction` (query, optional, string); `chain` (query, optional, string); `burnType` (query, optional, string); `scope` (query, optional, string); `minAmount` (query, optional, number); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/stress-signals` | Stress signals | Risk, Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/risk-check` | Unified risk check | Risk | `X-API-Key` required | `ids` (query, optional, string); `contracts` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 403, 404, 429, 503 |
+| GET | `/api/resolve` | Resolve contract address or ID | Stablecoins | `X-API-Key` required | `chain` (query, optional, string); `address` (query, optional, string); `id` (query, optional, string); `geckoId` (query, optional, string); `contracts` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
+| GET | `/api/compliance` | Compliance registry (MiCA & GENIUS) | Compliance | `X-API-Key` required | `regime` (query, optional, string); `micaStatus` (query, optional, string); `geniusStatus` (query, optional, string); `tokenType` (query, optional, string); `peg` (query, optional, string); `includePreLaunch` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 403, 429, 503 |
+| GET | `/api/compliance/{stablecoinId}` | Compliance profile for one stablecoin | Compliance | `X-API-Key` required | `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 403, 404, 429, 503 |
 
 ### `GET /api/events`
 
@@ -646,7 +652,7 @@ Materialized chronological feed of typed events (depeg, freeze, score) backed by
 
 - **Operation ID:** `events`
 - **Path:** `/api/events`
-- **Parameters:** `event` (query, optional, string); `type` (query, optional, string); `class` (query, optional, string); `coin` (query, optional, string); `pegCurrency` (query, optional, string); `chain` (query, optional, string); `q` (query, optional, string); `severityFloor` (query, optional, string); `since` (query, optional, integer); `until` (query, optional, integer); `cursor` (query, optional, string); `limit` (query, optional, integer); `includeTotal` (query, optional, boolean)
+- **Parameters:** `event` (query, optional, string); `type` (query, optional, string); `class` (query, optional, string); `coin` (query, optional, string); `pegCurrency` (query, optional, string); `chain` (query, optional, string); `q` (query, optional, string); `severityFloor` (query, optional, string); `since` (query, optional, integer); `until` (query, optional, integer); `cursor` (query, optional, string); `limit` (query, optional, integer); `includeTotal` (query, optional, boolean); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`TapeEventsResponse`](https://pharos.watch/openapi.json#/components/schemas/TapeEventsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -656,7 +662,7 @@ Current stablecoin list with supply, price, same-observation current peg deviati
 
 - **Operation ID:** `stablecoins`
 - **Path:** `/api/stablecoins`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StablecoinListResponse`](https://pharos.watch/openapi.json#/components/schemas/StablecoinListResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -675,7 +681,7 @@ Full current/historical per-coin analytics dossier for a canonical Pharos stable
 
 - **Operation ID:** `stablecoinStablecoinId`
 - **Path:** `/api/stablecoin/{stablecoinId}`
-- **Parameters:** `stablecoinId` (path, required, string)
+- **Parameters:** `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StablecoinDetailResponse`](https://pharos.watch/openapi.json#/components/schemas/StablecoinDetailResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -685,7 +691,7 @@ Lightweight per-coin price and aggregate supply snapshot. [Full endpoint contrac
 
 - **Operation ID:** `stablecoinSummaryStablecoinId`
 - **Path:** `/api/stablecoin-summary/{stablecoinId}`
-- **Parameters:** `stablecoinId` (path, required, string)
+- **Parameters:** `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StablecoinSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/StablecoinSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -695,7 +701,7 @@ Current and historical market share of tracked non-USD peg groups for market-str
 
 - **Operation ID:** `nonUsdShare`
 - **Path:** `/api/non-usd-share`
-- **Parameters:** `days` (query, optional, integer)
+- **Parameters:** `days` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`NonUsdShareResponse`](https://pharos.watch/openapi.json#/components/schemas/NonUsdShareResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -705,7 +711,7 @@ Chain-level stablecoin aggregates with Chain Health Scores; pass `chain` for ful
 
 - **Operation ID:** `chains`
 - **Path:** `/api/chains`
-- **Parameters:** `chain` (query, optional, string)
+- **Parameters:** `chain` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`ChainsResponse`](https://pharos.watch/openapi.json#/components/schemas/ChainsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -723,7 +729,7 @@ Live or fallback reserve composition and reviewed provenance for live-reserve-en
 
 - **Operation ID:** `stablecoinReservesStablecoinId`
 - **Path:** `/api/stablecoin-reserves/{stablecoinId}`
-- **Parameters:** `stablecoinId` (path, required, string)
+- **Parameters:** `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StablecoinReservesResponse`](https://pharos.watch/openapi.json#/components/schemas/StablecoinReservesResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -733,7 +739,7 @@ Historical total supply chart data with per-point `aggregateUniverse` (`legacy-p
 
 - **Operation ID:** `stablecoinCharts`
 - **Path:** `/api/stablecoin-charts`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StablecoinChartResponse`](https://pharos.watch/openapi.json#/components/schemas/StablecoinChartResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -743,7 +749,7 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 - **Operation ID:** `blacklist`
 - **Path:** `/api/blacklist`
-- **Parameters:** `stablecoin` (query, optional, string); `chain` (query, optional, string); `chainId` (query, optional, string); `eventType` (query, optional, string); `q` (query, optional, string); `sortBy` (query, optional, string); `sortDirection` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean)
+- **Parameters:** `stablecoin` (query, optional, string); `chain` (query, optional, string); `chainId` (query, optional, string); `eventType` (query, optional, string); `q` (query, optional, string); `sortBy` (query, optional, string); `sortDirection` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`BlacklistResponse`](https://pharos.watch/openapi.json#/components/schemas/BlacklistResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -762,7 +768,7 @@ Blacklist summary statistics, chart data, chain options, manifest-derived covera
 
 - **Operation ID:** `blacklistSummary`
 - **Path:** `/api/blacklist-summary`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`BlacklistSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/BlacklistSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -772,7 +778,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 - **Operation ID:** `depegEvents`
 - **Path:** `/api/depeg-events`
-- **Parameters:** `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean)
+- **Parameters:** `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DepegEventsResponse`](https://pharos.watch/openapi.json#/components/schemas/DepegEventsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -790,7 +796,7 @@ Per active confirmed depeg: a mechanistic resolution outlook (terminal vs recove
 
 - **Operation ID:** `depegResolver`
 - **Path:** `/api/depeg-resolver`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DdrResponse`](https://pharos.watch/openapi.json#/components/schemas/DdrResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -800,7 +806,7 @@ Review of stored DDR predictions against later depeg-event outcomes, including r
 
 - **Operation ID:** `depegResolverReview`
 - **Path:** `/api/depeg-resolver-review`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DdrrResponse`](https://pharos.watch/openapi.json#/components/schemas/DdrrResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -810,7 +816,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 - **Operation ID:** `pegSummary`
 - **Path:** `/api/peg-summary`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`PegSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/PegSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -828,7 +834,7 @@ Sky/USDS protocol status, including whether the freeze module is currently activ
 
 - **Operation ID:** `usdsStatus`
 - **Path:** `/api/usds-status`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`UsdsStatusResponse`](https://pharos.watch/openapi.json#/components/schemas/UsdsStatusResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -838,7 +844,7 @@ DEX liquidity scores, top pools, chain/protocol breakdowns, and quality metadata
 
 - **Operation ID:** `dexLiquidity`
 - **Path:** `/api/dex-liquidity`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DexLiquidityResponse`](https://pharos.watch/openapi.json#/components/schemas/DexLiquidityResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -848,7 +854,7 @@ Bounded historical liquidity-score data for a stablecoin. [Full endpoint contrac
 
 - **Operation ID:** `dexLiquidityHistory`
 - **Path:** `/api/dex-liquidity-history`
-- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer)
+- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DexLiquidityHistoryResponse`](https://pharos.watch/openapi.json#/components/schemas/DexLiquidityHistoryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -858,7 +864,7 @@ Historical supply series for a stablecoin. [Full endpoint contract](https://phar
 
 - **Operation ID:** `supplyHistory`
 - **Path:** `/api/supply-history`
-- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `range` (query, optional, string)
+- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `range` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`SupplyHistoryResponse`](https://pharos.watch/openapi.json#/components/schemas/SupplyHistoryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -868,7 +874,7 @@ Latest AI-generated stablecoin market digest. [Full endpoint contract](https://p
 
 - **Operation ID:** `dailyDigest`
 - **Path:** `/api/daily-digest`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DailyDigestResponse`](https://pharos.watch/openapi.json#/components/schemas/DailyDigestResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -878,7 +884,7 @@ Daily and weekly digest archive. [Full endpoint contract](https://pharos.watch/o
 
 - **Operation ID:** `digestArchive`
 - **Path:** `/api/digest-archive`
-- **Parameters:** `history` (query, optional, string); `cursor` (query, optional, string)
+- **Parameters:** `history` (query, optional, string); `cursor` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DigestArchiveResponse`](https://pharos.watch/openapi.json#/components/schemas/DigestArchiveResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -888,7 +894,7 @@ Build-time digest context snapshot for a specific digest date, carrying optional
 
 - **Operation ID:** `digestSnapshot`
 - **Path:** `/api/digest-snapshot`
-- **Parameters:** `date` (query, required, string)
+- **Parameters:** `date` (query, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DigestSnapshotResponse`](https://pharos.watch/openapi.json#/components/schemas/DigestSnapshotResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -898,7 +904,7 @@ Listing of available daily public snapshots with content hashes and methodology 
 
 - **Operation ID:** `snapshotsIndex`
 - **Path:** `/api/snapshots/index`
-- **Parameters:** `limit` (query, optional, integer); `cursor` (query, optional, string)
+- **Parameters:** `limit` (query, optional, integer); `cursor` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`SnapshotsIndexResponse`](https://pharos.watch/openapi.json#/components/schemas/SnapshotsIndexResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -908,7 +914,7 @@ Full per-day public dataset snapshot (camelCase). [Full endpoint contract](https
 
 - **Operation ID:** `snapshotsDateJson`
 - **Path:** `/api/snapshots/{date}.json`
-- **Parameters:** `date` (path, required, string)
+- **Parameters:** `date` (path, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`JsonValue`](https://pharos.watch/openapi.json#/components/schemas/JsonValue)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -918,7 +924,7 @@ Per-coin slice of a daily snapshot (camelCase). [Full endpoint contract](https:/
 
 - **Operation ID:** `snapshotDateStablecoinStablecoinId`
 - **Path:** `/api/snapshot/{date}/stablecoin/{stablecoinId}`
-- **Parameters:** `date` (path, required, string); `stablecoinId` (path, required, string)
+- **Parameters:** `date` (path, required, string); `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`SnapshotCoinResponse`](https://pharos.watch/openapi.json#/components/schemas/SnapshotCoinResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -928,7 +934,7 @@ No-key availability canary for the public API host; it is not the operator statu
 
 - **Operation ID:** `health`
 - **Path:** `/api/health`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`HealthResponse`](https://pharos.watch/openapi.json#/components/schemas/HealthResponse)
 - **Policy:** authentication exempt; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -984,7 +990,7 @@ Bounded, public-safe status timeline for the Pharos system. [Full endpoint contr
 
 - **Operation ID:** `publicStatusHistory`
 - **Path:** `/api/public-status-history`
-- **Parameters:** `limit` (query, optional, integer); `window` (query, optional, string)
+- **Parameters:** `limit` (query, optional, integer); `window` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`PublicStatusHistoryResponse`](https://pharos.watch/openapi.json#/components/schemas/PublicStatusHistoryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -994,7 +1000,7 @@ Lightweight public Telegram adoption and delivery-health aggregates. [Full endpo
 
 - **Operation ID:** `telegramPulse`
 - **Path:** `/api/telegram-pulse`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`TelegramPulseResponse`](https://pharos.watch/openapi.json#/components/schemas/TelegramPulseResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1004,7 +1010,7 @@ PSI and history, with optional `current.aggregateUniverse` (`core-stablecoins-v1
 
 - **Operation ID:** `stabilityIndex`
 - **Path:** `/api/stability-index`
-- **Parameters:** `detail` (query, optional, boolean); `days` (query, optional, integer)
+- **Parameters:** `detail` (query, optional, boolean); `days` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StabilityIndexResponse`](https://pharos.watch/openapi.json#/components/schemas/StabilityIndexResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1060,7 +1066,7 @@ Free schema-1, no-key projection of the accepted V9 publication: nullable score/
 
 - **Operation ID:** `safetyGrades`
 - **Path:** `/api/safety-grades`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`SafetyGradesResponse`](https://pharos.watch/openapi.json#/components/schemas/SafetyGradesResponse)
 - **Policy:** authentication exempt; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1070,7 +1076,7 @@ Free schema-2 projection of the accepted V9 publication: publication-bound node 
 
 - **Operation ID:** `dependencyGraphV1`
 - **Path:** `/api/dependency-graph/v1`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`DependencyGraphResponse`](https://pharos.watch/openapi.json#/components/schemas/DependencyGraphResponse)
 - **Policy:** authentication exempt; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1090,7 +1096,7 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 
 - **Operation ID:** `redemptionBackstops`
 - **Path:** `/api/redemption-backstops`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`RedemptionBackstopsResponse`](https://pharos.watch/openapi.json#/components/schemas/RedemptionBackstopsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1133,7 +1139,7 @@ Legacy bounded long-range safety-score history for a stablecoin. [Full endpoint 
 
 - **Operation ID:** `safetyScoreHistory`
 - **Path:** `/api/safety-score-history`
-- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer)
+- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`SafetyScoreHistoryResponse`](https://pharos.watch/openapi.json#/components/schemas/SafetyScoreHistoryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1143,7 +1149,7 @@ Boundary-aware safety-score history with full score-model identity and transitio
 
 - **Operation ID:** `safetyScoreHistoryV2`
 - **Path:** `/api/safety-score-history-v2`
-- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer)
+- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`SafetyScoreHistoryV2Response`](https://pharos.watch/openapi.json#/components/schemas/SafetyScoreHistoryV2Response)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1153,7 +1159,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 - **Operation ID:** `yieldRankings`
 - **Path:** `/api/yield-rankings`
-- **Parameters:** `projection` (query, optional, string)
+- **Parameters:** `projection` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`YieldRankingsResponse`](https://pharos.watch/openapi.json#/components/schemas/YieldRankingsResponse), [`YieldRankingsSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/YieldRankingsSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1172,7 +1178,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 - **Operation ID:** `yieldAdapterManifest`
 - **Path:** `/api/yield-adapter-manifest`
-- **Parameters:** None.
+- **Parameters:** `If-None-Match` (header, optional, string)
 - **Success response schema:** [`YieldAdapterManifestResponse`](https://pharos.watch/openapi.json#/components/schemas/YieldAdapterManifestResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1190,7 +1196,7 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 - **Operation ID:** `yieldHistory`
 - **Path:** `/api/yield-history`
-- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `mode` (query, optional, string); `sourceKey` (query, optional, string)
+- **Parameters:** `stablecoin` (query, required, string); `days` (query, optional, integer); `mode` (query, optional, string); `sourceKey` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`YieldHistoryResponse`](https://pharos.watch/openapi.json#/components/schemas/YieldHistoryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1209,7 +1215,7 @@ Mint/burn flow aggregates and pressure for closed UTC hours, with token-bound br
 
 - **Operation ID:** `mintBurnFlows`
 - **Path:** `/api/mint-burn-flows`
-- **Parameters:** `stablecoin` (query, optional, string); `hours` (query, optional, integer)
+- **Parameters:** `stablecoin` (query, optional, string); `hours` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`MintBurnFlowsResponse`](https://pharos.watch/openapi.json#/components/schemas/MintBurnFlowsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1219,7 +1225,7 @@ Normalized issuance event stream for supported stablecoins with cursor or offset
 
 - **Operation ID:** `mintBurnEvents`
 - **Path:** `/api/mint-burn-events`
-- **Parameters:** `stablecoin` (query, required, string); `direction` (query, optional, string); `chain` (query, optional, string); `burnType` (query, optional, string); `scope` (query, optional, string); `minAmount` (query, optional, number); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean)
+- **Parameters:** `stablecoin` (query, required, string); `direction` (query, optional, string); `chain` (query, optional, string); `burnType` (query, optional, string); `scope` (query, optional, string); `minAmount` (query, optional, number); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `includeTotal` (query, optional, boolean); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`MintBurnEventsResponse`](https://pharos.watch/openapi.json#/components/schemas/MintBurnEventsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1229,7 +1235,7 @@ DEWS-style stress signals for the stablecoin universe or one selected asset. [Fu
 
 - **Operation ID:** `stressSignals`
 - **Path:** `/api/stress-signals`
-- **Parameters:** `stablecoin` (query, optional, string); `days` (query, optional, integer)
+- **Parameters:** `stablecoin` (query, optional, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`StressSignalsResponse`](https://pharos.watch/openapi.json#/components/schemas/StressSignalsResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1250,7 +1256,7 @@ Single-call risk-gate snapshot for up to 25 stablecoins by canonical ID or chain
 
 - **Operation ID:** `riskCheck`
 - **Path:** `/api/risk-check`
-- **Parameters:** `ids` (query, optional, string); `contracts` (query, optional, string)
+- **Parameters:** `ids` (query, optional, string); `contracts` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`RiskCheckResponse`](https://pharos.watch/openapi.json#/components/schemas/RiskCheckResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1260,7 +1266,7 @@ Resolve on-chain contract addresses, chain:address batches (up to 50), canonical
 
 - **Operation ID:** `resolve`
 - **Path:** `/api/resolve`
-- **Parameters:** `chain` (query, optional, string); `address` (query, optional, string); `id` (query, optional, string); `geckoId` (query, optional, string); `contracts` (query, optional, string)
+- **Parameters:** `chain` (query, optional, string); `address` (query, optional, string); `id` (query, optional, string); `geckoId` (query, optional, string); `contracts` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`ResolveResponse`](https://pharos.watch/openapi.json#/components/schemas/ResolveResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1270,7 +1276,7 @@ Structured EU MiCA and US GENIUS Act compliance assessments across tracked stabl
 
 - **Operation ID:** `compliance`
 - **Path:** `/api/compliance`
-- **Parameters:** `regime` (query, optional, string); `micaStatus` (query, optional, string); `geniusStatus` (query, optional, string); `tokenType` (query, optional, string); `peg` (query, optional, string); `includePreLaunch` (query, optional, boolean)
+- **Parameters:** `regime` (query, optional, string); `micaStatus` (query, optional, string); `geniusStatus` (query, optional, string); `tokenType` (query, optional, string); `peg` (query, optional, string); `includePreLaunch` (query, optional, boolean); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`ComplianceListResponse`](https://pharos.watch/openapi.json#/components/schemas/ComplianceListResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -1280,7 +1286,7 @@ EU MiCA and US GENIUS Act assessment for one canonical stablecoin ID, preserving
 
 - **Operation ID:** `complianceStablecoinId`
 - **Path:** `/api/compliance/{stablecoinId}`
-- **Parameters:** `stablecoinId` (path, required, string)
+- **Parameters:** `stablecoinId` (path, required, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`ComplianceCoinResponse`](https://pharos.watch/openapi.json#/components/schemas/ComplianceCoinResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
