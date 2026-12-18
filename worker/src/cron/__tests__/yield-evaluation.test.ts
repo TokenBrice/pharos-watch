@@ -228,6 +228,10 @@ const SOURCE_RISK_EVALUATION_SCENARIOS: Record<YieldSourceRiskGoldenCaseId, Sour
 const evaluate = (overrides: Parameters<typeof baseEvaluationInput>[0] = {}, options: Parameters<typeof evaluateYieldSourcesCooperative>[1] = PACED) =>
   evaluateYieldSourcesCooperative(baseEvaluationInput(overrides), options);
 
+const coinYield = (overrides: Partial<ResolvedYield>) => coinA(resolvedYield(overrides));
+const evaluated = (result: Awaited<ReturnType<typeof evaluate>>, key: string) =>
+  result.evaluatedSources.find(source => source.sourceKey === key);
+
 describe("evaluateYieldSourcesCooperative", () => {
   const startSec = 1776729600;
 
@@ -359,7 +363,7 @@ describe("evaluateYieldSourcesCooperative", () => {
       historyRows("defillama:coin-a:base", 9, startSec),
     ]]);
     const missing = (await evaluate({
-      resolved: [coinA(resolvedYield({}))],
+      resolved: [coinYield({})],
       safetyScores: new Map(),
       sourceHistory,
     })).evaluatedSources[0];
@@ -374,7 +378,7 @@ describe("evaluateYieldSourcesCooperative", () => {
     expect(missing?.warnings).toContain("safety-unrated");
 
     const notRated = (await evaluate({
-      resolved: [coinA(resolvedYield({}))],
+      resolved: [coinYield({})],
       safetyScores: new Map([["coin-a", { score: 40, grade: "NR" }]]),
       sourceHistory,
     })).evaluatedSources[0];
@@ -391,7 +395,7 @@ describe("evaluateYieldSourcesCooperative", () => {
 
   it("keeps rows explicit NR when the identified compact safety snapshot is unavailable", async () => {
     const unavailable = (await evaluate({
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceRisk: {
           venueProtocol: "aave-v3",
           underlyingSafetyScore: 80,
@@ -406,7 +410,7 @@ describe("evaluateYieldSourcesCooperative", () => {
             missingCriticalEvidence: [],
           },
         },
-      }))],
+      })],
       safetySnapshotAvailable: false,
       safetyScores: new Map([["coin-a", { score: 80, grade: "B+" }]]),
     })).evaluatedSources[0];
@@ -435,23 +439,23 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("uses risk-adjusted utility for same-tier arbitration when a source-risk penalty is present", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:fragile",
           currentApy: 10,
           sourceRisk: { sourceRiskPenalty: 2.5 },
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "protocol-api:coin-a:clean",
           currentApy: 8,
           dataSource: "protocol-api",
           sourceRisk: null,
-        })),
+        }),
       ],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("protocol-api:coin-a:clean");
-    const fragile = result.evaluatedSources.find((source) => source.sourceKey === "defillama:coin-a:fragile");
-    const clean = result.evaluatedSources.find((source) => source.sourceKey === "protocol-api:coin-a:clean");
+    const fragile = evaluated(result, "defillama:coin-a:fragile");
+    const clean = evaluated(result, "protocol-api:coin-a:clean");
     expect(fragile?.sourceRisk).toMatchObject({ sourceRiskPenalty: 2.5 });
     expect(fragile?.sourceRiskPenalty).toBe(2.5);
     expect(clean?.sourceRiskPenalty).toBe(1.2);
@@ -461,22 +465,20 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("rejects discovered source that diverges >35% from canonical reference", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:native",
           currentApy: 5,
           dataSource: "defillama",
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "defillama-auto:coin-a:divergent",
           currentApy: 15,
           dataSource: "defillama-auto",
-        })),
+        }),
       ],
     });
 
-    const divergent = result.evaluatedSources.find(
-      (source) => source.sourceKey === "defillama-auto:coin-a:divergent",
-    );
+    const divergent = evaluated(result, "defillama-auto:coin-a:divergent");
     expect(result.divergenceFlags).toBe(1);
     expect(divergent).toMatchObject({
       rejected: true,
@@ -485,9 +487,9 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
   it("computes excessYield = apy30d - riskFreeRate for each source", async () => {
     const result = await evaluate({
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         currentApy: 6,
-      }))],
+      })],
     });
 
     expect(result.evaluatedSources[0]?.excessYield).toBeCloseTo(1.8, 6);
@@ -496,53 +498,51 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("keeps fixed-yield PT rows as alternatives when a holder-yield source exists", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "rate-derived",
           dataSource: "rate-derived",
           currentApy: 4,
           yieldType: "governance-set",
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "protocol-api:pendle:ethereum:0xpt",
           dataSource: "protocol-api",
           currentApy: 8,
           yieldSource: "Pendle fixed yield: Fixture PT-A",
           yieldType: "fixed-yield",
-        })),
+        }),
       ],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("rate-derived");
-    expect(result.evaluatedSources.find(
-      (source) => source.sourceKey === "protocol-api:pendle:ethereum:0xpt",
-    )?.yieldType).toBe("fixed-yield");
+    expect(evaluated(result, "protocol-api:pendle:ethereum:0xpt")?.yieldType).toBe("fixed-yield");
   });
 
   it("derives source-risk penalties from measured fields before same-tier arbitration", async () => {
     const result = await evaluate({
       startSec,
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "protocol-api:coin-a:fragile",
           currentApy: 10,
           apyReward: 9,
           sourceTvlUsd: 1_000,
           dataSource: "protocol-api",
           sourceObservedAt: startSec - 7 * 60 * 60,
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "protocol-api:coin-a:clean",
           currentApy: 8,
           dataSource: "protocol-api",
           sourceTvlUsd: 10_000_000,
-        })),
+        }),
       ],
       stablecoinSupplyById: new Map([["coin-a", 10_000_000]]),
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("protocol-api:coin-a:clean");
-    const fragile = result.evaluatedSources.find((source) => source.sourceKey === "protocol-api:coin-a:fragile");
-    const clean = result.evaluatedSources.find((source) => source.sourceKey === "protocol-api:coin-a:clean");
+    const fragile = evaluated(result, "protocol-api:coin-a:fragile");
+    const clean = evaluated(result, "protocol-api:coin-a:clean");
     expect(fragile?.sourceRiskPenalty).toBeGreaterThan(clean?.sourceRiskPenalty ?? 0);
     expect(clean?.sourceRiskAdjustedUtility).toBeGreaterThan(fragile?.sourceRiskAdjustedUtility ?? 0);
   });
@@ -558,14 +558,14 @@ describe("evaluateYieldSourcesCooperative", () => {
         fallbackMode: null,
       },
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:stale",
           sourceObservedAt: undefined,
-        })),
+        }),
       ],
     });
 
-    const stale = result.evaluatedSources.find((source) => source.sourceKey === "defillama:coin-a:stale");
+    const stale = evaluated(result, "defillama:coin-a:stale");
     expect(stale).toMatchObject({
       sourceObservedAt: null,
       sourceFreshness: "stale",
@@ -587,14 +587,14 @@ describe("evaluateYieldSourcesCooperative", () => {
         fallbackMode: null,
       },
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:row-stale",
           sourceObservedAt: rowObservedAt,
-        })),
+        }),
       ],
     });
 
-    const stale = result.evaluatedSources.find((source) => source.sourceKey === "defillama:coin-a:row-stale");
+    const stale = evaluated(result, "defillama:coin-a:row-stale");
     expect(stale?.sourceObservedAt).toBe(rowObservedAt);
     expect(stale?.sourceRiskPenalty).toBeGreaterThan(1);
   });
@@ -603,12 +603,12 @@ describe("evaluateYieldSourcesCooperative", () => {
     const result = await evaluate({
       startSec,
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "onchain:coin-a",
           dataSource: "onchain",
           sourceObservedAt: startSec,
           comparisonAnchorObservedAt: startSec - 15 * 86400,
-        })),
+        }),
       ],
     });
 
@@ -620,13 +620,13 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("penalizes reward-heavy rows when reward APY exceeds current APY", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "protocol-api:coin-a:reward-heavy",
           currentApy: 8,
           apyBase: -4,
           apyReward: 12,
           dataSource: "protocol-api",
-        })),
+        }),
       ],
     });
 
@@ -637,15 +637,15 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("keeps APY-first ordering for same-tier candidates when source-risk is missing", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:lower",
           currentApy: 7,
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "protocol-api:coin-a:higher",
           currentApy: 8,
           dataSource: "protocol-api",
-        })),
+        }),
       ],
     });
 
@@ -655,25 +655,23 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("keeps a curated native row ahead of a lower external lending opportunity", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:native",
           currentApy: 4.5,
           dataSource: "defillama",
           yieldType: "lending-vault",
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "protocol-api:coin-a:opportunity",
           currentApy: 2.2,
           dataSource: "protocol-api",
           yieldType: "lending-opportunity",
-        })),
+        }),
       ],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("defillama:coin-a:native");
-    expect(result.evaluatedSources.find(
-      (source) => source.sourceKey === "protocol-api:coin-a:opportunity",
-    )).toMatchObject({
+    expect(evaluated(result, "protocol-api:coin-a:opportunity")).toMatchObject({
       evidenceClass: "discovered-observation",
       confidenceTier: "discovered",
     });
@@ -682,25 +680,25 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("prefers a non-fixed-yield holder row over a fixed-yield market for the same coin", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "protocol-api:pendle:ethereum:0xpool",
           yieldSource: "Pendle fixed yield: A",
           yieldType: "fixed-yield",
           currentApy: 12,
           dataSource: "protocol-api",
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "protocol-api:coin-a:holder",
           yieldSource: "Holder row",
           yieldType: "lending-vault",
           currentApy: 5,
           dataSource: "protocol-api",
-        })),
+        }),
       ],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("protocol-api:coin-a:holder");
-    expect(result.evaluatedSources.find((source) => source.sourceKey === "protocol-api:pendle:ethereum:0xpool"))
+    expect(evaluated(result, "protocol-api:pendle:ethereum:0xpool"))
       .toMatchObject({
         yieldType: "fixed-yield",
         currentApy: 12,
@@ -712,10 +710,10 @@ describe("evaluateYieldSourcesCooperative", () => {
       startSec,
       sevenDaysAgoSec: startSec - 7 * 86400,
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:base",
           sourceTvlUsd: 2_500_000,
-        })),
+        }),
       ],
       stablecoinSupplyById: new Map([["coin-a", 10_000_000]]),
       sourceHistory: new Map([
@@ -764,7 +762,7 @@ describe("evaluateYieldSourcesCooperative", () => {
       startSec,
       sevenDaysAgoSec: startSec - 7 * 86400,
       resolved: [
-        coinA(resolvedYield({ sourceKey: "defillama:coin-a:base" })),
+        coinYield({ sourceKey: "defillama:coin-a:base" }),
       ],
       sourceHistory: new Map([[buildHistoryKey("coin-a", "defillama:coin-a:base"), historyRows]]),
     });
@@ -776,26 +774,26 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("keeps a fresh direct observation ahead of a deterministic modeled proxy", async () => {
     const result = await evaluate({
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "rate-derived:coin-a",
           currentApy: 5,
           dataSource: "rate-derived",
           sourceRisk: { sourceRiskPenalty: 2.5 },
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "defillama:coin-a:high",
           currentApy: 20,
-        })),
+        }),
       ],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("defillama:coin-a:high");
-    expect(result.evaluatedSources.find((source) => source.sourceKey === "rate-derived:coin-a")).toMatchObject({
+    expect(evaluated(result, "rate-derived:coin-a")).toMatchObject({
       calculationMode: "benchmark-model",
       evidenceClass: "modeled-proxy",
       scoreQualification: "estimated",
     });
-    expect(result.evaluatedSources.find((source) => source.sourceKey === "defillama:coin-a:high")).toMatchObject({
+    expect(evaluated(result, "defillama:coin-a:high")).toMatchObject({
       calculationMode: "market-api",
       evidenceClass: "curated-observation",
     });
@@ -805,22 +803,22 @@ describe("evaluateYieldSourcesCooperative", () => {
     const result = await evaluate({
       startSec,
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "rate-derived:coin-a",
           dataSource: "rate-derived",
           currentApy: 12,
           sourceObservedAt: startSec - 49 * 60 * 60,
-        })),
-        coinA(resolvedYield({
+        }),
+        coinYield({
           sourceKey: "defillama:coin-a:fresh",
           currentApy: 5,
           sourceObservedAt: startSec - 60,
-        })),
+        }),
       ],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("defillama:coin-a:fresh");
-    expect(result.evaluatedSources.find((source) => source.sourceKey === "rate-derived:coin-a")).toMatchObject({
+    expect(evaluated(result, "rate-derived:coin-a")).toMatchObject({
       rejected: true,
       sourceFreshness: "stale",
       scoreQualified: false,
@@ -833,11 +831,11 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("publishes stale no-alternative observations only as unscored last-known context", async () => {
     const result = await evaluate({
       startSec,
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceKey: "rate-derived:coin-a",
         dataSource: "rate-derived",
         sourceObservedAt: startSec - 49 * 60 * 60,
-      }))],
+      })],
     });
 
     expect(result.bestSourceKeyByCoin.get("coin-a")).toBe("rate-derived:coin-a");
@@ -1097,10 +1095,10 @@ describe("evaluateYieldSourcesCooperative", () => {
     const result = await evaluate({
       startSec,
       resolved: [
-        coinA(resolvedYield({
+        coinYield({
           sourceKey: "defillama:coin-a:now",
           sourceObservedAt: startSec,
-        })),
+        }),
       ],
       prevBestSourceKeyByCoin: new Map([["coin-a", "defillama:coin-a:gone"]]),
       sourceSwitchCount30dByCoin: new Map([["coin-a", 4]]),
@@ -1122,18 +1120,18 @@ describe("evaluateYieldSourcesCooperative", () => {
       const result = await evaluate({
         startSec,
         resolved: [
-          coinA(resolvedYield({
+          coinYield({
             sourceKey: "protocol-api:venue:ethereum:0xa",
             dataSource: "protocol-api",
             currentApy: 5,
             sourceTvlUsd: 1_000_000,
-          })),
-          coinA(resolvedYield({
+          }),
+          coinYield({
             sourceKey: "protocol-api:venue:ethereum:0xb",
             dataSource: "protocol-api",
             currentApy: 5.02,
             sourceTvlUsd: 1_000_000,
-          })),
+          }),
         ],
         prevBestSourceKeyByCoin: new Map([["coin-a", "protocol-api:venue:ethereum:0xa"]]),
         sourceSwitchCount30dByCoin: new Map([["coin-a", prior]]),
@@ -1155,7 +1153,7 @@ describe("evaluateYieldSourcesCooperative", () => {
   it("breaks exact arbitration ties deterministically and antisymmetrically", async () => {
     const run = async (keys: [string, string]) =>
       await evaluate({
-        resolved: keys.map((sourceKey) => (coinA(resolvedYield({ sourceKey, currentApy: 5, sourceTvlUsd: 1_000_000 })))),
+        resolved: keys.map((sourceKey) => (coinYield({ sourceKey, currentApy: 5, sourceTvlUsd: 1_000_000 }))),
       });
 
     const forward = await run(["defillama:coin-a:alpha", "defillama:coin-a:beta"]);
@@ -1260,11 +1258,11 @@ describe("evaluateYieldSourcesCooperative", () => {
     expect(eurRow?.warnings).toContain("reference-benchmark-degraded");
 
     const usdRow = await run([
-      coinA(resolvedYield({
+      coinYield({
         sourceKey: "defillama:coin-a:main",
         sourceObservedAt: startSec,
         dataSource: "defillama",
-      })),
+      }),
     ]);
     // The row's own benchmark is judged against its own key's record bound.
     expect(usdRow).toMatchObject({
@@ -1284,11 +1282,11 @@ describe("opportunity-level risk (yield v8.32)", () => {
   it("scores a reviewed blue-chip lending opportunity at the underlying safety", async () => {
     const [source] = (await evaluate({
       startSec,
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceKey: "defillama:coin-a:aave",
         project: "aave-v3",
         yieldType: "lending-opportunity",
-      }))],
+      })],
       sourceHistory: new Map([
         [buildHistoryKey("coin-a", "defillama:coin-a:aave"), historyRows("defillama:coin-a:aave", 9, startSec)],
       ]),
@@ -1320,11 +1318,11 @@ describe("opportunity-level risk (yield v8.32)", () => {
 
   it("deducts opportunity safety for a reviewed higher-risk venue without touching the underlying input", async () => {
     const [source] = (await evaluate({
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceKey: "defillama:coin-a:clearpool",
         project: "clearpool",
         yieldType: "lending-opportunity",
-      }))],
+      })],
     })).evaluatedSources;
 
     expect(source?.safetyProvenance).toBe("opportunity-safety");
@@ -1340,11 +1338,11 @@ describe("opportunity-level risk (yield v8.32)", () => {
 
   it("keeps an unreviewed opportunity published as NR", async () => {
     const [source] = (await evaluate({
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceKey: "defillama:coin-a:obscure",
         project: "obscure-unreviewed-venue",
         yieldType: "lending-opportunity",
-      }))],
+      })],
     })).evaluatedSources;
 
     expect(source).toMatchObject({
@@ -1365,12 +1363,12 @@ describe("opportunity-level risk (yield v8.32)", () => {
 
   it("keeps an opportunity published as NR when market size is unavailable", async () => {
     const [source] = (await evaluate({
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceKey: "defillama:coin-a:aave",
         project: "aave-v3",
         yieldType: "lending-opportunity",
         sourceTvlUsd: null,
-      }))],
+      })],
     })).evaluatedSources;
 
     expect(source).toMatchObject({
@@ -1386,11 +1384,11 @@ describe("opportunity-level risk (yield v8.32)", () => {
   it("leaves holder yield untouched by opportunity evidence requirements", async () => {
     const [source] = (await evaluate({
       startSec,
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
         sourceKey: "defillama:coin-a:holder",
         project: "obscure-unreviewed-venue",
         yieldType: "lending-vault",
-      }))],
+      })],
       sourceHistory: new Map([[
         buildHistoryKey("coin-a", "defillama:coin-a:holder"),
         historyRows("defillama:coin-a:holder", 9, startSec),
@@ -1438,14 +1436,14 @@ describe("opportunity-level risk (yield v8.32)", () => {
     const sourceKey = "royco-dawn:ethereum:0xmarket:junior";
     const [source] = (await evaluate({
       startSec,
-      resolved: [coinA(resolvedYield({
+      resolved: [coinYield({
       sourceKey, currentApy: 9, apyBase: 9, sourceObservedAt: startSec,
       dataSource: "protocol-api", yieldType: "structured-tranche",
       sourceRisk: {
         trancheSide: "junior", venueProtocol: "royco-dawn",
         venueRiskWeighted: 3, marketStatus, marketTvlUsd: 2_000_000,
       },
-      }))],
+      })],
       sourceHistory: new Map([[buildHistoryKey("coin-a", sourceKey), historyRows(sourceKey, 9, startSec)]]),
     })).evaluatedSources;
     expect(source).toMatchObject({
@@ -1471,13 +1469,13 @@ describe("source eligibility and unavailable score inputs", () => {
         currentApy: 5,
         sourceObservedAt: freshness === "unknown" ? null : input.startSec - (freshness === "stale" ? 86400 : 0),
         })),
-        coinA(resolvedYield({
+        coinYield({
         sourceKey: discoveredKey,
         dataSource: "defillama-auto",
         yieldType: "lending-opportunity",
         project: "aave-v3",
         currentApy: 12,
-        })),
+        }),
       ],
     });
     const discovered = result.evaluatedSources.find((row) => row.sourceKey === discoveredKey);
@@ -1490,7 +1488,7 @@ describe("source eligibility and unavailable score inputs", () => {
     const startSec = 1776729600;
     const sourceKey = "defillama:coin-a:base";
     const result = await evaluate({
-      resolved: [coinA(resolvedYield({ currentApy: 5 }))],
+      resolved: [coinYield({ currentApy: 5 })],
       sourceHistory: new Map([[buildHistoryKey("coin-a", sourceKey), historyRows(sourceKey, 1, startSec, 4)]]),
     });
     const row = result.evaluatedSources[0];
@@ -1511,7 +1509,7 @@ describe("source eligibility and unavailable score inputs", () => {
 
   it("keeps a source without measured variance published but unscored", async () => {
     const result = await evaluate({
-      resolved: [coinA(resolvedYield({}))],
+      resolved: [coinYield({})],
     });
     expect(result.evaluatedSources[0]).toMatchObject({
       rejected: false,
@@ -1636,10 +1634,10 @@ describe("current anchor-only resolution", () => {
   it.each(["onchain", "protocol-api"] as const)("excludes %s re-anchor seeds before statistics and arbitration", async (dataSource) => {
     const input = baseEvaluationInput();
     const sourceKey = `${dataSource}:coin-a:nav`;
-    const seed = coinA(resolvedYield({
+    const seed = coinYield({
     observationKind: "anchor-only", dataSource, sourceKey,
     currentApy: 0, apyBase: null, exchangeRate: 1.1,
-    }));
+    });
     input.resolved = [seed];
     input.sourceHistory.set(buildHistoryKey("coin-a", sourceKey), [
       { ...historyLegacyRow(input.startSec - DAY_SECONDS), stablecoin_id: "coin-a", source_key: sourceKey, apy: 6 },
@@ -1650,7 +1648,7 @@ describe("current anchor-only resolution", () => {
     expect(anchorOnly.medianApy).toBeNull();
     expect(anchorOnly.rowsRejected).toBe(0);
 
-    const measured = coinA(resolvedYield({ currentApy: 4, apyBase: 4 }));
+    const measured = coinYield({ currentApy: 4, apyBase: 4 });
     input.resolved = [seed, measured];
     const withAlternative = await evaluateYieldSourcesCooperative(input, PACED);
     expect(withAlternative.evaluatedSources).toHaveLength(1);
