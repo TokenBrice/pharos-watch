@@ -7,7 +7,6 @@ import { observeErc4626InstantExit } from "../exit-execution/erc4626-instant";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
 import { evaluateV9Exit, projectV9ExitEvaluationRoute, selectV9ExitStressRequest, resolveV9ExitCapacityAtRequest } from "@shared/lib/safety-score-v9/exit";
 import { admitExitExecutionCertificate, exitExecutionInputGenerationId, exitExecutionReviewDigest, resolveExitExecutionBoundPoint } from "@shared/lib/safety-score-v9/exit-execution";
-import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { loadV9CandidateMethodologyPolicy, loadV9MethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { getRedemptionBackstopConfig, validateRedemptionOutputIdentity } from "@shared/lib/redemption-backstops";
 import { RedemptionBackstopConfigSchema } from "@shared/lib/redemption-backstop-configs/schema";
@@ -36,7 +35,7 @@ const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidi
 const initialState = { ...state };
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}` as `0x${string}`;
 vi.mock("@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", () => ({
-  default: { schemaVersion: 1, get reviews() { return [review]; } },
+  default: { schemaVersion: 1, get reviews() { return [review, chfReview]; } },
 }));
 vi.mock("../evm-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof EvmRpcModule>()),
@@ -127,6 +126,7 @@ const review: ExitExecutionModelReview = {
     codeSha256: sha256Hex("0x6000"), multicallCodeSha256: sha256Hex("0x6000"), balanceStorage: { slot: word(1n), keyOrder: "account-slot" },
     maxFunctions: "binding", unrestrictedGateSelectors: [], pausedSelector: toFunctionSelector("paused()") },
 };
+const chfReview = { ...review, identity: { ...review.identity, assetId: "svzchf-frankencoin", outputAssetKeys: ["zchf-frankencoin"] } };
 const inputReference: ExitExecutionCertificate["inputReference"] = { assetKey: "fixture-vault", deployment: review.identity.deployment, rawUnits: "0", decimals: 6,
   unitValueUsd: 1, expectedUnitValueUsd: 1, sourceId: "observed-price", sourceGenerationId: "fixture-price", observedAtSec: CLOCK };
 const outputReference = { ...inputReference, assetKey: "fixture-underlying", deployment: `ethereum:${TOKEN}` };
@@ -144,39 +144,42 @@ const observeRoutes = (patch: Partial<Parameters<typeof observeReviewedExitExecu
     ...patch,
   });
 
-function makeEurEnv(
+function makeFxEnv(
   clockSec: number,
-  eurFxSec: number,
+  fxSec: number,
   opts: {
-    tokenQuoteSec?: number; vaultPrice?: number | null; vaultPriceObservedAt?: number | null;
+    chf?: boolean; tokenQuoteSec?: number; vaultPrice?: number | null; vaultPriceObservedAt?: number | null;
     underlyingPrice?: number; fxRate?: number; cacheAgeSec?: number; db?: D1Database;
   } = {},
 ) {
+  const peg = opts.chf ? "peggedCHF" : "peggedEUR";
+  const model = opts.chf ? chfReview : review;
+  const { assetId, outputAssetKeys } = model.identity;
   const rate = opts.fxRate ?? 1.15;
   const cache: StablecoinsCacheLoadOk = {
     kind: "ok", updatedAt: clockSec - (opts.cacheAgeSec ?? 30),
     payload: { peggedAssets: [
       makeAsset({
-        id: "fixture-vault",
+        id: assetId,
         price: opts.vaultPrice ?? null,
         priceSource: opts.vaultPrice == null ? null : "coingecko",
         priceObservedAt: opts.vaultPriceObservedAt ?? null,
       }),
       makeAsset({
-        id: "fixture-underlying", pegType: "peggedEUR", price: opts.underlyingPrice ?? rate,
+        id: outputAssetKeys[0]!, pegType: peg, price: opts.underlyingPrice ?? rate,
         priceSource: "coingecko", priceObservedAt: opts.tokenQuoteSec ?? clockSec - 60,
       }),
     ] },
   };
   const fxRateState: FxRateState = {
-    rates: { peggedEUR: rate }, usableSyncAt: clockSec - 20, usableAgeSec: 20, mode: "live",
-    sourceUpdatedAtByPeg: { peggedEUR: eurFxSec }, sourceModeByPeg: { peggedEUR: "live" },
-    sourceCadenceByPeg: { peggedEUR: "intraday" }, sourceDateByPeg: { peggedEUR: new Date(eurFxSec * 1000).toISOString().slice(0, 10) },
+    rates: { [peg]: rate }, usableSyncAt: clockSec - 20, usableAgeSec: 20, mode: "live",
+    sourceUpdatedAtByPeg: { [peg]: fxSec }, sourceModeByPeg: { [peg]: "live" },
+    sourceCadenceByPeg: { [peg]: "intraday" }, sourceDateByPeg: { [peg]: new Date(fxSec * 1000).toISOString().slice(0, 10) },
     sourceLastSuccessAtBySource: {}, metadataIdentity: "verified", consecutiveFallbackRuns: 0,
   };
   return {
-    assetId: "fixture-vault", circulatingUsd: 210_000_000, clockSec,
-    ...(opts.db ? { db: opts.db } : {}), stablecoinsCache: cache, fxRateState, reviews: [review],
+    assetId, circulatingUsd: 210_000_000, clockSec,
+    ...(opts.db ? { db: opts.db } : {}), stablecoinsCache: cache, fxRateState, reviews: [model],
   };
 }
 
@@ -187,11 +190,12 @@ function compileObservedRoute(
     redemptionMaxAgeSec?: number; withChainSupply?: boolean; withDynamicProfile?: boolean;
   } = {},
 ) {
+  const { assetId } = obs.executionCertificate!.identity;
   const clockSec = opts.clockSec ?? CLOCK;
   const updatedAt = opts.updatedAtSec ?? clockSec;
   const circulatingUsd = opts.circulatingUsd ?? 210_000_000;
   const base = makeV9FixedInput({
-    assetId: "fixture-vault", clockSec, includeDexObservations: false, includeDexCoverage: false,
+    assetId, clockSec, includeDexObservations: false, includeDexCoverage: false,
     aggregateCirculating: { peggedUSD: circulatingUsd },
     ...(opts.withChainSupply ? { chainSupplyByChain: { ethereum: {
       current: circulatingUsd, circulatingPrevDay: circulatingUsd,
@@ -203,7 +207,7 @@ function compileObservedRoute(
   draft.redemptionStale = false;
   draft.inputFreshness.redemptionBackstops = { updatedAt, ageSeconds: clockSec - updatedAt, stale: false };
   const row = makeSupplyFullRedemption({
-    stablecoinId: "fixture-vault", updatedAt,
+    stablecoinId: assetId, updatedAt,
     ...(opts.withDynamicProfile ? { capacityProfile: {
       immediateUsd: obs.executableUsd, eventualUsd: obs.executableUsd, scoringUsd: obs.executableUsd,
       scoringHorizon: "immediate", capacityProfileConfidence: "dynamic",
@@ -211,15 +215,15 @@ function compileObservedRoute(
     } } : {}),
   });
   if (!opts.withDynamicProfile) row.capacityProfile = { ...row.capacityProfile!, exitRouteObservations: [obs] };
-  draft.redemptionBackstopMap["fixture-vault"] = row;
+  draft.redemptionBackstopMap[assetId] = row;
   const fixed = rebuildFixed(draft);
-  const extension = makeV9Extension({ assetId: "fixture-vault", clockSec, registryFingerprint: fixed.registryFingerprint });
+  const extension = makeV9Extension({ assetId, clockSec, registryFingerprint: fixed.registryFingerprint });
   if (opts.redemptionMaxAgeSec != null) extension.routeFreshness.redemptionMaxAgeSec = opts.redemptionMaxAgeSec;
-  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, "fixture-vault");
+  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
   const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
   const route = asset.exitRoutes.find((entry) => entry.routeId === obs.routeId)!;
   const projected = projectV9ExitEvaluationRoute(route);
-  const evaluated = evaluateV9Exit({ assetId: "fixture-vault", clockSec, circulatingUsd, routes: [projected] }, loadV9CandidateMethodologyPolicy(clockSec));
+  const evaluated = evaluateV9Exit({ assetId, clockSec, circulatingUsd, routes: [projected] }, loadV9CandidateMethodologyPolicy(clockSec));
   return { asset, route, projected, evaluated };
 }
 
@@ -695,12 +699,30 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       priceLeg: expect.objectContaining({ leg: "output", observedAtSec: CLOCK }),
     }));
   });
+  it("admits svZCHF against CHF and withholds missing or stale references", async () => {
+    const call = makeFxEnv(CLOCK, CLOCK - 90, { chf: true, underlyingPrice: 1.14, fxRate: 1.2 });
+    const result = await observeReviewedExitExecutionRoutes(call);
+    expect(result.failures).toEqual([]);
+    const obs = result.observations[0]!;
+    expect(obs.executionCertificate!.points[0]!.outputs[0]).toMatchObject({
+      sourceId: "coingecko+fx-rates:peggedCHF", expectedUnitValueUsd: 1.2, observedAtSec: CLOCK - 90,
+    });
+    const { evaluated, projected } = compileObservedRoute(obs);
+    expect(evaluated.routes[0]?.included).toBe(true);
+    expect(projected.outputValueRetention).toBeCloseTo(0.95);
+    obs.executionCertificate!.points[0]!.outputs[0]!.sourceId = "coingecko";
+    expect(compileObservedRoute(obs).evaluated.routes[0]?.included).toBe(false);
+    for (const fxRateState of [null, makeFxEnv(CLOCK, CLOCK - 86400, { chf: true }).fxRateState]) {
+      expect((await observeReviewedExitExecutionRoutes({ ...call, fxRateState })).observations).toEqual([]);
+    }
+  });
+
   it("admits a full in-kind EUR vault receipt at a 3% market premium to a closed-session fixing", async () => {
     const clockSec = Date.parse("2026-10-04T12:00:00Z") / 1000;
     vi.setSystemTime(clockSec * 1000);
     state.blockTimestamp = clockSec;
     const db = { prepare() { throw new Error("preloaded price and FX state must not read D1"); } } as unknown as D1Database;
-    const call = makeEurEnv(clockSec, clockSec - 30, {
+    const call = makeFxEnv(clockSec, clockSec - 30, {
       tokenQuoteSec: clockSec, vaultPrice: 1.2, vaultPriceObservedAt: clockSec - 86_400,
       underlyingPrice: 1.236, fxRate: 1.2, cacheAgeSec: 60, db,
     });
@@ -730,15 +752,17 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       .toContainEqual(expect.objectContaining({ modelId: "erc4626-instant", reason: "execution-price-reference-unavailable", responsibility: "producer-failed" }));
   });
 
-  it.each(["admitted", "empty", "aliased", "stripped"] as const)("keeps EUR payout retention separate from execution cost (%s)", async (mode) => {
-    const payout = makeAsset({ id: "fixture-underlying", pegType: "peggedEUR", price: 0.99, priceSource: "coingecko", priceObservedAt: CLOCK });
+  it.each(["admitted", "empty", "aliased", "stripped", "CHF"] as const)("keeps FX payout retention separate from execution cost (%s)", async (mode) => {
+    const model = mode === "CHF" ? chfReview : review;
+    const payout = makeAsset({ id: model.identity.outputAssetKeys[0]!, pegType: mode === "CHF" ? "peggedCHF" : "peggedEUR", price: 0.99, priceSource: "coingecko", priceObservedAt: CLOCK });
     if (mode !== "empty") Object.assign(payout, { currentPeg: {
       pegReference: { valueUsd: 1.1, source: "fx", contributorCount: 1, asOf: CLOCK - 30 },
       referenceAdmission: { status: "admitted", reason: "live-reference", kind: "fx", source: "openExchangeRates",
         cadence: "intraday", referenceObservedAtSec: CLOCK - 30, quoteObservedAtSec: CLOCK,
-        decisionAtSec: CLOCK, budgetSec: 21_600, sessionOpenedAtSec: null, generation: "eur-fixture", policyVersion: 1 },
+        decisionAtSec: CLOCK, budgetSec: 21_600, sessionOpenedAtSec: null, generation: "fx-fixture", policyVersion: 1 },
     } });
     const produced = await observeRoutes({
+      assetId: model.identity.assetId, reviews: [model],
       stablecoinsCache: {
         kind: "ok", updatedAt: CLOCK,
         ...(mode === "aliased" ? { missingPriceObservedAtIds: new Set([payout.id]) } : {}),
@@ -755,9 +779,9 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       delete observation.outputUnitValueSourceId;
       delete observation.outputUnitValueObservedAt;
     }
-    const hasBasis = mode === "admitted";
+    const hasBasis = mode === "admitted" || mode === "CHF";
     const certificate = ExitExecutionCertificateSchema.parse(JSON.parse(JSON.stringify(observation.executionCertificate)));
-    const previousReviewDigest = domainDigest("safety-score-v10.exit-execution-review.v1", review);
+    const previousReviewDigest = exitExecutionReviewDigest(model);
     expect(certificate.reviewDigest).not.toBe(previousReviewDigest);
     expect(observation.routeId).toBe(`execution:${previousReviewDigest}`);
     const { asset, route, projected, evaluated } = compileObservedRoute(observation);
@@ -777,23 +801,23 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     const fxPrintSec = parseSec("2026-10-03T07:04:00Z");
     const evalSec = parseSec("2026-10-03T12:16:00Z");
     setClock(captureSec);
-    expect((await observeReviewedExitExecutionRoutes(makeEurEnv(captureSec, captureSec - 11_400))).failures).toEqual([]);
-    expect((await observeReviewedExitExecutionRoutes(makeEurEnv(captureSec, captureSec - 14_401))).failures)
+    expect((await observeReviewedExitExecutionRoutes(makeFxEnv(captureSec, captureSec - 11_400))).failures).toEqual([]);
+    expect((await observeReviewedExitExecutionRoutes(makeFxEnv(captureSec, captureSec - 14_401))).failures)
       .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 14_400 }) }));
-    expect((await observeReviewedExitExecutionRoutes(makeEurEnv(captureSec, captureSec - 60, { tokenQuoteSec: captureSec - 11_400 }))).failures)
+    expect((await observeReviewedExitExecutionRoutes(makeFxEnv(captureSec, captureSec - 60, { tokenQuoteSec: captureSec - 11_400 }))).failures)
       .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800, sourceId: "coingecko" }) }));
 
     const earlyClosureSec = parseSec("2026-10-03T00:00:00Z");
     setClock(earlyClosureSec);
-    expect((await observeReviewedExitExecutionRoutes(makeEurEnv(earlyClosureSec, parseSec("2026-10-02T20:50:00Z")))).failures)
+    expect((await observeReviewedExitExecutionRoutes(makeFxEnv(earlyClosureSec, parseSec("2026-10-02T20:50:00Z")))).failures)
       .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800 }) }));
     const weekdaySec = parseSec("2026-10-06T08:14:00Z");
     setClock(weekdaySec);
-    expect((await observeReviewedExitExecutionRoutes(makeEurEnv(weekdaySec, weekdaySec - 11_400))).failures)
+    expect((await observeReviewedExitExecutionRoutes(makeFxEnv(weekdaySec, weekdaySec - 11_400))).failures)
       .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800 }) }));
 
     setClock(captureSec);
-    const produced = await observeReviewedExitExecutionRoutes(makeEurEnv(captureSec, fxPrintSec));
+    const produced = await observeReviewedExitExecutionRoutes(makeFxEnv(captureSec, fxPrintSec));
     expect(produced.failures).toEqual([]);
     const evalEur = (obs: (typeof produced.observations)[number], atSec: number, updatedAtSec = captureSec) =>
       compileObservedRoute(obs, { clockSec: atSec, updatedAtSec, generationId: "redemption:fixture-eur-closure", redemptionMaxAgeSec: 21_600 });
@@ -804,23 +828,23 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
 
     const graceCaptureSec = parseSec("2026-10-04T20:18:54Z");
     setClock(graceCaptureSec);
-    const graceObs = (await observeReviewedExitExecutionRoutes(makeEurEnv(graceCaptureSec, parseSec("2026-10-04T19:05:27Z")))).observations[0]!;
+    const graceObs = (await observeReviewedExitExecutionRoutes(makeFxEnv(graceCaptureSec, parseSec("2026-10-04T19:05:27Z")))).observations[0]!;
     const withinGrace = evalEur(graceObs, parseSec("2026-10-05T00:17:44Z"), graceCaptureSec);
     expect(withinGrace.route).toMatchObject({ scoreEligible: true, status: { observationState: "known" }, output: { status: { observationState: "known" }, valuation: { freshness: { state: "current", maxAgeSec: 21_600 } } } });
     expect(withinGrace.evaluated.routes[0]?.included).toBe(true);
 
     const lateClosureCaptureSec = parseSec("2026-10-04T20:59:59Z");
     setClock(lateClosureCaptureSec);
-    const lateClosureObs = (await observeReviewedExitExecutionRoutes(makeEurEnv(lateClosureCaptureSec, parseSec("2026-10-04T20:00:00Z")))).observations[0]!;
+    const lateClosureObs = (await observeReviewedExitExecutionRoutes(makeFxEnv(lateClosureCaptureSec, parseSec("2026-10-04T20:00:00Z")))).observations[0]!;
     const pastGrace = evalEur(lateClosureObs, parseSec("2026-10-05T01:00:01Z"), lateClosureCaptureSec);
     expect(pastGrace.route).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
     expect(pastGrace.evaluated.routes[0]?.included).toBe(false);
 
     const postReopenCaptureSec = parseSec("2026-10-04T21:15:00Z");
     setClock(postReopenCaptureSec);
-    expect((await observeReviewedExitExecutionRoutes(makeEurEnv(postReopenCaptureSec, postReopenCaptureSec - 11_400))).failures)
+    expect((await observeReviewedExitExecutionRoutes(makeFxEnv(postReopenCaptureSec, postReopenCaptureSec - 11_400))).failures)
       .toContainEqual(expect.objectContaining({ reason: "execution-price-leg-stale:output", priceLeg: expect.objectContaining({ capturePriceMaxAgeSec: 10_800 }) }));
-    const postReopenObs = (await observeReviewedExitExecutionRoutes(makeEurEnv(postReopenCaptureSec, parseSec("2026-10-04T21:05:00Z")))).observations[0]!;
+    const postReopenObs = (await observeReviewedExitExecutionRoutes(makeFxEnv(postReopenCaptureSec, parseSec("2026-10-04T21:05:00Z")))).observations[0]!;
     const postReopenStale = evalEur(postReopenObs, parseSec("2026-10-05T02:05:01Z"), postReopenCaptureSec);
     expect(postReopenStale.route).toMatchObject({ scoreEligible: false, status: { observationState: "unsupported" } });
     expect(postReopenStale.evaluated.routes[0]?.included).toBe(false);
