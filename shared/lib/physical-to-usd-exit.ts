@@ -26,14 +26,6 @@ function businessDaysToSeconds(days: number, clockSec: number): number {
   return calendarDays * 86400;
 }
 
-/** Both dated boundaries include the entire UTC calendar day. */
-export function physicalReviewWindow(terms: Pick<PhysicalToUsdRoute, "reviewedAt" | "reviewExpiresAt">,
-  maxAgeSec = PHYSICAL_TO_USD_EXIT_POLICY.termsMaxAgeSec) {
-  const reviewed = Date.parse(`${terms.reviewedAt}T00:00:00Z`) / 1000;
-  const expires = Date.parse(`${terms.reviewExpiresAt}T23:59:59Z`) / 1000;
-  return { reviewed, expires, policyEnd: reviewed + maxAgeSec + 86_399 };
-}
-
 /** Terms and captured reference only: no quote, inventory or price-movement assumption. */
 export function evaluatePhysicalToUsdExit(
   terms: PhysicalToUsdRoute,
@@ -54,9 +46,10 @@ export function evaluatePhysicalToUsdExit(
   const rejected = (rejectionReason: string): PhysicalToUsdTrace => ({ ...base,
     lots: null, tokens: null, grossUsd: null, netUsd: null, costBps: null,
     minimumUsd: null, maximumSettlementSec: null, modelConfidence: branch === "best-effort-issuer-cash-out" || assumptions.length > 0 ? "low" : "medium", assumptions: [...new Set(assumptions)], rejectionReason });
-  const { reviewed, expires, policyEnd } = physicalReviewWindow(terms, policy.termsMaxAgeSec);
+  const reviewed = Date.parse(`${terms.reviewedAt}T00:00:00Z`) / 1000;
+  const expires = Date.parse(`${terms.reviewExpiresAt}T00:00:00Z`) / 1000;
   if (!Number.isFinite(reviewed) || !Number.isFinite(expires) || reviewed > clockSec || expires < reviewed ||
-      clockSec > Math.min(expires, policyEnd)) return rejected("physical-review-expired-or-invalid");
+      clockSec > Math.min(expires, reviewed + policy.termsMaxAgeSec)) return rejected("physical-review-expired-or-invalid");
   if (!terms.evidence.length) return rejected("physical-evidence-missing");
   if (!Number.isFinite(reference.usdPerTroyOunce) || reference.usdPerTroyOunce <= 0 ||
       !Number.isFinite(reference.observedAtSec) || reference.observedAtSec > clockSec ||

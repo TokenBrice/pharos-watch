@@ -820,11 +820,10 @@ export function adaptFraxBalanceSheet(
     }
 
     const candidateReconciledTotal = sourceTotal + candidateRecoveredUsd - candidateSentinelOffsetUsd;
-    const candidatePct = computeUnknownExposurePct(candidateRecoveredUsd, candidateReconciledTotal);
     if (
       candidateRecovered.size > 0 &&
       candidateReconciledTotal > 0 &&
-      candidatePct <= MAX_RECOVERED_EXPOSURE_PCT
+      computeUnknownExposurePct(candidateRecoveredUsd, candidateReconciledTotal) <= MAX_RECOVERED_EXPOSURE_PCT
     ) {
       for (const [row, entry] of candidateRecovered) admittedRecoveredRows.set(row, entry);
       admittedRecoveredUsd = candidateRecoveredUsd;

@@ -33,7 +33,6 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
-import { physicalReviewWindow } from "@shared/lib/physical-to-usd-exit";
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import reserveBoundFactRegistry from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import supplyAttributionRegistry from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
@@ -773,7 +772,9 @@ function enumerateProjections(
   for (const [assetId, config] of Object.entries(sources.redemptionConfigs ?? {})) {
     const review = config.physicalToUsd;
     if (!review) continue;
-    const { reviewed, expires, policyEnd } = physicalReviewWindow(review);
+    const reviewed = dateStartSec(review.reviewedAt);
+    const expires = dateStartSec(review.reviewExpiresAt);
+    const policyEnd = reviewed + POLICY.semantic.exit.physicalToUsd.termsMaxAgeSec;
     projections.push({
       family: "physical-to-usd", assetId, scope: review.metal,
       source: `REDEMPTION_BACKSTOP_CONFIGS/${assetId}/physicalToUsd`,

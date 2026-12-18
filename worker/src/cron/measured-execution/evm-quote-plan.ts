@@ -195,12 +195,11 @@ export async function executeEvmQuotePlan<TPlan extends EvmQuotePlanItem, TOutco
 
           if (input.spec.adaptive.retryFailedCallsIndividually) {
             for (const call of calls) {
-              // Empty inner failures can reflect aggregate gas pressure. Revert data
-              // or an already isolated EVM failure is conclusive at this block.
+              // Aggregate gas pressure can surface as a wrapped revert with data.
+              // Only an isolated EVM failure is conclusive at this block.
               const result = resultsByLabel.get(call.label);
               if (result?.success || budgetStopReasonsByLabel.has(call.label)) continue;
-              if (!transportFailureLabels.has(call.label) &&
-                (result?.returnData !== "0x" || singletonLabels.has(call.label))) continue;
+              if (singletonLabels.has(call.label) && !transportFailureLabels.has(call.label)) continue;
               throwIfAborted(input.signal);
               const retry = await executeAdaptive([call]);
               for (const result of retry.results) resultsByLabel.set(result.label, result);

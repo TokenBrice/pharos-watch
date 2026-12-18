@@ -278,7 +278,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/physical-to-usd-exit.ts",
-      "sha256": "0f54f51acab317c65fe44aa207464145b3a670e6346b1db723178cb6cddf6708"
+      "sha256": "30031d9360ca84e006137f2802b635befe1a60eab05cde932229cc1addb5d002"
     },
     {
       "path": "shared/lib/pricing-source-policy.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-17-block-26649378-shock-coverage.json.gz"
     }
   ],
-  "digest": "2b251f01275a589397d351a420d2292d72e6ef98980099e9499891576633a9d4"
+  "digest": "3474f2fc8b5b1547338f5b7f57d6ff8c843639144354f7f6005c2ee5b2617dfb"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
