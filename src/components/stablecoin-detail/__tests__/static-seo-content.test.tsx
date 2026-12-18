@@ -192,8 +192,7 @@ describe("StablecoinDetailSeoContent", () => {
   ])("renders reviewed standing for %s", (id, expected) => {
     const { answer } = buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!).find((item) => item.question.endsWith("regulated?"))!;
     expect(answer).toMatch(expected);
-    const reviewed = id === "a7a5-old-vector" || id === "gusd-gemini" ? "Oct 7, 2026" : "Dec 18, 2026";
-    expect(answer).toContain(`Pharos's ${reviewed} GENIUS Act review`);
+    expect(answer).toContain("Pharos's Dec 18, 2026 GENIUS Act review");
     render(<p>{renderStablecoinFaqAnswer(answer)}</p>);
     expect(screen.getByRole("link").getAttribute("href")).toBe("/compliance/");
   });
@@ -290,10 +289,9 @@ describe("StablecoinDetailSeoContent", () => {
       for (const id of ["thbill-theo", "chfau-allunity", "usdpt-western-union", "rlusd-ripple"]) expect(qualified(id)).not.toMatch(/same-day|multiple days/);
 
       const usdz = getRedeemAnswer({ ...issuerRoute, holderEligibility: "any-holder" }, undefined, TRACKED_META_BY_ID.get("usdz-anzen")!);
-      expect(usdz.answer).toContain("its SPCT pool held under one cent of USDC");
-      expect(usdz.answer).not.toMatch(/any holder can redeem|same-day/);
+      expect(usdz.answer).toBeUndefined();
       const usdzSafety = usdz.items.find((i) => i.question === "Is USDz safe?")!.answer;
-      expect(usdzSafety).toContain("its pool holds under one cent of USDC, so it cannot pay out");
+      expect(usdzSafety).toContain("is a frozen Pharos archive");
       expect(usdzSafety).not.toContain("any holder can use");
 
       const { items, answer } = getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get("usdgo-osl")!);

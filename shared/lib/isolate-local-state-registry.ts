@@ -56,6 +56,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "The runtime secret is authoritative; the non-extractable imported key is only a derived cache.",
   },
   {
+    sourcePath: "functions/lib/csp-inject.ts",
+    stateNames: ["cachedInventory"],
+    owner: "Pages HTML script nonce inventory",
+    kind: "cache",
+    resetOrTtl: "One validated inventory per Pages isolate, reset on deploy or isolate recycle. Failed reads retry.",
+    durableTruth: "The final export's __pharos_csp.json maps document digests to inline script offsets.",
+  },
+  {
     sourcePath: "functions/lib/request-attribution.ts",
     stateNames: ["siteDataRequestRecorder"],
     owner: "Pages site-data attribution",

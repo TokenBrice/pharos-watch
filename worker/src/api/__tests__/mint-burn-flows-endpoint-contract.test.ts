@@ -51,7 +51,7 @@ describe("handleMintBurnFlows contract tests", () => {
     expect(body).toHaveProperty("hourly");
     expect(Array.isArray(body.coins)).toBe(true);
     expect(body).not.toHaveProperty("stablecoinId");
-    expect(parsed.data?.publication).toMatchObject({ legsScope: "non-admitted", admittedCount: 119, pendingAdmissionCount: 11 });
+    expect(parsed.data?.publication).toMatchObject({ legsScope: "non-admitted", admittedCount: 118, pendingAdmissionCount: 11 });
     for (const stablecoinId of ["stt-silvertimes", "sofid-sofi", "usdx-axis", "pyusdx-moonpay"]) {
       const legs = parsed.data?.publication?.legs.filter((leg) => leg.stablecoinId === stablecoinId && leg.status === "pending-admission");
       expect(legs?.map((leg) => leg.chainId).sort()).toEqual(stablecoinId === "pyusdx-moonpay" ? ["arbitrum", "base", "ethereum"] : ["ethereum"]);

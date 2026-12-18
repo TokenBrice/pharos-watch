@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { runInNewContext } from "node:vm";
-import { addNonceToInlineScripts } from "@shared/lib/site-csp";
+import { addNonceToInlineScripts, htmlDigest } from "@shared/lib/site-csp";
 import { isSiteDataAllowedUiHostname } from "@shared/lib/site-data-lane";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { getHomepageDataBootstrapScript, getStablecoinDetailDataBootstrapScript } from "@/lib/data-bootstrap-script";
@@ -244,10 +244,11 @@ describe("document data bootstrap", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("executes the serialized route manifest as a plain nonced parser script", () => {
+  it("executes the serialized route manifest as a plain nonced parser script", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response('{"value":1}'));
     const script = getHomepageDataBootstrapScript();
-    const html = addNonceToInlineScripts(`<script id="bootstrap">${script}</script>`, "response-nonce");
+    const source = `<script id="bootstrap">${script}</script>`;
+    const html = await addNonceToInlineScripts(source, "response-nonce", { [await htmlDigest(source)]: [7] });
     expect(html).toContain('<script nonce="response-nonce" id="bootstrap">');
     runInNewContext(script, { window: browser, fetch: fetchSpy, setTimeout, clearTimeout, AbortController, DOMException, Date });
     expect(fetchSpy.mock.calls.map(([input]) => input)).toEqual([

@@ -3013,5 +3013,126 @@
         "dexPriceCheckExpiresAt": null
       }
     }
+  },
+  {
+    "id": "usdz-anzen",
+    "capturedAt": "2026-12-18T08:45:02.083Z",
+    "peggedAssetRow": {
+      "id": "usdz-anzen",
+      "name": "Anzen USDz",
+      "symbol": "USDz",
+      "geckoId": "anzen-usdz",
+      "pegType": "peggedUSD",
+      "pegMechanism": "fiat-backed",
+      "listingClass": "core-stablecoin",
+      "price": null,
+      "priceSource": "missing",
+      "priceConfidence": null,
+      "priceUpdatedAt": null,
+      "priceObservedAt": null,
+      "priceObservedAtMode": null,
+      "priceSyncedAt": null,
+      "consensusSources": [],
+      "agreeSources": [],
+      "supplySource": "defillama",
+      "supplyObservedAt": 1797375624,
+      "supplyRestored": true,
+      "supplyChainGuard": {
+        "reason": "supply-chain-dropout",
+        "status": "quarantined",
+        "quarantinedSince": 1797376539,
+        "concurrentGainUsd": 0,
+        "chains": [
+          {
+            "chainId": "base",
+            "chainLabel": "Base",
+            "listCurrentUsd": 1208151.572715314,
+            "baselineUsd": 6457568.726721044,
+            "baselineObservedAt": 1797375624,
+            "baselineSource": "state",
+            "resolution": "carried-baseline",
+            "observedAt": 1797375624
+          }
+        ]
+      },
+      "supplyChangeBaselines": {
+        "day": null,
+        "week": null
+      },
+      "circulating": {
+        "peggedUSD": 6730825.72737108
+      },
+      "circulatingPrevDay": {},
+      "circulatingPrevWeek": {},
+      "circulatingPrevMonth": {},
+      "chainCirculating": {
+        "Ethereum": {
+          "current": 145598.79517776894,
+          "circulatingPrevDay": 145598.79517776894,
+          "circulatingPrevWeek": 144920.80903116096,
+          "circulatingPrevMonth": 144961.75345515148
+        },
+        "Manta": {
+          "current": 90266.10455787231,
+          "circulatingPrevDay": 90266.10455787231,
+          "circulatingPrevWeek": 90266.10455787231,
+          "circulatingPrevMonth": 90266.10455787231
+        },
+        "Blast": {
+          "current": 0,
+          "circulatingPrevDay": 0,
+          "circulatingPrevWeek": 0,
+          "circulatingPrevMonth": 0
+        },
+        "Base": {
+          "current": null,
+          "circulatingPrevDay": 1208151.572715314,
+          "circulatingPrevWeek": 1208893.2934584029,
+          "circulatingPrevMonth": 1208852.3490344125
+        }
+      },
+      "chains": [
+        "Base",
+        "Ethereum",
+        "Manta",
+        "Blast"
+      ],
+      "contracts": [
+        {
+          "chain": "ethereum",
+          "address": "0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
+          "decimals": 18
+        },
+        {
+          "chain": "base",
+          "address": "0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938",
+          "decimals": 18
+        },
+        {
+          "chain": "arbitrum",
+          "address": "0x5018609ab477cc502e170a5accf5312b86a4b94f",
+          "decimals": 18
+        },
+        {
+          "chain": "blast",
+          "address": "0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6",
+          "decimals": 18
+        },
+        {
+          "chain": "manta",
+          "address": "0x73d23f3778a90be8846e172354a115543df2a7e4",
+          "decimals": 18
+        }
+      ],
+      "currentPeg": {
+        "currentDeviationBps": null,
+        "pegReference": null,
+        "pegReferenceUnavailable": false,
+        "currentPriceUnavailable": true,
+        "primaryTrust": "unusable",
+        "dexPriceCheck": null,
+        "dexPriceCheckExpiresAt": null
+      }
+    }
   }
 ]

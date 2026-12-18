@@ -38,6 +38,9 @@ binding = "CF_VERSION_METADATA"
 [[d1_databases]]
 binding = "DB"
 database_id = "8f3f54ca-e035-4cdf-9ec5-a4fbbe48b27a"
+[[r2_buckets]]
+binding = "PUBLIC_SNAPSHOT_ARCHIVE"
+bucket_name = "pharos-public-snapshot-archive"
 [[services]]
 binding = "HEAVY_EXECUTOR"
 service = "stablecoin-heavy"
@@ -138,6 +141,7 @@ describe("check-worker-wrangler-config", () => {
   it("rejects accepted-capture bucket ownership on public", () => {
     expect(evalCfg(`${VALID_CONFIG}\n[[r2_buckets]]\nbinding = "SAFETY_CAPTURE_ARCHIVE"\nbucket_name = "pharos-measurements"\n`).issues)
       .toContain("Public must not own the accepted Safety capture archive bucket binding.");
+    expect(evalHeavy(`${HEAVY_CONFIG}\n[[r2_buckets]]\nbinding = "PUBLIC_SNAPSHOT_ARCHIVE"\nbucket_name = "x"\n`).failed).toBe(true);
   });
 
   it("rejects the retired Workflow mode on public", () => {

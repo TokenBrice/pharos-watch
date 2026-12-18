@@ -581,15 +581,6 @@ const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDispl
       { label: "pinned Transmuter.sol", url: "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol" },
     ],
   },
-  "usdz-anzen": {
-    undated: true,
-    route: "the permissionless on-chain redeem() call that swaps USDz for USDC is unpaused, but its SPCT pool held under one cent of USDC at the Aug 12, 2026 review and again on Dec 17, 2026, so larger redemptions revert, and Anzen said it would cease all operations on Dec 15, 2026",
-    settlement: "No redemption of meaningful size can settle while the pool is unfunded.",
-    sources: [
-      { label: "USDz contract", url: "https://etherscan.io/address/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067#code" },
-    ],
-    riskFact: "its reviewed USDC redemption route is unpaused but its pool holds under one cent of USDC, so it cannot pay out",
-  },
 };
 
 const REDEMPTION_SETTLEMENT_SENTENCES: Record<RedemptionSettlementModel, string> = {

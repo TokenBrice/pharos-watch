@@ -22,8 +22,8 @@
           "label": "Telcoin eXYZ terms: Telcoin LLC issuer, reserves and redemption",
           "url": "https://www.telco.in/en/terms-of-use",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07",
-          "sourceDate": "2026-06-30"
+          "accessedAt": "2026-12-18",
+          "sourceDate": "2026-11-22"
         }
       ]
     },
@@ -38,7 +38,7 @@
     "reserveDisclosureUrl": "https://www.telco.in/en/terms-of-use",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
-    "notes": "Review on 2026-10-07: binding eXYZ terms identify Telcoin LLC as eMXN issuer and describe its U.S. Money Services Business registration, segregated fiat/currency-equivalent reserves and 1:1 redemption for eligible account holders, less fees. They explicitly exclude eUSD, issued by Telcoin Inc. (Telcoin Digital Asset Bank) under separate terms. The affiliate Nebraska DADI charter and eUSD GENIUS-related product plans do not establish an eMXN issuing pathway or approval. No public eMXN/Telcoin LLC GENIUS approval or official application was located in the scoped primary-source review. The Digital Cash page promises future monthly external attestations but no eMXN report was located on the reviewed pages. Expected GENIUS effective date remains January 18, 2027; MSB registration does not confer PPSI approval.",
+    "notes": "Review 2026-12-18: eXYZ terms reissued effective 2026-11-22 identify Telcoin LLC as eMXN issuer with U.S. MSB registration, segregated fiat/currency-equivalent reserves and conditional 1:1 redemption for eligible verified holders. eUSD (Telcoin Inc./Telcoin Digital Asset Bank) is separate; Nebraska DADI charter and eUSD GENIUS plans do not establish an eMXN pathway. No public eMXN/Telcoin LLC GENIUS approval or application located; no eMXN report despite future-attestation promise. GENIUS effective 2027-01-18; MSB registration is not PPSI approval.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3 GENIUS proposed rule",
@@ -77,8 +77,8 @@
         "label": "Telcoin eXYZ terms: Telcoin LLC issuer, reserves and redemption",
         "url": "https://www.telco.in/en/terms-of-use",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07",
-        "sourceDate": "2026-06-30"
+        "accessedAt": "2026-12-18",
+        "sourceDate": "2026-11-22"
       },
       {
         "label": "OCC digital-assets pending licensing applications",
@@ -179,6 +179,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

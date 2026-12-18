@@ -101,7 +101,7 @@ describe("mint/burn valuation completeness on real SQLite", () => {
     expect(computeGaugeScore(result.gaugeInputs)).toBeNull();
     expect(result).toMatchObject({ scoredMcapUsd: 0, partialValuationInputs: 0 });
   });
-  it.each([["usdz-anzen", "bridge_transfer"], ["ousd-origin-protocol", "protocol_internal"]] as const)("requires current %s receipts and hour revision through rollback", async (id, excludedClass) => {
+  it.each([["ousd-origin-protocol", "protocol_internal"]] as const)("requires current %s receipts and hour revision through rollback", async (id, excludedClass) => {
     const { db, sqlite } = await provenFixture();
     const end = Math.floor(NOW / HOUR) * HOUR;
     const config = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === id)!;
@@ -164,9 +164,9 @@ describe("mint/burn valuation completeness on real SQLite", () => {
     expect(await latestHour()).toMatchObject({ hourTs: hour, netFlowUsd: 200_000 });
     expect(await count()).toBe(1);
   });
-  it("keeps a verified USDz mint counted when its missing price is repaired", async () => {
+  it("keeps a verified mint counted when its missing price is repaired", async () => {
     const { db, sqlite } = fixtures.open();
-    const id = "usdz-anzen";
+    const id = "ousd-origin-protocol";
     const hour = Math.floor(NOW / HOUR) * HOUR - HOUR;
     const config = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === id)!;
     const mint = { ...event("mint", hour + 60, null, id), amount: 12_000_000, block_number: config.startBlock + 1 };

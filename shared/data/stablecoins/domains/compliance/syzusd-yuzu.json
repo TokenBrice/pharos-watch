@@ -28,8 +28,8 @@
           "label": "Yuzu Money platform terms",
           "url": "https://app.yuzu.money/terms",
           "sourceKind": "issuer-disclosure",
-          "sourceDate": "2026-04-15",
-          "accessedAt": "2026-10-07"
+          "sourceDate": "2026-11-17",
+          "accessedAt": "2026-12-18"
         },
         {
           "label": "GENIUS Act Public Law 119-27: statutory text",
@@ -46,7 +46,7 @@
     "issuerDomicile": "Georgia",
     "foreignExceptionStatus": "not-applicable",
     "daspOfferSaleStatus": "not-applicable",
-    "notes": "The legal issuer name is taken verbatim from platform terms and is identical to the yzUSD sibling row. syzUSD is the staking/yield wrapper, not a separate payment stablecoin. The issuer describes a Georgian FEZ VASP license; that claim is not independently confirmed here and is not U.S. PPSI approval, state qualification or foreign-exception registration. No authorization or exception is inherited from underlying yzUSD. This scope assessment does not exempt other securities, sanctions or consumer-law obligations.",
+    "notes": "The legal issuer name is taken verbatim from platform terms and is identical to the yzUSD sibling row. syzUSD is the staking/yield wrapper, not a separate payment stablecoin. The issuer describes a Georgian Kutaisi Free Industrial Zone (FIZ) VASP license; that claim is not independently confirmed here and is not U.S. PPSI approval, state qualification or foreign-exception registration. No authorization or exception is inherited from underlying yzUSD. This scope assessment does not exempt other securities, sanctions or consumer-law obligations.",
     "references": [
       {
         "label": "OCC GENIUS Act NPRM (Bulletin 2026-3)",
@@ -79,11 +79,11 @@
         "label": "Yuzu Money platform terms",
         "url": "https://app.yuzu.money/terms",
         "sourceKind": "issuer-disclosure",
-        "sourceDate": "2026-04-15",
-        "accessedAt": "2026-10-07"
+        "sourceDate": "2026-11-17",
+        "accessedAt": "2026-12-18"
       }
     ],
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

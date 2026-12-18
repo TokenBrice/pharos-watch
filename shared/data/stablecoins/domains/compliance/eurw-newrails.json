@@ -12,14 +12,15 @@
         "url": "https://www.lb.lt/en/sfi-financial-market-participants/newrails-uab"
       },
       {
-        "label": "Newrails EURW MiCA whitepaper (URL listed on the ESMA register; notification date 2026-01-08)",
-        "url": "https://www.newrails.xyz/docs/newrails-whitepaper-eurw.xhtml"
+        "label": "Newrails EURW white paper notified 2026-05-26",
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"
       },
       {
         "label": "ESMA interim EMT register: Newrails, UAB and Newrails EURW",
         "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-18"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

@@ -42,7 +42,7 @@
     "reserveDisclosureUrl": "https://attestation.solstice.finance/",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
-    "notes": "Re-verified 2026-10-07. issuerEntity changes from Solstice Foundation to USX Ltd because the current protocol whitepaper expressly identifies USX Ltd as the USX mint/redeem issuance vehicle; Foundation remains the governance body and platform contracting party. Domicile is unset: the BVI jurisdiction of Equinox Strategies Ltd or SLX Ltd cannot be transferred to USX Ltd. Although the current document URL contains Whitepaper 2.1, the fetched document identifies itself as May 2026/v2.0; the researcher's unsupported 2026-09-01 sourceDate is removed. The institutions page claims EU/EEA passporting and MiCA compliance, while terms restrict EEA/UK-directed services. ESMA OTHER.csv and the cited MiCA whitepaper concern SLX issued by SLX Ltd, not USX, and Title II notification is not token issuer authorization. No U.S. GENIUS authorization or registered foreign exception was located. The Accountable API returned reserve/liability data, supporting disclosure-hub presence; continuous proof-of-solvency data is not an independent monthly reserve attestation. No such monthly report was located.",
+    "notes": "The whitepaper names USX Ltd as the issuance vehicle. Solstice Foundation operates the platform. Institutional redemptions primarily return USDG. The Accountable dashboard provides continuous disclosure. No independent monthly reserve attestation was identified.",
     "references": [
       {
         "label": "GENIUS Act enacted text (Public Law 119-27): payment stablecoin and digital asset service provider definitions",
@@ -59,10 +59,10 @@
         "accessedAt": "2026-10-07"
       },
       {
-        "label": "OCC Digital Assets Licensing Applications tracker: nine pending applicants, none naming this issuer",
+        "label": "OCC digital asset licensing table, 15 pending applicants",
         "url": "https://www.occ.gov/topics/charters-and-licensing/digital-assets-licensing-applications/index-digital-assets-licensing-applications.html",
         "sourceKind": "federal-regulator",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-18"
       },
       {
         "label": "Solstice USX documentation: institutional minting and USDG redemption, DEX access for everyone else",
@@ -147,16 +147,15 @@
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "GENIUS Act enacted text, Public Law 119-27, including sections 2, 3, 18 and 20; reopened 2026-10-07",
-        "OCC GENIUS implementation proposed rule, 91 FR 10202, official PDF; reopened 2026-10-07",
-        "Federal Reserve GENIUS implementation proposed rule, 91 FR 61580, official GPO HTML extracted by direct fetch; reopened 2026-10-07",
-        "OCC pending digital-asset licensing applications table: nine listed applicants, no matching token issuer; reopened 2026-10-07 using a uniquely named browser tab after plain extraction omitted the table",
-        "Targeted indexed search for Solomon/Genesee Holdings/SOLOMON DAO, Piku Finance, USX Ltd/Solstice Foundation and XSY Foundation/YieldPoint across OCC, FDIC, Federal Reserve, NCUA, NYDFS and Treasury; 2026-10-07",
-        "Solstice USX documentation, current protocol whitepaper, platform terms, institutions page, SLX MiCA whitepaper and proof-of-solvency hub; reopened 2026-10-07"
+        "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-65.html",
+        "91 FR 67000 and 91 FR 82356",
+        "NYDFS virtual currency register and federal regulator searches",
+        "Solstice USX documentation, terms and whitepaper",
+        "OCC digital asset licensing table"
       ],
-      "summary": "As of 2026-10-07, no public GENIUS permitted-issuer approval, state qualification, official GENIUS application or OCC foreign-issuer registration naming USX Ltd or Solstice Foundation for USX was located in the sources checked. The OCC table covers pending digital-asset licensing applications, not an exhaustive GENIUS issuer register. Indexed searches and issuer silence do not establish that no unindexed or nonpublic filing exists. Foreign-exception status remains unknown; no inference of non-compliance is made.",
+      "summary": "No public GENIUS approval, state qualification, application, waiver, foreign registration or enforcement action was found for USX Ltd or Solstice Foundation for USX. The OCC table lists 15 pending digital asset applicants and does not cover all PPSI filings.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC GENIUS Act implementation proposed rule (91 FR 10202)",
@@ -173,14 +172,14 @@
           "accessedAt": "2026-10-07"
         },
         {
-          "label": "OCC Digital Assets Licensing Applications tracker: nine pending applicants, none naming this issuer",
+          "label": "OCC digital asset licensing table, 15 pending applicants",
           "url": "https://www.occ.gov/topics/charters-and-licensing/digital-assets-licensing-applications/index-digital-assets-licensing-applications.html",
           "sourceKind": "federal-regulator",
-          "accessedAt": "2026-10-07"
+          "accessedAt": "2026-12-18"
         }
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

@@ -46,7 +46,7 @@ describe("regime hubs", () => {
   const genius = renderToStaticMarkup(<GeniusActCompliancePage />);
 
   it("pins white papers, Dataset URNs and GENIUS pathway bands", () => {
-    for (const [id, url] of Object.entries({ eurq: "quantoz.com/resources", eurw: "whitepaper-eurw", eurcv: "2026/09/EURCV", usdcv: "2026/09/USDCV" })) {
+    for (const [id, url] of Object.entries({ eurq: "quantoz.com/resources", eurw: "Newrails%20EURW", eurcv: "2026/09/EURCV", usdcv: "2026/12/USDCV" })) {
       expect(/<a href="([^"]+)"[^>]*>White paper</.exec(mica.slice(mica.indexOf(`/stablecoin/${id}-`)))?.[1]).toContain(url);
     }
     for (const [slug, html] of [["mica", mica], ["genius-act", genius]]) {

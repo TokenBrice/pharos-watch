@@ -45,7 +45,7 @@
     "reserveDisclosurePresent": false,
     "redemptionPolicyPresent": false,
     "monthlyAttestationPresent": false,
-    "notes": "Hive documentation describes native protocol conversions into $1 worth of HIVE using a 3.5-day median price, with a haircut when the debt ratio reaches the documented threshold. This is a public protocol conversion policy, not a legal issuer's fixed monetary-value redemption policy. The decentralized network whitepaper describes witness consensus and protocol-created rewards rather than a corporate reserve or legal redemption obligor. No public GENIUS approval, state qualification, official application, issuer intent or foreign registration was located. The reviewed federal issuer implementation remains at proposed-rule stage; Treasury's effective SCRC procedural rule does not itself authorize HBD or make the Act effective.",
+    "notes": "Review 2026-12-18: Hive docs describe native conversions into $1 of HIVE using a 3.5-day median price, with a haircut if the debt ratio hits the threshold; this is a protocol policy, not a legal issuer's fixed-value redemption policy. Whitepaper describes witness consensus/protocol rewards, not a corporate reserve or redemption obligor. No public GENIUS approval, state qualification, application, issuer intent or foreign registration found. OCC issued its final rule 2026-10-23 and opened application/waiver intake 2026-12-14; the Act and reviewed framework are scheduled to become effective 2027-01-18 and do not authorize HBD.",
     "references": [
       {
         "label": "GENIUS Act: payment stablecoin definition and issuer limitation",
@@ -107,21 +107,29 @@
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-07",
         "sourceDate": "2020-09-28"
+      },
+      {
+        "label": "OCC final GENIUS rule (91 FR 67000)",
+        "url": "https://www.govinfo.gov/content/pkg/FR-2026-10-23/html/2026-21706.htm",
+        "sourceKind": "federal-register",
+        "sourceDate": "2026-10-23",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "OCC accepts GENIUS applications/waivers",
+        "url": "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-65.html",
+        "sourceKind": "federal-regulator",
+        "sourceDate": "2026-12-14",
+        "accessedAt": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "GENIUS Act enacted text and issuer/monetary-value definitions",
-        "OCC Bulletin 2026-3 and original full digital-assets pending-bank application table",
-        "Treasury April state-comparability proposal, August section 3 proposal, and September SCRC procedures",
-        "Federal Reserve September 2026 issuer/application proposals",
-        "Hive HBD overview and decentralized governance/issuance whitepaper",
-        "Exact token-name searches across OCC, FDIC, Federal Reserve, NCUA, NYDFS and Treasury public domains on 2026-10-07",
-        "Exact token-name searches across SEC, CFTC, FinCEN, OFAC and NYDFS public domains on 2026-10-07"
+        "OCC final rule (91 FR 67000), GENIUS page and Bulletin 2026-65; OCC pending table reopened 2026-12-18; SCRC/FDIC/Fed rules, Treasury NPRM and searches 2026-12-18: no HBD action."
       ],
-      "summary": "No token-specific public PPSI approval, GENIUS state qualification, regulator-published pending application, issuer GENIUS intent or registered foreign exception was located for HBD. No public action naming HBD was located in the searched U.S. regulator records. Public Hive materials describe consensus-driven conversion into HIVE and a haircut, without a named legal obligor redeeming fixed monetary value.",
+      "summary": "No token-specific PPSI approval, state qualification, pending application, issuer GENIUS intent or registered foreign exception was located for HBD as of 2026-12-18. No public action naming HBD appears in U.S. regulator records; Hive materials describe consensus conversion into HIVE and a haircut without a legal obligor redeeming fixed monetary value.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC Bulletin 2026-3: GENIUS Act proposed rule",
@@ -167,6 +175,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

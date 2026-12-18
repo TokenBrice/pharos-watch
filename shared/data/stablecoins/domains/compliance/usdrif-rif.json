@@ -1,0 +1,41 @@
+{
+  "id": "usdrif-rif",
+  "mica": {
+    "status": "out-of-scope",
+    "reviewedAt": "2026-12-18",
+    "references": [
+      {
+        "label": "RIF On Chain: 'fully decentralised protocol'; USDRIF '1:1 pegged to US Dollar guaranteed by the smart contract that creates it'; protocol 'governed by Money On Chain's MoC Token' (accessed 2026-12-18)",
+        "url": "https://rifonchain.com/"
+      },
+      {
+        "label": "RIF On Chain whitepaper (March 2026): USDRIF issued 'without relying on custodial reserves or centralized issuers'; Mimlabs provides development/stewardship and governance controls parameters, not day-to-day operations (accessed 2026-12-18)",
+        "url": "https://github.com/money-on-chain/stable-protocol-roc-v2/blob/master/doc/whitepaper.pdf"
+      },
+      {
+        "label": "RIF On Chain docs: 'RIF On Chain is a suite of smart contracts' providing a RIF-collateralized stablecoin (USDRIF); 'a network of cooperative smart contracts working together'; no legal issuer named (accessed 2026-12-18)",
+        "url": "https://docs.moneyonchain.com/rdoc-contract/integration-with-roc-platform/introduction-to-roc"
+      },
+      {
+        "label": "Money On Chain FAQ: 'Users interact directly with smart contracts rather than relying on centralized issuers or custodians' (accessed 2026-12-18)",
+        "url": "https://moneyonchain.com/protocol-faq/"
+      },
+      {
+        "label": "Money On Chain MOC governance: protocol decisions taken through on-chain staked MOC holder voting (accessed 2026-12-18)",
+        "url": "https://moneyonchain.com/vote-in-moc-governance/"
+      },
+      {
+        "label": "Money On Chain Terms/Disclaimer/Privacy Policy: MOC Investment Corp. (mimLABS) operates moneyonchain.com and facilitates access to the Open Source Software; system described as 'an autonomous system of smart contracts'; website material does 'not constitute an offer to sell' (accessed 2026-12-18)",
+        "url": "https://moneyonchain.com/privacy-policy/"
+      },
+      {
+        "label": "MiCA Regulation (EU) 2023/1114 recital 22: crypto-assets with no identifiable issuer fall outside Titles II, III and IV (accessed 2026-12-18)",
+        "url": "https://eur-lex.europa.eu/legal-content/en/TXT/?uri=CELEX%3A32023R1114"
+      },
+      {
+        "label": "ESMA MiCA Q&A 2552: crypto-assets with no identifiable issuer fall outside Title II white-paper scope (accessed 2026-12-18)",
+        "url": "https://www.esma.europa.eu/publications-data/questions-answers/2552"
+      }
+    ]
+  }
+}

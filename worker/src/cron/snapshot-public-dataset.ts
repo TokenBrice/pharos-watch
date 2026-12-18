@@ -235,8 +235,19 @@ async function loadExistingSnapshot(
   return runWithOverloadRetry(
     () =>
       db
-        .prepare("SELECT content_hash, byte_size, created_at FROM public_snapshots WHERE snapshot_date = ?")
-        .bind(snapshotDate)
+        .prepare(
+          `SELECT /* pharos:snapshot-public-dataset:existing */
+                  content_hash, byte_size, created_at
+             FROM (
+               SELECT content_hash, byte_size, created_at
+                 FROM public_snapshots WHERE snapshot_date = ?
+               UNION ALL
+               SELECT content_hash, byte_size, created_at
+                 FROM public_snapshot_archive WHERE snapshot_date = ?
+             )
+            LIMIT 1`,
+        )
+        .bind(snapshotDate, snapshotDate)
         .first<ExistingSnapshotRow>(),
     3,
     signal,

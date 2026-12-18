@@ -225,6 +225,7 @@ const PERMANENT_TABLE_CLOCKS = [
   ["dex_native_shadow_quotes_v2", "quoted_at", "stopped diagnostics; separately gated cleanup"],
   ["dex_meteora_dlmm_shadow_quotes", "quoted_at", "stopped diagnostics; separately gated cleanup"],
   ["mint_burn_scan_coverage", "accepted_at", "finalized scan proof; lossless compaction, no age delete"],
+  ["public_snapshot_archive", "archived_at", "public snapshot archive pointers"],
   ["public_snapshots", "created_at", "public snapshot archive"],
   ["safety_grade_history", "recorded_at", "legacy Safety history"],
   ["safety_score_history_v2", "recorded_at", "versioned Safety history"],

@@ -83,9 +83,10 @@ export const ATLAS_CELL_GUTTER = 2;
  * to 150.2 KB; q62 keeps them within the same budget. The listing-policy 2.0
  * freeze of FPI takes q62 (and q61) to 151.3 KB; q60 keeps it within the same budget.
  * Freezing pmUSD takes q60 to 150.5 KB; q59 keeps it within the same budget.
+ * Freezing USDz takes q59 to 150.65 KB; q58 keeps it within the same budget.
  */
 export const ATLAS_WEBP_OPTIONS = {
-  quality: 59,
+  quality: 58,
   alphaQuality: 80,
   effort: 6,
 } as const;

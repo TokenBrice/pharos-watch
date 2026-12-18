@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { uploadWorkerCatalogBlob } from "../build-data/generate-worker-stablecoin-catalog";
 import { createR2MeasurementsClient } from "../lib/r2-measurements-client";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -10,6 +11,13 @@ import { R2ObjectExistsError, SignedR2ObjectClient, type R2PutOptions } from "..
 import { publishSocialPreviews, runSocialPreviewPublisherCli } from "../maintenance/publish-social-previews";
 import { SOCIAL_PREVIEW_MAP_PATH } from "../lib/social-preview-build";
 import { SOCIAL_PREVIEW_BUCKET_NAME } from "../../shared/lib/social-preview-storage";
+import {
+  PUBLIC_SNAPSHOT_ARCHIVE_BUCKET,
+  buildPublicSnapshotArchiveManifest,
+  publicSnapshotArchiveManifestKey,
+  publicSnapshotArchiveObjectKey,
+} from "../../shared/lib/public-snapshot-archive";
+import { runPublicSnapshotOffloadCli } from "../maintenance/offload-public-snapshots";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { makeRoot, cleanup } = createTempRepoTracker("social-preview-publisher");
@@ -379,5 +387,160 @@ describe("permanent social preview publication", () => {
     renderMissing.mockResolvedValueOnce(new Map([[k1, Buffer.from("not-png")]]));
     await expect(publish({ execute: true, renderMissing })).rejects.toThrow("Invalid social preview PNG");
     expect(client.put).not.toHaveBeenCalled();
+  });
+});
+
+describe("public snapshot archive CLI", () => {
+  it("defaults delete-inline to dry-run and enforces execute gates", async () => {
+    let executed = false;
+    let out = "";
+    const d1 = {
+      queryRaw: (sql: string) => JSON.stringify([{
+        success: true,
+        results: sql.includes("JOIN public_snapshot_archive")
+          ? [{ snapshot_date: "2026-01-01", compressed_byte_size: 10 }]
+          : [],
+      }]),
+      executeStatements: () => {
+        executed = true;
+      },
+    };
+    await runPublicSnapshotOffloadCli(["delete-inline", "--date", "2026-01-01"], {
+      d1,
+      stdout: { write: (text: string) => { out += text; } },
+    });
+    expect([JSON.parse(out).dryRun, JSON.parse(out).candidateCount, executed])
+      .toEqual([true, 1, false]);
+    await expect(
+      runPublicSnapshotOffloadCli(["delete-inline", "--date", "2026-01-01", "--execute"], { d1 }),
+    ).rejects.toThrow("--confirm-reader-floor");
+  });
+
+  it("executes paced delete-inline batches with valid receipts", async () => {
+    const root = makeRoot();
+    const dates = Array.from({ length: 6 }, (_, index) => `2026-01-0${index + 1}`);
+    const sha = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
+    const objects = new Map<string, Buffer>();
+    const rows = dates.map((date) => {
+      const payload = JSON.stringify({ snapshotDate: date });
+      const gz = gzipSync(payload);
+      const compressedSha256 = sha(gz);
+      const base = {
+        snapshot_date: date,
+        methodology_versions: "{}",
+        content_hash: sha(payload),
+        byte_size: Buffer.byteLength(payload),
+        created_at: 1,
+        compressed_sha256: compressedSha256,
+        compressed_byte_size: gz.length,
+        object_key: publicSnapshotArchiveObjectKey(compressedSha256),
+      };
+      const { manifestJson } = buildPublicSnapshotArchiveManifest(base);
+      const row = { ...base, manifest_sha256: sha(manifestJson) };
+      objects.set(row.object_key, gz);
+      objects.set(publicSnapshotArchiveManifestKey(row.manifest_sha256), Buffer.from(manifestJson));
+      return { row, gz };
+    });
+    const candidates = rows.map(({ row }) => ({
+      snapshot_date: row.snapshot_date,
+      inline_methodology_versions: row.methodology_versions,
+      inline_content_hash: row.content_hash,
+      inline_byte_size: row.byte_size,
+      inline_created_at: row.created_at,
+      inline_stored_bytes: row.compressed_byte_size,
+      archive_methodology_versions: row.methodology_versions,
+      archive_content_hash: row.content_hash,
+      archive_byte_size: row.byte_size,
+      archive_created_at: row.created_at,
+      compressed_sha256: row.compressed_sha256,
+      compressed_byte_size: row.compressed_byte_size,
+      object_key: row.object_key,
+      manifest_sha256: row.manifest_sha256,
+    }));
+    const deleteStatements: string[] = [];
+    const d1 = {
+      queryRaw: (sql: string) => {
+        let results: unknown[] = [];
+        if (sql.includes("JOIN public_snapshot_archive")) {
+          results = candidates;
+        } else if (sql.includes("hex(payload_gz)")) {
+          const date = /snapshot_date = '([^']+)'/.exec(sql)?.[1];
+          const index = dates.indexOf(date ?? "");
+          if (index >= 0) {
+            const { row, gz } = rows[index]!;
+            results = [{
+              snapshot_date: row.snapshot_date,
+              payload_gz_hex: gz.toString("hex"),
+              methodology_versions: row.methodology_versions,
+              content_hash: row.content_hash,
+              byte_size: row.byte_size,
+              created_at: row.created_at,
+            }];
+          }
+        }
+        return JSON.stringify([{ success: true, results }]);
+      },
+      executeStatements: (statements: string[]) => {
+        deleteStatements.push(...statements);
+      },
+    };
+    const receipts = {
+      "lifecycle.json": {
+        schemaVersion: 1,
+        kind: "public-snapshot-archive-lifecycle",
+        bucket: PUBLIC_SNAPSHOT_ARCHIVE_BUCKET,
+        verifiedAt: new Date().toISOString(),
+        permanentPrefixes: ["pinned/public-snapshots/v1/", "manifests/"],
+      },
+      "reader-floor.json": {
+        schemaVersion: 1,
+        kind: "public-snapshot-reader-floor",
+        workerName: "stablecoin-api",
+        archiveReader: true,
+        versionId: "reader-v1",
+        deployedAt: new Date().toISOString(),
+      },
+      "restore.json": {
+        schemaVersion: 1,
+        kind: "public-snapshot-archive-restore",
+        parity: true,
+        restoredDates: dates,
+        verifiedAt: new Date().toISOString(),
+      },
+    };
+    for (const [name, value] of Object.entries(receipts)) {
+      writeFileSync(join(root, name), JSON.stringify(value));
+    }
+    let out = "";
+    const sleep = vi.fn(async (_ms: number) => {});
+    await runPublicSnapshotOffloadCli([
+      "delete-inline",
+      "--dates", dates.join(","),
+      "--reader-floor-receipt", join(root, "reader-floor.json"),
+      "--restore-receipt", join(root, "restore.json"),
+      "--lifecycle-receipt", join(root, "lifecycle.json"),
+      "--time-travel-bookmark", "bookmark-123",
+      "--confirm-reader-floor",
+      "--confirm-restore-parity",
+      "--confirm-time-travel",
+      "--execute",
+    ], {
+      d1,
+      r2: {
+        get: async (key: string) => objects.get(key) ?? null,
+        put: async () => undefined,
+      },
+      sleep,
+      now: () => new Date("2026-04-01T00:00:00Z"),
+      stdout: { write: (text: string) => { out += text; } },
+    });
+    const result = JSON.parse(out) as { deleted: string[]; batches: number; spacingMs: number };
+    expect(result.deleted).toEqual(dates);
+    expect([result.batches, result.spacingMs]).toEqual([2, 15_000]);
+    expect(sleep.mock.calls).toEqual([[15_000]]);
+    expect(deleteStatements).toHaveLength(2);
+    expect(deleteStatements[0]).toContain("'2026-01-05'");
+    expect(deleteStatements[0]).not.toContain("'2026-01-06'");
+    expect(deleteStatements[1]).toContain("'2026-01-06'");
   });
 });

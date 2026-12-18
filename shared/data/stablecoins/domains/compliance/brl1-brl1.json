@@ -5,7 +5,7 @@
     "tokenType": "EMT",
     "references": [
       {
-        "label": "Kraken EEA restrictions: BRL1 deposits and trading unavailable, notice updated September 30, 2026",
+        "label": "Kraken EEA restrictions: BRL1 deposits and trading unavailable, notice updated December 1, 2026",
         "url": "https://support.kraken.com/articles/where-is-kraken-licensed-or-regulated"
       },
       {
@@ -159,7 +159,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "BRL1 is issued against BRL funding, represented to maintain 1:1 BRL value and burned for redemption in BRL through consortium partners. Its payment and settlement use and fixed fiat redemption support the apparent payment-stablecoin classification; a BRL peg does not exclude the statutory national-currency definition.",
       "references": [

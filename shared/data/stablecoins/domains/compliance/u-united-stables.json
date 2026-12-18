@@ -28,8 +28,8 @@
           "label": "United Stables current terms: mint-user redemption policy",
           "url": "https://u.tech/resources/legal-policy/terms/",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07",
-          "sourceDate": "2026-07-27"
+          "accessedAt": "2026-12-18",
+          "sourceDate": "2026-11-16"
         }
       ]
     },
@@ -44,7 +44,7 @@
     "reserveDisclosureUrl": "https://u.tech/transparency/audit-report/",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": true,
-    "notes": "United Stables states $U has not obtained registration, authorization, or licensing under the GENIUS Act. Its active U.S./EU/Hong Kong geofencing and KYB restrictions are issuer distribution policy, not proof that the GENIUS statutory DASP prohibition is currently operative. The general DASP deadline is distinct from Act effectiveness and foreign lawful-order conditions. The monthly-report hub publishes independent accountant reports: the August 31 2026 reserves report has a Moore CPA Limited ISAE 3000 limited-assurance conclusion signed September 11 2026, not merely an issuer-signed reserve schedule. The conclusion has valuation/custody/credit/liquidity limitations and is not a finding of GENIUS-compliant reserve assets. Current July 27 terms permit issuer-selected cash or stablecoin redemption only for approved Mint Users. No U.S. authorization pathway or foreign exception is inferred from the report.",
+    "notes": "United Stables states $U has not obtained registration, authorization, or licensing under the GENIUS Act. Its active U.S./EU/Hong Kong geofencing and KYB restrictions are issuer distribution policy, not proof that the GENIUS statutory DASP prohibition is currently operative. The general DASP deadline is distinct from Act effectiveness and foreign lawful-order conditions. The monthly-report hub publishes independent accountant reports: the August 31 2026 reserves report has a Moore CPA Limited ISAE 3000 limited-assurance conclusion signed September 11 2026, not merely an issuer-signed reserve schedule. The conclusion has valuation/custody/credit/liquidity limitations and is not a finding of GENIUS-compliant reserve assets. Current November 16, 2026 terms permit issuer-selected cash or stablecoin redemption only for approved Mint Users. No U.S. authorization pathway or foreign exception is inferred from the report.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3 GENIUS proposed rule",
@@ -70,8 +70,8 @@
         "label": "United Stables current terms: mint-user redemption policy",
         "url": "https://u.tech/resources/legal-policy/terms/",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07",
-        "sourceDate": "2026-07-27"
+        "accessedAt": "2026-12-18",
+        "sourceDate": "2026-11-16"
       },
       {
         "label": "United Stables monthly independent assurance reports",
@@ -165,6 +165,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

@@ -3,9 +3,17 @@
   "genius": {
     "applicability": "apparent-payment-stablecoin",
     "applicabilityBasis": {
-      "summary": "Brale identifies SBC as a payments-focused USD stablecoin, issued by Brale in partnership with Stable Coin Inc., and redeemable 1:1 for US dollars. Its August reserve examination names Brale Inc."
+      "summary": "Brale issues SBC for payments and offers 1:1 dollar redemption.",
+      "references": [
+        {
+          "label": "Brale issuance FAQ",
+          "url": "https://brale.xyz/issuance",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-18"
+        }
+      ]
     },
-    "authorizationStatus": "no-public-authorization-found",
+    "authorizationStatus": "issuer-announced-intent",
     "issuerPathway": "unknown",
     "issuerEntity": "Brale Inc.",
     "issuerDomicile": "United States",
@@ -17,7 +25,7 @@
     "reserveDisclosureUrl": "https://brale.xyz/stablecoins/SBC",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": true,
-    "notes": "Reviewed October 7, 2026. Preserve Brale Inc. as the exact legal issuer string, consistent with Brale-issued sibling sidecars (MXNE, USDGLO and USTX). FinCEN MSB registration and state money-transmitter licensing or exemption are ordinary licenses and do not establish GENIUS PPSI approval or state qualification. Brale security disclosures state 45 US jurisdictions licensed or exempt and an EU regulatory application in progress, without a named EU authority or token-specific decision; generic alignment with emerging GENIUS frameworks does not establish a concrete GENIUS application. MCCPA examined reserves and circulation of 8,717,242 SBC as of August 31, 2026 and signed September 15; reserves comprise 8,141,977 cash/cash equivalents and 575,265 US government-backed debt. The SBC archive provides monthly reports. These disclosures establish public reporting, not statutory reserve compliance or authorization. Preserve unknown issuerPathway. GENIUS primary issuer rules remain pre-effective; the general DASP prohibition begins July 18, 2028 under the current timetable.",
+    "notes": "Brale says it is pursuing federal authorization to issue payment stablecoins under GENIUS. This issuer-wide statement leaves SBC filing status and the precise pathway unresolved.",
     "references": [
       {
         "label": "Brale SBC reserve disclosure",
@@ -85,21 +93,13 @@
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "OCC Bulletin 2026-3 proposed implementing rules",
-        "OCC pending digital-assets licensing application table (bounded list, not a complete PPSI register)",
-        "Federal Reserve September 24, 2026 implementing-rule proposal",
-        "FDIC April 7, 2026 GENIUS implementing-rule proposal",
-        "Treasury August 17, 2026 implementation proposal",
-        "September 30, 2026 State Stablecoin Regulatory Committee procedural interim final rule",
-        "FinCEN public enforcement-action index",
-        "Targeted official-domain searches for Brale / SBC / Stable Coin Inc. GENIUS/PPSI approvals, applications and enforcement",
-        "Brale terms, disclosures, SBC product page and security page",
-        "MCCPA August 2026 SBC reserve examination",
-        "Mississippi February 9, 2026 money-transmitter directory"
+        "Brale issuance FAQ and SBC page",
+        "OCC licensing table and Bulletin 2026-65",
+        "NYDFS directory"
       ],
-      "summary": "No token-specific PPSI approval, GENIUS state qualification, official application or stablecoin enforcement action for Brale Inc. and SBC was identified in the reviewed public sources on October 7, 2026. State money-transmitter licensing and generic GENIUS-alignment statements are not such approvals. No claim is made about unpublished applications or unreviewed state records.",
+      "summary": "No SBC GENIUS approval, official application or state qualification surfaced.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC pending digital-assets licensing applications",
@@ -123,6 +123,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

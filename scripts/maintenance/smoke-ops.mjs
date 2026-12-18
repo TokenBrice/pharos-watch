@@ -77,9 +77,10 @@ function getScriptTagNonce(scriptTag) {
   return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
 }
 
-export function assertNonceProtectedHtml(response, body, label) {
+export function assertNonceProtectedHtml(response, body, label, { requireInline = false } = {}) {
   const inlineScripts = getInlineScriptTags(body);
   if (inlineScripts.length === 0) {
+    assert(!requireInline, `${label} has no inline scripts to verify`);
     return;
   }
 
@@ -94,6 +95,20 @@ export function assertNonceProtectedHtml(response, body, label) {
     missingNonceCount === 0,
     `${label} has ${missingNonceCount} inline script(s) without the CSP nonce`,
   );
+}
+
+// Probe the same immutable deployment as the verified release marker. Redirects
+// could otherwise send the probe to an older deployment on the public host.
+export async function verifyPagesDeploymentNonces(origin, fetchImpl = fetch) {
+  for (const [path, status] of [["/", 200], ["/404", 404], ["/stablecoin/usdt-tether/", 200]]) {
+    const url = new URL(path, origin);
+    const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+    const body = await response.text();
+    assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
+    assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
+    assertNonceProtectedHtml(response, body, url.href, { requireInline: true });
+    console.log(`[pages-nonces] OK ${url} (HTTP ${status})`);
+  }
 }
 
 export async function fetchJson(url, headers, fetchImpl = fetch, requestInit = {}) {

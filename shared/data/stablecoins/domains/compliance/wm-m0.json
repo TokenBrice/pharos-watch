@@ -141,25 +141,15 @@
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "Public Law 119-27, Section 2(22), independently reopened PDF",
-        "OCC Bulletin 2026-3, full primary HTML inspected",
-        "OCC current digital-asset bank licensing applications table, full primary HTML inspected; this is not a PPSI register",
-        "Federal Reserve September 24, 2026 standards and application proposals",
-        "Treasury August 17, 2026 Section 3 proposal and September 30, 2026 SCRC procedural rule",
-        "NYDFS full current virtual-currency regulated-entity and Greenlist page",
-        "Official-domain search for Nerona, USDnr, Startale, USDSC, RISE Dollar, M0 Foundation, MXON and Wrapped M across OCC, FDIC, Federal Reserve, NCUA, Treasury and NYDFS",
-        "https://docs.m0.org/",
-        "https://www.m0.org/",
-        "https://dashboard.m0.org/",
-        "https://github.com/m0-platform/wrapped-m-token",
-        "https://docs.m0.org/protocol/wrapped-m",
-        "https://www.m0.org/terms-conditions",
-        "https://docs.m0.org/issuers/overview",
-        "M0 dashboard reopened as metadata-only HTML; mismatched browser URL rejected, no live dashboard figures verified"
+        "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-65.html",
+        "91 FR 67000 and 91 FR 82356",
+        "NYDFS virtual currency register and federal regulator searches",
+        "M0 Wrapped M documentation and Foundation terms",
+        "OCC digital asset licensing table"
       ],
-      "summary": "As of 2026-10-07, independently reopened regulator publications, the OCC bank-application table, NYDFS tables, token documentation and the recorded official-domain search did not identify a qualifying public GENIUS PPSI approval, state-qualified designation, official application, registered foreign exception, issuer licensing-intent announcement or token-specific GENIUS enforcement action for Wrapped M (wM). The legal token issuer and fixed-money redemption obligation remain unresolved. The search is bounded public negative evidence, not a complete register or a conclusion that confidential applications do not exist. Infrastructure partners and similarly named tokens do not establish this wrapper's authorization.",
+      "summary": "No public GENIUS approval, state qualification, application, waiver, foreign registration or enforcement action was found for Wrapped M (wM). The OCC table lists 15 pending digital asset applicants and does not cover all PPSI filings.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC digital assets licensing applications: reviewed for wM/M0 and named M0 Minters",
@@ -200,6 +190,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

@@ -1329,15 +1329,6 @@
     },
     {
       "chainId": "ethereum",
-      "stablecoinId": "usdz-anzen",
-      "address": "0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
-      "decimals": 18,
-      "disposition": "admitted",
-      "eventSet": "transfer",
-      "invariant": "transfer-supply"
-    },
-    {
-      "chainId": "ethereum",
       "stablecoinId": "usg-tangent",
       "address": "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1",
       "decimals": 18,

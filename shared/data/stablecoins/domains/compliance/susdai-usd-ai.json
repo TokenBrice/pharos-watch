@@ -37,7 +37,7 @@
     "issuerPathway": "not-applicable",
     "foreignExceptionStatus": "not-applicable",
     "daspOfferSaleStatus": "not-applicable",
-    "notes": "The payment-stablecoin authorization assessment for the underlying token is not inherited by this variable-value vault share. This scope conclusion does not determine whether other financial-services or securities laws apply. USD.AI Foundation is the Cayman Islands protocol operator and contracting entity named in the terms. The reviewed terms do not separately identify the legal issuer of the vault share; issuerEntity is omitted rather than inferred from the parent.",
+    "notes": "The payment-stablecoin authorization assessment for the underlying token is not inherited by this variable-value vault share. This scope conclusion does not determine whether other financial-services or securities laws apply. CHIP Foundation is the Cayman Islands protocol operator and contracting entity named in the September 25, 2026 terms. The reviewed terms do not separately identify the legal issuer of the vault share; issuerEntity is omitted rather than inferred from the parent.",
     "references": [
       {
         "label": "USD.AI Terms modified 2026-09-25: PYUSD base backing and separate sUSDai loan exposure",
@@ -68,6 +68,6 @@
       }
     ],
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }
