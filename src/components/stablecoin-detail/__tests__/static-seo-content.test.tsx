@@ -192,8 +192,7 @@ describe("StablecoinDetailSeoContent", () => {
   ])("renders reviewed standing for %s", (id, expected) => {
     const { answer } = buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!).find((item) => item.question.endsWith("regulated?"))!;
     expect(answer).toMatch(expected);
-    const reviewed = id === "a7a5-old-vector" || id === "gusd-gemini" ? "Oct 7, 2026" : "Dec 18, 2026";
-    expect(answer).toContain(`Pharos's ${reviewed} GENIUS Act review`);
+    expect(answer).toContain("Pharos's Dec 18, 2026 GENIUS Act review");
     render(<p>{renderStablecoinFaqAnswer(answer)}</p>);
     expect(screen.getByRole("link").getAttribute("href")).toBe("/compliance/");
   });
