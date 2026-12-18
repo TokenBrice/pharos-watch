@@ -461,6 +461,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
   },
   "wtgxx-wisdomtree": {
     ...issuerBase,
+    settlementModel: "days",
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
     routeStatus: "open",
     costModel: undisclosedReviewedFee(

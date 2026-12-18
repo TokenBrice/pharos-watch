@@ -502,10 +502,10 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     ...documentedBoundSupplyFull(REVIEWED_COVERAGE_EXPANSION_AT),
     settlementModel: "days",
     costModel: documentedVariableFee(
-      "EUROe is redeemable 1:1 through Membrane's verified-customer platform; public materials reviewed do not expose one global fixed redemption fee", "documented-variable",
+      "Legacy EUROe holders redeem 1:1 through Paxos after KYC; the Paxos wind-down notice does not publish a fixed global redemption fee", "documented-variable",
     ),
     docs: [
-      sourceRef("Paxos notice for EUROe holders", "https://www.paxos.com/euroe-redemptions", ["route", "capacity", "access", "settlement"]),
+      sourceRef("Paxos notice for EUROe holders", "https://www.paxos.com/euroe-redemptions", ["route", "capacity", "fees", "access", "settlement"]),
     ],
     notes: ["Paxos now offers redemption only for legacy EUROe holders, with EUR paid by SEPA or bank transfer after KYC and no published receipt deadline."],
   },

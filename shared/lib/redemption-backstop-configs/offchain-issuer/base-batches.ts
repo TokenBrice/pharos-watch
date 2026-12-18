@@ -226,9 +226,12 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
       },
       "cetes-etherfuse": {
         ...issuerBase,
+        settlementModel: "days",
         ...documentedBoundSupplyFull(REVIEWED_REMEDIATION_AT),
         docs: DOCUMENTED_BOUND_SOURCE_REFS["cetes-etherfuse"],
-        notes: ["Etherfuse offers instant CETES redemption within its liquidity float and T+1 beyond it during market hours."],
+        notes: [
+          "Etherfuse offers instant CETES redemption within its liquidity float and T+1 beyond it during market hours; modeled as days because the supply-full route can exceed the instant float.",
+        ],
       },
     },
     { sourceFilePath: SOURCE_FILE_PATH },
@@ -292,6 +295,7 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
     {
       "usyc-hashnote": {
         ...reviewedDirectRedemptionBase,
+        settlementModel: "days",
         docs: [
           ...DOCUMENTED_BOUND_SOURCE_REFS["usyc-hashnote"]!,
           sourceRef("Circle USYC smart contracts (reviewed 2026-10-07)", "https://developers.circle.com/tokenized/usyc/smart-contracts", ["route", "access"]),

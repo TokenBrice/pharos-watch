@@ -577,6 +577,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   "buidl-blackrock": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
+    settlementModel: "days",
     costModel: undisclosedReviewedFee(
       "Redeemable at NAV through Securitize; public docs do not publish a separate redemption fee (50 bps annual management fee is charged separately)",
     ),
@@ -587,7 +588,10 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ),
       sourceRefRouteCapacityAccess("Securitize BUIDL", "https://securitize.io/blackrock/buidl"),
     ],
-    notes: ["Restricted to qualified purchasers under SEC Reg D; redemptions processed through Securitize platform"],
+    notes: [
+      "Restricted to qualified purchasers under SEC Reg D; redemptions processed through Securitize platform",
+      "Modeled as days because the cited sources do not establish a completed same-day payout SLA across the full supply; separate conditional liquidity facilities do not guarantee full-supply T+0 settlement.",
+    ],
   },
   "tusd-trueusd": {
     ...issuerBase,
@@ -752,11 +756,12 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     outputAssets: ["usdc-circle"],
     costModel: fixedFee(0, "Zero-fee mint/redeem at 1:1 for USDC per Plume documentation"),
     docs: [
-      sourceRefRouteCapacityFees("Plume pUSD docs", "https://docs.plume.org/plume/tokens/plume-usd"),
+      sourceRef("Plume pUSD docs", "https://docs.plume.org/plume/tokens/plume-usd", ["route", "capacity", "fees", "settlement"]),
       sourceRef("Plume pUSD page", "https://plume.org/pusd", ["route"]),
     ],
     notes: [
       "Payout identity reviewed 2026-09-30: Plume's pUSD docs specify native USDC redemption and no fiat conversion within Plume.",
+      "Plume's pUSD documentation states redemptions to USDC can take up to 12 hours and may appear as pending (supporting same-day settlement; not an execution SLA).",
       "The documented 1:1 issuer route pays USDC. Vault composition and nominal supply reconciliation do not measure live redeemable capacity.",
     ],
   },
@@ -800,10 +805,12 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   "gyen-gyen": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
+    settlementModel: "days",
     costModel: undisclosedReviewedFee("Direct 1:1 redemption through GMO Trust; public fee schedule not disclosed"),
     docs: [
       sourceRefRouteCapacity("GMO Trust stablecoin docs", "https://stablecoin.z.com/what-are-gyen-and-zusd/"),
       sourceRef("GMO Trust attestation", "https://stablecoin.z.com/attestation/", ["capacity"]),
     ],
+    notes: ["Modeled as days: the retail platform closed, mandatory redemption terms returned HTTP 403 on 2026-12-18, and no completed same-day payout SLA is established."],
   },
 };

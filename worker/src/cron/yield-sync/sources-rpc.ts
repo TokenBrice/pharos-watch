@@ -1027,6 +1027,7 @@ export async function fetchAaveV3SupplyRates(
   targets: AaveV3RateTarget[],
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  options?: { budgetMs?: number; maxConcurrency?: number },
 ): Promise<AaveV3RateResult> {
   const results: AaveV3SupplyRateRow[] = [];
   const telemetry = createOptionalRpcFamilyTelemetry(targets.length);
@@ -1044,10 +1045,8 @@ export async function fetchAaveV3SupplyRates(
     return { results, telemetry };
   }
 
-  const hasPinnedVenue = targets.some((target) => target.venue);
-  const budget = createOptionalSourceBudget("Aave V3 supply rates",
-    hasPinnedVenue ? OPTIONAL_PROTOCOL_API_BUDGET_MS : AAVE_V3_RPC_BUDGET_MS, signal);
-  const aaveBatchSize = hasPinnedVenue ? Math.min(2, AAVE_V3_RPC_MAX_CONCURRENCY) : AAVE_V3_RPC_MAX_CONCURRENCY;
+  const budget = createOptionalSourceBudget("Aave V3 supply rates", options?.budgetMs ?? AAVE_V3_RPC_BUDGET_MS, signal);
+  const aaveBatchSize = options?.maxConcurrency ?? AAVE_V3_RPC_MAX_CONCURRENCY;
 
   try {
     for (let i = 0; i < targets.length; i += aaveBatchSize) {

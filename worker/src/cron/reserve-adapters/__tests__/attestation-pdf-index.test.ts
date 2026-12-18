@@ -2,7 +2,9 @@ import { URL } from "node:url";
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import jltxx from "@shared/data/stablecoins/coins/jltxx-jpmorgan.json";
 import wars from "@shared/data/stablecoins/coins/wars-argentine-peso.json";
 import wbrl from "@shared/data/stablecoins/coins/wbrl-ripio.json";
 import wcop from "@shared/data/stablecoins/coins/wcop-ripio.json";
@@ -852,14 +854,39 @@ _As of 09/30/2026_
     const pair = (s: string) => [s, s];
     const recent = { form: ["N-MFP3", submissionType], reportDate: pair(reportDate), filingDate: pair("2026-10-01"),
       primaryDocument: pair("primary_doc.xml"), accessionNumber: ["0002071691-26-000002", "0002071691-26-000001"] };
-    const run = async (doc: string | { status: number }, body = md) => (await runAdapter("jpmorgan-nav", undefined, { nowSec: dealingAt, network: {
-      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: body, "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": doc },
+    const run = async (doc: string | { status: number }, body = md, ctx?: { db?: D1Database }, nowSec = dealingAt, extra?: Record<string, string>) => (await runAdapter("jpmorgan-nav", undefined, { nowSec, ctx, network: {
+      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: body, "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": doc, ...extra },
       json: { [`https://data.sec.gov/submissions/CIK${cik}.json`]: { cik, filings: { recent } } },
     } })).result;
     const ok = await run(xml);
     expect(ok.slices.map(s => s.pct)).toEqual([56.1, 43.9]);
     expect(ok.metadata).toMatchObject({ sourceTimestamp: dealingAt - 86400, newestSourceTimestamp: dealingAt });
+    // Malformed sibling with another seriesId in header is skipped before full XML parse.
+    const sibRecent = { form: pair(submissionType), reportDate: pair(reportDate), filingDate: pair("2026-10-01"),
+      primaryDocument: pair("primary_doc.xml"), accessionNumber: ["0002071691-26-000003", "0002071691-26-000001"] };
+    expect((await runAdapter("jpmorgan-nav", undefined, { nowSec: dealingAt, network: {
+      html: { [JPMORGAN_JLTXX_PUBLISHER_URL]: md,
+        "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000003/primary_doc.xml": "<edgarSubmission><seriesId>S000999999</seriesId><broken",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000207169126000001/primary_doc.xml": xml },
+      json: { [`https://data.sec.gov/submissions/CIK${cik}.json`]: { cik, filings: { recent: sibRecent } } },
+    } })).result.slices.map(s => s.pct)).toEqual([56.1, 43.9]);
     for (const status of [403, 429]) expect((await run({ status })).metadata?.details?.lookthroughStatus).toBe(`sec-http-${status}`);
+    // Carry valid retained v2 pair within 4,000,000 s (info warning); degrade once expired or mismatched.
+    const fp = computeLiveReserveConfigFingerprint(jltxx.liveReservesConfig as LiveReservesConfig);
+    const db = (fetchedAt = dealingAt, report = ok.metadata) => mockD1([{ match: "FROM reserve_composition", rows: [{
+      stablecoin_id: "jltxx-jpmorgan", slices: JSON.stringify(ok.slices), fetched_at: fetchedAt, source: "jpmorgan-nav",
+      attempt_id: "a1", metadata: JSON.stringify(report), warning_count: 0, warnings: "[]",
+      adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent", config_fingerprint: fp,
+    }] }]);
+    const carried = await run({ status: 429 }, md, { db: db() }, dealingAt + 86400);
+    expect(carried.slices).toEqual(ok.slices);
+    expect(carried.warnings?.[0]).toMatchObject({ effect: "info", code: "jltxx-carried-sec-http-429" });
+    expect(carried.metadata).toMatchObject({ sourceTimestamp: dealingAt - 86400, newestSourceTimestamp: dealingAt, navObservedAt: dealingAt });
+    const carriedGap = await run(xml, md.replace("09/30", "10/01"), { db: db() });
+    expect(carriedGap.metadata?.details?.lookthroughStatus).toBe("carried");
+    const expired = await run({ status: 429 }, md.replace("10/01/2026", "11/16/2026").replace("10/01/2026", "11/16/2026"),
+      { db: db() }, Date.parse("2026-11-16T00:00:00Z") / 1000);
+    expect(expired.warnings?.[0].effect).toBe("degraded");
     for (const r of [
       await run(xml.replace("C000272118", "C000272110")), await run(xml.replace("BOFA", "Other")),
       await run(xml.slice(0, -1)), await run(xml.replace(row(true), "")), await run(xml.replace("99.00", "99.01")),

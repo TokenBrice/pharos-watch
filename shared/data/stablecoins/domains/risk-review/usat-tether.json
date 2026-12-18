@@ -440,6 +440,105 @@
           "attestorQuorum": "LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c returned three required DVNs and no optional DVNs in both directions on both routes. Avalanche sends require 60 confirmations and receives require 96 from Ethereum or 2500 from Celo.",
           "pausersAdminsUpgraders": "Token and OFT owners, endpoint delegate and owners of token ProxyAdmin 0x45414ffe4fcfcc2916a4b2783ce4448454f3549b and OFT ProxyAdmin 0x036afc9e3498ec863239e9e3f7eeb5af9c44484b all resolve to this wallet."
         },
+        "executionScope": {
+          "controllerDeployment": "avalanche:0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+          "reviewedAt": "2026-12-18",
+          "observedAt": "2026-12-18",
+          "expiresAt": "2027-12-18",
+          "reviewer": "Pharos Avalanche route review 2026-12-18",
+          "confidence": "verified",
+          "sources": [
+            {
+              "label": "Avalanche MultiSigWallet confirmation and execution logic; runtime exactly equals verified Celo/Ethereum executor",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb"
+            },
+            {
+              "label": "Pinned Avalanche block 103482960, 2026-12-18T19:32:44Z: 11,412-char runtime hex, five owners and required three matching Ethereum and Celo",
+              "url": "https://api.avax.network/ext/bc/C/rpc"
+            },
+            {
+              "label": "Exact Celo deployed-bytecode/source correspondence reused after byte-for-byte Avalanche runtime comparison",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x8cad90b6d336930881cd43657c9e0f28fccbe1bc"
+            },
+            {
+              "label": "Avalanche TetherTokenOFTExtension owner mint and authorized crosschainMint",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xd8479f87686ed263d00ca7505f86327dbed4171a"
+            },
+            {
+              "label": "Avalanche OFT implementation credit and debit paths",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xe43e629d4c4e11d12ed98b4a14f9e0290f67436a"
+            }
+          ],
+          "pin": {
+            "position": "103482960",
+            "hash": "0x39a5bdb39efdee33b1009a195973e3aaaa16e12a54eecec8df707bf310c44bf9",
+            "runtimeIdentity": "sha256:rpc-hex-text:3cc4df901c3dcaedbddaa1db1a8c26568b70df4a0dedcd80f5cb40dc8525f2b4",
+            "signerIdentity": "sha256:quorum-json:d026c85af00ad58c5cc127ba6924c48cd3910d4ab22696c0fb17169b27f87666"
+          },
+          "observedState": {
+            "position": "103482960",
+            "hash": "0x39a5bdb39efdee33b1009a195973e3aaaa16e12a54eecec8df707bf310c44bf9",
+            "runtimeIdentity": "sha256:rpc-hex-text:3cc4df901c3dcaedbddaa1db1a8c26568b70df4a0dedcd80f5cb40dc8525f2b4",
+            "signerIdentity": "sha256:quorum-json:d026c85af00ad58c5cc127ba6924c48cd3910d4ab22696c0fb17169b27f87666"
+          },
+          "inventory": "complete",
+          "closure": {
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
+          },
+          "paths": [
+            {
+              "id": "usat-avalanche-bridge-maximal-execution",
+              "targetDeployment": "avalanche:0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+              "entrypointKind": "evm-selector",
+              "entrypoints": ["0xee22610b"],
+              "callMode": "call",
+              "capabilities": ["mint", "burn", "upgrade", "freeze", "seize", "oracle-update", "bridge-mint", "custody-transfer", "parameter-change"],
+              "capSemantics": { "kind": "unbounded", "bound": null },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": ["usat-tether"],
+              "affectedDeployments": [],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": [],
+              "downstreamCallDomain": {
+                "kind": "conservative-maximal",
+                "controllerDeployment": "avalanche:0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+                "executorDeployment": "avalanche:0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+                "sourceDeployment": "avalanche:0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+                "targets": "any-contract",
+                "calldata": "arbitrary-bytes",
+                "capabilities": "all-reachable",
+                "arbitraryCallVerified": true,
+                "sourceRuntimeCorrespondence": "verified",
+                "executorPin": {
+                  "position": "103482960",
+                  "hash": "0x39a5bdb39efdee33b1009a195973e3aaaa16e12a54eecec8df707bf310c44bf9",
+                  "runtimeIdentity": "sha256:rpc-hex-text:3cc4df901c3dcaedbddaa1db1a8c26568b70df4a0dedcd80f5cb40dc8525f2b4",
+                  "signerIdentity": "sha256:quorum-json:d026c85af00ad58c5cc127ba6924c48cd3910d4ab22696c0fb17169b27f87666"
+                },
+                "sourceRuntimeIdentity": "sha256:rpc-hex-text:3cc4df901c3dcaedbddaa1db1a8c26568b70df4a0dedcd80f5cb40dc8525f2b4",
+                "observedSourceRuntimeIdentity": "sha256:rpc-hex-text:3cc4df901c3dcaedbddaa1db1a8c26568b70df4a0dedcd80f5cb40dc8525f2b4",
+                "minimumDelaySec": 0,
+                "source": {
+                  "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x62b3a0f6ffc5efd7692053a9040fe44f9ac8c5cb",
+                  "location": "TetherMultiSigWallet executeTransaction/isConfirmed and onlyWallet owner changes: unrestricted tx.destination.call.value(tx.value)(tx.data), 3-of-5, no target/selector restriction or mandatory executor delay. Pinned Avalanche block 103482960 runtime exactly equals verified Celo and Ethereum deployed bytecode; matching five-owner/required-three reads. Conservative all-reachable adverse envelope covers token direct mint, OFT peers/delegates and both ProxyAdmin upgrades."
+                }
+              }
+            }
+          ]
+        },
         "observedAt": "2026-12-18",
         "observedBlock": 103482960,
         "sources": [

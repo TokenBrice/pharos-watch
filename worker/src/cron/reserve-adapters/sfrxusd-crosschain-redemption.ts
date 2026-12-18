@@ -2,6 +2,7 @@ import {
   REDEMPTION_EXIT_CURVE_REQUESTS_USD as COST_REQUESTS_USD,
 } from "@shared/lib/exit-route-capacity-point";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   SfrxusdCrosschainV9RouteStateSchema,
   OFT_DECIMAL_CONVERSION_RATE,
@@ -1011,15 +1012,23 @@ async function observeWithClient(
   const sharesError = oftAmountRejection(cappedShares);
   if (sharesError) return rejected(attemptedAtSec, sharesError, blocks);
 
-  const bridgeGuards: Record<string, ReturnType<typeof bridgeGuard>> = {};
-  for (const [key, proxy, block, values, options, peerEid] of [
+  const guardSpecs = [
     ["ethereumShares", params.expectedEthereumSfrxUsdOftAddress, ethereumBlock, ethereumState, ethereumOptions, FRAXTAL_LAYERZERO_EID],
     ["ethereumAssets", params.expectedEthereumFrxUsdOftAddress, ethereumBlock, ethereumState, ethereumOptions, FRAXTAL_LAYERZERO_EID],
     ["fraxtalShares", params.expectedSfrxUsdLockboxAddress, fraxtalBlock, fraxtalState, fraxtalOptions, ETHEREUM_LAYERZERO_EID],
     ["fraxtalAssets", params.expectedFrxUsdLockboxAddress, fraxtalBlock, fraxtalState, fraxtalOptions, ETHEREUM_LAYERZERO_EID],
-  ] as const) {
-    const raw = await runAdapterIo(ctx, `sfrxusd-negative-supply:${proxy}`, () =>
-      client.storage(block.chain, proxy, negativeSupplySlot(peerEid), block.blockNumber, options), { signal });
+  ] as const;
+  const rawFlags = await mapWithConcurrency(
+    guardSpecs,
+    2,
+    ([, proxy, block, , options, peerEid]) =>
+      runAdapterIo(ctx, `sfrxusd-negative-supply:${proxy}`, () =>
+        client.storage(block.chain, proxy, negativeSupplySlot(peerEid), block.blockNumber, options), { signal }),
+  );
+  const bridgeGuards: Record<string, ReturnType<typeof bridgeGuard>> = {};
+  for (let i = 0; i < guardSpecs.length; i++) {
+    const [key, , , values] = guardSpecs[i]!;
+    const raw = rawFlags[i];
     if (raw == null) return rejected(attemptedAtSec, "bridge-flag-unavailable", blocks);
     const flag = decodeStrictBoolWord(raw);
     if (flag == null) return rejected(attemptedAtSec, "bridge-flag-invalid", blocks);

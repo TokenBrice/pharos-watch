@@ -247,7 +247,17 @@ export async function fetchJltxxPortfolio(
   const filings = candidates(await read(INDEX_URL, 512 * 1024), now);
   for (const filing of filings.slice(0, 6)) {
     if (filing.reportDate < sectors.reportDate) break;
-    const submission = parseFiling(await read(filing.xmlUrl, 2 * 1024 * 1024));
+    let raw: string;
+    try {
+      raw = await read(filing.xmlUrl, 4 * 1024 * 1024);
+    } catch (error) {
+      if (error instanceof PortfolioError && error.message === "sec-read") continue;
+      throw error;
+    }
+    const header = raw.slice(0, 8192).replace(/<!--[\s\S]*?-->/g, "");
+    const hints = [...header.matchAll(/<seriesId>(S\d{9})<\/seriesId>/g), ...header.matchAll(/<[A-Za-z0-9_.-]+:seriesId>(S\d{9})<\/[A-Za-z0-9_.-]+:seriesId>/g)];
+    if (hints.length === 1 && hints[0]![1] !== SERIES) continue;
+    const submission = parseFiling(raw);
     const form = one(submission, "formData");
     const info = one(form, "generalInfo");
     requireEvidence(field(one(submission, "headerData"), "submissionType") === filing.form

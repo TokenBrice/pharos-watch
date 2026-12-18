@@ -365,7 +365,7 @@ function getTrackedContractAddress(stablecoinId: string, chain: string): string 
   return contract?.address ?? null;
 }
 
-function buildAaveTargets(startSec: number, includeSomnia: boolean): AaveV3RateTarget[] {
+function buildAaveTargets(startSec: number): AaveV3RateTarget[] {
   const targets: AaveV3RateTarget[] = [];
 
   for (const meta of WORKER_ACTIVE_STABLECOINS) {
@@ -393,11 +393,6 @@ function buildAaveTargets(startSec: number, includeSomnia: boolean): AaveV3RateT
     && reserve.assetAddress === target.assetAddress.toLowerCase(),
   ));
   const rotating = targets.filter((target) => !pinned.includes(target));
-  // The compatible reserve takes one rotating slot only when its price input
-  // exists. Keep all three Aave pins and the six-target ceiling.
-  if (includeSomnia && WORKER_ACTIVE_STABLECOINS.some((meta) => meta.id === SOMNIALEND_RESERVE.stablecoinId)) {
-    pinned.push(SOMNIALEND_RESERVE);
-  }
   const rotatingCount = Math.min(AAVE_TARGETS_PER_RUN - pinned.length, rotating.length);
   const rotation = Math.floor(startSec / AAVE_TARGET_ROTATION_INTERVAL_SEC);
   const start = (rotation * rotatingCount) % rotating.length;
@@ -629,11 +624,13 @@ async function runAaveFamily(
   // Aave runs immediately in the stablecoins producer tail and retains strict
   // use-time quote freshness (rejecting delayed :25-slot reads).
   const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
-  const targets = buildAaveTargets(context.startSec, prices.has(SOMNIALEND_RESERVE.stablecoinId)).map((target) => ({
+  const includeSomnia = prices.has(SOMNIALEND_RESERVE.stablecoinId)
+    && WORKER_ACTIVE_STABLECOINS.some((meta) => meta.id === SOMNIALEND_RESERVE.stablecoinId);
+  const targets = buildAaveTargets(context.startSec).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),
   }));
-  if (targets.length === 0) {
+  if (targets.length === 0 && !includeSomnia) {
     return {
       key: "aaveV3",
       candidates: [],
@@ -644,16 +641,31 @@ async function runAaveFamily(
     };
   }
 
-  const { value, status } = await runOptionalSupplementalFamily(
-    "Aave V3 supplemental family",
-    context.signal,
-    () => fetchAaveV3SupplyRates(targets, context.signal, context.chainRpcs),
-    {
-      results: [],
-      telemetry: createOptionalRpcFamilyTelemetry(0),
-    },
-  );
-  const { results, telemetry } = value;
+  const { value, status } = targets.length > 0
+    ? await runOptionalSupplementalFamily(
+      "Aave V3 supplemental family",
+      context.signal,
+      () => fetchAaveV3SupplyRates(targets, context.signal, context.chainRpcs),
+      { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
+    )
+    : { value: { results: [] as Awaited<ReturnType<typeof fetchAaveV3SupplyRates>>["results"], telemetry: createOptionalRpcFamilyTelemetry(0) }, status: "ok" as const };
+  // Probe pinned SomniaLend sequentially in its own bounded slot so it neither
+  // throttles Aave V3's 28s/3-wide pass nor inflates Aave's miss-ratio gate.
+  const somniaResults = includeSomnia && !context.signal?.aborted
+    ? (await runOptionalSupplementalFamily(
+      "SomniaLend supplemental reserve",
+      context.signal,
+      () => fetchAaveV3SupplyRates(
+        [{ ...SOMNIALEND_RESERVE, usdPriceEvidence: prices.get(SOMNIALEND_RESERVE.stablecoinId) }],
+        context.signal,
+        context.chainRpcs,
+        { budgetMs: 10_000, maxConcurrency: 1 },
+      ),
+      { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
+    )).value.results
+    : [];
+  const results = [...value.results, ...somniaResults];
+  const { telemetry } = value;
 
   const candidates: ResolvedYieldCandidate[] = [];
   for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, sourceObservedAt } of results) {
