@@ -194,7 +194,8 @@ export function createSafetyScoreV9FullRegistryInput(
     aggregateCirculatingById: Object.fromEntries(partitioned.map(({ id }) =>
       [id, { circulating: { peggedUSD: 10_000_000 }, observedAtSec: clockSec }])),
     chainCirculatingById: Object.fromEntries(coins.map(coin => {
-      const chains = partitioned.includes(coin) ? coin.bridgeRouteRisk!.routes.map(route => route.destinationChain) : ["ethereum"];
+      const chains = partitioned.includes(coin) ? coin.bridgeRouteRisk?.routes?.map(route => route.destinationChain) : ["ethereum"];
+      if (!chains?.length) throw new Error(`Missing fixture deployment inventory for ${coin.id}`);
       const current = 10_000_000 / chains.length;
       return [coin.id, Object.fromEntries(chains.map(chain => [chain, {
         current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current,
