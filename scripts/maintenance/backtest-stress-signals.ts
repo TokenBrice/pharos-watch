@@ -659,14 +659,29 @@ function loadSqliteEvents(path: string): StressEventsInput {
         ? "stress_signals"
         : null;
     if (!hasDepegEvents && dewsTable === null) {
-      throw new CliUsageError(`${path} has no depeg_events or stress_signal_history table`);
+      throw new CliUsageError(`${path} has no depeg_events, stress_signal_history or stress_signals table`);
     }
-    const readRows = (table: string): unknown[] => names.has(table)
-      ? db.prepare(`SELECT * FROM ${table}`).all() as unknown[]
-      : [];
     const raw: Record<string, unknown> = {};
-    if (hasDepegEvents) raw.depeg_events = readRows("depeg_events");
-    if (dewsTable !== null) raw.stress_signal_history = readRows(dewsTable);
+    if (hasDepegEvents) {
+      raw.depeg_events = db
+        .prepare("SELECT stablecoin_id, started_at, ended_at, peak_deviation_bps FROM depeg_events")
+        .all() as unknown[];
+    }
+    if (dewsTable === "stress_signal_history") {
+      const cols = new Set(
+        (db.prepare("PRAGMA table_info(stress_signal_history)").all() as Array<{ name?: unknown }>)
+          .map((col) => String(col.name ?? "")),
+      );
+      raw.stress_signal_history = db.prepare(
+        cols.has("observed_at")
+          ? "SELECT stablecoin_id, observed_at, score, band FROM stress_signal_history"
+          : "SELECT stablecoin_id, NULL AS observed_at, score, band FROM stress_signal_history",
+      ).all() as unknown[];
+    } else if (dewsTable === "stress_signals") {
+      raw.stress_signal_history = db
+        .prepare("SELECT stablecoin_id, computed_at, score, band FROM stress_signals")
+        .all() as unknown[];
+    }
     return parseStressEventsInput(raw);
   } finally {
     db.close();
