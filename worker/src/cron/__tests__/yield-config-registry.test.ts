@@ -117,8 +117,14 @@ describe("yield config registry", () => {
       expect(coin, config.stablecoinId).toBeDefined();
       if (!coin?.flags.yieldBearing) {
         const variant = YIELD_VARIANT_MAP[config.stablecoinId];
-        expect(variant?.variantAddress?.toLowerCase(), config.stablecoinId).toBe(config.contract.toLowerCase());
-        expect(variant?.variantChain, config.stablecoinId).toBe(config.chain);
+        expect(config.wrapper?.yieldSource).toBeTruthy();
+        expect(config.contract).toMatch(/^0x[0-9a-f]{40}$/);
+        const asset = coin?.contracts?.find((row) => row.chain === config.chain);
+        expect(asset?.address.toLowerCase()).toBe(config.tvlRead?.expectedAssetAddress);
+        expect(config.tvlRead).toMatchObject({ kind: "erc4626-total-assets", assetCoinId: config.stablecoinId, decimals: asset?.decimals });
+        if (variant) expect(variant).toMatchObject({
+          variantAddress: config.contract, variantChain: config.chain, yieldSource: config.wrapper?.yieldSource,
+        });
       } else if (config.stablecoinId === "xgld-unitas") {
         // XGLD's reviewed provider is separate from the tracked token; its rate
         // measures XAUt per XGLD, and gold-denominated assets are not USD TVL.
@@ -144,6 +150,7 @@ describe("yield config registry", () => {
           chain: "bsc",
           contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
           selector: "0x9e65741e",
+          tvlRead: { kind: "astherus-net-usdf", decimals: 18, assetCoinId: coin.variantOf },
           decimals: 18,
           inputAmount: `0x${"0".repeat(64)}`,
         });
@@ -302,6 +309,10 @@ describe("yield config registry", () => {
           if (kind === "protocol-api") {
             expect(STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY).toContainEqual(expect.objectContaining({ stablecoinId, sourceKey }));
             return;
+          }
+          if (kind === "deterministic-onchain" || kind === "variant-pool") {
+            expect(owner, key).toBe("standalone-opportunity");
+            if (kind === "variant-pool") expect(YIELD_VARIANT_MAP[stablecoinId].yieldType).toBe("lending-opportunity");
           }
           if (owner?.startsWith("linked-receipt:")) {
             const id = owner.split(":")[1];
