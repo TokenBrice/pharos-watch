@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "ZAR cash and bank deposits at Standard Bank",
-      "pct": 33.239867742453086,
+      "pct": 46.22894077,
       "risk": "low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Standard Bank of South Africa Limited",
@@ -15,11 +15,11 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "ZAR unit-trust money-market funds at Sanlam",
-      "pct": 66.76013225754691,
+      "name": "ZAR money-market fund managed by Sanlam",
+      "pct": 53.77105923,
       "risk": "low",
       "assetClass": "money-market-fund",
-      "issuerOrObligor": "Sanlam Investment Management (Pty) Ltd; underlying fund constituents undisclosed",
+      "issuerOrObligor": "Sanlam Investment Management (Pty) Ltd (fund constituents undisclosed)",
       "riskFactors": [
         "credit",
         "duration",
@@ -30,40 +30,40 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-07",
-    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
+    "reviewedAt": "2026-12-18",
+    "reviewer": "Pharos reserve review 2026-12-18",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Issuer holder and reserve terms",
-        "url": "https://zaru.network/blog/zar-universal-white-paper"
+        "label": "ZARU issuer index linking the Moore Proof of Reserves Report",
+        "url": "https://zaru.network/"
       },
       {
-        "label": "Moore November 11 AUP report; September 30 four-chain snapshot; SHA-256 1628cf64449a65f3ff07a7445a0089c8d8dc59e778e6874c738a0cba078845d8",
-        "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf"
+        "label": "Moore ISRS 4400 agreed-upon procedures signed December 14, 2026. SHA-256 ac8d1eea5c530eaa86a70b7379ea935c4ced5cb74b95338c69347941d24472a2",
+        "url": "https://framerusercontent.com/assets/Yr3tXspnXgjn2NbeEfsQiFFwBk0.pdf"
       }
     ],
-    "rationale": "Historical September 30, 2026 14:00 UTC report scope only: ZAR 15,994,354.93 Standard Bank cash and bank deposits plus ZAR 32,123,631.14 Sanlam money-market funds equal ZAR 48,117,986.07 total eligible reserve assets. Percentages are derived without rounding from these reported amounts. Moore obtained asset statements directly from Standard Bank and Sanlam (accounts in former corporate name Loop South Africa (Pty) Ltd) and inspected on-chain supply across all four approved chains: 47,052,896.19 ZARU on Solana (slot 451,985,185), 0.00 on Ethereum (block 26,090,753), 0.00 on Base (block 51,993,726), and 100.00 test ZARU on Arc (block 23,549,785) designated non-circulating by management with ZAR 100.00 of reserves excluded, yielding ZAR 48,117,886.07 attributable reserves against 47,052,896.19 circulating ZARU (102.26%). This is an ISRS 4400 agreed-upon-procedures engagement, expressly without an assurance opinion, and Sanlam fund constituents, hard maturity maxima and enforceable bankruptcy remoteness remain undisclosed; selected-slices scope and unresolved dispositions are preserved.",
-    "compositionBasis": "Moore AUP report signed November 11, 2026; historical September 30, 2026 four-chain reserve categories without an assurance opinion",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "At 14:00 UTC on November 30, 2026, Moore reconciled statements from Standard Bank (ZAR 24,044,964.69 in cash and deposits) and Sanlam (ZAR 27,967,831.38 in a money-market fund) to the reserve listing under BlockTower's former name, Loop South Africa. Weights use the full ZAR 52,012,796.07 balance, rounded to eight decimal places. Management excluded ZAR 81.55 for non-circulating XRP Ledger test units. Moore reported ZAR 52,012,714.52 attributable to 50,739,582.23 circulating ZARU (102.51%). Solana accounted for 49,739,582.23 and Arc for 1,000,000.00, with zero issued on Ethereum and Base. Note 6 explains why the reported 50,739,663.79 issued total differs by 0.01 from the sum of rounded chain figures. The agreed-upon procedures provide no assurance opinion.",
+    "compositionBasis": "Moore ISRS 4400 procedures, November 30, 2026 eligible reserve balance and five-chain supply reconciliation",
+    "compositionAsOf": "2026-11-30",
     "scope": "selected-slices",
     "scopedWeights": true,
-    "knownUnknownExposure": "The September 30 report is an ISRS 4400 agreed-upon-procedures engagement expressly providing no assurance opinion, does not disclose Sanlam money-market fund constituents or hard maturity maxima, and does not independently verify bankruptcy remoteness or current post-snapshot allocations.",
+    "knownUnknownExposure": "Moore provides no assurance opinion. Sanlam fund constituents, maximum maturities, enforceable bankruptcy remoteness and subsequent allocations remain unverified.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "ZAR cash and bank deposits at Standard Bank",
-        "pct": 33.239867742453086,
+        "pct": 46.22894077,
         "disposition": "insufficient-evidence",
-        "rationale": "The September 30 Standard Bank category is an identified off-chain fiat deposit, not a tracked stablecoin dependency; it comes from an ISRS 4400 AUP report without an assurance opinion and retains unresolved scope."
+        "rationale": "Moore identified fiat balances at Standard Bank under agreed-upon procedures. These balances carry no token claim, and Moore provides no assurance opinion."
       },
       {
         "reserveIndex": 1,
-        "reserveName": "ZAR unit-trust money-market funds at Sanlam",
-        "pct": 66.76013225754691,
+        "reserveName": "ZAR money-market fund managed by Sanlam",
+        "pct": 53.77105923,
         "disposition": "insufficient-evidence",
-        "rationale": "The September 30 report identifies Sanlam money-market funds but provides no assurance opinion and does not disclose fund constituents or hard maturity maxima. No tracked stablecoin link is inferred."
+        "rationale": "Moore identifies a Sanlam money-market fund without disclosing constituents or maximum maturities. The evidence establishes no tracked stablecoin claim."
       }
     ]
   },

@@ -9,7 +9,7 @@
     "pegCurrency": "ZAR",
     "governance": "centralized"
   },
-  "collateral": "Rand bank deposits at Standard Bank and unit-trust money-market funds at Sanlam; the retrieved Moore ISRS 4400 report covers the September 30, 2026 four-chain book (Solana, Ethereum, Base and Arc) without expressing an assurance opinion.",
+  "collateral": "Moore recorded ZAR 24,044,964.69 at Standard Bank and ZAR 27,967,831.38 in a Sanlam money-market fund on November 30, 2026. Its ISRS 4400 procedures covered five chains and provided no assurance opinion.",
   "pegMechanism": "One ZAR per token through BlockTower's verified institutional mint/redemption service, subject to account and legal eligibility; retail access through network partners. The Platform User Agreement does not guarantee a redemption processing period. Issuer charges must be disclosed in advance; published terms give no complete numeric ceiling for issuer, bank and network fees.",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -75,7 +75,7 @@
     },
     {
       "label": "Reserve report",
-      "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf"
+      "url": "https://framerusercontent.com/assets/Yr3tXspnXgjn2NbeEfsQiFFwBk0.pdf"
     },
     {
       "label": "Canonical Solana mint creation and initialization, slot 373091718",
@@ -105,28 +105,87 @@
   "geckoId": "zar-universal",
   "proofOfReserves": {
     "type": "agreed-upon-procedures",
-    "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf",
+    "url": "https://framerusercontent.com/assets/Yr3tXspnXgjn2NbeEfsQiFFwBk0.pdf",
     "provider": "Moore Blockchain and Digital Assets JHB (Pty) Ltd; ISRS 4400 (Revised) procedures expressly provide no assurance opinion",
     "attestorTier": "regional",
-    "cadence": "ad-hoc",
+    "cadence": "monthly",
     "attestorJurisdiction": "South Africa",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-11-11",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-14",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "agreed-upon-procedures",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (September 30 Moore ISRS 4400 AUP PDF downloaded from zaru.network link; procedures, four-chain Appendix A, reserve composition and November 11 signature read)",
+      "reviewer": "Pharos reserve review 2026-12-18",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Moore ISRS 4400 report signed November 11, 2026; four-chain snapshot September 30 at 14:00 UTC (Solana slot 451,985,185; Ethereum 26,090,753; Base 51,993,726; Arc 23,549,785); no assurance opinion; SHA-256 1628cf64449a65f3ff07a7445a0089c8d8dc59e778e6874c738a0cba078845d8",
-          "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf"
+          "label": "ZARU issuer index linking the Moore Proof of Reserves Report",
+          "url": "https://zaru.network/"
         },
         {
-          "label": "ZARU official homepage linking the latest Moore reserve report (observed 2026-12-07)",
-          "url": "https://zaru.network/"
+          "label": "Moore ISRS 4400 agreed-upon procedures signed December 14, 2026. SHA-256 ac8d1eea5c530eaa86a70b7379ea935c4ced5cb74b95338c69347941d24472a2",
+          "url": "https://framerusercontent.com/assets/Yr3tXspnXgjn2NbeEfsQiFFwBk0.pdf"
+        },
+        {
+          "label": "ZARU white paper sections 3.04 and 4.15 on monthly publication",
+          "url": "https://zaru.network/blog/zar-universal-white-paper"
+        }
+      ]
+    }
+  },
+  "liveReservesConfig": {
+    "adapter": "attestation-pdf-index",
+    "version": 1,
+    "semantics": "attestation-mix",
+    "breakerScope": "zaru-blocktower",
+    "scoring": {
+      "maxSourceAgeSec": 2851200
+    },
+    "display": {
+      "url": "https://zaru.network/",
+      "label": "ZARU proof of reserves"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "http-html",
+        "url": "https://zaru.network/"
+      }
+    },
+    "params": {
+      "linkMatch": "Proof of Reserves Report",
+      "reviewedReport": {
+        "url": "https://framerusercontent.com/assets/Yr3tXspnXgjn2NbeEfsQiFFwBk0.pdf",
+        "balanceDate": "2026-11-30"
+      },
+      "slices": [
+        {
+          "name": "ZAR cash and bank deposits at Standard Bank",
+          "pct": 46.22894077,
+          "risk": "low",
+          "assetClass": "bank-deposit",
+          "issuerOrObligor": "Standard Bank of South Africa Limited",
+          "riskFactors": [
+            "counterparty",
+            "custody",
+            "concentration"
+          ],
+          "liquidityHorizon": "unknown"
+        },
+        {
+          "name": "ZAR money-market fund managed by Sanlam",
+          "pct": 53.77105923,
+          "risk": "low",
+          "assetClass": "money-market-fund",
+          "issuerOrObligor": "Sanlam Investment Management (Pty) Ltd (fund constituents undisclosed)",
+          "riskFactors": [
+            "credit",
+            "duration",
+            "liquidity",
+            "custody"
+          ],
+          "liquidityHorizon": "unknown"
         }
       ]
     }

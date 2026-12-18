@@ -7,7 +7,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "The May 31, 2026 independent accountant examination identifies $8,390,019 of Superstate Short Duration U.S. Government Securities Fund book-entry shares held directly by Anzens and $556,609 of U.S. dollars under BitGo Trust custody. This historical report does not establish current reserve weights.",
+  "collateral": "On November 30, 2026, Anzens held $2,951,274 in book-entry shares of the Invesco Short Duration U.S. Government Securities Fund and $1,519,000 in U.S. dollars under BitGo Trust custody. The Network Firm examined these reserves against 3,929,099 USDA in circulation.",
   "pegMechanism": "Direct 1:1 USD redemption through Anzens via KYC-verified bank transfers; minting and burning available to retail and institutional users in eligible U.S. states",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -33,35 +33,90 @@
   "cmcSlug": "anzens",
   "proofOfReserves": {
     "type": "independent-audit",
-    "url": "https://www.linkedin.com/posts/anzens-usda_attestation-report-activity-7475533327001821184-awG3",
-    "provider": "The Network Firm LLP (AICPA examination; latest retrieved period May 31, 2026, signed June 22)",
+    "url": "https://www.anzens.com/attestation",
+    "provider": "The Network Firm LLP (AICPA examination)",
     "attestorTier": "niche",
-    "cadence": "ad-hoc",
+    "cadence": "monthly",
     "latestReport": {
-      "periodEnd": "2026-05-31",
-      "publishedAt": "2026-06-24",
-      "publishedAtBasis": "explicit",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-15",
+      "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "FD17 bottom-up refinement 2026-10-21; report retrieved 2026-10-20, historical period retained",
+      "reviewer": "Pharos reserve review 2026-12-18",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Anzens issuer publication, June 24 2026: five-page May 31 USDA examination signed June 22",
-          "url": "https://www.linkedin.com/posts/anzens-usda_attestation-report-activity-7475533327001821184-awG3"
+          "label": "Anzens monthly USDA attestation archive",
+          "url": "https://www.anzens.com/attestation"
         },
         {
-          "label": "The Network Firm USDA examination PDF recovered from issuer document attachment",
-          "url": "https://media.licdn.com/dms/document/media/v2/D561FAQHjBb-cNmmw-w/feedshare-document-pdf-analyzed/B56Z723v_nH4AY-/0/1782258271385?e=1793232000&v=beta&t=QtGXfpP88xOgN5eTs5mxNCZOUx10Y7I4PmuXDgIFshw"
+          "label": "The Network Firm LLP USDA examination signed December 15, 2026. SHA-256 dcaf76c1cc97d0c71f51dd8f0b6d5acdfbb2d302ef5bb7a5b5c70bcc4f70d3b8",
+          "url": "https://anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com/proof-of-reserves/2026/The%20Network%20Firm_Anzens_USDA%20Proof%20of%20Reserves_2026-11.pdf"
+        }
+      ]
+    }
+  },
+  "liveReservesConfig": {
+    "adapter": "attestation-pdf-index",
+    "version": 1,
+    "semantics": "attestation-mix",
+    "breakerScope": "usda-anzens",
+    "scoring": {
+      "maxSourceAgeSec": 2851200
+    },
+    "display": {
+      "url": "https://www.anzens.com/attestation",
+      "label": "Anzens USDA attestation archive"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "http-html",
+        "url": "https://www.anzens.com/attestation"
+      }
+    },
+    "params": {
+      "linkMatch": "Anzens_USDA",
+      "reviewedReport": {
+        "url": "https://anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com/proof-of-reserves/2026/The%20Network%20Firm_Anzens_USDA%20Proof%20of%20Reserves_2026-11.pdf",
+        "balanceDate": "2026-11-30"
+      },
+      "slices": [
+        {
+          "name": "Invesco Short Duration U.S. Government Securities Fund book-entry shares (CUSIP 86851T204)",
+          "pct": 66.01997998,
+          "risk": "low",
+          "coinId": "ustb-superstate",
+          "depType": "collateral",
+          "assetClass": "fund-share",
+          "issuerOrObligor": "Invesco Short Duration U.S. Government Securities Fund, a series of Superstate Asset Trust",
+          "riskFactors": [
+            "credit",
+            "duration",
+            "liquidity",
+            "custody",
+            "counterparty",
+            "legal",
+            "concentration"
+          ],
+          "liquidityHorizon": "unknown"
         },
         {
-          "label": "Koios exact USDA policy/asset-name to examined fingerprint correspondence",
-          "url": "https://api.koios.rest/api/v1/policy_asset_list?_asset_policy=fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456"
-        },
-        {
-          "label": "Issuer monthly USDA examination publication statement",
-          "url": "https://www.linkedin.com/posts/anzens-usda_anzens-january-attestation-report-activity-7430042803411271680-9qRD"
+          "name": "U.S. dollars custodied by BitGo Trust for Anzens",
+          "pct": 33.98002002,
+          "risk": "low",
+          "assetClass": "cash",
+          "issuerOrObligor": "BitGo Trust Company and undisclosed reserve-bank counterparties",
+          "riskFactors": [
+            "credit",
+            "liquidity",
+            "custody",
+            "counterparty",
+            "legal",
+            "concentration"
+          ],
+          "liquidityHorizon": "unknown"
         }
       ]
     }
