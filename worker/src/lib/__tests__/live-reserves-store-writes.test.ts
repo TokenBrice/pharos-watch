@@ -436,6 +436,17 @@ describe("live-reserves-store", () => {
       })).resolves.toEqual({ finalized: true });
 
       await beginReserveSyncAttempt(db, reserveSyncAttemptInput("attempt-late"));
+      const late = {
+        composition: { fetchedAt: 2_000 },
+        syncState: { lastAttemptedAt: 2_000, lastSuccessAt: 2_000 },
+      };
+      vi.spyOn(db, "batch").mockImplementationOnce(async () => {
+        sqlNowMs += 60_000;
+        throw Error("D1 DB is overloaded");
+      });
+      expect(await finalizeReserveSuccess(db, "attempt-late", {
+        ...late, finalizeDeadlineMs: sqlNowMs + 30_000,
+      })).toEqual({ finalized: false });
       // The write costs enough wall-clock time to cross the finalize deadline
       // while the success batch is in flight.
       sqlite.exec(`CREATE TRIGGER advance_reserve_clock
@@ -445,9 +456,7 @@ describe("live-reserves-store", () => {
         END`);
 
       const result = await finalizeReserveSuccess(db, "attempt-late", {
-        composition: { fetchedAt: 2_000 },
-        syncState: { lastAttemptedAt: 2_000, lastSuccessAt: 2_000, lastSuccessAttemptId: "attempt-late" },
-        finalizeDeadlineMs: sqlNowMs + 30_000,
+        ...late, finalizeDeadlineMs: sqlNowMs + 30_000,
       });
       sqlite.exec("DROP TRIGGER advance_reserve_clock");
 

@@ -11,6 +11,7 @@ export function d1RetryDisposition(err: unknown): "rejected" | "ambiguous" | nul
   if (
     msg.includes("D1 DB is overloaded") ||
     msg.includes("Requests queued for too long") ||
+    isD1ResourceWindowError(err) ||
     isD1LongRunningImportError(err)
   ) return "rejected";
   return null;
@@ -55,6 +56,8 @@ export interface OverloadRetryOptions {
    * accounting; request paths keep the short backoff.
    */
   waitOutResourceWindow?: boolean;
+  deadlineMs?: number;
+  onRetryWait?: (delayMs: number, info: { attempt: number; waitedOutWindow: boolean; reason: string }) => void;
 }
 
 export async function runWithOverloadRetry<T>(
@@ -67,6 +70,7 @@ export async function runWithOverloadRetry<T>(
   let waitedOutWindow = false;
   while (true) {
     if (signal?.aborted) throw d1AbortReason(signal);
+    if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) throw new Error("D1 deadline expired");
     try {
       return await fn();
     } catch (err) {
@@ -77,11 +81,14 @@ export async function runWithOverloadRetry<T>(
       const waitOutWindow: boolean =
         options?.waitOutResourceWindow === true
         && !waitedOutWindow
+        && (options.deadlineMs == null || options.deadlineMs - Date.now() >= D1_RESOURCE_WINDOW_MS + 1_000)
         && (isD1ResourceWindowError(err) || isD1LongRunningImportError(err));
       const delayMs = waitOutWindow
         ? D1_RESOURCE_WINDOW_MS + Math.round(Math.random() * 1_000)
         : Math.round(150 * 2 ** attempt * (0.5 + Math.random() * 0.5));
+      if (options?.deadlineMs != null && Date.now() + delayMs >= options.deadlineMs) throw err;
       waitedOutWindow ||= waitOutWindow;
+      options?.onRetryWait?.(delayMs, { attempt: attempt + 1, waitedOutWindow: waitOutWindow, reason: String(err) });
       await sleepWithSignal(delayMs, signal);
       attempt++;
     }
