@@ -78,7 +78,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USDO has issuer-native deployments on Ethereum, Base, BNB Smart Chain, and Kaia, with Chainlink CCIP BurnMintTokenPool 1.5.1 providing burn/mint transfer machinery across those native deployments and a provisional authored Plasma route. The Ethereum, Base, and BNB pools share issuer EOA owner 0x5eaff7af80488033bc845709806d5fae5291eb88; the Kaia pool is owned by a separate 3-of-4 Safe and the Plasma pool has a separate owner and failure domain. CCIP token pools, peer/source-pool configuration, rate limits, and administrators are scored here rather than as native Mint Authority. The Kaia USDO proxy 0x87e617c7484ade79fcd90db58beb82b057facb48 is the live issuer token; the issuer registry's Kaia V2 row 0xc59d97ffd10deec45aecb09011b193e7aeac3d6b names that proxy's UUPS implementation, not a second migrated token, and the Plasma deployment remains a distinct proxy with implementation 0x500d4882938020e939a5666c1b4200873da7efd3, so both routes are retained.",
+    "summary": "USDO has issuer-native deployments on Ethereum, Base, BNB Smart Chain, and Kaia, with Chainlink CCIP BurnMintTokenPool 1.5.1 providing burn/mint transfer machinery across those native deployments and a provisional authored Plasma route. The Ethereum, Base, and BNB pools share issuer EOA owner 0x5eaff7af80488033bc845709806d5fae5291eb88; the Kaia pool is owned by a separate 3-of-4 Safe and the Plasma pool has a separate owner and failure domain. CCIP token pools, peer/source-pool configuration, rate limits, and administrators are scored here rather than as native Mint Authority. The Kaia USDO proxy 0x87e617c7484ade79fcd90db58beb82b057facb48 is the live issuer token; the issuer registry's Kaia V2 row 0xc59d97ffd10deec45aecb09011b193e7aeac3d6b names that proxy's UUPS implementation, not a second migrated token, and the Plasma deployment remains a distinct proxy with implementation 0x500d4882938020e939a5666c1b4200873da7efd3, so both routes are retained. OpenEden's 2026-12-18T08:00:17.579Z Solana row reconciles to cUSDO. At finalized slot 482930102, Token-2022 mint BnANu5CtUogLqcvBNByJuwaRvRxNtVuDcAytwjsUUtqs reported 1501.038311 cUSDO. Applying the issuer multiplier of 1.070247538719154 reproduces 1606.4825578709058 USDO within rounding. The mint belongs to cUSDO and supplies no evidence of a separate Solana USDO deployment.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration FIX2-06",
     "confidence": "manual-review",
@@ -109,6 +109,22 @@
       {
         "label": "Chainlink USDO CCIP directory",
         "url": "https://docs.chain.link/ccip/directory/mainnet/token/USDO"
+      },
+      {
+        "label": "OpenEden native networks by token format",
+        "url": "https://docs.openeden.com/usdo/faq"
+      },
+      {
+        "label": "OpenEden cUSDO mint on Solana",
+        "url": "https://docs.openeden.com/usdo/cusdo-token"
+      },
+      {
+        "label": "Alchemy Solana Account Archive, getAccountInfo at slot 482930102 (2026-12-18T08:00:15Z, BfMC5EWRVSiAuZS5Ze2gWPXcStEUwUsYbmYs5X5K2gtB)",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "OpenEden reserve composition by chain (2026-12-18T08:00:17.579Z)",
+        "url": "https://prod-gw.openeden.com/usdo/sys/reserve-composition-last"
       }
     ],
     "routes": [
@@ -251,7 +267,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: full RoleGranted/RoleRevoked history (Plasma routescan) shows the sole current MINTER_ROLE/BURNER_ROLE member is the Chainlink CCIP pool 0x017566Aad2c164011b9C6552Df3EB7a8C5c11590 (typeAndVersion 'USDO BurnMintTokenPool 1.5.1'); deployer 0x414250b3ac7a46e9baa1ad6dfc41200e5329eece had its roles revoked, leaving admin EOA 0xc4109e427a149239e6c1e35bb2ecd0015b6500b8. CCIP burn/mint representation. Follow-up 2026-10-21: Plasma block 35601486 (2026-10-21T00:34:35Z, hash 0xba5dea1f7e2a6b75c06b492620181c55ebd382084e3d3178ed6b83475c1f48f5) confirms a distinct-chain USDO proxy with implementation 0x500d4882938020e939a5666c1b4200873da7efd3, not Kaia's implementation 0xc59d97ffd10deec45aecb09011b193e7aeac3d6b. Exact token implementation and pool runtimes match their newly recovered verified Plasmascan source bytes. Explorer creation transaction 0xdce149037483ac16308006b6bd292b46c76e768df14239607b5bbcc9999a537e at block 597133 on 2025-09-10T17:29:58Z binds this Plasma proxy to deployer 0x414250b3ac7a46e9baa1ad6dfc41200e5329eece; a public name tag is not issuer authorization. The local pool points to Ethereum USDO 0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe and pool 0x500d4882938020e939a5666c1b4200873da7efd3, but the Ethereum pool at block 26237435 returns empty remote-token and remote-pool lists for the canonical Plasma selector 9335212494177455608. Current issuer docs, FAQ, GitHub registry and Chainlink USDO directory omit Plasma. Thus local deployment/one-sided bridge configuration is established, not current reciprocal route activation or issuer-endorsed native support; do not relabel Plasma as Kaia or remove this retained route without full lifecycle/materiality evidence.",
+        "reviewNote": "On-chain 2026-07-20: full RoleGranted/RoleRevoked history (Plasma routescan) shows the sole current MINTER_ROLE/BURNER_ROLE member is the Chainlink CCIP pool 0x017566Aad2c164011b9C6552Df3EB7a8C5c11590 (typeAndVersion 'USDO BurnMintTokenPool 1.5.1'); deployer 0x414250b3ac7a46e9baa1ad6dfc41200e5329eece had its roles revoked, leaving admin EOA 0xc4109e427a149239e6c1e35bb2ecd0015b6500b8. CCIP burn/mint representation. Follow-up 2026-10-21: Plasma block 35601486 (2026-10-21T00:34:35Z, hash 0xba5dea1f7e2a6b75c06b492620181c55ebd382084e3d3178ed6b83475c1f48f5) confirms a distinct-chain USDO proxy with implementation 0x500d4882938020e939a5666c1b4200873da7efd3, not Kaia's implementation 0xc59d97ffd10deec45aecb09011b193e7aeac3d6b. Exact token implementation and pool runtimes match their newly recovered verified Plasmascan source bytes. Explorer creation transaction 0xdce149037483ac16308006b6bd292b46c76e768df14239607b5bbcc9999a537e at block 597133 on 2025-09-10T17:29:58Z binds this Plasma proxy to deployer 0x414250b3ac7a46e9baa1ad6dfc41200e5329eece; a public name tag is not issuer authorization. The local pool points to Ethereum USDO 0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe and pool 0x500d4882938020e939a5666c1b4200873da7efd3, but the Ethereum pool at block 26237435 returns empty remote-token and remote-pool lists for the canonical Plasma selector 9335212494177455608. Current issuer docs, FAQ, GitHub registry and Chainlink USDO directory omit Plasma. Thus local deployment/one-sided bridge configuration is established, not current reciprocal route activation or issuer-endorsed native support; do not relabel Plasma as Kaia or remove this retained route without full lifecycle/materiality evidence. On 2026-12-18, totalSupply() returned 10000000000000000000 (10 USDO) at Plasma blocks 40605137 (08:00:17Z, 0x34b8625f5a83cfbef3629b972d7403c0d4edb4828403a816635d29d2e523ae0c) and 40645852 (19:32:34Z, 0x63ceb401a2819df2c002d0eadbd35205f0920f3632ddefe6b1766669c0820ad3). The latter confirmed OpenEden Open Dollar, USDO, 18 decimals and the same implementation. OpenEden's 08:00:17.579Z composition omitted Plasma. Retain the provisional bridge representation pending issuer confirmation of its liability treatment.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "plasma",
         "controllerAddress": "0x017566Aad2c164011b9C6552Df3EB7a8C5c11590",
@@ -284,6 +300,10 @@
           {
             "label": "Ethereum pinned reciprocal-route read at block 26237435 (2026-10-21)",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Plasma RPC, canonical block hash reads at 40605137 and 40645852 (2026-12-18)",
+            "url": "https://rpc.plasma.to"
           }
         ]
       }
