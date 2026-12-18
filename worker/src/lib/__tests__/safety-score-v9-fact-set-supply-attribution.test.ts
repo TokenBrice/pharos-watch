@@ -895,6 +895,13 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(audit().map(a => [a.clockGap, a.splitProvenance?.bound]).slice(0, 4))
       .toEqual([[null, true], ["split-clock", true], ["unbound-split-provenance", false], ["missing-split-clock", undefined]]);
     const syrup = (a: { assetId: string }) => a.assetId === "syrupusdt-maple";
+    const lost = structuredClone(fixedInput);
+    lost.chainCirculatingById["syrupusdt-maple"] = {};
+    delete lost.chainSplitProvenanceById;
+    const missing = rebuildFixed(lost);
+    const blocked = compileSafetyScoreV9FactSetFromFixedInput(missing, buildSafetyScoreV9BaselineExtension(missing));
+    expect(evaluateV9FactSet(blocked, V9_CANDIDATE_POLICY_V1).assets.find(syrup)!.trace)
+      .toMatchObject({ ratingStatus: "pipeline-gap", finalScore: null });
     const signals = evaluatedSet.assets.find(syrup)!.scoreInput.dependencyStructuralSignals;
     const domain = "protocol:chainlink-ccip";
     const target = signals.find(s => s.failureDomainKeys.includes(`bridge-route:${domain}`))!;

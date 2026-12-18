@@ -657,7 +657,7 @@ export function resolveV9DependencyInput(
       cause,
       causeGapIds: cycleBlocked ? [] : result?.causeGapIds ?? [],
       limitedEvidenceCauses: cycleBlocked ? ["U"] : result?.limitedEvidenceCauses ?? (unavailableDimensions.length > 0 ? ["U"] : []),
-      partialEvidence: result?.partialEvidence ?? null,
+      partialEvidence: cycleBlocked ? null : result?.partialEvidence ?? null,
       boundedUnknown: cycleBlocked || unavailableDimensions.length > 0 || cause === "C" || cause === "U",
       cycleBlocked,
       evidenceRefIds: path.evidenceRefIds,

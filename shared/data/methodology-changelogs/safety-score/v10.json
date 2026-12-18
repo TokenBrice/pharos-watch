@@ -1,5 +1,20 @@
 [
   {
+    "version": "10.65",
+    "title": "Vault redemption confidence and evidence expiry",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "A modeled redemption at a reviewed vault endpoint can no longer gain full confidence when its execution certificate lapses. Expired non-disclosure reviews keep their scoring limit until replaced.",
+    "impact": [
+      "The model confidence of an uncertified vault quote is capped at the lower-bound certificate factor. Renewing 61 execution reviews changes their digests, so older receipts need fresh certification.",
+      "Assets requiring an exhaustive economic partition show a pipeline gap when no complete allocation remains. Losing chain data can no longer erase their deployment losses while leaving a rating.",
+      "Final-score shocks reach concentrated collateral ceilings. Blocked dependency cycles no longer pass on partial evidence.",
+      "Access posture recognizes a one-signature multisig as single-entity control. A complete upstream review cannot clear explicit local uncertainty about freezing."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.64",
     "title": "Withdrawn expired reserve books keep their ceiling",
     "date": "2026-12-16",

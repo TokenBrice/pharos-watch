@@ -84,6 +84,9 @@ describe("cause proofs and exact authored classification admission", () => {
       rationale: "The current same-notional redemption fee formula was not disclosed on either authoritative surface.",
     };
     expect(resolveV9EvidenceCause({ ...resolverContext, classification: c })).toMatchObject({ causeProof: { cause: "C" }, responsibility: "issuer-undisclosed" });
+    const expired = resolveV9EvidenceCause({ ...resolverContext, asOfSec: clock + researchMaxAgeSec + 1, classification: c });
+    expect(expired.causeProof).toMatchObject({ cause: "C", reviewedAt: entry.reviewedAt });
+    expect(expired.evidenceReferences[0]!.freshness.state).toBe("stale");
     for (const invalid of [
       { ...c, searchedSurfaces: [] }, { ...c, rationale: "" }, { ...c, sources: [] },
       { ...c, assertion: "required-data-public" }, { ...entry, sources: [{ ...entry.sources[0], assertion: "" }] },

@@ -122,6 +122,18 @@ describe("hypothetical V9 contagion reruns", () => {
     expect(serial.rows.find((row) => row.coinId === "alpha")).toMatchObject({ scenarioScore: cFloor, scenarioRatingStatus: "rated", shortestHop: 1, changedDimensions: ["final"] });
   });
 
+  it("passes a final limit into the 99% collateral ceiling", () => {
+    const { input } = fixture();
+    const rawCompileInput = V9FactSetCoreV3Schema.parse(input.rawCompileInput);
+    const alpha = rawCompileInput.assets.find(a => a.assetId === "alpha")!;
+    alpha.dependencies.mappedLiveReserveWeight = alpha.dependencies.edges.find(e => e.upstreamAssetId === "beta")!.weight = 0.99;
+    for (const row of alpha.reserveExposures) row.weight = row.trackedAssetId === "beta" ? 0.99 : 0.01;
+    const result = evaluateV9ContagionScenario({ ...input, rawCompileInput }, {
+      id: "collateral", shocks: [{ kind: "score-limit", assetId: "beta", dimension: "final", limit: 20 }],
+    });
+    expect(result.rows.find(row => row.coinId === "alpha")?.scenarioScore).toBe(17);
+  });
+
   it("keeps an unattributed low serial score rated rather than applying a grade-based NR gate", () => {
     const result = evaluate([{ kind: "score-limit", assetId: "gamma", dimension: "final", limit: 5 }]);
     expect(result.rows.find((row) => row.coinId === "alpha")).toMatchObject({ scenarioScore: 5, scenarioGrade: "F", scenarioRatingStatus: "rated", delta: expect.any(Number), nr: false, bindingCause: "parent" });

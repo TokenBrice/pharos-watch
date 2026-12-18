@@ -834,16 +834,16 @@ function redemptionCoverageClass(
 function primaryRedemptionResourceKeys(
   assetId: string,
   observation: ExitRouteObservation,
-  clockSec: number,
 ): string[] {
   if (!usesPrimaryRedemptionReviewTerms(assetId, observation) || observation.scope.kind !== "protocol") return [];
   const outputAssetKeys = resolvedExitRouteOutputAssetKeys(observation.output);
   if (outputAssetKeys === null) return [];
   const outputs = outputAssetKeys.slice().sort(compareText);
+  // Review dates govern certificate admission. The same physical vault still
+  // limits modeled confidence and shared capacity outside that window.
   return executionModelReviews.reviews.flatMap((review) =>
     review.modelId === "erc4626-instant" && review.producer.kind === "erc4626-instant" &&
       review.identity.assetId === assetId && review.identity.endpoint === review.identity.deployment &&
-      Date.parse(review.reviewedAt) / 1000 <= clockSec && Date.parse(review.expiresAt) / 1000 >= clockSec &&
       review.identity.outputAssetKeys.length === outputs.length &&
       [...review.identity.outputAssetKeys].sort(compareText).every((key, index) => key === outputs[index])
       ? [`execution-endpoint:${review.identity.endpoint}`] : []);
@@ -1112,7 +1112,7 @@ function buildRedemptionRouteReview(
   const reviewedTerms = redemptionReviewTerms(entry, fixedInput.clockSec, outputIdentityMatches);
   const physicalResourceKeys = uniqueSorted([
     ...(observation.sharedResourceKey ? [observation.sharedResourceKey] : []),
-    ...primaryRedemptionResourceKeys(entry.stablecoinId, observation, fixedInput.clockSec),
+    ...primaryRedemptionResourceKeys(entry.stablecoinId, observation),
     ...(scope.kind === "issuer"
       ? [`issuer:${scope.issuerId}`]
       : scope.kind === "protocol"

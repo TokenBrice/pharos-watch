@@ -192,6 +192,19 @@ describe("reviewed settlement output binding", () => {
 });
 
 describe("same-resource Exit alternatives", () => {
+  it.each(["gtusdtp-gauntlet", "sbold-k3-capital", "sdusd-dtrinity", "usd3-3jane"])("keeps %s modeled confidence capped across vault review expiry", (stablecoinId) => {
+    const { identity, expiresAt } = executionReviews.reviews.find(r => r.identity.assetId === stablecoinId)!;
+    const row = mkFull({ stablecoinId, routeFamily: "stablecoin-redeem" });
+    setObs(row, [{ ...obs0(row), scope: { kind: "protocol", protocol: stablecoinId }, output: trk(...identity.outputAssetKeys) }]);
+    const score = (clockSec: number) => {
+      const route = makeExitRoute({ capacityEvidenceTier: "live-direct", physicalResourceKeys: revR(row, clockSec).physicalResourceKeys });
+      const result = evalExit({ circulatingUsd: 2e6, routes: [route] }, POL);
+      expect(result.routes[0]!.confidenceFactor).toBe(0.85);
+      return result.score!;
+    };
+    expect(score(iso(expiresAt) + 1)).toBeLessThanOrEqual(score(iso(expiresAt)));
+  });
+
   function compileAlts(observations: RouteObs[]) {
     const fixed = mkFixed({ clockSec: NOW, aggregateCirculating: { peggedUSD: 2e6 }, chainSupplyByChain: { ethereum: { current: 2e6, circulatingPrevDay: 2e6, circulatingPrevWeek: 2e6, circulatingPrevMonth: 2e6 } } });
     fixed.dexLiqMap.alpha!.exitRouteObservations = observations;

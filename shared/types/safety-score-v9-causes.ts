@@ -279,7 +279,7 @@ export function findV9EvidenceCauseProofIssues(args: {
   if (proof.cause === "B" || proof.cause === "C") {
     const reviewedSec = Date.parse(proof.reviewedAt) / 1000;
     const admissionSec = reviewedSec + (proof.proofOrigin === "typed-review" ? 86400 : 0);
-    if (admissionSec > args.asOfSec || args.asOfSec - reviewedSec > args.researchMaxAgeSec) errors.push("Future or expired research cause");
+    if (admissionSec > args.asOfSec || (proof.cause === "B" && args.asOfSec - reviewedSec > args.researchMaxAgeSec)) errors.push("Future or expired research cause");
     for (const source of proof.sources) {
       const observed = source.observedAt === undefined ? null : Date.parse(source.observedAt);
       const reviewBound = proof.proofOrigin === "typed-review" ? (reviewedSec + 86400) * 1000 - 1 : reviewedSec * 1000;

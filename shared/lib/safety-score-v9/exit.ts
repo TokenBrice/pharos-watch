@@ -888,18 +888,23 @@ function evaluateRoute(
         };
       })()
     : null;
+  // The same reviewed vault can also quote a modeled redemption. It has
+  // no receipt for the current ask, even when the live quote is high confidence.
+  const modeledVault = route.lane === "redemption" && !route.executionModelId &&
+    route.physicalResourceKeys.some((key) => key.startsWith("execution-endpoint:"));
   const confidenceDimensions: V9ConfidenceDimensions = {
     observation: confidenceDimension("observationConfidence", Math.min(
       certificateConfidence !== null && route.observationConfidence === "medium"
         ? certificateConfidence.observationFactor
         : policy.observationConfidenceFactors[route.observationConfidence],
       staleObservationFactor(route, envelope))),
-    model: confidenceDimension("executionConfidence",
+    model: confidenceDimension("executionConfidence", Math.min(
+      modeledVault ? policy.certificateConfidenceByCertification["exact-lower-bound"].modelFactor : 1,
       certificateConfidence !== null && route.modelConfidence === "medium"
         ? certificateConfidence.modelFactor
         : route.evidenceKind === "documented-terms" && route.modelConfidence === "medium"
           ? policy.observationConfidenceFactors.medium
-          : policy.modeledConfidenceFactors[route.modelConfidence === "unknown" ? "low" : route.modelConfidence]),
+          : policy.modeledConfidenceFactors[route.modelConfidence === "unknown" ? "low" : route.modelConfidence])),
     capacityMethod: confidenceDimension("capacityEvidenceTier",
       route.capacityEvidenceTier === "live-queue-proxy" || route.capacityEvidenceTier === undefined ||
         route.capacityEvidenceTier === "unknown" ? policy.limitedCapacityConfidenceFactor : 1),

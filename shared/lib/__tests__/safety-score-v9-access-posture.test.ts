@@ -297,6 +297,8 @@ describe("Safety Score v9 access posture", () => {
     const right = evaluateV9AccessPosture(args({ facts: facts([upgrade, pause, governance, issuance]) }));
 
     expect(left.governance).toBe("concentrated");
+    issuance.authority!.threshold!.required = 1;
+    expect(evaluateV9AccessPosture(args({ facts: facts([issuance]) })).governance).toBe("single-entity");
     expect(JSON.stringify(left)).toBe(JSON.stringify(right));
   });
 });
@@ -366,6 +368,9 @@ describe("reviewed reserve-access look-through", () => {
     const graph = makeAccessGraph(); graph.authorities = [];
     graph.nodes.find((n) => n.nodeKey === "token")!.noCurrentReach = true;
     expect(posture(graph).freezeExposure).toBe("none-known");
+    expect(evaluateV9AccessPosture(args({ claimGraph: graph, freezeReviews: [
+      { source: "blacklist", status: requiredKnown("local"), reach: "unknown" },
+    ] })).freezeExposure).toBe("unknown");
     expect(posture(graph).freezeLookthrough!.knownAdverseReachShare).toBe(0);
     graph.partitions[0]!.denominatorEstablished = false;
     expect(posture(graph).freezeExposure).toBe("unknown");

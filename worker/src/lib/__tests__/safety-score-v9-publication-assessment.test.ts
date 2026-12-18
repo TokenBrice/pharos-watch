@@ -24,6 +24,7 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { createV9FactGapV3 } from "@shared/lib/safety-score-v9/reasons";
 import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
+import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
 const digest = (character: string) => character.repeat(64);
@@ -820,6 +821,7 @@ const FAR_FUTURE_CLOCK_SEC = 2_000_000_000;
 
 function createUsdcFixedInput(clockSec: number, activeAssetIds = ["usdc-circle"]) {
   const observedAtSec = clockSec - 100;
+  const partitioned = activeAssetIds.filter((id) => Object.hasOwn(ECONOMIC_PARTITION_V1.inventoryByAsset, id));
   const fixedInput = createReportCardsFixedInput({
     captureKind: "exact-publication-inputs",
     activeAssetIds,
@@ -859,14 +861,17 @@ function createUsdcFixedInput(clockSec: number, activeAssetIds = ["usdc-circle"]
     resolvedBlacklistStatuses: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, false])),
     liveReserveMap: {},
     liveReserveProvenanceMap: {},
-    chainCirculatingById: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, {
-        ethereum: {
-          current: 10_000_000,
-          circulatingPrevDay: 10_000_000,
-          circulatingPrevWeek: 10_000_000,
-          circulatingPrevMonth: 10_000_000,
-        },
-    }])),
+    aggregateCirculatingById: Object.fromEntries(partitioned.map((id) =>
+      [id, { circulating: { peggedUSD: 10_000_000 }, observedAtSec: clockSec }])),
+    chainCirculatingById: Object.fromEntries(activeAssetIds.map((assetId) => {
+      const chains = partitioned.includes(assetId)
+        ? TRACKED_META_BY_ID.get(assetId)?.bridgeRouteRisk?.routes?.map((route) => route.destinationChain) ?? []
+        : ["ethereum"];
+      const current = 10_000_000 / chains.length;
+      return [assetId, Object.fromEntries(chains.map((chain) => [chain, {
+        current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current,
+      }]))];
+    })),
     dexDeploymentSupplyCoverageById: {},
     collateralDriftCoins: [],
     liveToFallbackCoins: [],
