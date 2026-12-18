@@ -1,4 +1,6 @@
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { runWithOverloadRetry } from "../../../lib/d1-overload-retry";
+import type { TelegramPlanningOptions } from "../dispatch/dispatch-telegram-state";
 import { getCache, setCache } from "../../../lib/db-cache";
 import { buildInClause, chunkArray } from "../../../lib/db";
 import { parseJsonObject } from "../../../lib/json-parse";
@@ -112,17 +114,18 @@ function logDroppedFreezeRow(reason: FreezeRowDropReason): void {
 export async function loadRetractedFreezeAlertIds(
   db: D1Database,
   sourceEventIds: readonly string[],
+  options: TelegramPlanningOptions = {},
 ): Promise<Set<string>> {
   const retracted = new Set<string>();
   const eventIds = [...new Set(sourceEventIds.filter((id) => id.startsWith("freeze:")).map((id) => id.slice(7)))];
   for (const ids of chunkArray(eventIds)) {
     const clause = buildInClause(ids);
-    const rows = await db.prepare(
+    const rows = await runWithOverloadRetry(() => db.prepare(
       `SELECT t.event_id FROM tape_events AS t
          LEFT JOIN blacklist_events AS b ON t.source_table = 'blacklist_events' AND b.id = t.source_row_id
         WHERE t.event_id IN (${clause.sql})
           AND (t.suppressed_at IS NOT NULL OR b.suppression_reason IS NOT NULL)`,
-    ).bind(...clause.binds).all<{ event_id: string }>();
+    ).bind(...clause.binds).all<{ event_id: string }>(), 3, options.signal, options);
     for (const row of rows.results ?? []) retracted.add(`freeze:${row.event_id}`);
   }
   return retracted;
@@ -132,6 +135,7 @@ export async function loadFreshFreezeAlerts(
   db: D1Database,
   cursor: number | null,
   nowSec: number,
+  options: TelegramPlanningOptions = {},
 ): Promise<{
   state: "ok" | "stale" | "unseeded";
   alerts: FreezeAlert[];
@@ -140,21 +144,21 @@ export async function loadFreshFreezeAlerts(
   deadLetteredUnparsed?: number;
   holdCleanup?: D1PreparedStatement;
 }> {
-  const latestRun = await db.prepare(
+  const latestRun = await runWithOverloadRetry(() => db.prepare(
     "SELECT started_at FROM cron_runs WHERE job = 'project-tape' AND status = 'ok' ORDER BY started_at DESC, id DESC LIMIT 1",
-  ).first<ProjectTapeRunRow>();
+  ).first<ProjectTapeRunRow>(), 3, options.signal, options);
   if (!latestRun || nowSec - Number(latestRun.started_at) > TAPE_FRESHNESS_SEC) {
     return { state: "stale", alerts: [], cursor };
   }
   if (cursor == null) {
-    const latest = await db.prepare(
+    const latest = await runWithOverloadRetry(() => db.prepare(
       `SELECT MAX(id) AS id FROM tape_events
         WHERE suppressed_at IS NULL
           AND type IN ('freeze.blocked', 'freeze.unblocked', 'freeze.destroyed')`,
-    ).first<{ id: number | null }>();
+    ).first<{ id: number | null }>(), 3, options.signal, options);
     return { state: "unseeded", alerts: [], cursor: latest?.id == null ? null : Number(latest.id) };
   }
-  const rows = await db.prepare(
+  const rows = await runWithOverloadRetry(() => db.prepare(
     `SELECT id, event_id, type, ts, payload_json
        FROM tape_events
       WHERE id > ?
@@ -165,7 +169,7 @@ export async function loadFreshFreezeAlerts(
         AND type IN ('freeze.blocked', 'freeze.unblocked', 'freeze.destroyed')
       ORDER BY id ASC
       LIMIT ?`,
-  ).bind(cursor ?? 0, TAPE_PAGE_LIMIT).all<FreezeTapeRow>();
+  ).bind(cursor ?? 0, TAPE_PAGE_LIMIT).all<FreezeTapeRow>(), 3, options.signal, options);
   const results = rows.results ?? [];
   const alerts: FreezeAlert[] = [];
   let unparseable: { id: number; reason: FreezeRowDropReason } | null = null;
@@ -190,11 +194,11 @@ export async function loadFreshFreezeAlerts(
   }
 
   logDroppedFreezeRow(unparseable.reason);
-  const cachedHold = await getCache(db, FREEZE_ROW_HOLD_KEY);
+  const cachedHold = await getCache(db, FREEZE_ROW_HOLD_KEY, options.signal, undefined, options);
   const previousHold = cachedHold ? parseFreezeRowHoldState(cachedHold.value) : null;
   const attempts = previousHold?.rowId === unparseable.id ? previousHold.attempts + 1 : 1;
   if (attempts < FREEZE_ROW_HOLD_RETRY_LIMIT) {
-    await setCache(db, FREEZE_ROW_HOLD_KEY, JSON.stringify({ rowId: unparseable.id, attempts }));
+    await setCache(db, FREEZE_ROW_HOLD_KEY, JSON.stringify({ rowId: unparseable.id, attempts }), options.signal, options);
     return {
       state: "ok",
       alerts,
