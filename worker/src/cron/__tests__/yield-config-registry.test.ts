@@ -392,8 +392,11 @@ describe("yield config registry", () => {
       .toMatchObject([{ kind: "intentional-gap", lifecycleReason: { code: "accrual-ended" } }]);
     expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
-    expect(YIELD_ADAPTER_LIFECYCLE["usdn-smardex"]?.lifecycle).toBe("intentional-gap");
-    expect(isPriceDerivedYieldEligible("usdn-smardex", INTENTIONAL_GAP_REASONS["usdn-smardex"])).toBe(false);
+    for (const id of ["stbt-matrixdock", "usdn-smardex"]) {
+      expect(INTENTIONAL_GAP_REASONS[id]).toBeUndefined();
+      expect(onChainIds.has(id)).toBe(true);
+      expect(isPriceDerivedYieldEligible(id)).toBe(false);
+    }
   });
 
   it("records auto-lending same-symbol collision blocks", () => {

@@ -86,6 +86,23 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("senpyusdprimev2-sentora", "ethereum", "0xc21b08c16458202593d4d9b26b9984ee67b38bbd", 18, 6, 6),
   erc4626Rate("sdai-gnosis", "gnosis", "0xaf204776c7245bf4147c2612bf6e5972ee483701", 18, 18, 18),
   erc4626Rate("senpyusdmain-sentora", "ethereum", "0xb576765fb15505433af24fee2c0325895c559fb2", 18, 6, 6),
+  // Ethereum block 26658438: fixed share quantities track holder rebases.
+  {
+    stablecoinId: "stbt-matrixdock",
+    chain: "ethereum",
+    contract: "0x530824da86689c9c17cdc2871ff29b058345b44a",
+    selector: "0x60588f9d", // getAmountByShares(1e18)
+    decimals: 18,
+    inputAmount: ONE_SHARE_INPUT[18],
+  },
+  {
+    stablecoinId: "usdn-smardex",
+    chain: "ethereum",
+    contract: "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2",
+    selector: "0x85906256", // convertToTokens(1e36)
+    decimals: 18,
+    inputAmount: `0x${encodeUint256(10n ** 36n)}`,
+  },
   {
     stablecoinId: "susdx-axis",
     chain: "ethereum",
@@ -238,7 +255,6 @@ export const RATE_DERIVED_CONFIGS: RateDerivedConfig[] = [
   { stablecoinId: "ustbl-spiko", spreadBps: 10, label: "T-bill proxy (net of 0.10% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "eutbl-spiko", spreadBps: 15, label: "EUR T-bill proxy (net of 0.15% fee)", benchmarkCurrency: "EUR", benchmarkOverrideKey: "EUR" },
   { stablecoinId: "fusd-finchain", spreadBps: 0, label: "Tokenized T-bill/MMF reserve-yield proxy", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "witry-brix", spreadBps: 0, label: "BIST TLREF overnight proxy (TRY)", benchmarkCurrency: "TRY" },
   { stablecoinId: "a7a5-old-vector", spreadBps: 100, label: "CBR key-rate reserve-yield proxy (net of 1.00pp)", benchmarkCurrency: "RUB", benchmarkOverrideKey: "RUB" },
   { stablecoinId: "cetes-etherfuse", spreadBps: 0, label: "Banxico CETES 28-day proxy (MXN)", benchmarkCurrency: "MXN", benchmarkOverrideKey: "MXN" },
 ];
@@ -269,13 +285,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "no-public-yield-source",
     since: "2026-09-27",
     note: "Rebasing holder yield is not price appreciation; no reviewed rebasing-return adapter is wired",
-  },
-  // https://yields.llama.fi/chart/f51bb9f9-0a01-4aa2-9c62-b9ef6b55d109
-  "usdn-smardex": {
-    code: "no-public-yield-source",
-    since: "2026-11-07",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. The native DeFiLlama pool is still absent and its chart still ends on 2026-08-26. SmarDex distributes yield through rebases. Revisit when a current holder-rate feed or reviewed rebase reader is available.",
   },
   "brd-volpon": {
     code: "pre-launch",
@@ -321,12 +330,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "pre-launch",
     since: "2026-09-29",
     note: "pre-launch yield-bearing gold asset with no published token contract or runtime yield source yet",
-  },
-  // https://www.matrixdock.com/stbt
-  "stbt-matrixdock": {
-    code: "issuer-distributed-yield",
-    since: "2026-10-03",
-    note: "STBT distributes Treasury income through daily rebasing; no maintained rebase-return reader or exact native yield pool is established, and $1 price growth is not holder yield",
   },
   // https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm
   "jltxx-jpmorgan": {
