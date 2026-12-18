@@ -780,7 +780,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.61"
+  "currentVersion": "6.62"
 }
 ```
 
@@ -818,7 +818,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.61"
+  "currentVersion": "6.62"
 }
 ```
 
@@ -1161,7 +1161,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.66",
+  "currentVersion": "8.67",
   "methodologyVersion": "10.64"
 }
 ```
@@ -1180,7 +1180,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.66"
+  "methodologyVersion": "8.67"
 }
 ```
 
@@ -1198,8 +1198,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.66",
-  "methodologyVersion": "8.66"
+  "currentVersion": "8.67",
+  "methodologyVersion": "8.67"
 }
 ```
 
@@ -1239,8 +1239,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.61",
-  "methodologyVersion": "6.61"
+  "currentVersion": "6.62",
+  "methodologyVersion": "6.62"
 }
 ```
 
