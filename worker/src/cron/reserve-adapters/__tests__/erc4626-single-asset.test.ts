@@ -323,6 +323,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
         totalAssetsRaw: "100000000",
       });
       if (field === "totalSupply" || field === "convertedAssets") {
+        expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-nav-unavailable" }));
         expect(result.metadata?.details).not.toHaveProperty("navConsistencyRatio");
         expect(result.metadata).not.toHaveProperty("convertToAssetsRaw");
         expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 25 });
