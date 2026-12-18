@@ -46,6 +46,18 @@ export function subscribePortfolio(listener: () => void): () => void {
   };
 }
 
+export async function resetInvalidPortfolio(revision: string): Promise<boolean> {
+  const reset = () => decodePortfolioRevision(revision).status === "invalid"
+    && readPortfolioRevision() === revision && safeStorageSetItem(getWindowStorage("local"), KEY, "[]");
+  try {
+    return navigator.locks ? await navigator.locks.request(KEY, reset) : reset();
+  } catch {
+    return false;
+  } finally {
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }
+}
+
 function commitEdit(edit: PortfolioEdit): PortfolioChange | null {
   // Without Web Locks the final check narrows the race but cannot make
   // localStorage atomic. Reapply only the requested operation on conflict.

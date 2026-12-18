@@ -43,6 +43,7 @@ const h = (coinId: string, amount: number): Holding => ({ coinId, amount });
 const res = (...cards: ReturnType<typeof makeV9Card>[]) => makeReportCardsV9Response({ cards });
 
 vi.mock("@/hooks/api-hooks", () => ({
+  usePegSummary: () => ({ data: { coins: [{ id: USDC, price: 1, activeDepeg: false }] } }),
   useReportCardsV9Table: (options: { enabled: boolean }) => { reportQueryOptions(options); return { ...reportCardsState, refetch: vi.fn() }; },
 }));
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: coinStates.byId, liveReady: true }) }));
@@ -137,6 +138,23 @@ describe("PortfolioClient URL sync and risk workspace", () => {
   });
 
   const key = "pharos:portfolio";
+
+  it("preserves corrupt data until reset and saves reviews separately from balances", async () => {
+    realPortfolio = true;
+    localStorage.setItem(key, "broken");
+    renderPortfolio([], res(makeV9Card({ id: USDC })));
+    expect(screen.getByText("Export raw data").getAttribute("href")).toContain("broken");
+    expect(localStorage.getItem(key)).toBe("broken");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByText("Reset corrupt local data"));
+    await waitFor(() => expect(localStorage.getItem(key)).toBe("[]"));
+    confirm.mockRestore();
+    fireEvent.click(screen.getByText("coin-selector"));
+    fireEvent.click(await screen.findByText("Mark reviewed"));
+    const review = JSON.parse(localStorage.getItem("pharos:portfolio:review:v1") ?? "null");
+    expect(review.coins[USDC]).toMatchObject({ price: "1", depeg: "closed" });
+    expect(review.coins[USDC]).not.toHaveProperty("amount");
+  });
   const saved = () => JSON.parse(localStorage.getItem(key) ?? "null");
   const store = (amount: number) => localStorage.setItem(key, JSON.stringify([h(USDC, amount)]));
   const input = () => screen.getByLabelText<HTMLInputElement>("Amount in USD for USD Coin");

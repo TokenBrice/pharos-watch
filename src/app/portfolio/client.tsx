@@ -1,5 +1,7 @@
 "use client";
 
+import { ReviewChanges } from "./review-changes";
+import { resetInvalidPortfolio } from "@/lib/portfolio-storage";
 import { useEffect, useMemo, useCallback, useState, useRef } from "react";
 import Link from "next/link";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
@@ -66,7 +68,7 @@ function pillarFillClass(score: number): string {
 
 const EMPTY_SCENARIO_COIN_IDS: readonly string[] = [];
 
-export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS }: { scenarioCoinIds?: readonly string[] } = {}) {
+export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, reviewDates = {} }: { scenarioCoinIds?: readonly string[]; reviewDates?: Record<string, string> } = {}) {
   const logos = logosById;
   const watchlist = useWatchlist();
   const [toast, setToast] = useState<string | null>(null);
@@ -142,6 +144,7 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS }: {
     [portfolio.holdings],
   );
 
+  const [resetFailed, setResetFailed] = useState(false);
   const compareHref = useMemo(() => {
     if (portfolio.holdings.length === 0) return undefined;
     return buildLiveCompareUrl(portfolio.holdings.slice(0, MAX_COMPARE_COINS).map((h) => h.coinId));
@@ -254,6 +257,24 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS }: {
           upstreamTraceHref={upstreamTraceHref}
         />
 
+        {portfolio.invalidRevision != null && (
+          <div role="alert" className="space-y-2 border-y py-3 text-sm">
+            <p>Saved holdings could not be read. Export the original data before resetting to resume local edits.</p>
+            <a className="pharos-prose-link" download="portfolio-raw.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(portfolio.invalidRevision)}`}>Export raw data</a>
+            <button className="pharos-control-pill ml-3" type="button" onClick={async () => {
+              if (portfolio.invalidRevision != null && window.confirm("Permanently remove unreadable holdings from this browser?")) {
+                setResetFailed(!await resetInvalidPortfolio(portfolio.invalidRevision));
+              }
+            }}>Reset corrupt local data</button>
+            {resetFailed && <p>Reset failed. Check browser storage permissions and try again.</p>}
+          </div>
+        )}
+        {portfolio.holdings.length > MAX_COMPARE_COINS && (
+          <p className="text-xs text-muted-foreground">Compare opens the first {MAX_COMPARE_COINS} holdings.</p>
+        )}
+        {!portfolio.isFromUrl && portfolio.initialized && portfolioCoinIds.length > 0 && (
+          <ReviewChanges ids={portfolioCoinIds} cards={heldCards} dates={reviewDates} gradesReady={!!reportData && !isLoadingCards && !reportCardsError} />
+        )}
         <PortfolioStateCallout holdings={exceptionalHoldings} totalUsd={portfolio.totalUsd} />
 
         <PortfolioHoldingsEditor
