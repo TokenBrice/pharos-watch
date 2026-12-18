@@ -8,6 +8,7 @@ import {
   runDigestChannelDelivery,
 } from "../platform";
 import { requestDigestCopy, resolveDigestLlmConfig } from "../llm-request";
+import { readTwitterDigestDeliveryStatus } from "../../../lib/twitter-digest-ledger";
 import { publishDigestEdition } from "../publish";
 import { mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -807,6 +808,22 @@ afterEach(() => {
 });
 
 describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
+  it("leaves a retryable X ledger entry when the circuit holds a new edition", async () => {
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
+      const creds = { apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" };
+      const outcome = await publishDigestEdition({
+        db, kind: "weekly", generatedAt: GENERATED_AT, digestDate: "2024-03-09", editionNumber: null,
+        copy: { title: "Yields hold steady", text: "Digest body.", extended: "Digest body.", meta: null },
+        inputData: {}, safetyContext: null, qualityGateStatus: null, degradedReasons: [], safetyMap: null,
+        twitter: { creds, markerKey: "held" }, telegram: null,
+      });
+      expect(outcome.tweetStatus).toBe("skipped: circuit-open");
+      expect(await readTwitterDigestDeliveryStatus(db, "held")).toBeNull();
+    } finally { sqlite.close(); }
+  });
+
   it("reports the durably stored edition on the confirmed output clock", async () => {
     vi.useFakeTimers();
     const { sqlite, db: sqliteDb } = createLatestSchemaSqlite();

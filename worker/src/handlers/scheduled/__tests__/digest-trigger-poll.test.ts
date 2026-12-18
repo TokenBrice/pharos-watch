@@ -673,6 +673,25 @@ describe("runDigestTriggerPollSlot", () => {
     expect(summary.jobs[0]).toMatchObject({ job: "weekly-recap" });
   });
 
+  it.each([false, true])("drains an existing weekly once and only resumes queued X (queued=%s)", async (queued) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
+    const now = Date.now() / 1000;
+    fixture.sqlite.prepare(`INSERT INTO daily_digest (generated_at,digest_text,input_data,digest_meta)
+      VALUES (?, 'weekly', '{}', '{"type":"weekly"}')`).run(now);
+    if (queued) fixture.sqlite.prepare("INSERT INTO cache (key,value,updated_at) VALUES (?,?,?)").run(
+      "weekly-recap:twitter-sent:2026-10-12", JSON.stringify({ schemaVersion: 1, state: "queued", attempts: 0, createdAt: now, updatedAt: now }), now);
+    vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
+    vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
+    seedIntent(buildIntent("weekly-existing", { kind: "weekly", requestedAt: now, nextAttemptAt: now }));
+    runLeasedCron.mockImplementation(runLeasedJob);
+    if (queued) vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ itemCount: 0 });
+    await runDigestTriggerPollSlot({ ...buildRuntime(), slotStartedAt: now });
+    expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
+    expect(generateWeeklyRecap).toHaveBeenCalledTimes(Number(queued));
+    expect(readIntent()).toBeUndefined();
+  });
+
   it("retains weekly kind across bounded transient retries", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
