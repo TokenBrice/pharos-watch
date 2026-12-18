@@ -62,13 +62,6 @@ export const PAGES_RUNTIME_REPLAY_PREFIXES = [
 ];
 
 export const DEPLOY_IMPACT_REGISTRY = {
-  // Offline read-only validation CLIs (no generated outputs; registered for inventory visibility).
-  offlineValidation: {
-    exactPaths: [
-      "scripts/maintenance/audit-source-independence.ts",
-      "scripts/maintenance/backtest-stress-signals.ts",
-    ],
-  },
   fullDeployInfra: {
     exactPaths: [
       ".github/workflows/deploy-cloudflare.yml",

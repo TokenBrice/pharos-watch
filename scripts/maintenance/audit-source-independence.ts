@@ -47,7 +47,7 @@ export interface AdapterFamilyConcentration {
   sharePct: number;
   evidenceClass: string;
   sourceOriginClass: string;
-  singlePointOfFailure: boolean;
+  sharedAdapter: boolean;
 }
 
 export interface UpstreamProviderConcentration {
@@ -82,7 +82,7 @@ export interface SourceIndependenceReport {
     activeWithoutScoreGradeLiveCount: number | null;
     adapterFamilyCount: number;
     upstreamProviderCount: number;
-    singlePointOfFailureAdapterFamilyCount: number;
+    sharedAdapterFamilyCount: number;
     singlePointOfFailureUpstreamProviderCount: number;
     singleProviderPricingExposureCount: number;
     multiProviderPricingExposureCount: number;
@@ -205,7 +205,7 @@ export function buildSourceIndependenceReport(
         sharePct: roundPct(activeCount, total),
         evidenceClass: definition.evidenceClass,
         sourceOriginClass: definition.sourceOriginClass,
-        singlePointOfFailure: activeCount > 1,
+        sharedAdapter: activeCount > 1,
       };
     })
     .sort((left, right) => right.activeCount - left.activeCount || left.adapter.localeCompare(right.adapter));
@@ -240,7 +240,7 @@ export function buildSourceIndependenceReport(
         scoreGradeLiveCount === null ? null : total - scoreGradeLiveCount,
       adapterFamilyCount: adapterFamilies.length,
       upstreamProviderCount: upstreamProviders.length,
-      singlePointOfFailureAdapterFamilyCount: adapterFamilies.filter((row) => row.singlePointOfFailure).length,
+      sharedAdapterFamilyCount: adapterFamilies.filter((row) => row.sharedAdapter).length,
       singlePointOfFailureUpstreamProviderCount: upstreamProviders.filter((row) => row.singlePointOfFailure).length,
       singleProviderPricingExposureCount: singleProviderExposureIds.length,
       multiProviderPricingExposureCount: multiProviderExposureIds.length,
@@ -278,10 +278,10 @@ export function renderSourceIndependenceMarkdown(report: SourceIndependenceRepor
     "",
     "## Reserve Adapter Families",
     "",
-    "| Adapter | Active | Share | Evidence class | Source origin | Single point of failure |",
+    "| Adapter | Active | Share | Evidence class | Source origin | Shared adapter |",
     "| --- | ---: | ---: | --- | --- | --- |",
     ...report.adapterFamilies.map((row) =>
-      `| ${row.adapter} | ${row.activeCount} | ${row.sharePct}% | ${row.evidenceClass} | ${row.sourceOriginClass} | ${row.singlePointOfFailure ? "yes" : "no"} |`),
+      `| ${row.adapter} | ${row.activeCount} | ${row.sharePct}% | ${row.evidenceClass} | ${row.sourceOriginClass} | ${row.sharedAdapter ? "yes" : "no"} |`),
     "",
     "## Upstream Provider Concentration",
     "",

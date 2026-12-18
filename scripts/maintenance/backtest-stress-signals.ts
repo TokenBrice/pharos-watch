@@ -16,13 +16,11 @@ import {
 
 const USAGE = `Usage: npm run backtest:stress-signals -- [options]
 
-Offline DEWS/PSI/DDR stress-anchor backtest scaffold. No network or D1 mutation.
+Offline DEWS and depeg-event stress-anchor backtest scaffold. No network or D1 mutation.
 
 Options:
   --list-anchors     Print the locked anchor cohort and calm controls
-  --anchors          Alias for --list-anchors
-  --events-json <p>  Exported depeg_events/dews JSON rows (or a JSON/SQLite snapshot)
-  --capture <path>   Local JSON snapshot or SQLite database (read-only)
+  --events-json <p>  Exported depeg_events/dews rows (JSON or local read-only SQLite snapshot)
   --json             Emit machine-readable JSON instead of Markdown
   --out <path>       Write the rendered output to a local file
   -h, --help         Show this help`;
@@ -189,8 +187,8 @@ export interface StressSignalRow {
 }
 
 export interface StressEventsInput {
-  depegEvents?: readonly DepegEventRow[];
-  dews?: readonly StressSignalRow[];
+  depegEvents?: readonly DepegEventRow[] | null;
+  dews?: readonly StressSignalRow[] | null;
 }
 
 interface WindowEvaluation {
@@ -252,6 +250,7 @@ export interface StressBacktestReport {
     negativeControlFalsePositiveDays: number | null;
     negativeControlFalsePositiveEvents: number | null;
     negativeControlAlertDaysObserved: number;
+    skippedMissingClockRows: number;
   };
 }
 
@@ -311,9 +310,6 @@ function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | null 
     "observed_at",
     "computedAt",
     "computed_at",
-    "snapshotDate",
-    "snapshot_date",
-    "timestamp",
   ]));
   const score = finiteNumber(firstString(row, ["score"]) ?? row.score);
   const band = firstString(row, ["band", "threatBand"]) ?? bandFromScore(score);
@@ -323,61 +319,82 @@ function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | null 
 function rowsFromArray(rows: readonly unknown[]): StressEventsInput {
   const depegEvents: DepegEventRow[] = [];
   const dews: StressSignalRow[] = [];
-  for (const raw of rows) {
-    if (!isRecord(raw)) continue;
-    if (isRecord(raw.results) && Array.isArray(raw.results)) {
-      const nested = rowsFromArray(raw.results);
-      depegEvents.push(...(nested.depegEvents ?? []));
-      dews.push(...(nested.dews ?? []));
-      continue;
-    }
-    const hasEventMarkers = ["startedAt", "started_at", "endedAt", "ended_at", "direction", "peakDeviationBps", "peak_deviation_bps"]
-      .some((key) => raw[key] !== undefined);
-    const hasDewsMarkers = ["band", "score", "observedAt", "observed_at", "snapshotDate", "snapshot_date", "signals_json"]
-      .some((key) => raw[key] !== undefined);
-    if (hasEventMarkers && !hasDewsMarkers) {
-      const event = normalizeDepegEvent(raw);
-      if (event) depegEvents.push(event);
-    } else if (hasDewsMarkers) {
-      const signal = normalizeDewsRow(raw);
-      if (signal) dews.push(signal);
-    } else {
-      const event = normalizeDepegEvent(raw);
-      if (event) depegEvents.push(event);
-      else {
+  const visit = (list: readonly unknown[]): void => {
+    for (const raw of list) {
+      if (!isRecord(raw)) continue;
+      if (Array.isArray(raw.results)) {
+        visit(raw.results);
+        continue;
+      }
+      const hasEventMarkers = ["startedAt", "started_at", "endedAt", "ended_at", "direction", "peakDeviationBps", "peak_deviation_bps"]
+        .some((key) => raw[key] !== undefined);
+      const hasDewsMarkers = ["band", "score", "observedAt", "observed_at", "snapshotDate", "snapshot_date", "signals_json"]
+        .some((key) => raw[key] !== undefined);
+      if (hasEventMarkers && !hasDewsMarkers) {
+        const event = normalizeDepegEvent(raw);
+        if (event) depegEvents.push(event);
+      } else if (hasDewsMarkers) {
         const signal = normalizeDewsRow(raw);
         if (signal) dews.push(signal);
+      } else {
+        const event = normalizeDepegEvent(raw);
+        if (event) depegEvents.push(event);
+        else {
+          const signal = normalizeDewsRow(raw);
+          if (signal) dews.push(signal);
+        }
       }
     }
+  };
+  visit(rows);
+  return {
+    depegEvents: depegEvents.length > 0 ? depegEvents : null,
+    dews: dews.length > 0 ? dews : null,
+  };
+}
+
+function parseStressEventsInputInner(raw: unknown): StressEventsInput {
+  if (Array.isArray(raw)) return rowsFromArray(raw);
+  if (!isRecord(raw)) throw new CliUsageError("Stress events input must be a JSON object or array");
+  if (isRecord(raw.data)) return parseStressEventsInputInner(raw.data);
+  const eventKeys = ["depegEvents", "depeg_events", "events", "depegRows", "depeg_rows"];
+  const dewsKeys = ["dews", "dewsRows", "dews_rows", "stressSignals", "stress_signals", "stress_signals_latest", "stress_signal_history"];
+  const eventKey = eventKeys.find((key) => Object.hasOwn(raw, key));
+  const dewsKey = dewsKeys.find((key) => Object.hasOwn(raw, key));
+  const hasResults = Object.hasOwn(raw, "results");
+  if (eventKey === undefined && dewsKey === undefined && !hasResults) return rowsFromArray([raw]);
+  const absorb = (value: unknown, label: string): StressEventsInput => {
+    if (value === null || value === undefined) return {};
+    if (Array.isArray(value)) {
+      return rowsFromArray(value);
+    }
+    if (isRecord(value) && Array.isArray(value.results)) {
+      return rowsFromArray(value.results);
+    }
+    throw new CliUsageError(`Stress events ${label} must be a row array or D1 results envelope`);
+  };
+  if (eventKey !== undefined || dewsKey !== undefined) {
+    const eventParsed = eventKey !== undefined ? absorb(raw[eventKey], eventKey) : null;
+    const dewsParsed = dewsKey !== undefined ? absorb(raw[dewsKey], dewsKey) : null;
+    return {
+      depegEvents: eventKey !== undefined ? (eventParsed?.depegEvents ?? []) : null,
+      dews: dewsKey !== undefined ? (dewsParsed?.dews ?? []) : null,
+    };
   }
-  return { depegEvents, dews };
+  const resultsParsed = absorb(raw.results, "results");
+  return {
+    depegEvents: resultsParsed.depegEvents ?? null,
+    dews: resultsParsed.dews ?? null,
+  };
 }
 
 export function parseStressEventsInput(raw: unknown): StressEventsInput {
-  if (Array.isArray(raw)) return rowsFromArray(raw);
-  if (!isRecord(raw)) throw new CliUsageError("Stress events input must be a JSON object or array");
-  if (isRecord(raw.data)) return parseStressEventsInput(raw.data);
-  const eventKeys = ["depegEvents", "depeg_events", "events", "depegRows", "depeg_rows"];
-  const dewsKeys = ["dews", "dewsRows", "dews_rows", "stressSignals", "stress_signals", "stress_signals_latest", "stress_signal_history"];
-  const hasKnownKey = [...eventKeys, ...dewsKeys, "results"].some((key) => raw[key] !== undefined);
-  if (!hasKnownKey) return rowsFromArray([raw]);
-  const eventRaw = firstValue(raw, eventKeys);
-  const dewsRaw = firstValue(raw, dewsKeys);
-  const depegEvents: DepegEventRow[] = [];
-  const dews: StressSignalRow[] = [];
-  const absorb = (value: unknown) => {
-    if (Array.isArray(value)) {
-      const parsed = rowsFromArray(value);
-      depegEvents.push(...(parsed.depegEvents ?? []));
-      dews.push(...(parsed.dews ?? []));
-    } else if (isRecord(value) && Array.isArray(value.results)) {
-      absorb(value.results);
-    }
-  };
-  absorb(eventRaw);
-  absorb(dewsRaw);
-  absorb(raw.results);
-  return { depegEvents, dews };
+  const parsed = parseStressEventsInputInner(raw);
+  const rows = (parsed.depegEvents?.length ?? 0) + (parsed.dews?.length ?? 0);
+  if (rows === 0) {
+    throw new CliUsageError("Stress events input contains no depeg_events or DEWS rows");
+  }
+  return parsed;
 }
 
 function percentileNearestRank(values: readonly number[], percentile: number): number | null {
@@ -404,8 +421,9 @@ function evaluateWindow(
   const firstDay = Math.ceil(windowStart / DAY_SECONDS) * DAY_SECONDS;
   const cutoffDay = Math.floor(windowEnd / DAY_SECONDS) * DAY_SECONDS;
   const expectedDays = Math.max(0, (cutoffDay - firstDay) / DAY_SECONDS);
-  const scoped = rows.filter((row) =>
-    row.stablecoinId === stablecoinId &&
+  const coinRows = rows.filter((row) => row.stablecoinId === stablecoinId);
+  const clocklessRows = coinRows.filter((row) => row.observedAt === null);
+  const scoped = coinRows.filter((row) =>
     row.observedAt !== null &&
     row.band !== null &&
     row.observedAt >= windowStart &&
@@ -416,11 +434,12 @@ function evaluateWindow(
   const complete = expectedDays > 0 && priorDayCount === expectedDays;
   const reasons = complete
     ? []
-    : rows.every((row) => row.stablecoinId !== stablecoinId)
+    : coinRows.length === 0
       ? ["history-unavailable"]
       : [
+          ...(clocklessRows.length > 0 ? ["observation-clock-unavailable"] : []),
           ...(priorDayCount < expectedDays ? ["incomplete-daily-history"] : []),
-          ...(scoped.length === 0 ? ["no-clock-readable-rows"] : []),
+          ...(scoped.length === 0 && clocklessRows.length === 0 ? ["no-clock-readable-rows"] : []),
         ];
   return {
     evaluation: {
@@ -451,7 +470,7 @@ export function computeStressBacktest(
       ? null
       : depegEvents.some((event) =>
         event.stablecoinId === entry.stablecoinId &&
-        event.startedAt <= entry.resolvedAt &&
+        event.startedAt <= entry.resolvedAt + DAY_SECONDS - 1 &&
         (event.endedAt ?? Number.POSITIVE_INFINITY) >= entry.onsetAt);
     if (dews === null) {
       return {
@@ -567,6 +586,7 @@ export function computeStressBacktest(
       negativeControlFalsePositiveDays: falsePositiveDays,
       negativeControlFalsePositiveEvents: falsePositiveEvents,
       negativeControlAlertDaysObserved: negativeControls.reduce((sum, row) => sum + row.observedAlertDays, 0),
+      skippedMissingClockRows: dews?.filter((row) => row.observedAt === null).length ?? 0,
     },
   };
 }
@@ -604,8 +624,8 @@ export function renderStressBacktestMarkdown(report: StressBacktestReport): stri
     "# Stress-Signal Backtest Summary",
     "",
     `- Anchors: ${summary.anchorCount}; DEWS evaluable ${summary.dewsEvaluableAnchors}; detected ${summary.dewsDetectedAnchors}; detection rate ${summary.dewsDetectionRate === null ? "n/a" : `${Math.round(summary.dewsDetectionRate * 1000) / 10}%`}`,
-    `- Depeg-event input rows: ${summary.depegEventInputRows ?? "none"}; matched anchors: ${summary.depegEventMatchedAnchors ?? "n/a"}`,
-    `- DEWS input rows: ${summary.dewsInputRows ?? "none"}; lookback ${summary.lookbackDays}d; lead-time p50/p90: ${summary.leadTimeDaysP50 ?? "n/a"}/${summary.leadTimeDaysP90 ?? "n/a"} days`,
+    `- Depeg-event input rows: ${summary.depegEventInputRows ?? "unavailable"}; matched anchors: ${summary.depegEventMatchedAnchors ?? "n/a"}`,
+    `- DEWS input rows: ${summary.dewsInputRows ?? "unavailable"}; lookback ${summary.lookbackDays}d; lead-time p50/p90: ${summary.leadTimeDaysP50 ?? "n/a"}/${summary.leadTimeDaysP90 ?? "n/a"} days`,
     `- Negative controls: ${summary.negativeControlCount}; evaluable ${summary.evaluableNegativeControls}; false-positive days ${summary.negativeControlFalsePositiveDays ?? "n/a"}; false-positive events ${summary.negativeControlFalsePositiveEvents ?? "n/a"}`,
     "",
     "## Per-Anchor Results",
@@ -632,16 +652,22 @@ function loadSqliteEvents(path: string): StressEventsInput {
       (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name?: unknown }>)
         .map((row) => String(row.name ?? "")),
     );
-    if (!names.has("depeg_events") && !names.has("stress_signal_history")) {
+    const hasDepegEvents = names.has("depeg_events");
+    const dewsTable = names.has("stress_signal_history")
+      ? "stress_signal_history"
+      : names.has("stress_signals")
+        ? "stress_signals"
+        : null;
+    if (!hasDepegEvents && dewsTable === null) {
       throw new CliUsageError(`${path} has no depeg_events or stress_signal_history table`);
     }
     const readRows = (table: string): unknown[] => names.has(table)
       ? db.prepare(`SELECT * FROM ${table}`).all() as unknown[]
       : [];
-    return parseStressEventsInput({
-      depeg_events: readRows("depeg_events"),
-      stress_signal_history: readRows("stress_signal_history"),
-    });
+    const raw: Record<string, unknown> = {};
+    if (hasDepegEvents) raw.depeg_events = readRows("depeg_events");
+    if (dewsTable !== null) raw.stress_signal_history = readRows(dewsTable);
+    return parseStressEventsInput(raw);
   } finally {
     db.close();
   }
@@ -668,29 +694,19 @@ async function main(): Promise<void> {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: {
       "list-anchors": { type: "boolean" },
-      anchors: { type: "boolean" },
       "events-json": { type: "string" },
-      capture: { type: "string" },
       json: { type: "boolean" },
       out: { type: "string" },
     },
     conflicts: [
       ["list-anchors", "events-json"],
-      ["list-anchors", "capture"],
-      ["anchors", "events-json"],
-      ["anchors", "capture"],
-      ["events-json", "capture"],
     ],
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  const listAnchors = values["list-anchors"] === true || values.anchors === true;
-  const eventsPath = typeof values["events-json"] === "string"
-    ? values["events-json"]
-    : typeof values.capture === "string"
-      ? values.capture
-      : null;
+  const listAnchors = values["list-anchors"] === true;
+  const eventsPath = typeof values["events-json"] === "string" ? values["events-json"] : null;
   if (!listAnchors && !eventsPath) {
-    throw new CliUsageError("Provide --list-anchors/--anchors or --events-json <path>/--capture <path>");
+    throw new CliUsageError("Provide --list-anchors or --events-json <path>");
   }
   const asJson = values.json === true;
   const output = listAnchors

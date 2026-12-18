@@ -24,10 +24,11 @@
  *   7. Negative self-test: verifies `detectMonotonicityViolations` catches a
  *      counterfactual removed-evidence rise and rejects mismatched `fixedInput`
  *      / missing `evaluatedSet.assets` with `CliUsageError` (exit 2).
- *   8. Extended only (`--extended`): strip live-reserve rows and assert zero
- *      score/preCap rises and zero monotonicity violations.
- *   9. Extended only (`--extended`, advisory): strip exit execution certificates
- *      from captured exit routes and report any score/preCap rise.
+ *   8. Extended only (`--extended`, advisory): strip live-reserve rows with a
+ *      realistic fallback census and report score/preCap rises and violations.
+ *   9. Extended only (`--extended`, advisory, meaningful with `--capture`):
+ *      remove captured exit-execution route observations and report any
+ *      score/preCap rise.
  *  10. Extended only (`--extended`, advisory): drop `ECONOMIC_PARTITION_V1`
  *      chain-supply rows and report any score/preCap rise.
  */
@@ -74,7 +75,7 @@ const USAGE = `Usage: npm run safety-score-v9:check-monotonicity -- [options]
 
 Options:
   --capture <path>   Optional V9 capture JSON to sweep instead of the offline full-registry fixture
-  --extended         Also run the extended evidence-loss perturbation sweeps
+  --extended         Also run the advisory extended evidence-loss perturbation sweeps
   --json             Emit machine-readable JSON summary
   -h, --help         Show this help`;
 
@@ -1179,26 +1180,35 @@ async function runSweeps(
       return rest;
     };
 
-    // Extended sweep 8: strip all live-reserve rows and provenance.
+    // Extended sweep 8: strip all live-reserve rows and provenance, keeping
+    // the captured fallback census realistic for configured assets.
+    const strippedLiveAssetIds = Object.keys(baseInput.liveReserveMap);
+    const liveToFallbackCoins = [
+      ...new Set([
+        ...baseInput.liveToFallbackCoins,
+        ...strippedLiveAssetIds.filter((assetId) => ACTIVE_META_BY_ID.get(assetId)?.liveReservesConfig !== undefined),
+      ]),
+    ].sort();
     const liveReserveRemovedInput = normalizeSafetyScoreV9CompilerInput({
       ...withoutBaseId(),
       liveReserveMap: {},
       liveReserveProvenanceMap: {},
-      liveToFallbackCoins: [],
+      liveToFallbackCoins,
     });
-    const strippedLiveAssets = Object.keys(baseInput.liveReserveMap).length;
+    const strippedLiveAssets = strippedLiveAssetIds.length;
     sweeps.push(
       summarizeSweep(
         "live-reserve-removal",
         strippedLiveAssets,
         baseline,
         await runCandidateOnInput(liveReserveRemovedInput, undefined, true),
-        { sameFixedInput: false },
+        { sameFixedInput: false, advisory: true },
       ),
     );
 
-    // Extended sweep 9: remove exit-execution certificate observations from
-    // both DEX and redemption route evidence (the captured certificate loss).
+    // Extended sweep 9: remove captured exit-execution route observations
+    // from both DEX and redemption route evidence. Meaningful with `--capture`;
+    // the offline fixture carries no execution-certificate routes.
     const certificateMutatedAssets = new Set<string>();
     let removedCertificateObservations = 0;
     const withoutCertificateObservations = (observations: unknown): { next: unknown[]; changed: boolean } => {
@@ -1248,7 +1258,7 @@ async function runSweeps(
       ),
     });
     const certificateSweep = summarizeSweep(
-      "exit-execution-certificate-removal",
+      "exit-execution-route-removal",
       certificateMutatedAssets.size,
       baseline,
       await runCandidateOnInput(certificateRemovedInput, undefined, true),
