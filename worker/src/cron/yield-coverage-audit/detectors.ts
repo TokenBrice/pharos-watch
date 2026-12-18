@@ -10,12 +10,13 @@ import type {
   YieldCoverageAuditQueueItemKind,
 } from "@shared/types/status";
 import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yield-config/yield-config-lending-protocols";
+import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
 import { resolveYieldSourceKeyRoute } from "../yield-sync/family-registry";
-import { explainDeterministicAutoLendingEligibility, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
+import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
 import type { DlPool } from "../yield-sync/types";
 
 /** Minimum TVL (USD) for a pool to be flagged as an unmatched high-TVL pool. */
@@ -502,12 +503,16 @@ function buildPoolQueueItem(
 }
 
 function buildStaleOverrideQueueItem(override: StaleAutoLendingOverride): CoverageAuditQueueItem {
+  const sizeGatedPin = override.reasons.includes("below-tvl-floor") &&
+    EXPLICIT_YIELD_SOURCE_POOL_MAP[override.stablecoinId]?.some((pin) => pin.poolId === override.pool);
   return {
     id: queueId("stale-auto-lending-override", `${override.stablecoinId}:${override.pool}`),
     kind: "stale-auto-lending-override" as const,
     title: override.stablecoinId,
-    detail: `Override ${override.pool} no longer qualifies: ${override.reasons.join(", ")}`,
-    actionHint: "accept" as const,
+    detail: sizeGatedPin && override.requiredMinTvlUsd != null
+      ? `Pool ${override.pool} is size-gated. Required TVL is $${Math.ceil(override.requiredMinTvlUsd)}.`
+      : `Override ${override.pool} no longer qualifies: ${override.reasons.join(", ")}`,
+    actionHint: sizeGatedPin ? "watch" : "accept",
     stablecoinIds: [override.stablecoinId],
     pool: override.pool,
     project: override.project ?? undefined,
@@ -547,6 +552,7 @@ function buildVenueRiskConfigMissingQueueItem(
 ): CoverageAuditQueueItem {
   // SRC-SUPP-4: a merged candidate carries both a covered-pool aggregate and
   // the published rows that resolved to the same venue slug.
+  const unattributed = missing.project.startsWith("linked-variant:");
   const publishedRowCount = missing.stablecoinIds?.length ?? 0;
   const poolDerived = missing.examplePools.length > 0;
   const detail = publishedRowCount > 0
@@ -558,9 +564,9 @@ function buildVenueRiskConfigMissingQueueItem(
     id: queueId("venue-risk-config-missing", missing.project),
     kind: "venue-risk-config-missing" as const,
     title: missing.project,
-    detail,
-    actionHint: "accept" as const,
-    project: missing.project,
+    detail: unattributed ? "Linked opportunity has no venue attribution. Verify its venue before reviewing risk." : detail,
+    actionHint: unattributed ? "watch" : "accept",
+    ...(unattributed ? { reasonCodes: ["venue-attribution-missing"] } : { project: missing.project }),
     poolCount: missing.poolCount,
     totalTvlUsd: missing.totalTvlUsd,
     protocolCategory: missing.protocolCategory,
@@ -687,7 +693,7 @@ export function buildCoverageAuditOperatorQueue({
  * Venue slug an operator still has to review for a published row: the published
  * venue when it carries no reviewed config, otherwise the venue the source-key
  * route table attributes to the row's prefix. Returns null when the row already
- * resolves to a reviewed venue or names no venue at all.
+ * resolves to a reviewed venue. Unattributed linked rows retain a receipt key.
  */
 function resolvePublishedVenueSlug(row: PublishedYieldVenueRow): string | null {
   const published = row.venueProtocol?.trim().toLowerCase();
@@ -695,7 +701,8 @@ function resolvePublishedVenueSlug(row: PublishedYieldVenueRow): string | null {
     return resolveReviewedYieldRiskConfig(published) == null ? published : null;
   }
   const routed = resolveYieldSourceKeyRoute(row.sourceKey)?.venueProtocol ?? null;
-  if (routed == null) return null;
+  // No venue to score. Keep the receipt identity as the review key only.
+  if (routed == null) return row.sourceKey?.match(/^linked-variant:[^:]+(?=:)/)?.[0] ?? null;
   return resolveReviewedYieldRiskConfig(routed) == null ? routed : null;
 }
 
@@ -964,6 +971,41 @@ export function identifyStaleAutoLendingOverrides(
   }
 
   return staleOverrides.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
+}
+
+/** Exact pins bypass generic lending discovery, but still need final supply and size admission. */
+export function auditExplicitYieldPools(
+  pools: DlPool[],
+  supply: Map<string, number>,
+  unavailable: ReadonlySet<string>,
+) {
+  const eligible = new Set<string>();
+  const failures: StaleAutoLendingOverride[] = [];
+  for (const [stablecoinId, configs] of Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP)) {
+    for (const config of configs) {
+      const pool = pools.find((row) => row.pool === config.poolId);
+      if (!pool && unavailable.has(config.poolId)) continue;
+      const verdict = pool
+        ? explainExplicitYieldPoolEligibility(stablecoinId, config, pool, supply)
+        : { reason: "missing-pool", requiredMinTvlUsd: null };
+      if (!verdict.reason) {
+        eligible.add(config.poolId);
+        continue;
+      }
+      failures.push({
+        stablecoinId,
+        pool: config.poolId,
+        reasons: [verdict.reason],
+        project: pool?.project ?? config.expectedProject ?? null,
+        symbol: pool?.symbol ?? config.expectedSymbol ?? null,
+        chain: pool?.chain ?? config.expectedChain ?? null,
+        tvlUsd: pool?.tvlUsd ?? null,
+        apy: pool?.apy ?? null,
+        requiredMinTvlUsd: verdict.requiredMinTvlUsd,
+      });
+    }
+  }
+  return { eligible, failures };
 }
 
 /**

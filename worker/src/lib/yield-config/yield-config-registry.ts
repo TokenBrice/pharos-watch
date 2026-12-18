@@ -75,6 +75,20 @@ export type YieldStrategyKind =
   | "quarantined"
   | "intentional-gap";
 
+// Ownership outside the active holder loop. These declarations do not enable dispatch.
+// The RPC collector still reads sthUSD until wrapper dispatch is separated.
+export const NON_HOLDER_YIELD_SOURCES = {
+  "deterministic-onchain:thusd-theo": "dormant-pending-wrapper-dispatch",
+  "variant-pool:thusd-theo": "dormant-pending-wrapper-dispatch",
+  "variant-pool:usdh-hermetica": "dormant-pending-wrapper-dispatch",
+  "native-pool:fxusd-f-x-protocol": "dormant-pending-wrapper-dispatch",
+  "native-pool:usn-noon": "dormant-pending-wrapper-dispatch",
+  "native-pool:yzusd-yuzu": "linked-receipt:syzusd-yuzu",
+  "price-derived:usda-avalon": "dormant-frozen",
+  "price-derived:usdb-blast": "dormant-frozen",
+} as const satisfies Record<`${YieldStrategyKind}:${string}`,
+  "dormant-pending-wrapper-dispatch" | "dormant-frozen" | `linked-receipt:${string}`>;
+
 export interface YieldStrategyDescriptor {
   kind: YieldStrategyKind;
   label: string;
