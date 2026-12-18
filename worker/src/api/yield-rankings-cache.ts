@@ -8,6 +8,7 @@ import { safetyScorePublicationIdentitiesAreComparable, safetyScorePublicationId
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { isYieldSafetyFallbackWithinWindow, YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import {
+  YieldPublicationMetadataSchema,
   YieldRankingsResponseSchema,
   YIELD_BENCHMARK_KEY_CURRENCY,
   YIELD_BENCHMARK_KEY_VALUES,
@@ -20,7 +21,7 @@ import {
 import { yieldStabilityToApyVarianceScore, PYS_DEFAULT_SAFETY_SCORE as DEFAULT_SAFETY_SCORE } from "@shared/lib/yield-scoring";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
-import { numberValue as finiteNumber } from "@shared/lib/type-guards";
+import { isRecord, numberValue as finiteNumber } from "@shared/lib/type-guards";
 import { resolveYieldRowSafety, stripSafetyDerivedSourceRisk } from "@shared/lib/yield-opportunity-risk";
 import {
   classifyYieldSourceAgeTier,
@@ -74,22 +75,15 @@ const YIELD_HOLD_SIGNATURE = createHash("sha256").update(JSON.stringify(
 )).digest("hex");
 
 
-function hasYieldPublicationContract(payload: YieldRankingsResponse): boolean {
-  const publication = payload.publication;
-  return (
-    publication != null &&
-    typeof publication.generationId === "string" &&
-    publication.generationId.length > 0 &&
-    typeof publication.updatedAt === "number" &&
-    Number.isFinite(publication.updatedAt) &&
-    typeof publication.cutoffAt === "number" &&
-    Number.isFinite(publication.cutoffAt) &&
-    publication.schemaVersion === 1 &&
-    publication.status === "published"
-  );
+/** Only an admitted publication can lend its cache row clock to a response. */
+export function admitYieldPublication(payload: unknown, rowUpdatedAt: number | undefined) {
+  if (!isRecord(payload) || rowUpdatedAt == null || !Number.isSafeInteger(rowUpdatedAt)
+    || rowUpdatedAt <= 0 || payload.updatedAt !== rowUpdatedAt) return null;
+  const publication = YieldPublicationMetadataSchema.safeParse(payload.publication).data;
+  if (!publication?.generationId?.trim() || publication.status !== "published" || publication.schemaVersion !== 1
+    || publication.updatedAt !== rowUpdatedAt || publication.cutoffAt == null || publication.cutoffAt <= 0) return null;
+  return publication;
 }
-
-
 
 function resolveHydratedEvidenceClass(row: YieldRanking): YieldEvidenceClass {
   if (row.provenance?.evidenceClass) return row.provenance.evidenceClass;
@@ -800,6 +794,7 @@ function buildYieldRankingsResponse(
   );
   const publicationFutureSkewed = freshness.ageSeconds == null;
   if (freshness.status !== "fresh" && !publicationFutureSkewed) {
+    headers["X-Data-Freshness-Reason"] = "yield-publication-age";
     headers.Warning = `110 - "Yield publication ${freshness.status} (${freshness.ageSeconds}s old, fresh budget ${freshness.freshBudgetSec}s)"`;
     headers["Cache-Control"] = "no-store";
   }
@@ -918,8 +913,8 @@ function createYieldRankingsCacheHandler(
     malformedMessage: "Cached yield-rankings payload is malformed",
     transform: async (payload, { db, cached }) => {
       const published = applyReviewedYieldHolds(payload as YieldRankingsResponse);
-      if (!hasYieldPublicationContract(published)) {
-        return errorResponse(503, "Cached yield-rankings payload is malformed");
+      if (!admitYieldPublication(published, cached.updatedAt)) {
+        return errorResponse(503, "Cached yield-rankings payload is malformed", { noStore: true });
       }
       let active: ActiveSafetyScoreIndex | null = null;
       let hydrated: ReturnType<typeof hydrateYieldPayload>;
@@ -1054,8 +1049,7 @@ export async function handleYieldRankingsCoin(db: D1Database, url: URL): Promise
     const [cached, active] = await Promise.all([readYieldRankingsCoinCache(db, id), loadActiveSafetyScoreIndex(db)]);
     if (!cached) return yieldCoinUnavailable("yield-rankings-unavailable");
     const selected = applyReviewedYieldHolds(YieldRankingsResponseSchema.parse(JSON.parse(cached.value)));
-    if (!hasYieldPublicationContract(selected) || selected.updatedAt !== cached.updatedAt
-      || selected.publication?.updatedAt !== cached.updatedAt) {
+    if (!admitYieldPublication(selected, cached.updatedAt)) {
       return yieldCoinUnavailable("yield-rankings-malformed");
     }
     const signature = createHash("sha256").update(JSON.stringify([
@@ -1147,8 +1141,7 @@ export async function handleYieldRankingsCoin(db: D1Database, url: URL): Promise
             return yieldCoinUnavailable("yield-cohort-publication-changed", true);
           }
           const full = applyReviewedYieldHolds(YieldRankingsResponseSchema.parse(JSON.parse(fullCache.value)));
-          if (!hasYieldPublicationContract(full) || JSON.stringify(full.publication) !== JSON.stringify(selected.publication)
-            || full.updatedAt !== cached.updatedAt) {
+          if (!admitYieldPublication(full, fullCache.updatedAt) || JSON.stringify(full.publication) !== JSON.stringify(selected.publication)) {
             return yieldCoinUnavailable("yield-rankings-malformed");
           }
           now = Math.floor(Date.now() / 1000);
@@ -1173,7 +1166,7 @@ export async function handleYieldRankingsCoin(db: D1Database, url: URL): Promise
         }
       }
     }
-    if (!hasYieldPublicationContract(cohort) || cohort.publication.updatedAt !== cohort.updatedAt) {
+    if (!admitYieldPublication(cohort, cohort.updatedAt)) {
       return yieldCoinUnavailable("yield-rankings-malformed");
     }
     const serveNow = Math.floor(Date.now() / 1000);

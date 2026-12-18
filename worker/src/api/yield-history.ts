@@ -6,6 +6,7 @@ import { parseStablecoinHistoryQuery } from "../lib/api-history";
 import { jsonResponseWithHeaders, errorResponse } from "../lib/api-response";
 import { addFreshnessHeaders, buildFreshnessMeta, getLatestSuccessfulCronTimestampResult } from "../lib/api-freshness";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
+import { admitYieldPublication } from "./yield-rankings-cache";
 import { readYieldRankingsCoinCache } from "../lib/yield-rankings-coin-cache";
 import { buildOnChainSourceKey, isOnChainBootstrapYieldSeed, parseYieldWarningSignals } from "../lib/yield-utils";
 import { resolveYieldSourceUrl } from "../lib/yield-source-links";
@@ -23,7 +24,6 @@ import {
   normalizeYieldSourceRisk,
   YieldPysInputsAtPublishSchema,
   type YieldPysInputsAtPublish,
-  type YieldPublicationMetadata,
   type YieldSourceRisk,
 } from "@shared/types/yield";
 import { computePYS } from "@shared/lib/yield-scoring";
@@ -67,16 +67,6 @@ function parseYieldRankingsCache(cached: { value: string } | null): ParsedYieldR
   return { status: "ok", payload: parsed.value };
 }
 
-function extractYieldRankingsPublishedCutoff(
-  parsed: ParsedYieldRankingsCache,
-): { status: "ok"; updatedAt: number } | { status: "missing" | "parse-error" | "invalid-shape"; updatedAt: null } {
-  if (parsed.status !== "ok") return { status: parsed.status, updatedAt: null };
-  const updatedAt = parsed.payload.updatedAt;
-  return typeof updatedAt === "number" && Number.isFinite(updatedAt) && updatedAt > 0
-    ? { status: "ok", updatedAt }
-    : { status: "invalid-shape", updatedAt: null };
-}
-
 function buildYieldHistorySourceRiskLookup(payload: Record<string, unknown> | null): Map<string, YieldSourceRisk | null> {
   const lookup = new Map<string, YieldSourceRisk | null>();
   if (!payload || !Array.isArray(payload.rankings)) return lookup;
@@ -108,36 +98,6 @@ function buildYieldHistorySourceRiskLookup(payload: Record<string, unknown> | nu
   }
 
   return lookup;
-}
-
-function extractYieldPublicationMetadata(
-  payload: Record<string, unknown> | null,
-  cached: { updatedAt: number } | null,
-): YieldPublicationMetadata | null {
-  if (!payload || !cached || !isRecord(payload.publication)) return null;
-  const publication = payload.publication;
-  const generationId = typeof publication.generationId === "string" ? publication.generationId : null;
-  const status = publication.status === "published" ? "published" : null;
-  if (!generationId || !status) return null;
-  const updatedAt =
-    typeof publication.updatedAt === "number" && Number.isFinite(publication.updatedAt)
-      ? publication.updatedAt
-      : cached.updatedAt;
-  const cutoffAt =
-    typeof publication.cutoffAt === "number" && Number.isFinite(publication.cutoffAt)
-      ? publication.cutoffAt
-      : updatedAt;
-  const schemaVersion =
-    typeof publication.schemaVersion === "number" && Number.isFinite(publication.schemaVersion)
-      ? Math.floor(publication.schemaVersion)
-      : 1;
-  return {
-    generationId,
-    updatedAt,
-    cutoffAt,
-    schemaVersion,
-    status,
-  };
 }
 
 function normalizeHistorySourceKey(stablecoinId: string, row: YieldHistoryRow, mode: "best" | "source"): string {
@@ -208,20 +168,13 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
     const rankingsCache = await readYieldRankingsCoinCache(db, parsed.stablecoinId);
     const parsedRankingsCache = parseYieldRankingsCache(rankingsCache);
     const rankingsPayload = parsedRankingsCache.payload;
-    const publication = extractYieldPublicationMetadata(rankingsPayload, rankingsCache);
-    const sourceRiskByHistoryKey = buildYieldHistorySourceRiskLookup(rankingsPayload);
-    const publishedCutoffResult = extractYieldRankingsPublishedCutoff(parsedRankingsCache);
-    const publishedCutoffLookup =
-      publishedCutoffResult.status === "ok"
-        ? { timestamp: publishedCutoffResult.updatedAt, status: "ok" as const }
-        : await getLatestSuccessfulCronTimestampResult(db, "sync-yield-data");
-    const fallbackPublishedCutoff = rankingsCache?.updatedAt ?? 0;
-    const publishedCutoff =
-      publishedCutoffResult.status === "ok"
-        ? (publication?.cutoffAt ?? publishedCutoffResult.updatedAt)
-        : (publishedCutoffLookup.timestamp ?? fallbackPublishedCutoff);
-    const authorityUnavailable = publishedCutoffResult.status !== "ok" &&
-      (publishedCutoffLookup.status === "lookup_failed" || publishedCutoffLookup.timestamp == null);
+    const publication = admitYieldPublication(rankingsPayload, rankingsCache?.updatedAt);
+    const sourceRiskByHistoryKey = buildYieldHistorySourceRiskLookup(publication ? rankingsPayload : null);
+    const publishedCutoffLookup = publication
+      ? { timestamp: publication.cutoffAt, status: "ok" as const }
+      : await getLatestSuccessfulCronTimestampResult(db, "sync-yield-data");
+    const publishedCutoff = publishedCutoffLookup.timestamp ?? rankingsCache?.updatedAt ?? 0;
+    const authorityUnavailable = publishedCutoffLookup.timestamp == null;
     // The published cutoff bounds both history windows, so a 0 (neither the
     // cached payload nor the cron timestamp was readable) would silently serve an
     // empty history with HTTP 200. Skip the cap and say so instead (C19).
@@ -234,12 +187,12 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
           ? null
           : "Yield history published cutoff unavailable; serving history without the published cutoff cap.";
 
-    if (publishedCutoffResult.status === "parse-error" || publishedCutoffResult.status === "invalid-shape") {
+    if (!publication && parsedRankingsCache.status !== "missing") {
       logMalformedJsonPath({
         scope: "api",
         owner: "yield-history",
         context: "yield-rankings.updatedAt",
-        reason: publishedCutoffResult.status,
+        reason: parsedRankingsCache.status === "parse-error" ? "parse-error" : "invalid-shape",
         source: "cache:yield-rankings",
         updatedAt: rankingsCache?.updatedAt ?? null,
         extra: {
