@@ -511,9 +511,18 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
         // basket value is withheld instead of reusing the EUR/USD expectation
         // as both the observed and expected unit value.
         outputValuationUnavailableReason: "output-tokens-unpriced",
+        basketWeights: expect.arrayContaining([{ assetId: "eurr-stablr", weight: expect.closeTo(0.5 / 126.26) }]),
       },
     });
     expect(result.metadata?.redemption).not.toHaveProperty("outputValuation");
+  });
+
+  it("keeps all bridge weights without an FX quote or USD valuation", async () => {
+    const { result } = await runBridgeBasket({ prices: { [WBTC_ADDRESS]: BASE_PRICES[WBTC_ADDRESS] } });
+    const telemetry = result.metadata?.redemption;
+    expect(telemetry?.basketWeights).toHaveLength(BRIDGE_INVENTORY.length);
+    expect(telemetry).not.toHaveProperty("capacityUsd");
+    expect(telemetry).not.toHaveProperty("outputValuation");
   });
 
   it("values the basket from member market prices when every output token is priced", async () => {
@@ -617,6 +626,7 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     const emptyInventories = Object.fromEntries(BRIDGE_INVENTORY.map((bridge) => [bridge.token, 0n]));
     const { result } = await runBridgeBasket({ inventories: emptyInventories });
 
+    expect(result.metadata?.redemption).not.toHaveProperty("basketWeights");
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0,
       capacityEur: 0,
