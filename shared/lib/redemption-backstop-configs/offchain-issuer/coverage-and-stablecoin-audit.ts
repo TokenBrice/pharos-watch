@@ -507,7 +507,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
     outputAssetType: "nav",
-    holderEligibility: "unknown",
+    holderEligibility: "whitelisted-primary",
     settlementModel: "days",
     costModel: undisclosedReviewedFee(
       "The current VBILL page publishes a 0.2% total unitary fund fee, not an all-in redemption tariff. Securitize's 2026 broker schedule separately lists conversion, outgoing-wire and variable gas charges without establishing the complete exact fund-redemption deductions.",
@@ -542,7 +542,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       sourceRef("Securitize broker-dealer fee schedule 2026", "https://securitize.io/fee-schedule-table", ["fees"]),
     ],
     notes: [
-      "Modeled as qualified-investor Securitize primary-market redemption at NAV, not as secondary exchange liquidity.",
+      "Qualified purchasers redeem fund shares at NAV through Securitize's primary market.",
       "Current public terms impose a 72-hour postissuance transfer/redemption hold. This is an eligibility condition, not a 72-hour settlement guarantee; potential third-party smart-contract liquidity is not funded same-notional capacity.",
     ],
   },
@@ -575,7 +575,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
     outputAssetType: "nav",
-    holderEligibility: "unknown",
+    holderEligibility: "whitelisted-primary",
     settlementModel: "days",
     costModel: undisclosedReviewedFee(
       "Anemoy materials describe subscriptions and redemptions in stablecoins; public materials reviewed do not publish one fixed JAAA redemption fee",
@@ -604,7 +604,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       ]),
     ],
     notes: [
-      "Modeled as whitelisted professional-investor redemption through the Anemoy / Centrifuge fund rail; tokenized CLO-fund NAV processing is slower and more access-limited than on-chain stablecoin liquidity.",
+      "Approved non-US professional investors redeem through Anemoy and Centrifuge at fund NAV.",
     ],
   },
   ...SPIKO_FUND_CONFIGS,
@@ -627,6 +627,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
   },
   "cadd-cad-digital": {
     ...issuerBase,
+    settlementModel: "days",
     ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
     routeStatus: "open",
     costModel: {
@@ -634,7 +635,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       feeBpsMax: 25,
     },
     docs: [
-      sourceRef("CADD terms and conditions", "https://tetradg.com/cadd-terms-and-conditions/", [
+      sourceRef("CADD terms and conditions", "https://tetradg.com/legal/cadd-terms-and-conditions", [
         "route",
         "fees",
         "access",
@@ -645,6 +646,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       sourceRef("CADD stablecoin page", "https://tetradg.com/cadd-stablecoin/", ["route", "access"]),
     ],
     notes: [
+      "Section 3.3 targets wire initiation within four business hours subject to cutoff and trustee authorization. Final bank credit can take longer.",
       "Modeled as CAD Digital issuer redemption to approved participant or registered end-user bank accounts, not as permissionless on-chain CAD liquidity.",
     ],
   },

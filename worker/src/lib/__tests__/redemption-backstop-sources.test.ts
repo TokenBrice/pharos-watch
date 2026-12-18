@@ -426,7 +426,8 @@ describe("buildRedemptionBackstopEntry", () => {
     }
   });
 
-  it.each(["gbpa-agant", "mxnt-tether"])("keeps %s capacity unquantified instead of inheriting full circulating supply", async (id) => {
+  it("keeps GBPA capacity unquantified", async () => {
+    const id = "gbpa-agant";
     const c = cfg(id);
     expect(c.capacityModel).toEqual({ kind: "unquantified" });
     expect(await build(id, c)).toMatchObject({ ...MISS_CAP, capacityProfile: EMPTY_PROF });
@@ -440,6 +441,19 @@ describe("buildRedemptionBackstopEntry", () => {
     const e = await runCfg(id, 1e8, { reserveSnapshotMetadata: s, reserveInput });
     expect(e).toMatchObject({ routeStatus: stale ? "unknown" : "open", routeStatusSource: stale ? "static-config" : "onchain", immediateCapacityUsd: null, score: null });
     expect(e.reserveInput).toEqual(stale ? undefined : reserveInput);
+  });
+
+  it.each([
+    "jaaa-janus-henderson-anemoy", "vbill-vaneck", "mxnb-juno", "mxnt-tether", "rcusd-r25", "copm-minteo", "frnt-wyoming", "jltxx-jpmorgan",
+    "rlusd-ripple", "fdusd-first-digital", "usdgo-osl", "ausd-agora", "cadd-cad-digital", "xsgd-straitsx", "europ-schuman", "audd-novatti", "idrx-idrx",
+  ])("resolves %s issuer rights without scoring or same-day settlement", async (id) => {
+    const e = await buildEntryFixture(buildEnt, { db: d1(), stablecoinId: id, route: cfg(id), supplyUsd: 1e8,
+      dexScore: null, nowSec: utc(2026, 11, 19), options: { exitExecutionReviews: [] } });
+    expect(e).toMatchObject({
+      settlementModel: "days",
+      modelConfidence: "medium", resolutionState: "resolved", capacitySemantics: "eventual-only",
+      score: null, immediateCapacityUsd: null, capacityProfile: { eventualUsd: 1e8, scoringUsd: null },
+    });
   });
 
   it("models frnt-wyoming USD cash output separately from its NAV-priced share input", async () => {
