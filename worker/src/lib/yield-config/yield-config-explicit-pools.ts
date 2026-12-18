@@ -8,9 +8,26 @@ export interface ExplicitYieldPoolConfig {
   expectedProject?: string;
   expectedSymbol?: string;
   expectedChain?: string;
+  requireSafetyScore?: true;
   minApy?: number;
   minTvlUsd?: number;
 }
+
+// Keep separate until explicit resolution checks the accepted Safety snapshot
+// and maps DeFiLlama's RSK label to the tracked Rootstock deployment.
+export const SAFETY_GATED_EXPLICIT_YIELD_POOLS = {
+  "usdrif-rif": [{
+    poolId: "d86e11df-150e-5266-9a31-28512b0fada9",
+    // The LayerBank adapter reports liquidityRate / 1e27 as a simple annual
+    // rate. Preserve its base/reward split without additional compounding.
+    yieldSource: "LayerBank V3 (Rootstock) - APR",
+    yieldType: "lending-opportunity",
+    expectedProject: "layerbank",
+    expectedSymbol: "USDRIF",
+    expectedChain: "rootstock",
+    requireSafetyScore: true,
+  }],
+} satisfies Record<string, ExplicitYieldPoolConfig[]>;
 
 /**
  * Exact-pool curated yield venues for tracked assets that should stay outside
