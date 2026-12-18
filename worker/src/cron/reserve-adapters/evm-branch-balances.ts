@@ -1,11 +1,13 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan, readObservationBlockHeader } from "./evm-observation-plan";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { MATERIAL_UNKNOWN_EXPOSURE_PCT } from "@shared/types/live-reserve-adapter-policy";
 import { createAdapterIoLimiter } from "./concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
-import { encodeAddressCallData } from "../../lib/evm-selectors";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
+import { DECIMALS_SELECTOR, encodeAddressCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
@@ -26,21 +28,88 @@ import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { addressFromWord, decodeWords, decodeUintArray } from "./evm-branch-observation";
 import { observeHoneyFactoryRedemptionCapacity, type RedemptionCapacityObservation } from "./honey-factory";
 import { applyBabelFishAccounting } from "./babelfish";
-import type { BranchPriceObservation } from "./branch-balances";
+import type { BranchBalanceParams, BranchPriceObservation } from "./branch-balances";
 import { hasDegradingWarnings, hasFatalWarnings } from "./validate";
 
 const ADAPTER_KEY = "evm-branch-balances";
 const DEFAULT_DEBT_DECIMALS = 18;
+// Ethereum and Plume settle across vaults. Only the combined nominal balances
+// reconcile. The 2026-12-06 census and 2026-12-18 replay both lack 1,650
+// micro-USDC. Preserve the signed difference and never adjust either side.
+const PUSD_MAX_DIFFERENCE_RAW = 1_650n;
+const PUSD_MAX_BLOCK_AGE_SEC = 10 * 60;
+
+function requirePlumeRoster(coin: ReserveAdapterCoin, params: BranchBalanceParams) {
+  const bridge = coin.reserves?.find((row) => row.coinId === "usdc-circle" && row.intermediary?.kind === "bridge")?.intermediary;
+  const vault = params.debtContract?.toLowerCase();
+  const deployments = coin.contracts ?? [];
+  if (!bridge?.verified || bridge.chain !== "plume" || !bridge.contract || !vault ||
+      params.debtSelector !== TOTAL_SUPPLY_SELECTOR || params.debtDecimals !== 6 || params.redemptionCapacity ||
+      deployments.length !== 2 || params.branches.length !== 3) {
+    throw new Error("pusd-plume: incomplete vault or bridge identity");
+  }
+  const native = WORKER_TRACKED_META_BY_ID.get("usdc-circle")?.contracts;
+  const expected = new Set(["ethereum", "plume"].map((chain) => {
+    const usdc = native?.find((token) => token.chain === chain && token.decimals === 6);
+    if (!usdc || !deployments.some((d) => d.chain === chain && d.address.toLowerCase() === vault && d.decimals === 6)) {
+      throw new Error(`pusd-plume: missing reviewed deployment on ${chain}`);
+    }
+    return `${chain}:${usdc.address.toLowerCase()}`;
+  }));
+  const bridgedKey = `plume:${bridge.contract.toLowerCase()}`;
+  expected.add(bridgedKey);
+  for (const branch of params.branches) {
+    const key = `${branch.chain}:${branch.token.address.toLowerCase()}`;
+    if (!expected.delete(key) || branch.token.chain !== branch.chain || branch.token.decimals !== 6 ||
+        branch.holder.toLowerCase() !== vault || branch.balanceRead || branch.receipt || branch.priceUsd !== 1 ||
+        branch.coinId !== "usdc-circle" || branch.depType !== "wrapper" || branch.unclassifiedSelfReferential ||
+        branch.risk !== (key === bridgedKey ? "medium" : "low")) {
+      throw new Error("pusd-plume: unreviewed USDC branch");
+    }
+  }
+  return { bridge, bridgedKey, deployments };
+}
+
+// Only opt in for reviewed local supplies. Summing a global debt getter or
+// a canonical stock with bridged copies would double-count liabilities.
+async function readDeploymentSupplies(
+  deployments: NonNullable<ReserveAdapterCoin["contracts"]>,
+  plans: ReadonlyMap<string, Awaited<ReturnType<typeof pinnedBlockPlan>>>,
+  signal: AbortSignal,
+  decimals: number,
+) {
+  const byChain: Record<string, string> = {};
+  let total = 0n;
+  for (const deployment of deployments) {
+    const { chain, address } = deployment;
+    const plan = plans.get(chain);
+    if (!plan || Object.hasOwn(byChain, chain) || deployment.decimals !== decimals) {
+      throw new Error(`${ADAPTER_KEY}: unbound liability on ${chain}`);
+    }
+    const reader = makeOnchainCallers({ chain }, { signal, ctx: plan.ctx });
+    const supply = decodeUint256Word(await reader.raw(address, TOTAL_SUPPLY_SELECTOR));
+    if (supply == null || decodeUint256Word(await reader.raw(address, DECIMALS_SELECTOR)) !== BigInt(decimals)) {
+      throw new Error(`${ADAPTER_KEY}: invalid ${chain} liability`);
+    }
+    byChain[chain] = supply.toString();
+    total += supply;
+  }
+  return { byChain, total };
+}
+
 export async function fetchEvmBranchBalancesReserves(
-  _coin: ReserveAdapterCoin,
+  coin: ReserveAdapterCoin,
   config: LiveReservesConfig,
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = readBranchBalanceParams(config, ADAPTER_KEY);
+  // A deployment-local totalSupply is opt-in. Other branch adapters keep
+  // their primary-chain system debt, even if custody spans multiple chains.
+  const plume = coin.id === "pusd-plume" ? requirePlumeRoster(coin, params) : null;
   const attemptCtx = { ...ctx, ioLimiter: ctx?.ioLimiter ?? createAdapterIoLimiter(2) };
-  const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx: attemptCtx, ...params });
+  const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx: attemptCtx, requireHash: !!plume, ...params });
   ctx = plan.ctx;
   const onchain = makeOnchainCallers(input, {
     signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
@@ -92,7 +161,7 @@ export async function fetchEvmBranchBalancesReserves(
     const chain = branch.chain ?? input.chain;
     if (!chainPlans.has(chain)) {
       chainPlans.set(chain, await pinnedBlockPlan({
-        chain, signal, ctx: { ...attemptCtx, observedBlock: undefined },
+        chain, signal, requireHash: !!plume, ctx: { ...attemptCtx, observedBlock: undefined },
       }));
     }
   }
@@ -104,6 +173,18 @@ export async function fetchEvmBranchBalancesReserves(
       }
     }
   }
+  const debtDecimals = params.debtDecimals ?? DEFAULT_DEBT_DECIMALS;
+  if (plume) {
+    if (!censusComplete || chainPlans.size !== 2) throw new Error("pusd-plume: vault census incomplete or expired");
+    const now = attemptCtx.nowSec ?? Math.floor(Date.now() / 1000);
+    for (const [chain, chainPlan] of chainPlans) {
+      const { timestamp } = chainPlan.observedBlock;
+      if (!Number.isSafeInteger(timestamp) || timestamp < now - PUSD_MAX_BLOCK_AGE_SEC || timestamp > now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
+        throw new Error(`pusd-plume: invalid ${chain} block clock`);
+      }
+    }
+  }
+  const deploymentDebt = plume ? await readDeploymentSupplies(plume.deployments, chainPlans, signal, debtDecimals) : null;
   const balanceGroups = [...chainPlans].map(([chain, chainPlan]) => {
     const branches = params.branches.filter((branch) => (branch.chain ?? input.chain) === chain);
     return branches.length === 0 ? Promise.resolve([]) : fetchBranchBalances(
@@ -121,7 +202,6 @@ export async function fetchEvmBranchBalancesReserves(
     ...(params.priceOracle ? { priceOracle: params.priceOracle } : {}),
   };
   const debtSelector = params.debtSelector;
-  const debtDecimals = params.debtDecimals ?? DEFAULT_DEBT_DECIMALS;
   const redemptionCapacityParams = params.redemptionCapacity;
 
   const [balances, redemptionFeeBps, debtRaw, redemptionCapacity] = await Promise.all([
@@ -134,9 +214,9 @@ export async function fetchEvmBranchBalancesReserves(
       params.rpcUrl,
       params.fallbackRpcUrl,
     ),
-    debtSelector
+    deploymentDebt?.total ?? (debtSelector
       ? onchain.raw(params.debtContract ?? params.branches[0].holder, debtSelector).then(decodeUint256Word)
-      : Promise.resolve(null),
+      : Promise.resolve(null)),
     redemptionCapacityParams?.kind === "honey-factory-vaults"
       ? observeHoneyFactoryRedemptionCapacity(
           input,
@@ -178,6 +258,30 @@ export async function fetchEvmBranchBalancesReserves(
         entry.balanceRaw = custodyBacking;
       }
     }
+  }
+
+  let nominalReconciliation;
+  if (deploymentDebt) {
+    for (const [chain, { observedBlock, ctx: chainCtx }] of chainPlans) {
+      const closing = await readObservationBlockHeader({ chain, signal, ctx: chainCtx }, observedBlock.number);
+      if (!closing || closing.hash !== observedBlock.blockHash || closing.timestamp !== observedBlock.timestamp) {
+        throw new Error(`pusd-plume: ${chain} observation block changed or unavailable`);
+      }
+    }
+    const reserveRaw = balances.reduce((sum, entry) => {
+      if (entry.balanceRaw == null || entry.observedDecimals !== 6n) throw new Error("pusd-plume: incomplete USDC balance");
+      return sum + entry.balanceRaw;
+    }, 0n);
+    if (!debtRaw || !reserveRaw) throw new Error("pusd-plume: empty liability or backing");
+    const shortfall = debtRaw - reserveRaw;
+    if (shortfall > PUSD_MAX_DIFFERENCE_RAW || shortfall < -PUSD_MAX_DIFFERENCE_RAW) {
+      throw new Error(`pusd-plume: nominal reconciliation failed (${shortfall} micro-USDC shortfall)`);
+    }
+    nominalReconciliation = {
+      basis: "USDC-claims-at-par", decimals: debtDecimals, deploymentDebt: deploymentDebt.byChain,
+      maxBlockAgeSec: PUSD_MAX_BLOCK_AGE_SEC, reserveRaw: reserveRaw.toString(),
+      liabilityRaw: debtRaw.toString(), shortfallRaw: shortfall.toString(), maxDifferenceRaw: PUSD_MAX_DIFFERENCE_RAW.toString(),
+    };
   }
 
   const priceMapWarnings: LiveReserveWarning[] = [];
@@ -223,10 +327,14 @@ export async function fetchEvmBranchBalancesReserves(
     priceObservations,
     censusComplete,
     liabilityUsd: totalDebtUsd,
-    details: observationDetails,
+    details: { ...observationDetails, ...(nominalReconciliation ? { nominalReconciliation } : {}) },
     metadata: { ...baseMetadata, ...(totalDebtUsd != null ? { totalDebtUsd } : {}) },
   });
-  applyBabelFishAccounting({ coinId: _coin.id, debtSelector, debtRaw, debtDecimals, balances, censusComplete, result, totalDebtUsd });
+  if (plume) {
+    const bridged = result.slices.find((slice) => slice.sourceKey === `${ADAPTER_KEY}:${plume.bridgedKey}`);
+    if (bridged) bridged.intermediary = plume.bridge;
+  }
+  applyBabelFishAccounting({ coinId: coin.id, debtSelector, debtRaw, debtDecimals, balances, censusComplete, result, totalDebtUsd });
   // Unknown or circular claims cannot become a full collateralization numerator.
   if (totalDebtUsd != null && totalDebtUsd > 0 && censusComplete && result.metadata?.valuationComplete === true) {
     const details = result.metadata.details as { knownReserveValueUsd: number; selfReferentialValueUsd?: number };
