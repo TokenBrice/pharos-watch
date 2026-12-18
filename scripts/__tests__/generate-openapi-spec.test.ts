@@ -87,9 +87,10 @@ describe("OpenAPI runtime response contracts", () => {
     const apiError = resolveSchemaRef({ $ref: "#/components/schemas/ApiError" }, docSchemas) as { required: string[]; additionalProperties?: unknown; properties: Record<string, { type: string }> };
     expect([apiError.required, apiError.properties.error.type, apiError.properties.reason.type]).toEqual([["error"], "string", "string"]);
     expect(apiError.additionalProperties).not.toBe(false);
-    for (const [path, item] of Object.entries(doc.paths)) {
+    for (const { path } of ENDPOINTS) {
+      const item = doc.paths[path];
       for (const [status, res] of Object.entries(item.get.responses)) {
-        if (status !== "200") expect((res as { content: unknown }).content, `${path} ${status}`).toMatchObject({ "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } });
+        if (Number(status) >= 400) expect((res as { content: unknown }).content, `${path} ${status}`).toMatchObject({ "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } });
       }
     }
     const body = z.fromJSONSchema(apiError as never);
@@ -344,10 +345,13 @@ describe("public API artifact catalog", () => {
     }
   });
 
-  it("keeps generated OpenAPI and Postman artifacts free of POST operations", () => {
+  it("documents MCP and badge methods while keeping Postman GET-only", () => {
     const openApi = readJson<{ paths?: Record<string, Record<string, unknown>> }>("public/openapi.json");
     const postman = readJson<{ item?: Array<{ item?: Array<{ request?: { method?: string } }> }> }>("public/postman/pharos-api.postman_collection.json");
-    for (const ops of Object.values(openApi.paths ?? {})) expect(Object.keys(ops)).toEqual(["get"]);
+    expect(Object.keys(openApi.paths!["/api/mcp"])).toEqual(["post"]);
+    expect(Object.keys(openApi.paths!["/api/badge/{id}.svg"])).toEqual(["get", "head"]);
+    expect(doc.paths["/api/depeg-events"].get.responses).toHaveProperty("409");
+    expect(doc.paths["/api/stablecoin/{stablecoinId}"].get.responses).toMatchObject({ 200: { headers: { ETag: expect.anything() } }, 304: {}, 404: {} });
     expect(new Set(postman.item?.flatMap((f) => f.item?.map((i) => i.request?.method) ?? []) ?? [])).toEqual(new Set(["GET"]));
   });
 

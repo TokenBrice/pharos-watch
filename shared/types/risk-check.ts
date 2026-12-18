@@ -97,6 +97,7 @@ const RiskCheckAssetSchema = z.object({
     liveFreezeTrackerCovered: z.boolean(),
   }),
   compliance: z.object({
+    micaReviewedAt: z.iso.date().optional(),
     micaStatus: z.string().nullable(),
     micaTokenType: z.string().nullable(),
     geniusStatus: z.string().nullable(),

@@ -1,3 +1,4 @@
+import { RegulatoryChangeLedger } from "@/components/compliance/regulatory-change-ledger";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { FaqSection } from "@/components/faq-section";
@@ -14,7 +15,7 @@ import {
 import { ComplianceStatusDistributionBars } from "@/app/compliance/status-distribution-bar";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
 import type { FaqItem } from "@/lib/faq";
-import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
+import { GENIUS_REGIME_STATE, MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
 import { HubCoinLinkList } from "@/components/compliance/regime-hub-sections";
 
 const COMPLIANCE_SUMMARY = buildComplianceSummary();
@@ -44,6 +45,7 @@ const REGIME_SUMMARY_LINK_LIMIT = 12;
 const REGIME_SUMMARIES = [
   {
     key: "mica",
+    deadline: `ESMA MiCA remediation deadline for crypto-asset service providers · ${MICA_CLIFF_EVENT_DATE}`,
     href: "/compliance/mica/",
     title: "MiCA-authorized stablecoins",
     cta: "Open the MiCA tracker",
@@ -52,6 +54,7 @@ const REGIME_SUMMARIES = [
   },
   {
     key: "genius",
+    deadline: `GENIUS Act statutory effective date · ${GENIUS_REGIME_STATE.effectiveDate}`,
     href: "/compliance/genius-act/",
     title: "GENIUS Act implementation signals",
     cta: "Open the GENIUS Act tracker",
@@ -73,6 +76,7 @@ const REGIME_HUB_SUMMARIES = (
             </Link>
           </h2>
           <p className="text-sm text-muted-foreground">{summary.caption}</p>
+          <p className="text-sm font-medium">{summary.deadline}</p>
           <HubCoinLinkList coins={shown} label={summary.title} />
           {summary.rows.length > shown.length ? (
             <p className="pharos-numeric text-xs text-muted-foreground">
@@ -283,6 +287,7 @@ const route = createClientFeaturePage({
     <>
       {COMPLIANCE_HERO}
       {REGIME_HUB_SUMMARIES}
+      <RegulatoryChangeLedger />
     </>
   ),
   afterClient: <FaqSection items={COMPLIANCE_FAQ_ITEMS} includeJsonLd />,

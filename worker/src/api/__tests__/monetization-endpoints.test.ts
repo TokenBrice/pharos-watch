@@ -27,7 +27,7 @@ import { evaluateAccessGate, isMcpPlanDeniedResponse } from "../../handlers/http
 import type { AuthenticatedApiKey } from "../../lib/api-key-core";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../../lib/safety-score-v9/publication-health";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";
-import { handleCompliance, handleComplianceCoin } from "../compliance";
+import { handleCompliance, handleComplianceCoin, resolveComplianceUpdatedAtSec } from "../compliance";
 import { handleSafetyBadge, resetBadgeLogoCacheForTest } from "../badge";
 import { handleMcp } from "../mcp";
 import { handleResolve, resolveContractDeployment } from "../resolve";
@@ -392,6 +392,11 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(listBody.coins.find((c) => c.mica === null && c.genius === null)).toMatchObject({ micaUnavailableReason: "not-reviewed", geniusUnavailableReason: "not-reviewed" });
     const alusdRes = await handleComplianceCoin("alusd-alchemix");
     expect(alusdRes.status).toBe(200);
+    const alusd = listBody.coins.find((c) => c.id === "alusd-alchemix")!;
+    expect(alusdRes.headers.get("X-Data-Updated-At")).toBe(String(resolveComplianceUpdatedAtSec([alusd], Date.now() / 1000)));
+    const empty = await handleCompliance(new URL("https://api.pharos.watch/api/compliance?geniusStatus=unreviewed&regime=genius"));
+    expect(ComplianceListResponseSchema.parse(await empty.json())._meta).toMatchObject({ updatedAt: null, reason: "missing-review-date" });
+    expect(resolveComplianceUpdatedAtSec([{ mica: { reviewedAt: "2026-01-02" }, genius: { reviewedAt: "2028-01-01" } }], 1800000000)).toBe(1767312000);
     expect(ComplianceCoinResponseSchema.parse(await alusdRes.json()).coin.genius).toMatchObject({ reserveDisclosurePresent: null, redemptionPolicyPresent: true });
     expect((await handleCompliance(new URL("https://api.pharos.watch/api/compliance?regime=bogus"))).status).toBe(400);
     expect((await handleComplianceCoin("does-not-exist")).status).toBe(404);
@@ -717,6 +722,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(isMcpPlanDeniedResponse(gradesAllRes)).toBe(false);
     const gradesAll = (await gradesAllRes.json()) as { result: { structuredContent: { grades: Array<{ id: string }> } } };
     expect(gradesAll.result).toMatchObject({ isError: false, _meta: { safetyScoreStatus: "current" } });
+    expect(gradesAll.result).toMatchObject({ content: [{ text: expect.stringMatching(/grades=3.*structuredContent/) }, { text: JSON.stringify(gradesAll.result.structuredContent) }] });
+    expect(await mcpResult(await postMcp(toolCall(32, { name: "get_compliance", arguments: { id: "usdc-circle", includePreLaunch: false } }))))
+      .toMatchObject({ isError: true, content: [{ text: expect.stringContaining("cannot be combined") }] });
     expect(gradesAll.result.structuredContent.grades.map((g) => g.id)).toEqual(["dai-makerdao", "usdc-circle", "usdt-tether"]);
     expect(put).toHaveBeenCalledTimes(1);
 
