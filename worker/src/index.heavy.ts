@@ -18,6 +18,8 @@ const worker = {
   },
   async queue(batch: MessageBatch<unknown>, env: HeavyEnv, ctx: ExecutionContext): Promise<void> {
     const eventEntryMs = Date.now();
+    const { loadWorkerCatalogExtensions } = await import("./lib/full-stablecoin-catalog");
+    await loadWorkerCatalogExtensions(env, AbortSignal.timeout(15_000));
     const { handleV9ContinuationBatch } = await import("./handlers/v9-continuation");
     return handleV9ContinuationBatch(batch, env, ctx, eventEntryMs);
   },

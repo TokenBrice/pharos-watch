@@ -150,7 +150,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "EURCV is a fiat-denominated payment and settlement EMT, issued at par and backed by safeguarded assets with issuer redemption obligations to eligible EEA holders; it is not a bank deposit, sovereign currency or yield-bearing security. The GENIUS definition covers fixed monetary value in any national currency, notwithstanding foreign issuance and U.S. distribution restrictions.",
       "references": [

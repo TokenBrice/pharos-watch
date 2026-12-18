@@ -314,10 +314,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
   });
   const sources = {
     registryObservedAtSec,
-    unavailableRedemptionObservedAtSec: boundedObservedAt(
-      fixedInput.inputFreshness.redemptionBackstops.updatedAt,
-      clockSec,
-    ),
+    unavailableRedemptionObservedAtSec: fixedInput.inputFreshness.redemptionBackstops.updatedAt,
     liveReserves: {
       generationId: `live-reserves:v1:${liveReservesGenerationDigest}`,
       observedAtSec: reserveObservedAtSec,

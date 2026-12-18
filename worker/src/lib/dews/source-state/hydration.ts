@@ -248,6 +248,7 @@ export async function hydrateDexLiquidity(ctx: HydrationContext): Promise<DexLiq
          WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`,
       )
       .all<DexLiquidityRow>();
+    if (dexLiqRows.results.length === 0) ctx.registerSourceFailure("dex-liquidity", "empty-publication");
   } catch (error) {
     ctx.registerSourceFailure("dex-liquidity", error);
   }
@@ -271,7 +272,7 @@ export async function hydrateDexLiquidity(ctx: HydrationContext): Promise<DexLiq
     return latest;
   }, null);
   const dexLiquidityAgeSec = assessFreshnessTimestamp(ctx.nowSec, dexLiquidityUpdatedAt).ageSeconds;
-  if (dexLiquidityUpdatedAt != null && !isFreshAt(
+  if (dexLiqRows.results.length > 0 && !isFreshAt(
     dexLiquidityUpdatedAt,
     ctx.nowSec,
     DEWS_STALE_DEX_LIQUIDITY_SEC,
@@ -628,11 +629,14 @@ export async function hydrateMintBurn(ctx: HydrationContext): Promise<MintBurnHy
   let mintBurnLatestHourTs: number | null = null;
   try {
     const published = await readPublishedMintBurnGauge(ctx.db, ctx.nowSec);
-    const end = published.kind === "ok" && published.gauge.window != null
-      ? published.gauge.window.end : Math.floor(ctx.nowSec / 3600) * 3600;
+    if (published.kind === "unavailable") {
+      ctx.registerSourceFailure("mint-burn-hourly", `published-gauge-${published.reason}`);
+      return { mintBurnMap, mintBurnAgeSecById, mintBurnStaleIds, freshCount: 0, staleCount: 0, freshnessAgeSec: null, rowsRead: 0 };
+    }
+    const end = published.gauge.window?.end ?? Math.floor(ctx.nowSec / 3600) * 3600;
     const knownTransition = knownFlowAccountingTransition(end);
-    let publication = published.kind === "ok" ? published.gauge.publication : null;
-    if (published.kind === "ok" && publication == null && published.gauge.window != null) {
+    let publication = published.gauge.publication;
+    if (publication == null && published.gauge.window != null) {
       // Retained pre-admission publications describe only the pinned incumbent roster.
       // Reapply current policy so rollback still removes a legacy leg immediately.
       const publishedIds = new Set(published.gauge.coins.map((coin) => coin.id));
@@ -675,7 +679,7 @@ export async function hydrateMintBurn(ctx: HydrationContext): Promise<MintBurnHy
       .map((config) => config.chain.chainId))].sort();
     const usdtPartial = MINT_BURN_CONFIGS.some((config) => config.stablecoinId === DEWS_USDT_FLOW_ID
       && !usdtChainIds.includes(config.chain.chainId));
-    const scanCoverageById = new Map(published.kind === "ok" && published.gauge.window != null
+    const scanCoverageById = new Map(published.gauge.window != null
       ? published.gauge.coins.filter((coin) => scopedCoinIds.has(coin.id))
         .map((coin) => [coin.id, coin.scanCoverage] as const) : []);
     type FlowRow = MintBurnValuationTallyRow & MintBurnClassificationTallyRow & {

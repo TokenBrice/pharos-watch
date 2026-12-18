@@ -119,7 +119,7 @@ describe("runDirectApiFetchPhase", () => {
       pools: [], measuredExecutionPools: [], counts, failedSources: failed ? ["fixture-circuit"] : [],
       degradedSources: outcome === "partial" ? ["fixture-circuit"] : [], attemptedProtocolChains: ["fixture:testnet"],
       fallbackSignals: outcome === "success" ? [] : [`fixture-circuit-${outcome === "failed" ? "unavailable" : outcome}`],
-      sourceWarnings: [], circuitEvents: outcome === "failed" || outcome === "exception" ? [{
+      sourceWarnings: outcome === "exception" ? ["fixture-circuit: Provider dex-direct-api:fixture failed: unavailable"] : [], circuitEvents: outcome === "failed" || outcome === "exception" ? [{
         circuitKey: "fixture-circuit", from: "closed", to: "open", at: 1_800_000_000,
       }] : [],
     });

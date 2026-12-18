@@ -326,6 +326,8 @@ describe("buildSafetyScoreV9RouteReviews physical-commodity outputs", () => {
     const fixed = Object.assign(stub(row, clk), { aggregateCirculatingById: { [id]: { circulating: { peggedUSD: 2e7 } } }, directMetalReferences: obsAt === null ? {} : metalRef(obsAt, 1e3, hb ? 1e3 : 999) });
     fixed.pegDataById[id] = { pegCurrency: "GOLD", priceObservedAt: clk - DAY, pegReference: { valueUsd: 1010, usdPerTroyOunce: 1010, source: "median", contributorCount: 3, asOf: clk } } as FixedIn["pegDataById"][string];
     const p2u = structuredClone(getCfg(id)!.physicalToUsd!);
+    p2u.reviewedAt = "2026-09-01";
+    p2u.reviewExpiresAt = "2027-01-01";
     p2u.fees = { issuerFeeBps: 0, issuerFixedUsd: 0, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: 0, conversionBps: 0 };
     p2u.settlementLegs = [{ leg: "issuer-release", maximumBusinessDays: 1 }];
     withCfg(id, { physicalToUsd: p2u }, () => {

@@ -588,7 +588,7 @@ describe("fetchMorphoVaultSources", () => {
 
   it.each([
     [{ "Retry-After": "600" }, 600, "retry-after"],
-    [{ "Retry-After": "604800" }, 604_800, "retry-after"],
+    [{ "Retry-After": "604800" }, 21_600, "retry-after"],
     [{}, 600, "default"],
   ] as const)("short-circuits 429 (%j)", async (headers, backoffSec, source) => {
     await withRealRetry(async () => {

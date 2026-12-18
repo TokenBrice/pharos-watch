@@ -177,6 +177,7 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     const expected = [...new Set([
       ...collectRuntimeImportClosure(),
       ...V9_SCORE_INPUT_DATA_PATHS,
+      "shared/types/worker-catalog.ts",
       "worker/src/lib/full-stablecoin-catalog.ts",
     ])].sort();
     expect(paths).toEqual(expected);

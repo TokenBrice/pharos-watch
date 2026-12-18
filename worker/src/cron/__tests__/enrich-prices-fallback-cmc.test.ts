@@ -22,6 +22,13 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { validateCompositePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import { buildChainRpcs } from "../../lib/chain-registry";
 
+const QUOTES_PATH = "/v3/cryptocurrency/quotes/latest";
+const CACHE_LOOKUP = "SELECT value, updated_at FROM cache WHERE key = ?";
+const TEST_CONTRACT = "0x1111111111111111111111111111111111111111";
+const EVM_ADDRESS = "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd";
+const UPPER_EVM_ADDRESS = "0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD";
+const SOLANA_ADDRESS = "Abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK";
+const LOWER_SOLANA_ADDRESS = "abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK";
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 
 const { sleepWithSignalMock } = vi.hoisted(() => ({
@@ -35,20 +42,94 @@ vi.mock("../../lib/abort", async (importOriginal) => ({
   sleepWithSignal: sleepWithSignalMock,
 }));
 
+function missingAsset(id: string, symbol: string, cmcSlug?: string, overrides: Partial<PeggedAsset> = {}) {
+  return makePeggedAsset({ id, symbol, price: 0, ...(cmcSlug ? { cmcSlug } : {}), ...overrides });
+}
+
+const SMARDEX_ADDRESS = "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2";
+
+function smardexDollar() {
+  return missingAsset("usdn-smardex", "USDN", "smardex-usdn", {
+    contracts: [{ chain: "ethereum", address: SMARDEX_ADDRESS, decimals: 18 }],
+  });
+}
+
+function smardexQuote() {
+  const row = {
+    id: 35672, slug: "smardex-usdn", symbol: "USDN", is_active: 1,
+    platform: { slug: "ethereum", token_address: SMARDEX_ADDRESS },
+    quote: [{ symbol: "USD", ...cmcUsdQuote(1.0027), volume_24h: 3352.55 }],
+  };
+  return { body: { data: [row] } };
+}
+
 function testDollar(overrides: Partial<PeggedAsset> = {}) {
   return makePeggedAsset({ id: "test-dollar", symbol: "TUSD", price: 0, ...overrides });
 }
 
-const exactSlugUsdc = () => makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 0, cmcSlug: "usd-coin" });
+const exactSlugUsdc = () => missingAsset("usdc-circle", "USDC", "usd-coin");
 
-const ethereumTestDollar = () => testDollar({
-  name: "Test Dollar", cmcSlug: "test-dollar",
-  contracts: [{ chain: "ethereum", address: "0x1111111111111111111111111111111111111111", decimals: 18 }],
+function sluggedDollar() {
+  return testDollar({ cmcSlug: "test-dollar" });
+}
+
+function namedTestDollar(overrides: Partial<PeggedAsset> = {}) {
+  return testDollar({ name: "Test Dollar", cmcSlug: "test-dollar", ...overrides });
+}
+
+const ethereumTestDollar = () => namedTestDollar({
+  contracts: [{ chain: "ethereum", address: TEST_CONTRACT, decimals: 18 }],
 });
+
+function categoryRoute(coins: unknown[] = [], numTokens?: number) {
+  return { match: "/v1/cryptocurrency/category", body: cmcCategory(coins, numTokens) };
+}
+
+function dollarQuoteRoute(quote: unknown) {
+  const row = {
+    id: 123, slug: "test-dollar", symbol: "TUSD", is_active: 1,
+    platform: { slug: "ethereum", token_address: TEST_CONTRACT },
+    quote,
+  };
+  return { match: QUOTES_PATH, body: { data: [row] } };
+}
+
+function cmcCircuitDb(state: "open" | "closed", at: number) {
+  const key = `circuit:${CIRCUIT_SOURCE.CMC_PRICES}`;
+  const value = JSON.stringify({
+    state,
+    consecutiveFailures: state === "open" ? 3 : 0,
+    lastFailureAt: state === "open" ? at : null,
+    lastSuccessAt: state === "closed" ? at : null,
+    openedAt: state === "open" ? at : null,
+  });
+  return makeEnrichPricesDb([{
+    match: CACHE_LOOKUP,
+    matchBinds: [key],
+    rows: [{ key, value, updated_at: at }],
+  }]);
+}
+
+function verifiedDollar(observedAt: number, providerAddress: string) {
+  return JSON.stringify([{
+    assetId: "test-dollar", slug: "test-dollar", symbol: "TUSD", price: 1.0002,
+    volume24h: 50_000, observedAt, providerAddress, chain: "ethereum", active: true,
+  }]);
+}
+
+function replayCacheDb(value: string, updatedAt: number) {
+  return makeEnrichPricesDb([{
+    match: CACHE_LOOKUP,
+    rows: [
+      { key: "cmc_verified_targeted_quotes:v2", value, updated_at: updatedAt },
+      { key: "cmc_last_fetch", value: "1", updated_at: updatedAt },
+    ],
+  }]);
+}
 
 function emptyCmcLastFetchCache() {
   return {
-    match: "SELECT value, updated_at FROM cache WHERE key = ?",
+    match: CACHE_LOOKUP,
     matchBinds: ["cmc_last_fetch"],
     rows: [],
     first: null,
@@ -58,7 +139,7 @@ function cmcDb(allowUnknownCircuits = false) {
   return makeEnrichPricesDb([
     emptyCmcLastFetchCache(),
     allowUnknownCircuits ? { match: "circuit", rows: [], allowUnused: true } : {
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
+      match: CACHE_LOOKUP,
       matchBinds: [`circuit:${CIRCUIT_SOURCE.CMC_PRICES}`],
       rows: [],
       first: null,
@@ -73,6 +154,10 @@ function circuitWrite(db: ReturnType<typeof makeEnrichPricesDb>, source: string)
 const runCmc = (assets: PeggedAsset[], db?: D1Database) => runCmcPass(assets, "test-cmc-key", undefined, db);
 const runCmcWithTestKey = (assets: PeggedAsset[], db?: D1Database) => runCmcPass(assets, "test-key", undefined, db);
 
+function cmcCoin(slug: string, symbol: string, price: number) {
+  return { slug, symbol, quote: { USD: cmcUsdQuote(price) } };
+}
+
 describe("enrichMissingPrices", () => {
   afterEach(cleanupEnrichMissingPricesTest);
   afterEach(() => vi.useRealTimers());
@@ -83,18 +168,16 @@ describe("enrichMissingPrices", () => {
     const { db } = sqliteFixtures.open();
     const makeAsset = () => testDollar({
       cmcSlug: "test-dollar",
-      contracts: [{ chain: "ethereum", address: "0x1111111111111111111111111111111111111111", decimals: 18 }],
+      contracts: [{ chain: "ethereum", address: TEST_CONTRACT, decimals: 18 }],
     });
     for (let hour = 0; hour <= 3; hour++) {
       const observedAt = Date.parse(`2026-10-08T0${hour}:08:00Z`) / 1000;
       vi.setSystemTime(new Date(`2026-10-08T0${hour}:09:00Z`));
       const fetchSpy = mockFetch([
-        { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
-        { match: "/v3/cryptocurrency/quotes/latest", body: { data: [{
-          id: 123, slug: "test-dollar", symbol: "TUSD", is_active: 1,
-          platform: { slug: "ethereum", token_address: "0x1111111111111111111111111111111111111111" },
-          quote: { USD: { price: 1 + hour / 10_000, volume_24h: 50_000, last_updated: new Date(observedAt * 1000).toISOString() } },
-        }] } },
+        categoryRoute([], 301),
+        dollarQuoteRoute({
+          USD: { price: 1 + hour / 10_000, volume_24h: 50_000, last_updated: new Date(observedAt * 1000).toISOString() },
+        }),
       ]);
       const assets = [makeAsset()];
       expect((await runCmcWithTestKey(assets, db)).resolved).toBe(1);
@@ -143,9 +226,9 @@ describe("enrichMissingPrices", () => {
       const fetchSpy = mockFetch([
         { match: "/v1/cryptocurrency/category", status: scenario === "failed" ? 503 : 200,
           body: scenario === "failed" ? "unavailable" : cmcCategory([], 301) },
-        { match: "/v3/cryptocurrency/quotes/latest", body: { data: [] } },
+        { match: QUOTES_PATH, body: { data: [] } },
       ]);
-      const target = testDollar({ cmcSlug: "test-dollar" });
+      const target = sluggedDollar();
       const peers = scenario === "capped" ? Array.from({ length: 25 }, (_, i) => makePeggedAsset({
         id: `peer-${i}`, symbol: `P${i}`, price: 0, cmcSlug: `peer-${i}`,
       })) : [];
@@ -174,13 +257,13 @@ describe("enrichMissingPrices", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(now));
     const db = makeEnrichPricesDb([
-      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["cmc_last_fetch"],
+      { match: CACHE_LOOKUP, matchBinds: ["cmc_last_fetch"],
         rows: [{ value: JSON.stringify(marker), updated_at: Date.parse(updatedAt) / 1000 }] },
       { match: "circuit", rows: [], allowUnused: true },
     ]);
-    const assets = [testDollar({ cmcSlug: "test-dollar" })];
+    const assets = [sluggedDollar()];
     const fetchSpy = mockFetch([{ match: "pro-api.coinmarketcap.com", body: cmcCategory([
-      { slug: "test-dollar", symbol: "TUSD", quote: { USD: cmcUsdQuote(1) } },
+      cmcCoin("test-dollar", "TUSD", 1),
     ]) }]);
     const result = await runCmc(assets, db);
     if (admitted) {
@@ -196,10 +279,10 @@ describe("enrichMissingPrices", () => {
   });
   it("keeps targeted 429 backoff when the category request succeeded", async () => {
     const db = makeEnrichPricesDb([emptyCmcLastFetchCache(), { match: "circuit", rows: [], allowUnused: true }]);
-    const assets = [testDollar({ cmcSlug: "test-dollar" })];
+    const assets = [sluggedDollar()];
     mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
-      { match: "/v3/cryptocurrency/quotes/latest", status: 429, body: { status: { error_message: "rate limited" } } },
+      categoryRoute([], 301),
+      { match: QUOTES_PATH, status: 429, body: { status: { error_message: "rate limited" } } },
     ]);
     const result = await runCmc(assets, db);
     expect(result.resolved).toBe(0);
@@ -209,21 +292,9 @@ describe("enrichMissingPrices", () => {
   });
   it("prefers cmcSlug-based matching over symbol for CMC fallback (BUG-1)", async () => {
     // Two coins share symbol "GUSD" — slug-based matching should pick the right price
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "gusd-gemini",
-        name: "Gemini Dollar",
-        symbol: "GUSD",
-        price: 0,
-        cmcSlug: "gemini-dollar",
-      }),
-      makePeggedAsset({
-        id: "gusd-gate",
-        name: "Gate USD",
-        symbol: "GUSD",
-        price: 0,
-        cmcSlug: "gatechain-token",
-      }),
+    const assets = [
+      missingAsset("gusd-gemini", "GUSD", "gemini-dollar", { name: "Gemini Dollar" }),
+      missingAsset("gusd-gate", "GUSD", "gatechain-token", { name: "Gate USD" }),
     ];
 
     const db = cmcDb(true);
@@ -232,8 +303,8 @@ describe("enrichMissingPrices", () => {
       {
         match: "pro-api.coinmarketcap.com",
         body: cmcCategory([
-          { slug: "gemini-dollar", symbol: "GUSD", quote: { USD: cmcUsdQuote(1.0001) } },
-          { slug: "gatechain-token", symbol: "GUSD", quote: { USD: cmcUsdQuote(0.998) } },
+          cmcCoin("gemini-dollar", "GUSD", 1.0001),
+          cmcCoin("gatechain-token", "GUSD", 0.998),
         ]),
       },
     ]);
@@ -251,10 +322,10 @@ describe("enrichMissingPrices", () => {
   it.each([false, true])("never substitutes a foreign category slug; targeted recovery=%s", async (targetedRecovery) => {
     const assets = [exactSlugUsdc()];
     const fetchSpy = mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([
-        { slug: "foreign-dollar", symbol: "USDC", quote: { USD: cmcUsdQuote(1.003) } },
-      ]) },
-      { match: "/v3/cryptocurrency/quotes/latest", body: { data: targetedRecovery ? [{
+      categoryRoute([
+        cmcCoin("foreign-dollar", "USDC", 1.003),
+      ]),
+      { match: QUOTES_PATH, body: { data: targetedRecovery ? [{
         id: 3408, slug: "usd-coin", symbol: "USDC", is_active: 1,
         quote: { USD: { ...cmcUsdQuote(0.9998), volume_24h: 50_000 } },
       }] : [] } },
@@ -268,9 +339,9 @@ describe("enrichMissingPrices", () => {
 
   it("accepts an exact category slug after a provider symbol rebrand", async () => {
     const assets = [exactSlugUsdc()];
-    const fetchSpy = mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory([
-      { slug: "usd-coin", symbol: "REBRANDED", quote: { USD: cmcUsdQuote(1.0001) } },
-    ]) }]);
+    const fetchSpy = mockFetch([categoryRoute([
+      cmcCoin("usd-coin", "REBRANDED", 1.0001),
+    ])]);
     expect((await runCmcWithTestKey(assets)).resolved).toBe(1);
     expect(assets[0].price).toBe(1.0001);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -280,30 +351,30 @@ describe("enrichMissingPrices", () => {
     [false, false], [true, false], [false, true], [true, true],
   ])("refuses duplicate provider symbols regardless of order=%s or stale sibling=%s", async (reverse, staleSibling) => {
     const rows = [
-      { slug: "usd-coin", symbol: "USDC", quote: { USD: cmcUsdQuote(1.0001) } },
+      cmcCoin("usd-coin", "USDC", 1.0001),
       { slug: "foreign-dollar", symbol: "usdc", quote: { USD: cmcUsdQuote(0.999, staleSibling ? staleIsoTimestamp() : undefined) } },
     ];
-    const assets = [makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 0 })];
-    mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory(reverse ? rows.reverse() : rows) }]);
+    const assets = [missingAsset("usdc-circle", "USDC")];
+    mockFetch([categoryRoute(reverse ? rows.reverse() : rows)]);
     expect((await runCmcWithTestKey(assets)).resolved).toBe(0);
     expect(assets[0].price).toBe(0);
   });
 
   it("retains unique slugless category fallback", async () => {
-    const assets = [makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 0 })];
-    mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory([
-      { slug: "usd-coin", symbol: "USDC", quote: { USD: cmcUsdQuote(1.0001) } },
-    ]) }]);
+    const assets = [missingAsset("usdc-circle", "USDC")];
+    mockFetch([categoryRoute([
+      cmcCoin("usd-coin", "USDC", 1.0001),
+    ])]);
     expect((await runCmcWithTestKey(assets)).resolved).toBe(1);
     expect(assets[0].price).toBe(1.0001);
   });
 
   it("quarantines a malformed category row while healthy exact-slug siblings resolve", async () => {
     const assets = [exactSlugUsdc()];
-    const fetchSpy = mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory([
-      { slug: "usd-coin", symbol: "USDC", quote: { USD: cmcUsdQuote(1.0001) } },
+    const fetchSpy = mockFetch([categoryRoute([
+      cmcCoin("usd-coin", "USDC", 1.0001),
       { slug: "broken-dollar", symbol: "BRKN", quote: null },
-    ]) }]);
+    ])]);
     const result = await runCmcWithTestKey(assets);
     expect(result.resolved).toBe(1);
     expect(assets[0].price).toBe(1.0001);
@@ -316,25 +387,25 @@ describe("enrichMissingPrices", () => {
 
   it.each([false, true])("lets a malformed same-symbol row keep slugless identity ambiguous; reverse=%s", async (reverse) => {
     const rows = [
-      { slug: "usd-coin", symbol: "USDC", quote: { USD: cmcUsdQuote(1.0001) } },
+      cmcCoin("usd-coin", "USDC", 1.0001),
       { slug: "foreign-dollar", symbol: "usdc", quote: null },
     ];
-    const assets = [makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 0 })];
-    mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory(reverse ? rows.reverse() : rows) }]);
+    const assets = [missingAsset("usdc-circle", "USDC")];
+    mockFetch([categoryRoute(reverse ? rows.reverse() : rows)]);
     expect((await runCmcWithTestKey(assets)).resolved).toBe(0);
     expect(assets[0].price).toBe(0);
   });
 
   it("disables slugless fallback when any category row lacks a symbol, keeping exact slugs", async () => {
     const assets = [
-      makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 0 }),
-      makePeggedAsset({ id: "usdt-tether", symbol: "USDT", price: 0, cmcSlug: "tether" }),
+      missingAsset("usdc-circle", "USDC"),
+      missingAsset("usdt-tether", "USDT", "tether"),
     ];
-    mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory([
-      { slug: "usd-coin", symbol: "USDC", quote: { USD: cmcUsdQuote(1.0001) } },
-      { slug: "tether", symbol: "USDT", quote: { USD: cmcUsdQuote(0.9999) } },
+    mockFetch([categoryRoute([
+      cmcCoin("usd-coin", "USDC", 1.0001),
+      cmcCoin("tether", "USDT", 0.9999),
       { slug: "nameless", quote: { USD: cmcUsdQuote(1) } },
-    ]) }]);
+    ])]);
     const result = await runCmcWithTestKey(assets);
     expect(assets[0].price).toBe(0);
     expect(assets[1].price).toBe(0.9999);
@@ -344,10 +415,10 @@ describe("enrichMissingPrices", () => {
   it("counts quarantined rows toward the raw category truncation census", async () => {
     const assets = [exactSlugUsdc()];
     const fetchSpy = mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([
-        { slug: "usd-coin", symbol: "USDC", quote: { USD: cmcUsdQuote(1.0001) } },
+      categoryRoute([
+        cmcCoin("usd-coin", "USDC", 1.0001),
         { slug: "broken-dollar", symbol: "BRKN", quote: null },
-      ], 2) },
+      ], 2),
     ]);
     expect((await runCmcWithTestKey(assets)).resolved).toBe(1);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -357,8 +428,8 @@ describe("enrichMissingPrices", () => {
     ["all-invalid category", [{ slug: "usd-coin", symbol: "USDC", quote: null }], false],
     ["valid empty category", [], true],
   ] as const)("distinguishes %s from mixed quarantine", async (_label, rows, success) => {
-    const assets = [makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 0 })];
-    mockFetch([{ match: "/v1/cryptocurrency/category", body: cmcCategory([...rows]) }]);
+    const assets = [missingAsset("usdc-circle", "USDC")];
+    mockFetch([categoryRoute([...rows])]);
     const result = await runCmcWithTestKey(assets);
     expect(result.resolved).toBe(0);
     expect(result.diagnostics?.[0]).toMatchObject({ success });
@@ -368,11 +439,11 @@ describe("enrichMissingPrices", () => {
   it("quarantines a malformed targeted row while its healthy sibling resolves", async () => {
     const assets = [
       exactSlugUsdc(),
-      makePeggedAsset({ id: "broken-dollar", symbol: "BRKN", price: 0, cmcSlug: "broken-dollar" }),
+      missingAsset("broken-dollar", "BRKN", "broken-dollar"),
     ];
     mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
-      { match: "/v3/cryptocurrency/quotes/latest", body: { data: [
+      categoryRoute([], 301),
+      { match: QUOTES_PATH, body: { data: [
         { id: 3408, slug: "usd-coin", symbol: "USDC", is_active: 1,
           quote: { USD: { ...cmcUsdQuote(0.9998), volume_24h: 50_000 } } },
         { id: 2, slug: "broken-dollar", symbol: "BRKN", quote: null },
@@ -392,8 +463,8 @@ describe("enrichMissingPrices", () => {
   it("fails a nonempty all-invalid targeted payload", async () => {
     const assets = [exactSlugUsdc()];
     mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
-      { match: "/v3/cryptocurrency/quotes/latest", body: { data: [{ id: 3408, slug: "usd-coin", symbol: "USDC" }] } },
+      categoryRoute([], 301),
+      { match: QUOTES_PATH, body: { data: [{ id: 3408, slug: "usd-coin", symbol: "USDC" }] } },
     ]);
     const result = await runCmcWithTestKey(assets);
     expect(result.resolved).toBe(0);
@@ -403,33 +474,8 @@ describe("enrichMissingPrices", () => {
 
   it("closes a stale CMC circuit when no fallback candidates remain", async () => {
     const openedAt = Math.floor(Date.now() / 1000) - 3600;
-    const db = makeEnrichPricesDb([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.CMC_PRICES}`],
-        rows: [
-          {
-            key: `circuit:${CIRCUIT_SOURCE.CMC_PRICES}`,
-            value: JSON.stringify({
-              state: "open",
-              consecutiveFailures: 3,
-              lastFailureAt: openedAt,
-              lastSuccessAt: null,
-              openedAt,
-            }),
-            updated_at: openedAt,
-          },
-        ],
-      },
-    ]);
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "usbd-bima",
-        name: "USBD",
-        symbol: "USBD",
-        price: 1,
-      }),
-    ];
+    const db = cmcCircuitDb("open", openedAt);
+    const assets = [bimaDollar(1)];
 
     const fetchSpy = mockFetch();
 
@@ -453,35 +499,10 @@ describe("enrichMissingPrices", () => {
   });
 
   it("preserves priced assets without requesting CMC quotes", async () => {
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "usdg-paxos",
-        name: "USDG",
-        symbol: "USDG",
-        price: 1,
-      }),
-    ];
+    const assets = [paxosDollar(1)];
 
     const now = Math.floor(Date.now() / 1000);
-    const db = makeEnrichPricesDb([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.CMC_PRICES}`],
-        rows: [
-          {
-            key: `circuit:${CIRCUIT_SOURCE.CMC_PRICES}`,
-            value: JSON.stringify({
-              state: "closed",
-              consecutiveFailures: 0,
-              lastFailureAt: null,
-              lastSuccessAt: now,
-              openedAt: null,
-            }),
-            updated_at: now,
-          },
-        ],
-      },
-    ]);
+    const db = cmcCircuitDb("closed", now);
 
     const fetchSpy = mockFetch();
     await expect(runCmc(assets, db)).resolves.toEqual({
@@ -493,21 +514,14 @@ describe("enrichMissingPrices", () => {
   });
 
   it("skips ambiguous tracked symbols without a slug in CMC fallback", async () => {
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "usdq-quantoz",
-        name: "Quantoz USDQ",
-        symbol: "USDQ",
-        price: 0,
-      }),
-    ];
+    const assets = [missingAsset("usdq-quantoz", "USDQ", undefined, { name: "Quantoz USDQ" })];
 
     const db = cmcDb(true);
 
     mockFetch([
       {
         match: "pro-api.coinmarketcap.com",
-        body: cmcCategory([{ slug: "quantoz-usdq", symbol: "USDQ", quote: { USD: cmcUsdQuote(1.0001) } }]),
+        body: cmcCategory([cmcCoin("quantoz-usdq", "USDQ", 1.0001)]),
       },
     ]);
 
@@ -518,18 +532,13 @@ describe("enrichMissingPrices", () => {
   });
 
   it("reports CMC fallback diagnostics on successful slug matches", async () => {
-    const assets: PeggedAsset[] = [
-      testDollar({
-        name: "Test Dollar",
-        cmcSlug: "test-dollar",
-      }),
-    ];
+    const assets = [namedTestDollar()];
     const db = cmcDb(true);
 
     mockFetch([
       {
         match: "pro-api.coinmarketcap.com",
-        body: cmcCategory([{ slug: "test-dollar", symbol: "TUSD", quote: { USD: cmcUsdQuote(1.0001) } }]),
+        body: cmcCategory([cmcCoin("test-dollar", "TUSD", 1.0001)]),
       },
     ]);
 
@@ -549,23 +558,10 @@ describe("enrichMissingPrices", () => {
 
   it("retrieves valid targeted quotes while an unrecognized slug remains unpriced", async () => {
     const assets: PeggedAsset[] = [ethereumTestDollar()];
-    assets.push(makePeggedAsset({ id: "unknown-dollar", symbol: "UNKNOWN", price: 0, cmcSlug: "unknown-dollar" }));
+    assets.push(missingAsset("unknown-dollar", "UNKNOWN", "unknown-dollar"));
     const fetchSpy = mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
-      {
-        match: "/v3/cryptocurrency/quotes/latest",
-        body: { data: [{
-          id: 123,
-          slug: "test-dollar",
-          symbol: "TUSD",
-          is_active: 1,
-          platform: {
-            slug: "ethereum",
-            token_address: "0x1111111111111111111111111111111111111111",
-          },
-          quote: [{ symbol: "USD", ...cmcUsdQuote(0.9998), volume_24h: 143_000 }],
-        }] },
-      },
+      categoryRoute([], 301),
+      dollarQuoteRoute([{ symbol: "USD", ...cmcUsdQuote(0.9998), volume_24h: 143_000 }]),
     ]);
 
     const result = await runCmc(assets);
@@ -593,7 +589,7 @@ describe("enrichMissingPrices", () => {
           assetId: "test-dollar",
           adapter: "coinmarketcap",
           chain: "ethereum",
-          target: "0x1111111111111111111111111111111111111111",
+          target: TEST_CONTRACT,
           state: "attempted",
           result: "resolved",
           replaySafe: false,
@@ -612,18 +608,14 @@ describe("enrichMissingPrices", () => {
     ["unknown error", "Invalid query", false, 0, 2],
     ["second invalid slug", "Invalid value for 'slug': 'cap-cusd'", true, 0, 3],
   ] as const)("isolates one invalid CMC slug without broadening retries: %s", async (_label, message, retryFails, resolved, requests) => {
-    const assets = [makePeggedAsset({ id: "usdn-smardex", symbol: "USDN", price: 0,
-      cmcSlug: "smardex-usdn", contracts: [{chain: "ethereum", address: "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2", decimals: 18}] }),
-      makePeggedAsset({id: "cusd-cap", symbol: "CUSD", price: 0, cmcSlug: "cap-cusd"})];
+    const assets = [smardexDollar(), missingAsset("cusd-cap", "CUSD", "cap-cusd")];
     const fetchSpy = mockFetch([
-      {match: "/v1/cryptocurrency/category", body: cmcCategory([], 313)},
-      {match: "/v3/cryptocurrency/quotes/latest", outcomes: [
+      categoryRoute([], 313),
+      {match: QUOTES_PATH, outcomes: [
         {status: 400, body: {status: {error_code: "400", error_message: message}}},
         ...(requests === 3 ? [retryFails
           ? {status: 400, body: {status: {error_message: "Invalid value for 'slug': 'smardex-usdn'"}}}
-          : {body: {data: [{id: 35672, slug: "smardex-usdn", symbol: "USDN", is_active: 1,
-            platform: {slug: "ethereum", token_address: "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2"},
-            quote: [{symbol: "USD", ...cmcUsdQuote(1.0027), volume_24h: 3352.55}]}]}}] : []),
+          : smardexQuote()] : []),
       ]},
     ]);
     const result = await runCmc(assets);
@@ -643,20 +635,17 @@ describe("enrichMissingPrices", () => {
     ["no priority group", [], "pax-dollar", "smardex-usdn,plume-usd", true],
   ] as const)("bounds the invalid-slug retry while prioritizing price gaps: %s", async (_label, missing, invalid, retrySlugs, retryFails) => {
     const assets = [
-      makePeggedAsset({ id: "usdn-smardex", symbol: "USDN", price: 0, cmcSlug: "smardex-usdn",
-        contracts: [{ chain: "ethereum", address: "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2", decimals: 18 }] }),
-      makePeggedAsset({ id: "usdp-paxos", symbol: "USDP", price: 0, cmcSlug: "pax-dollar" }),
-      makePeggedAsset({ id: "pusd-plume", symbol: "PUSD", price: 0, cmcSlug: "plume-usd" }),
+      smardexDollar(),
+      missingAsset("usdp-paxos", "USDP", "pax-dollar"),
+      missingAsset("pusd-plume", "PUSD", "plume-usd"),
     ];
     const fetchSpy = mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([], 313) },
-      { match: "/v3/cryptocurrency/quotes/latest", outcomes: [
+      categoryRoute([], 313),
+      { match: QUOTES_PATH, outcomes: [
         { status: 400, body: { status: { error_message: `Invalid value for 'slug': '${invalid}'` } } },
         retryFails
           ? { status: 400, body: { status: { error_message: "Invalid value for 'slug': 'plume-usd'" } } }
-          : { body: { data: [{ id: 35672, slug: "smardex-usdn", symbol: "USDN", is_active: 1,
-            platform: { slug: "ethereum", token_address: "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2" },
-            quote: [{ symbol: "USD", ...cmcUsdQuote(1.0027), volume_24h: 3352.55 }] }] } },
+          : smardexQuote(),
       ] },
     ]);
     const result = await runCmcPass(assets, "test-cmc-key", undefined, undefined, undefined, new Set(missing));
@@ -677,11 +666,11 @@ describe("enrichMissingPrices", () => {
   });
 
   it("does not retry malformed CMC 400 response bodies", async () => {
-    const assets = [makePeggedAsset({id: "usdn-smardex", symbol: "USDN", price: 0, cmcSlug: "smardex-usdn"}),
-      makePeggedAsset({id: "cusd-cap", symbol: "CUSD", price: 0, cmcSlug: "cap-cusd"})];
+    const assets = [missingAsset("usdn-smardex", "USDN", "smardex-usdn"),
+      missingAsset("cusd-cap", "CUSD", "cap-cusd")];
     const fetchSpy = mockFetch([
-      {match: "/v1/cryptocurrency/category", body: cmcCategory([], 313)},
-      {match: "/v3/cryptocurrency/quotes/latest", outcomes: [{response: new Response("not-json", {status: 400})}]},
+      categoryRoute([], 313),
+      {match: QUOTES_PATH, outcomes: [{response: new Response("not-json", {status: 400})}]},
     ]);
     expect((await runCmc(assets)).resolved).toBe(0);
     expect(fetchSpy.getHistory()).toHaveLength(2);
@@ -701,12 +690,9 @@ describe("enrichMissingPrices", () => {
       }],
     })];
     const fetchSpy = mockFetch([
+      categoryRoute([cmcCoin("mnee", "MNEE", 1.18)], 301),
       {
-        match: "/v1/cryptocurrency/category",
-        body: cmcCategory([{ slug: "mnee", symbol: "MNEE", quote: { USD: cmcUsdQuote(1.18) } }], 301),
-      },
-      {
-        match: "/v3/cryptocurrency/quotes/latest",
+        match: QUOTES_PATH,
         body: { data: [{
           id: 32878,
           slug: "mnee",
@@ -749,25 +735,12 @@ describe("enrichMissingPrices", () => {
     const observedAt = initialTime / 1000 - 60;
     const makeAsset = () => ethereumTestDollar();
     const initialDb = makeEnrichPricesDb([
-      { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
+      { match: CACHE_LOOKUP, rows: [], first: null },
       { match: "circuit", rows: [], allowUnused: true },
     ]);
     mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
-      {
-        match: "/v3/cryptocurrency/quotes/latest",
-        body: { data: [{
-          id: 123,
-          slug: "test-dollar",
-          symbol: "TUSD",
-          is_active: 1,
-          platform: {
-            slug: "ethereum",
-            token_address: "0x1111111111111111111111111111111111111111",
-          },
-          quote: { USD: { ...cmcUsdQuote(1.0002), volume_24h: 50_000 } },
-        }] },
-      },
+      categoryRoute([], 301),
+      dollarQuoteRoute({ USD: { ...cmcUsdQuote(1.0002), volume_24h: 50_000 } }),
     ]);
 
     const firstAssets = [makeAsset()];
@@ -780,17 +753,7 @@ describe("enrichMissingPrices", () => {
     expect(verifiedCacheWrite).toBeDefined();
 
     const nowSec = Math.floor(Date.now() / 1_000);
-    const replayDb = makeEnrichPricesDb([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      rows: [
-        {
-          key: "cmc_verified_targeted_quotes:v2",
-          value: String(verifiedCacheWrite?.binds[1]),
-          updated_at: nowSec,
-        },
-        { key: "cmc_last_fetch", value: "1", updated_at: nowSec },
-      ],
-    }]);
+    const replayDb = replayCacheDb(String(verifiedCacheWrite?.binds[1]), nowSec);
     const fetchSpy = mockFetch();
 
     for (let generation = 2; generation <= 4; generation += 1) {
@@ -838,26 +801,10 @@ describe("enrichMissingPrices", () => {
     const db = cmcDb(true);
     const assets: PeggedAsset[] = [ethereumTestDollar()];
     mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([]) },
-      {
-        match: "/v3/cryptocurrency/quotes/latest",
-        body: { data: [{
-          id: 123,
-          slug: "test-dollar",
-          symbol: "TUSD",
-          is_active: 1,
-          platform: {
-            slug: "ethereum",
-            token_address: "0x1111111111111111111111111111111111111111",
-          },
-          quote: {
-            USD: {
-              ...cmcUsdQuote(1.0002, new Date(missedRollSec * 1000).toISOString()),
-              volume_24h: 50_000,
-            },
-          },
-        }] },
-      },
+      categoryRoute(),
+      dollarQuoteRoute({
+        USD: { ...cmcUsdQuote(1.0002, new Date(missedRollSec * 1000).toISOString()), volume_24h: 50_000 },
+      }),
     ]);
 
     const result = await runCmc(assets, db);
@@ -881,21 +828,11 @@ describe("enrichMissingPrices", () => {
     // still replay the two-cadence-old verified quote (another run consumed
     // the hour's fetch quota at 03:00).
     const db = makeEnrichPricesDb([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
+      match: CACHE_LOOKUP,
       rows: [
         {
           key: "cmc_verified_targeted_quotes:v2",
-          value: JSON.stringify([{
-            assetId: "test-dollar",
-            slug: "test-dollar",
-            symbol: "TUSD",
-            price: 1.0002,
-            volume24h: 50_000,
-            observedAt: rolledSec,
-            providerAddress: "0x1111111111111111111111111111111111111111",
-            chain: "ethereum",
-            active: true,
-          }]),
+          value: verifiedDollar(rolledSec, TEST_CONTRACT),
           updated_at: Math.floor(Date.parse("2026-09-23T01:09:31Z") / 1000),
         },
         {
@@ -929,31 +866,11 @@ describe("enrichMissingPrices", () => {
   });
 
   it.each([
-    ["stale observation", Math.floor(Date.now() / 1_000) - 7_501, "0x1111111111111111111111111111111111111111"],
+    ["stale observation", Math.floor(Date.now() / 1_000) - 7_501, TEST_CONTRACT],
     ["wrong contract", Math.floor(Date.now() / 1_000) - 60, "0x2222222222222222222222222222222222222222"],
   ])("rejects a verified CMC cache entry with a %s", async (_reason, observedAt, providerAddress) => {
     const nowSec = Math.floor(Date.now() / 1_000);
-    const db = makeEnrichPricesDb([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      rows: [
-        {
-          key: "cmc_verified_targeted_quotes:v2",
-          value: JSON.stringify([{
-            assetId: "test-dollar",
-            slug: "test-dollar",
-            symbol: "TUSD",
-            price: 1.0002,
-            volume24h: 50_000,
-            observedAt,
-            providerAddress,
-            chain: "ethereum",
-            active: true,
-          }]),
-          updated_at: nowSec,
-        },
-        { key: "cmc_last_fetch", value: "1", updated_at: nowSec },
-      ],
-    }]);
+    const db = replayCacheDb(verifiedDollar(observedAt, providerAddress), nowSec);
     const fetchSpy = mockFetch();
     const assets: PeggedAsset[] = [ethereumTestDollar()];
 
@@ -987,15 +904,15 @@ describe("enrichMissingPrices", () => {
   });
 
   it.each([
-    ["wrong chain", "ethereum", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", "bnb", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", false],
-    ["native case mismatch", "solana", "Abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK", "solana", "abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK", false],
-    ["exact native identity", "solana", "Abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK", "solana", "Abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK", true],
-    ["EVM case-insensitive identity", "ethereum", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", "ethereum", "0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD", true],
-    ["supported platform alias", "bsc", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", "bnb", "0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD", true],
-    ["Polygon platform alias", "polygon", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", "polygon-ecosystem-token", "0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD", true],
-    ["unknown platform", "ethereum", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", "unknown-platform", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", false],
-    ["inherited object key", "ethereum", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", "__proto__", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", false],
-    ["missing platform", "ethereum", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", null, "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd", false],
+    ["wrong chain", "ethereum", EVM_ADDRESS, "bnb", EVM_ADDRESS, false],
+    ["native case mismatch", "solana", SOLANA_ADDRESS, "solana", LOWER_SOLANA_ADDRESS, false],
+    ["exact native identity", "solana", SOLANA_ADDRESS, "solana", SOLANA_ADDRESS, true],
+    ["EVM case-insensitive identity", "ethereum", EVM_ADDRESS, "ethereum", UPPER_EVM_ADDRESS, true],
+    ["supported platform alias", "bsc", EVM_ADDRESS, "bnb", UPPER_EVM_ADDRESS, true],
+    ["Polygon platform alias", "polygon", EVM_ADDRESS, "polygon-ecosystem-token", UPPER_EVM_ADDRESS, true],
+    ["unknown platform", "ethereum", EVM_ADDRESS, "unknown-platform", EVM_ADDRESS, false],
+    ["inherited object key", "ethereum", EVM_ADDRESS, "__proto__", EVM_ADDRESS, false],
+    ["missing platform", "ethereum", EVM_ADDRESS, null, EVM_ADDRESS, false],
   ] as const)("validates and replays the provider tuple: %s", async (_label, chain, address, platform, providerAddress, accepted) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-08T00:09:00Z"));
@@ -1006,8 +923,8 @@ describe("enrichMissingPrices", () => {
       contracts: [{ chain, address, decimals: 6 }],
     });
     const fetchSpy = mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([]) },
-      { match: "/v3/cryptocurrency/quotes/latest", body: { data: [{
+      categoryRoute(),
+      { match: QUOTES_PATH, body: { data: [{
         id: 123, slug: "test-dollar", symbol: "TUSD", is_active: 1,
         platform: { slug: platform, token_address: providerAddress },
         quote: { USD: { ...cmcUsdQuote(0.9998), volume_24h: 50_000 } },
@@ -1044,10 +961,10 @@ describe("enrichMissingPrices", () => {
   });
 
   it.each([
-    ["legacy EVM packet", "v1", "ethereum", "ethereum", "0x1111111111111111111111111111111111111111", "0x1111111111111111111111111111111111111111"],
-    ["legacy native packet", "v1", "solana", "solana", "Abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK", "abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK"],
-    ["wrong-chain v2 packet", "v2", "ethereum", "bsc", "0x1111111111111111111111111111111111111111", "0x1111111111111111111111111111111111111111"],
-    ["wrong-case v2 packet", "v2", "solana", "solana", "Abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK", "abcdefghijkmnopqrstuvwxyz123456789ABCDEFGHJK"],
+    ["legacy EVM packet", "v1", "ethereum", "ethereum", TEST_CONTRACT, TEST_CONTRACT],
+    ["legacy native packet", "v1", "solana", "solana", SOLANA_ADDRESS, LOWER_SOLANA_ADDRESS],
+    ["wrong-chain v2 packet", "v2", "ethereum", "bsc", TEST_CONTRACT, TEST_CONTRACT],
+    ["wrong-case v2 packet", "v2", "solana", "solana", SOLANA_ADDRESS, LOWER_SOLANA_ADDRESS],
   ])("refuses replay of %s", async (_label, version, chain, cachedChain, address, providerAddress) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const { db, sqlite } = sqliteFixtures.open();
@@ -1070,16 +987,16 @@ describe("enrichMissingPrices", () => {
   it.each([
     ["wrong contract", "TUSD", "0x0000000000000000000000000000000000000001", undefined, 1, 143_000],
     ["missing contract", "TUSD", null, undefined, 1, 143_000],
-    ["symbol collision", "TUSD2", "0x1111111111111111111111111111111111111111", undefined, 1, 143_000],
-    ["stale quote", "TUSD", "0x1111111111111111111111111111111111111111", staleIsoTimestamp(), 1, 143_000],
-    ["inactive quote", "TUSD", "0x1111111111111111111111111111111111111111", undefined, 0, 143_000],
-    ["zero-volume quote", "TUSD", "0x1111111111111111111111111111111111111111", undefined, 1, 0],
+    ["symbol collision", "TUSD2", TEST_CONTRACT, undefined, 1, 143_000],
+    ["stale quote", "TUSD", TEST_CONTRACT, staleIsoTimestamp(), 1, 143_000],
+    ["inactive quote", "TUSD", TEST_CONTRACT, undefined, 0, 143_000],
+    ["zero-volume quote", "TUSD", TEST_CONTRACT, undefined, 1, 0],
   ])("rejects a targeted CMC %s", async (_name, symbol, tokenAddress, lastUpdated, isActive, volume24h) => {
     const assets: PeggedAsset[] = [ethereumTestDollar()];
     mockFetch([
-      { match: "/v1/cryptocurrency/category", body: cmcCategory([]) },
+      categoryRoute(),
       {
-        match: "/v3/cryptocurrency/quotes/latest",
+        match: QUOTES_PATH,
         body: { data: [{
           id: 123,
           slug: "test-dollar",
@@ -1098,12 +1015,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("skips CMC quotes with stale quote timestamps", async () => {
-    const assets: PeggedAsset[] = [
-      testDollar({
-        name: "Test Dollar",
-        cmcSlug: "test-dollar",
-      }),
-    ];
+    const assets = [namedTestDollar()];
     const db = cmcDb(true);
 
     mockFetch([
@@ -1122,12 +1034,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("records a CMC breaker failure when an OK response has a malformed payload", async () => {
-    const assets: PeggedAsset[] = [
-      testDollar({
-        name: "Test Dollar",
-        cmcSlug: "test-dollar",
-      }),
-    ];
+    const assets = [namedTestDollar()];
     const db = cmcDb();
 
     mockFetch([
@@ -1162,7 +1069,7 @@ describe("enrichMissingPrices", () => {
     mockFetch([
       {
         match: "pro-api.coinmarketcap.com",
-        body: cmcCategory([{ slug: "test-dollar", symbol: "TUSD", quote: { USD: cmcUsdQuote(1.0001) } }], 301),
+        body: cmcCategory([cmcCoin("test-dollar", "TUSD", 1.0001)], 301),
       },
     ]);
 
@@ -1184,12 +1091,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("drains CMC non-OK response bodies before recording failure", async () => {
-    const assets: PeggedAsset[] = [
-      testDollar({
-        name: "Test Dollar",
-        cmcSlug: "test-dollar",
-      }),
-    ];
+    const assets = [namedTestDollar()];
     const db = cmcDb(true);
     const response = new Response("blocked", { status: 500 });
     installFetch(async () => response);
@@ -1201,12 +1103,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("writes the CMC local cooldown when the category endpoint returns 429", async () => {
-    const assets: PeggedAsset[] = [
-      testDollar({
-        name: "Test Dollar",
-        cmcSlug: "test-dollar",
-      }),
-    ];
+    const assets = [namedTestDollar()];
     const db = cmcDb();
     installFetch(async () => new Response(JSON.stringify({ status: { error_message: "rate limited" } }), {
       status: 429,
@@ -1228,8 +1125,16 @@ describe("enrichMissingPrices", () => {
   });
 });
 
-function makeMissingUsdg(): PeggedAsset {
-  return makePeggedAsset({ id: "usdg-paxos", name: "USDG", symbol: "USDG", price: 0 });
+function runJupiter(assets: PeggedAsset[], db?: D1Database) {
+  return runJupiterPass(assets, undefined, db);
+}
+
+function paxosDollar(price = 0): PeggedAsset {
+  return makePeggedAsset({ id: "usdg-paxos", name: "USDG", symbol: "USDG", price });
+}
+
+function bimaDollar(price = 0) {
+  return makePeggedAsset({ id: "usbd-bima", name: "USBD", symbol: "USBD", price });
 }
 
 const USDG_SOLANA_MINT = "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH";
@@ -1263,6 +1168,24 @@ function jupiterRoutes(
 }
 
 describe("enrichMissingPrices", () => {
+  const currentSlot = 418_913_760;
+
+  function mockPrimaryUsdg(price: number) {
+    const asset = makePeggedAsset({
+      id: "usdg-paxos",
+      name: "USDG",
+      symbol: "USDG",
+      price,
+      priceSource: "coingecko",
+      priceConfidence: "single-source",
+      consensusSources: ["coingecko"],
+      agreeSources: ["coingecko"],
+      circulating: { solana: 10_000_000 },
+    });
+    mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 20, { liquidity: 250_000 })));
+    return [asset];
+  }
+
   afterEach(cleanupEnrichMissingPricesTest);
   it.each([true, false])("accounts for a half-open Jupiter probe on budget exhaustion (batch completed: %s)", async (completed) => {
     const now = 1_800_000_000;
@@ -1275,7 +1198,7 @@ describe("enrichMissingPrices", () => {
     try {
       const circuitKey = `circuit:${CIRCUIT_SOURCE.JUPITER_PRICES}`;
       const db = makeEnrichPricesDb([{
-        match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [circuitKey], rows: [],
+        match: CACHE_LOOKUP, matchBinds: [circuitKey], rows: [],
         first: { value: JSON.stringify({ state: "half-open", consecutiveFailures: 3,
           lastFailureAt: now - 60, lastSuccessAt: null, openedAt: now - 60 }), updated_at: now - 60 },
         delayMs: completed ? 0 : 18_000,
@@ -1306,8 +1229,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it.each([false, true])("uses configured Solana references with bounded public fallback (keyed failure: %s)", async (keyedFailure) => {
-    const currentSlot = 418_913_760;
-    const assets = [makePeggedAsset({ id: "usdg-paxos", symbol: "USDG", price: 0 })];
+    const assets = [missingAsset("usdg-paxos", "USDG")];
     const chainRpcs = buildChainRpcs("test-alchemy-secret", "test-drpc-secret");
     const fetchSpy = mockFetch([
       { match: "solana-mainnet.g.alchemy.com/v2/", matchHeaders: { Authorization: "Bearer test-alchemy-secret" },
@@ -1338,13 +1260,12 @@ describe("enrichMissingPrices", () => {
     ["negative", { liquidity: -1 }, false],
     ["nonfinite", { liquidity: Infinity }, false],
   ])("applies optional %s liquidity to both recovery and primary augmentation", async (_label, liquidity, accepted) => {
-    const currentSlot = 418_913_760;
     for (const primary of [false, true]) {
       const asset = primary ? makePeggedAsset({
         id: "usdg-paxos", symbol: "USDG", price: 1.0001,
         priceSource: "coingecko", priceConfidence: "single-source",
         consensusSources: ["coingecko"], agreeSources: ["coingecko"],
-      }) : makeMissingUsdg();
+      }) : paxosDollar();
       const quote = jupQuote(currentSlot - 20, liquidity);
       mockFetch(_label === "nonfinite" ? [
         { match: "api.mainnet-beta.solana.com", respond: (request) => solanaObservationResponse(request, currentSlot) },
@@ -1353,7 +1274,7 @@ describe("enrichMissingPrices", () => {
           { headers: { "Content-Type": "application/json" } },
         ) },
       ] : jupiterRoutes(currentSlot, quote));
-      const result = await runJupiterPass([asset], undefined, undefined);
+      const result = await runJupiter([asset]);
       expect(result.resolved).toBe(accepted ? 1 : 0);
       expect(result.diagnostics?.[0]?.rejectionReasonCounts?.["price-rejected"]).toBe(
         _label === "insufficient" || _label === "negative" ? 1 : undefined,
@@ -1368,10 +1289,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("falls back to the next bounded Solana RPC when the primary slot endpoint returns 403", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
+    const assets = [paxosDollar()];
 
     const fetchSpy = mockFetch([
       { match: "api.mainnet-beta.solana.com", status: 403, body: "blocked" },
@@ -1382,7 +1300,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
 
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
 
     expect(result.resolved).toBe(1);
     expect(assets[0].price).toBe(1.0002);
@@ -1405,10 +1323,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("fails Jupiter freshness closed after every bounded Solana slot RPC fails", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
+    const assets = [paxosDollar()];
 
     const fetchSpy = mockFetch([
       { match: "api.mainnet-beta.solana.com", status: 403, body: "blocked" },
@@ -1420,7 +1335,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
 
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
 
     expect(result.resolved).toBe(0);
     expect(assets[0].price).toBe(0);
@@ -1437,10 +1352,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("sends the configured Jupiter API key on V3 price requests", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
+    const assets = [paxosDollar()];
 
     const fetchSpy = mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 20, { liquidity: 100_000 })));
 
@@ -1453,10 +1365,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("does not reject Jupiter V3 quotes solely because createdAt is old", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
+    const assets = [paxosDollar()];
 
     mockFetch([
       { match: "coins.llama.fi", body: { coins: {} } },
@@ -1474,24 +1383,9 @@ describe("enrichMissingPrices", () => {
   });
 
   it("adds bounded Jupiter evidence to low-depth Solana primary prices without replacing the primary source", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "usdg-paxos",
-        name: "USDG",
-        symbol: "USDG",
-        price: 1.0001,
-        priceSource: "coingecko",
-        priceConfidence: "single-source",
-        consensusSources: ["coingecko"],
-        agreeSources: ["coingecko"],
-        circulating: { solana: 10_000_000 },
-      }),
-    ];
+    const assets = mockPrimaryUsdg(1.0001);
 
-    mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 20, { liquidity: 250_000 })));
-
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
 
     expect(result.resolved).toBe(1);
     expect(result.diagnostics?.[0]).toMatchObject({
@@ -1509,24 +1403,9 @@ describe("enrichMissingPrices", () => {
   });
 
   it("does not add Jupiter primary evidence when the quote diverges from the current primary price", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "usdg-paxos",
-        name: "USDG",
-        symbol: "USDG",
-        price: 0.97,
-        priceSource: "coingecko",
-        priceConfidence: "single-source",
-        consensusSources: ["coingecko"],
-        agreeSources: ["coingecko"],
-        circulating: { solana: 10_000_000 },
-      }),
-    ];
+    const assets = mockPrimaryUsdg(0.97);
 
-    mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 20, { liquidity: 250_000 })));
-
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
 
     expect(result.resolved).toBe(0);
     expect(assets[0].consensusSources).toEqual(["coingecko"]);
@@ -1534,16 +1413,13 @@ describe("enrichMissingPrices", () => {
   });
 
   it("rejects Jupiter quotes with stale block ids", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
+    const assets = [paxosDollar()];
 
     mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 3_000, {
       liquidity: 100_000, priceChange24h: 0.01,
     })));
 
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
 
     expect(result.resolved).toBe(0);
     expect(assets[0].price).toBe(0);
@@ -1557,9 +1433,9 @@ describe("enrichMissingPrices", () => {
       try {
         const slot = 418_913_760;
         const blockTime = age == null ? null : now - age;
-        const asset = makeMissingUsdg();
+        const asset = paxosDollar();
         const fetchSpy = mockFetch(jupiterRoutes(slot, jupQuote(slot), blockTime));
-        const result = await runJupiterPass([asset], undefined, undefined);
+        const result = await runJupiter([asset]);
         expect(result.resolved).toBe(accepted ? 1 : 0);
         const read = fetchSpy.getHistory().find(({ body }) => body?.includes('"getBlockTime"'));
         expect(JSON.parse(read!.body!)).toMatchObject({ method: "getBlockTime", params: [slot] });
@@ -1588,16 +1464,16 @@ describe("enrichMissingPrices", () => {
   ])("%s", async (_title, { quote, diagnostics, circuit }) => {
     const db = makeEnrichPricesDb([
       {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
+        match: CACHE_LOOKUP,
         matchBinds: [`circuit:${CIRCUIT_SOURCE.JUPITER_PRICES}`],
         rows: [],
         first: null,
       },
     ]);
-    const assets = [makeMissingUsdg()];
+    const assets = [paxosDollar()];
     mockFetch([{ match: "api.jup.ag/price/v3", body: jupBody(quote) }]);
 
-    const result = await runJupiterPass(assets, undefined, db);
+    const result = await runJupiter(assets, db);
 
     expect(result.resolved).toBe(0);
     expect(result.diagnostics?.[0]).toMatchObject(diagnostics);
@@ -1606,8 +1482,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("quarantines a malformed Jupiter mint while healthy and sparse siblings stay usable", async () => {
-    const currentSlot = 418_913_760;
-    const assets: PeggedAsset[] = [makeMissingUsdg()];
+    const assets: PeggedAsset[] = [paxosDollar()];
     mockFetch([
       { match: "api.mainnet-beta.solana.com", respond: (request) => solanaObservationResponse(request, currentSlot) },
       { match: "api.jup.ag/price/v3", body: {
@@ -1617,7 +1492,7 @@ describe("enrichMissingPrices", () => {
       } },
     ]);
 
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
 
     expect(result.resolved).toBe(1);
     expect(assets[0].price).toBe(1.0002);
@@ -1632,17 +1507,15 @@ describe("enrichMissingPrices", () => {
     ["invalid root", []],
     ["null root", null],
   ])("still fails a Jupiter %s", async (_label, body) => {
-    const assets: PeggedAsset[] = [makeMissingUsdg()];
+    const assets: PeggedAsset[] = [paxosDollar()];
     mockFetch([{ match: "api.jup.ag/price/v3", body }]);
-    const result = await runJupiterPass(assets, undefined, undefined);
+    const result = await runJupiter(assets);
     expect(result.resolved).toBe(0);
     expect(result.diagnostics?.[0]).toMatchObject({ success: false, errorClass: "invalid-shape" });
   });
 
   it("reports Jupiter non-OK responses in pass diagnostics", async () => {
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
+    const assets = [paxosDollar()];
     const db = makeEnrichPricesDb([{ match: "cache", rows: [], first: null }]);
 
     mockFetch([
@@ -1653,7 +1526,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
 
-    const result = await runJupiterPass(assets, undefined, db);
+    const result = await runJupiter(assets, db);
 
     expect(result.resolved).toBe(0);
     expect(result.diagnostics?.[0]).toMatchObject({
@@ -1686,12 +1559,12 @@ describe("enrichMissingPrices", () => {
       },
     ]);
     const assets: PeggedAsset[] = [
-      makePeggedAsset({ id: "usbd-bima", name: "USBD", symbol: "USBD", price: 0 }),
+      bimaDollar(),
     ];
 
     const fetchSpy = mockFetch();
 
-    const result = await runJupiterPass(assets, undefined, db);
+    const result = await runJupiter(assets, db);
 
     expect(result.resolved).toBe(0);
     expect(result.diagnostics?.[0]).toMatchObject({
@@ -1707,12 +1580,12 @@ describe("enrichMissingPrices", () => {
 
   it("skips Jupiter fetches when there are no Solana fallback candidates and the circuit is closed", async () => {
     const assets: PeggedAsset[] = [
-      makePeggedAsset({ id: "usbd-bima", name: "USBD", symbol: "USBD", price: 0 }),
+      bimaDollar(),
     ];
 
     const db = makeEnrichPricesDb([{ match: "cache", rows: [], first: null }]);
 
-    await expect(runJupiterPass(assets, undefined, db)).resolves.toEqual({
+    await expect(runJupiter(assets, db)).resolves.toEqual({
       resolved: 0,
       failures: [],
       diagnostics: [],

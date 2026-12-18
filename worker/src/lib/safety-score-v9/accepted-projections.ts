@@ -1,3 +1,4 @@
+import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
 import { z } from "zod";
 import { SafetyScoreCohortSchema, SAFETY_SCORE_COHORT_MAX_BYTES, type SafetyScoreCohort, type SafetyScoreCohortStoredCard } from "@shared/types/safety-score-cohort";
 import { resolveV9PublicWitnessTexts } from "@shared/types/safety-score-v9-public-witness-texts";
@@ -133,7 +134,7 @@ export function buildSafetyScoreV9CohortProjection(publication: Readonly<SafetyS
       reasons: pillar.reasons.map(({ code, message }) => ({ code, message })),
     });
     const projectCap = ({ kind, limit, reason, binding }: typeof card.caps[number]) => ({ kind, limit, reason, binding });
-    const mint = card.breakdowns?.control.components.find((component) => component.kind === "mint");
+    const mint = findV9NativeMintComponent(card.breakdowns?.control.components);
     return {
       id: card.id,
       ...(card.sharedBookId === undefined ? {} : { sharedBookId: card.sharedBookId }),
@@ -152,7 +153,7 @@ export function buildSafetyScoreV9CohortProjection(publication: Readonly<SafetyS
         ...(card.dependencies.roles === undefined ? {} : { roles: card.dependencies.roles.map(({ upstreamAssetId, role, weight }) => ({ upstreamAssetId, role, weight })) }),
       },
       breakdowns: card.breakdowns === null ? null : {
-        control: { components: mint === undefined ? [] : [{ kind: mint.kind, posture: mint.posture }] },
+        control: { components: mint === null ? [] : [{ key: mint.key, kind: mint.kind, posture: mint.posture }] },
         exit: { stressRequest: card.breakdowns.exit.stressRequest,
           primaryRoute: card.breakdowns.exit.primaryRoute === null ? null : {
             key: card.breakdowns.exit.primaryRoute.key, score: card.breakdowns.exit.primaryRoute.score, capacity: card.breakdowns.exit.primaryRoute.capacity,

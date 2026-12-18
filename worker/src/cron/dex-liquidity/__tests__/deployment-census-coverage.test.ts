@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import { isDexExitRouteCoverageComplete, isDexExitRouteCoverageWithinRouteBudget } from "@shared/lib/p4-exit-route-capacity";
@@ -55,7 +56,10 @@ function outcome(
     chain: "ethereum",
     contract_address: "0x0000000000000000000000000000000000000001",
     outcome: "verified_no_pools",
-    provider_set_json: JSON.stringify(["coingecko"]),
+    provider_set_json: JSON.stringify(getDexDiscoveryProviders(
+      overrides.chain ?? "ethereum",
+      overrides.contract_address ?? "0x0000000000000000000000000000000000000001",
+    )),
     reason: "A provider completed the direct-token query with no eligible pool",
     observed_pool_count: 0,
     observed_at: NOW_SEC - 60,
@@ -165,12 +169,10 @@ describe("DEX placeholder deployment-census coverage", () => {
     ["provider outage", {
       outcome: "provider_inaccessible",
       observed_pool_count: 0,
-      provider_set_json: JSON.stringify(["coingecko"]),
     }, "provider-outage", "deploymentCensusProviderOutage"],
     ["retryable inaccessible crawl miss is a deferral", {
       outcome: "provider_inaccessible",
       observed_pool_count: 0,
-      provider_set_json: JSON.stringify(["geckoterminal", "dexscreener"]),
       reason: "No provider completed a query for this deployment in the bounded crawl",
     }, "discovery-deferral", "deploymentCensusMissingOutcome"],
     ["pre-coverage empty provider set contradicted by the live registry", {

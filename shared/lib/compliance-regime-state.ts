@@ -1,3 +1,6 @@
+/** ESMA deadline for CASPs to remediate legacy exposure to non-compliant tokens. */
+export const MICA_CLIFF_EVENT_DATE = "2027-01-08" as const;
+
 export type GeniusRulemakingPhase =
   | "pre-rulemaking"
   | "proposed-rules"

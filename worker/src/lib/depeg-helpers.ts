@@ -77,9 +77,9 @@ export const DEPEG_EVENTS_DEPEGROW_COLUMNS =
   "id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peak_price, recovery_price, peg_reference, source, recovery_first_seen_at, price_coverage_json, last_trusted_price_at, price_coverage_gap_started_at, peak_peg_reference, peak_quote_domain, recovery_peg_reference, admitted_coverage_json, disposition, peak_escalated_at, peak_escalation_anchor_bps, peak_escalation_candidate_at, peak_escalation_candidate_seen_at";
 
 const OPEN_DEPEG_LIMIT_MESSAGES = {
-  detection: "Skipped depeg detection because the open-event query reached its limit",
-  confirmation: "Skipped pending depeg confirmation because the open-event query reached its limit",
-  "orphan-cleanup": "Skipped depeg orphan cleanup because the open-event query reached its limit",
+  detection: "Open-event limit reached during detection, continuing recovery",
+  confirmation: "Held further depeg promotions at the open-event limit",
+  "orphan-cleanup": "Open-event limit reached during orphan cleanup",
 } as const;
 
 export function logOpenDepegEventLimitReached(pass: keyof typeof OPEN_DEPEG_LIMIT_MESSAGES): void {

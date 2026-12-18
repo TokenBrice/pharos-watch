@@ -39,6 +39,7 @@ export function formatPreambleNdjson(p: ExportPreamble): string {
     _meta: {
       endpoint: p.endpoint,
       asOfISO: p.asOfISO,
+      sourceAssessedISO: p.sourceAssessedISO,
       sourceUrl: p.sourceUrl,
       methodologyLabel: p.methodologyLabel,
       ...(p.sourceGenerations ? { sourceGenerations: p.sourceGenerations } : {}),

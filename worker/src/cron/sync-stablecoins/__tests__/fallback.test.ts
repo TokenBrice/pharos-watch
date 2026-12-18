@@ -555,11 +555,11 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
 
   it("bounds gap-fill carry during repeated DefiLlama outage publications", async () => {
     let previous: PeggedAsset = {
-      id: "fixture-usd", name: "Fixture", symbol: "FIX",
+      id: "usdsc-startale", name: "Fixture", symbol: "FIX",
       circulating: { peggedUSD: 130 }, supplySource: "coingecko-gap-fill",
       supplyObservedAt: NOW_SEC, chainCirculating: { Ethereum: { current: 100 }, Base: { current: 30 } },
       supplyGapFill: {
-        method: "coingecko-single-missing-chain", admission: "entered", missingChainId: "base",
+        method: "coingecko-single-missing-chain", admission: "entered", missingChainId: "ethereum",
         canonicalSource: "defillama", canonicalCurrentUsd: 100, supplementalSource: "coingecko",
         supplementalCurrentUsd: 130, ratio: 1.3, maxRatio: 1.5, observedAt: NOW_SEC,
       },

@@ -262,6 +262,11 @@ async function handlePruneHistoryRepair(
   const { startDay, endDay, usedDefaultWindow } = window;
   if (startDay == null || endDay == null) return errorResponse(400, "Invalid startDay/endDay: startDay must be <= endDay.");
 
+  // Never silently truncate a previewed destructive operation.
+  if (!dryRun && endDay - startDay >= 7 * DAY_SECONDS) {
+    return errorResponse(400, "Prune at most 7 UTC days per POST. Supply startDay and endDay.");
+  }
+
   const candidates = await queryHistoryCandidates(db, stablecoinId, startDay, endDay);
   const boundaryBefore = await queryHistoryBoundary(db, stablecoinId, endDay);
 

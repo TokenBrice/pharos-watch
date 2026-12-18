@@ -60,6 +60,10 @@ const INTEGRITY_DOCS = Array.from({ length: 8 }, (_, index) => `docs/architectur
 const focusedCommands = (files: string[]) => buildFocusedCheckPlan(files).checks.map(({ command }) => command);
 const mappingIds = (contract: ChangeContract) => contract.mappings.map(({ id }) => id);
 
+function routeFile(file: string, mode?: Parameters<typeof classifyChangedFiles>[1]) {
+  return classifyChangedFiles([file], mode);
+}
+
 function requireBlockingReason(output: unknown): string {
   if (typeof output !== "object" || output === null || !("reason" in output) || typeof output.reason !== "string") {
     throw new Error("Expected a blocking hook output with a reason");
@@ -163,6 +167,10 @@ function withSqlFixture<T>(sql: string, callback: (path: string) => T): T {
 
 describe("route context accounting", () => {
   type ContextInput = Parameters<typeof buildRouteContext>[0];
+  function metrics(bytes: number, characters: number, lines: number, approximateTokens: number) {
+    return { bytes, characters, lines, approximateTokens };
+  }
+
   const guide = (anchor: string) => ({ path: "guide.md", anchor });
   const contextInput = (docs: ContextInput["docs"], overrides: Partial<ContextInput> = {}): ContextInput =>
     ({ docs, scopedContext: [], background: [], ...overrides });
@@ -188,14 +196,14 @@ describe("route context accounting", () => {
         background: [{ path: "not-preloaded.md", anchor: "conditional" }],
       });
       const context = buildRouteContext(input, { repoRoot });
-      expect(context.total).toEqual({ bytes: 65, characters: 59, lines: 9, approximateTokens: 15 });
+      expect(context.total).toEqual(metrics(65, 59, 9, 15));
       expect(context.files.find((file) => file.path === "guide.md")).toEqual({
-        path: "guide.md", bytes: 43, characters: 40, lines: 6, approximateTokens: 10,
-        ranges: [{ startLine: 3, endLine: 8, bytes: 43, characters: 40, lines: 6, approximateTokens: 10 }],
+        path: "guide.md", ...metrics(43, 40, 6, 10),
+        ranges: [{ startLine: 3, endLine: 8, ...metrics(43, 40, 6, 10) }],
       });
       expect(context.references.find((ref) => ref.anchor === "one")).toEqual({
         path: "guide.md", anchor: "one", kind: "primary", requiredReason: "Selected primary ownership reference",
-        startLine: 3, endLine: 6, bytes: 31, characters: 28, lines: 4, approximateTokens: 7,
+        startLine: 3, endLine: 6, ...metrics(31, 28, 4, 7),
       });
       expect(context.references.filter((ref) => ref.anchor === "one")).toHaveLength(1);
       expect(context.background).toEqual([{ path: "not-preloaded.md", anchor: "conditional" }]);
@@ -210,10 +218,10 @@ describe("route context accounting", () => {
         scopedContext: ["AGENTS.md"],
         background: [],
       }, { repoRoot });
-      expect(context.total).toEqual({ bytes: 14, characters: 11, lines: 2, approximateTokens: 3 });
+      expect(context.total).toEqual(metrics(14, 11, 2, 3));
       expect(context.references).toEqual([{
         path: "AGENTS.md", kind: "root", requiredReason: "Root repository instructions",
-        startLine: 1, endLine: 2, bytes: 14, characters: 11, lines: 2, approximateTokens: 3,
+        startLine: 1, endLine: 2, ...metrics(14, 11, 2, 3),
       }]);
       expect(context.files).toHaveLength(1);
     });
@@ -234,11 +242,11 @@ describe("route context accounting", () => {
       const adjacent = buildRouteContext(contract, { repoRoot });
       expect(adjacent.files.find((file) => file.path === "guide.md")?.ranges).toHaveLength(1);
       // Child and Two are adjacent. One omitted preceding section is not charged.
-      expect(adjacent.total).toEqual({ bytes: 43, characters: 40, lines: 6, approximateTokens: 10 });
+      expect(adjacent.total).toEqual(metrics(43, 40, 6, 10));
       const whole = buildRouteContext({ ...contract, docs: [...contract.docs, { path: "guide.md" }] }, { repoRoot });
-      expect(whole.total).toEqual({ bytes: 66, characters: 60, lines: 10, approximateTokens: 15 });
+      expect(whole.total).toEqual(metrics(66, 60, 10, 15));
       expect(whole.files.find((file) => file.path === "guide.md")?.ranges).toEqual([
-        { startLine: 1, endLine: 8, bytes: 52, characters: 49, lines: 8, approximateTokens: 13 },
+        { startLine: 1, endLine: 8, ...metrics(52, 49, 8, 13) },
       ]);
     });
   });
@@ -247,10 +255,10 @@ describe("route context accounting", () => {
     withContextFixture((repoRoot) => {
       writeFileSync(join(repoRoot, "guide.md"), "# Guide\n## One\none\n## Gap\nskip\n## Two\ntwo");
       const context = buildRouteContext(contextInput([guide("one"), guide("two")]), { repoRoot });
-      expect(context.total).toEqual({ bytes: 35, characters: 32, lines: 6, approximateTokens: 8 });
+      expect(context.total).toEqual(metrics(35, 32, 6, 8));
       expect(context.files.find((file) => file.path === "guide.md")?.ranges).toEqual([
-        { startLine: 2, endLine: 3, bytes: 11, characters: 11, lines: 2, approximateTokens: 3 },
-        { startLine: 6, endLine: 7, bytes: 10, characters: 10, lines: 2, approximateTokens: 3 },
+        { startLine: 2, endLine: 3, ...metrics(11, 11, 2, 3) },
+        { startLine: 6, endLine: 7, ...metrics(10, 10, 2, 3) },
       ]);
     });
   });
@@ -281,7 +289,7 @@ describe("route context accounting", () => {
   });
 
   it("prints the same measured payload in text and keeps accounting outside check selection", () => {
-    const contract = classifyChangedFiles([SCORING_ENTRY]);
+    const contract = routeFile(SCORING_ENTRY);
     const original = JSON.stringify(contract);
     const context = measuredContext(contract);
     expect(JSON.stringify(contract)).toBe(original);
@@ -292,10 +300,10 @@ describe("route context accounting", () => {
     }
     expect(text).toContain("Background references are not counted.");
     expect(text).not.toContain("Relevant skills:");
-    const migration = classifyChangedFiles(["worker/migrations/0001_example.sql"]);
+    const migration = routeFile("worker/migrations/0001_example.sql");
     expect(migration.skills).toEqual(["d1-migration-rollout"]);
-    expect(classifyChangedFiles(["worker/src/handlers/scheduled/example.ts"]).skills).toEqual(["worker-cron-change"]);
-    expect(classifyChangedFiles(["worker/src/lib/reserve-feed-reviews.ts"]).skills).toEqual(["review-registry-renewal"]);
+    expect(routeFile("worker/src/handlers/scheduled/example.ts").skills).toEqual(["worker-cron-change"]);
+    expect(routeFile("worker/src/lib/reserve-feed-reviews.ts").skills).toEqual(["review-registry-renewal"]);
     expect(formatContract(migration)).toContain("Relevant skills:\n- .codex/skills/d1-migration-rollout/SKILL.md");
     expect(text).toContain("Required ownership reference (not subject to the reading cap)");
   });
@@ -309,7 +317,7 @@ describe("reading selectors and context modes", () => {
     ["worker/src/lib/collateral-drift.ts", false],
   ] as const)("keeps integrity ADRs primary and undemoted for %s", (file, methodology) => {
     for (const mode of ["auto", "contract"] as const) {
-      const contract = classifyChangedFiles([file], mode);
+      const contract = routeFile(file, mode);
       const keys = [...INTEGRITY_DOCS];
       if (methodology) keys.push("docs/architecture.md#adr-3");
       if (file.startsWith("shared/")) keys.push("docs/architecture.md#typescript-target-constraints");
@@ -344,9 +352,9 @@ describe("reading selectors and context modes", () => {
       expect(docKeys(local)).toEqual(["local.md", "default.md", "required.md", "selector-required.md"]);
       expect(docKeys(classifyChangedFiles(files, "contract")))
         .toEqual(["local.md", "contract.md", "default.md", "required.md", "selector-required.md"]);
-      expect(docKeys(classifyChangedFiles(["reading-fixture/selected.ts"])))
+      expect(docKeys(routeFile("reading-fixture/selected.ts")))
         .toEqual(["local.md", "required.md", "selector-required.md"]);
-      expect(docKeys(classifyChangedFiles(["reading-fixture/unselected.ts"]))).toEqual(["default.md", "required.md"]);
+      expect(docKeys(routeFile("reading-fixture/unselected.ts"))).toEqual(["default.md", "required.md"]);
     });
   });
 
@@ -355,7 +363,7 @@ describe("reading selectors and context modes", () => {
       const family = PATH_FAMILIES[PATH_FAMILIES.length - 1];
       family.docs = Array.from({ length: 7 }, (_, index) => ({ path: `ordinary-${index + 1}.md` }));
       family.background = [{ path: "required.md" }];
-      const contract = classifyChangedFiles(["reading-fixture/unselected.ts"]);
+      const contract = routeFile("reading-fixture/unselected.ts");
       expect(docKeys(contract)).toEqual(["ordinary-1.md", "ordinary-2.md", "ordinary-3.md", "ordinary-4.md", "ordinary-5.md", "ordinary-6.md", "required.md"]);
       expect(contract.background).toEqual([{ path: "ordinary-7.md" }]);
     });
@@ -368,8 +376,8 @@ describe("reading selectors and context modes", () => {
         sourceGlobs: ["reading-fixture/**"], checks: ["generic-check"], docs: [{ path: "generic.md" }],
         hardRules: [], scopedContext: [], background: [],
       });
-      const local = classifyChangedFiles(["reading-fixture/selected.ts"]);
-      const contract = classifyChangedFiles(["reading-fixture/selected.ts"], "contract");
+      const local = routeFile("reading-fixture/selected.ts");
+      const contract = routeFile("reading-fixture/selected.ts", "contract");
       expect(mappingIds(local)).toEqual(["generic-reading-fixture", "reading-fixture"]);
       expect(docKeys(local).slice(0, 2)).toEqual(["local.md", "generic.md"]);
       expect(contract.checks).toEqual(local.checks);
@@ -379,7 +387,7 @@ describe("reading selectors and context modes", () => {
 
   it("uses contract reading for implementation inputs on two surfaces but not tests or doc companions", () => {
     const implementation = DIRECTORY_TABLE;
-    expect(classifyChangedFiles([implementation]).contextMode.effective).toBe("local");
+    expect(routeFile(implementation).contextMode.effective).toBe("local");
     const contract = classifyChangedFiles([implementation, "worker/src/lib/db.ts"]);
     expect(contract.contextMode.effective).toBe("contract");
     expect(contract.contextMode.reasons).toContain("Implementation inputs span surfaces: src, worker");
@@ -393,7 +401,7 @@ describe("reading selectors and context modes", () => {
     "shared/data/methodology-changelogs/example.json", USDT_RECORD, SCORING_ENTRY, "shared/data/safety-score-v9/inputs.json",
     TELEGRAM_MIGRATION, "shared/contracts/api-meta.ts",
   ])("upgrades contract-sensitive input %s using ownership glob semantics", (file) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expect(contract.contextMode.effective).toBe("contract");
     expect(contract.contextMode.reasons.some((reason) => reason.startsWith("Contract-sensitive input:"))).toBe(true);
   });
@@ -406,7 +414,7 @@ describe("reading selectors and context modes", () => {
   });
 
   it.each(["auto", "contract"] as const)("routes aggregate, archive and test budget inputs in %s", (mode) => {
-    const route = (file: string) => classifyChangedFiles([file], mode);
+    const route = (file: string) => routeFile(file, mode);
     expectDocs(route("worker/src/lib/mint-burn-pipeline/flow-aggregate.ts"), ["docs/api-reference.md#get-apimint-burn-flows"]);
     expectDocs(route(".github/workflows/validation-archive-roll.yml"), [
       "docs/process/pre-cliff-baseline.md", "docs/process/pre-cliff-baseline-log.md", "docs/scripts.md#pre-cliff-validation-archive",
@@ -506,7 +514,7 @@ describe("reading selectors and context modes", () => {
   });
 
   it.each(["auto", "contract"] as const)("keeps evaluator %s reading at the scoring seam, not consumer implementations", (mode) => {
-    const contract = classifyChangedFiles([SCORING_ENTRY], mode);
+    const contract = routeFile(SCORING_ENTRY, mode);
     expect(contract.contextMode.effective).toBe("contract");
     expectDocs(contract, ["docs/report-cards.md#v10-model", REPORT_SCOPED, "docs/report-cards.md#api", "docs/report-cards.md#consumers"]);
     expect(docKeys({ docs: [...contract.docs, ...contract.background] }))
@@ -520,7 +528,7 @@ describe("reading selectors and context modes", () => {
     "worker/src/lib/safety-score-v9/publication-journal.ts", "worker/src/lib/safety-score-v9/publication-replay-capture.ts",
     "worker/src/lib/safety-score-v9/publication-runner.ts",
   ])("routes a lone scoring publication path %s through the contract seam", (file) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expect(contract.contextMode.effective).toBe("contract");
     expectDocs(contract, ["docs/report-cards.md#api", "docs/report-cards.md#consumers"]);
   });
@@ -538,7 +546,7 @@ describe("reading selectors and context modes", () => {
     ["worker/src/lib/dexscreener.ts", "methodology-scoring", ["docs/dex-liquidity.md#discovery-cron", "docs/process/dex-liquidity-appendix.md#methodology-versioning"], false,
       ["worker/src/lib/__tests__/dexscreener.test.ts", "worker/src/cron/dex-discovery/__tests__/dexscreener-census.test.ts"]],
   ] as const)("routes %s to its domain docs and declared tests", (file, owner, docs, exact, tests) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expect(contract.unmappedPaths).toEqual([]);
     if (owner) expect(mappingIds(contract)).toEqual(exact ? [owner] : expect.arrayContaining([owner]));
     expect(docKeys(contract)).toEqual(exact ? docs : expect.arrayContaining([...docs]));
@@ -557,14 +565,14 @@ describe("reading selectors and context modes", () => {
     ["shared/lib/safety-score-v9/control-bridge-join.ts", "bridge-in-flight-accounting"],
     ["shared/lib/safety-score-v9/__tests__/control-bridge-join.test.ts", "bridge-in-flight-accounting"],
   ])("retains the accounting contract for %s", (file, anchor) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expectDocs(contract, [`docs/process/report-cards-appendix.md#${anchor}`]);
     expect(contract.requiredDocs).toContainEqual({ path: REPORT_APPENDIX, anchor });
   });
 
   it.each(["json", "png"])("starts Functions map.%s with runtime serving and retains its feature owner", (extension) => {
     const file = `functions/safety-scores/map.${extension}.ts`;
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expect(docKeys(contract).slice(0, 3)).toEqual([
       `${FR}#pages-function-endpoints`, "docs/worker-infrastructure.md#http-request-handling-entry", "docs/safety-score-map.md#serving",
     ]);
@@ -579,7 +587,7 @@ describe("reading selectors and context modes", () => {
     ["scripts/maintenance/build-safety-score-map.ts", "generator"], ["scripts/maintenance/publish-safety-score-map.ts", "publication"],
     [".github/workflows/safety-map-refresh.yml", "publication"],
   ])("keeps the map implementation owner bounded for %s", (file, anchor) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expect(docKeys(contract)[0]).toBe(`docs/safety-score-map.md#${anchor}`);
     expect(docKeys(contract)).not.toContain("docs/safety-score-map.md");
     if (anchor === "publication") expectDocs(contract, [CI_PIPELINE_DOC]);
@@ -591,14 +599,14 @@ describe("reading selectors and context modes", () => {
     "scripts/maintenance/lighthouse-static-export.ts", "scripts/maintenance/analyze-web-vitals.mjs",
     "scripts/ci/check-live-api-cache-policy.mjs",
   ])("routes performance tooling %s to its guardrail contract and focused suites", (file) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expectDocs(contract, ["docs/testing.md#performance-guardrails"]);
     expect(contract.checks.join("\n")).toContain("scripts/maintenance/__tests__/probe-page-performance.test.ts");
     expect(contract.checks.join("\n")).toContain("scripts/maintenance/__tests__/report-build-size.test.ts");
   });
 
   it.each(["worker/src/cron/daily-digest.ts", "worker/src/cron/digest-publication-watchdog.ts"])(
-    "retains generation for digest producer %s", (file) => { expectDocs(classifyChangedFiles([file]), ["docs/digest-pipeline.md#generation"]); },
+    "retains generation for digest producer %s", (file) => { expectDocs(routeFile(file), ["docs/digest-pipeline.md#generation"]); },
   );
 
   it.each([
@@ -606,7 +614,7 @@ describe("reading selectors and context modes", () => {
     ["docs/safety-score-map.md", "docs/safety-score-map.md#serving"], [REPORT_APPENDIX, REPORT_SCOPED],
     ["docs/report-cards.md", "docs/report-cards.md#v10-model"], ["docs/process/report-cards-evidence-log.md", REPORT_SCOPED],
   ])("selects documentation %s without the broad family fallback", (file, owner) => {
-    const contract = classifyChangedFiles([file]);
+    const contract = routeFile(file);
     expectDocs(contract, [owner]);
     expect(docKeys(contract)).not.toContain("docs/pricing-pipeline.md#primary-consensus");
     expect(docKeys(contract)).not.toContain("docs/digest-pipeline.md#generation");
@@ -615,7 +623,7 @@ describe("reading selectors and context modes", () => {
 
   it.each([DEX_ORCHESTRATOR, YIELD_HISTORY])(
     "accounts for unconditional bounded Worker obligations on %s", (file) => {
-      const contract = classifyChangedFiles([file]);
+      const contract = routeFile(file);
       expectDocs(contract, ["docs/worker-infrastructure.md#module-initialization", "docs/worker-and-api-limits.md#connection-budget-operating-assumption"]);
       if (file.includes("/cron/")) {
         expectDocs(contract, [
@@ -679,7 +687,7 @@ describe("route context budget warnings and fixture ratchets", () => {
     const warnings: string[] = [];
     for (const [mode, ceiling] of [["auto", autoCeiling], ["contract", contractCeiling]] as const) {
       try {
-        const context = measuredContext(classifyChangedFiles([file], mode));
+        const context = measuredContext(routeFile(file, mode));
         warnings.push(...routeBudgetWarnings(`${file} (${mode})`, context.total.bytes, ceiling));
         warnings.push(...routeBudgetWarnings(`${file} (${mode}, ${context.class})`, context.total.bytes, context.ceiling));
         if (context.ceiling !== ROUTE_CONTEXT_CEILINGS[context.class]) failures.push(`${file} (${mode}): ceiling ${context.ceiling} is not the ${context.class} class ceiling`);
@@ -695,7 +703,7 @@ describe("route context budget warnings and fixture ratchets", () => {
 
   it("warns when a representative route grows by one byte", () => {
     const file = YIELD_HISTORY;
-    const bytes = measuredContext(classifyChangedFiles([file])).total.bytes;
+    const bytes = measuredContext(routeFile(file)).total.bytes;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       checkFixture(file, bytes - 1, bytes - 1);
@@ -734,7 +742,7 @@ describe("route context budget warnings and fixture ratchets", () => {
     warnIfOverBudget("multi-file union", context);
     expect(context.files.filter((file) => file.path === "AGENTS.md")).toHaveLength(1);
     expect(context.total.bytes).toBeLessThan(files.reduce((sum, file) =>
-      sum + measuredContext(classifyChangedFiles([file], "contract")).total.bytes, 0));
+      sum + measuredContext(routeFile(file, "contract")).total.bytes, 0));
     // Even two paths in the same family use the batch guard, not a sum of caps.
     expect(measuredContext(classifyChangedFiles([DIRECTORY_TABLE, "src/app/yield/page.tsx"])).class).toBe("multi-domain-batch");
   });
@@ -798,7 +806,7 @@ describe("route context budget warnings and fixture ratchets", () => {
 
   it("catches a removed required obligation independently of its smaller byte total", () => {
     const file = CLASSIFICATION;
-    const baseline = classifyChangedFiles([file]);
+    const baseline = routeFile(file);
     const before = measuredContext(baseline);
     const families = PATH_FAMILIES.filter((family) => baseline.mappings.some((mapping) => mapping.id === family.id));
     const originals = families.map((family) => family.required);
@@ -806,7 +814,7 @@ describe("route context budget warnings and fixture ratchets", () => {
       for (const family of families) {
         family.required = family.required?.filter((doc) => !(doc.path === "docs/architecture.md" && doc.anchor === "adr-28"));
       }
-      const contract = classifyChangedFiles([file]);
+      const contract = routeFile(file);
       const context = measuredContext(contract);
       expect(context.total.bytes).toBeLessThan(before.total.bytes);
       warnIfOverBudget("classification.ts", context);
@@ -825,16 +833,16 @@ describe("route context budget warnings and fixture ratchets", () => {
 });
 
 describe("representative --file routing", () => {
-  function route(file: string) {
-    return classifyChangedFiles([file]);
+  async function fileOutput(file: string) {
+    const result = await runContractCli(["--file", file, "--json"]);
+    expect(result.status).toBe(0);
+    return JSON.parse(result.stdout);
   }
 
   it("reports evaluator JSON accounting without changing references or synthesized checks", async () => {
     const file = SCORING_ENTRY;
-    const result = await runContractCli(["--file", file, "--json"]);
-    expect(result.status).toBe(0);
-    const output = JSON.parse(result.stdout);
-    const contract = route(file);
+    const output = await fileOutput(file);
+    const contract = routeFile(file);
     expect(output.docs).toEqual(contract.docs);
     expect(output.background).toEqual(contract.background);
     expect(output.scopedContext).toEqual(contract.scopedContext);
@@ -851,7 +859,7 @@ describe("representative --file routing", () => {
         docs: ["one.md", "two.md", "three.md", "four.md", "five.md", "six.md", "seven.md"].map((path) => ({ path })) },
     );
     try {
-      const contract = route("audit-overflow.fixture");
+      const contract = routeFile("audit-overflow.fixture");
       expect(docKeys(contract)).toEqual(["one.md", "two.md", "three.md", "four.md", "five.md", "six.md"]);
       expect(contract.background.slice(0, 2)).toEqual([{ path: "seven.md" }, { path: "low.md" }]);
       expect(contract.background.some((doc) => docKeys(contract).includes(doc.path))).toBe(false);
@@ -862,12 +870,10 @@ describe("representative --file routing", () => {
 
   it("prints the same synthesized plan as focused checks", async () => {
     const file = "worker/src/cron/sync-yield-data.ts";
-    const result = await runContractCli(["--file", file, "--json"]);
-    expect(result.status).toBe(0);
-    const output = JSON.parse(result.stdout);
+    const output = await fileOutput(file);
     expect(output.checks).toEqual(focusedCommands([file]));
     expect(output.checks).not.toContain("npm run check:structural");
-    expect(output.context).toEqual(measuredContext(route(file)));
+    expect(output.context).toEqual(measuredContext(routeFile(file)));
   });
 
   it.each([
@@ -875,7 +881,7 @@ describe("representative --file routing", () => {
     ["worker/src/cron/dex-liquidity/lifecycle/source-slot.ts", "docs/process/dex-liquidity-appendix.md"],
     ["worker/src/cron/mint-burn/run.ts", "docs/mint-burn-flows.md"], ["worker/src/cron/sync-mint-burn.ts", "docs/mint-burn-flows.md"],
   ])("routes %s to its domain contract", (file, ownerDoc) => {
-    const contract = route(file);
+    const contract = routeFile(file);
 
     expect(contract.unmappedPaths).toEqual([]);
     expect(mappingIds(contract)).toContain("methodology-scoring");
@@ -883,7 +889,7 @@ describe("representative --file routing", () => {
   });
 
   it("returns only routed docs and rules without unconditional onboarding or hints", () => {
-    const contract = route("functions/social-posts/example.ts");
+    const contract = routeFile("functions/social-posts/example.ts");
     expect(docKeys(contract)).not.toContain("docs/process/agent-start-here.md");
     expect(contract.hardRules).toContain("Keep the dated manifest immutable.");
     expect(contract.hardRules).not.toContain("Keep Tailwind classes as static strings.");
@@ -896,7 +902,7 @@ describe("representative --file routing", () => {
     const root = readFileSync("AGENTS.md", "utf8");
     expect(root).toContain("<!-- BEGIN:nextjs-agent-rules -->");
     expect(root).toContain("<!-- END:nextjs-agent-rules -->");
-    const contract = route("AGENTS.md");
+    const contract = routeFile("AGENTS.md");
     expect(contract.hardRules).toContain("Root AGENTS.md is the single authored instruction file; CLAUDE.md imports it.");
     expect(contract.warnings).toEqual([]);
   });
@@ -906,19 +912,19 @@ describe("representative --file routing", () => {
       "AGENTS.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
       "scripts/lib/change-contract-routing.ts", ".codex/skills/pharos-docs-sync-audit/SKILL.md",
     ]) {
-      const guide = route(file);
+      const guide = routeFile(file);
       expect(mappingIds(guide), file).toContain("agent-hooks-process");
       expect(guide.skills, file).toEqual(["pharos-docs-sync-audit"]);
     }
-    expectDocs(route("scripts/lib/change-contract-hooks.ts"), ["docs/process/agent-artifacts.md#local-hook-setup"]);
+    expectDocs(routeFile("scripts/lib/change-contract-hooks.ts"), ["docs/process/agent-artifacts.md#local-hook-setup"]);
     expect(classifyChangedFiles(["docs/process/d1-migrations.md", TELEGRAM_MIGRATION]).skills)
       .toEqual(["d1-migration-rollout", "pharos-docs-sync-audit"]);
   });
 
   it("prioritizes documentation rules for doc checkers while retaining CI references", () => {
-    expectDocs(route("docs/process/architecture-appendix.md"), ["docs/process/agent-artifacts.md#architectural-decisions"]);
+    expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/agent-artifacts.md#architectural-decisions"]);
     for (const file of ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"]) {
-      const check = route(file);
+      const check = routeFile(file);
       expectDocs(check, ["docs/README.md#documentation-rules", ...INTEGRITY_DOCS]);
       expect(docKeys(check)).not.toContain(CI_PIPELINE_DOC);
       expect(check.background).toContainEqual({ path: "docs/testing.md", anchor: "ci-pipeline" });
@@ -1211,7 +1217,7 @@ describe("W2.7 shell indirection guards", () => {
     "time git status --short", "sh -c 'git \"$@\"' sh status --short",
   ] as const;
 
-  it.each(allowedIndirectionCommands)("allows an unguarded %s", (command) => { expectAllowed(command); });
+  it.each(allowedIndirectionCommands)("allows an unguarded %s", expectAllowed);
 });
 
 describe("W2.7 deploy wrappers and previews", () => {
@@ -1226,7 +1232,7 @@ describe("W2.7 deploy wrappers and previews", () => {
   it.each([
     "pnpm run test", "yarn test", "bun run test", "npm exec eslint .", "pnpm -w worker run test",
     "npm -w worker run test", "yarn workspace worker test", "bun -C worker run test", "pnpm exec wrangler --help", "npm x wrangler --help",
-  ] as const)("allows a non-deploy package wrapper: %s", (command) => { expectAllowed(command); });
+  ] as const)("allows a non-deploy package wrapper: %s", expectAllowed);
 
   const allowedPreviewCommands = [
     "git clean -fd --dry-run", "git clean -fd -n", "git clean -fdx --dry-run", "wrangler deploy --dry-run",
@@ -1234,7 +1240,7 @@ describe("W2.7 deploy wrappers and previews", () => {
     "wrangler pages deploy -h",
   ] as const;
 
-  it.each(allowedPreviewCommands)("allows the safe preview %s", (command) => { expectAllowed(command); });
+  it.each(allowedPreviewCommands)("allows the safe preview %s", expectAllowed);
 
   it("keeps Pages branch deployment blocked without a dry-run", () => {
     const output = buildPreToolUseHookOutput({ tool_input: { command: "wrangler pages deploy --branch preview" } });
@@ -1266,24 +1272,24 @@ describe("W2.7 deploy wrappers and previews", () => {
   it.each([
     "npx wrangler@4 d1 execute stablecoin-db --remote --command 'select 1'", "npx wrangler@4 deploy --dry-run",
     "npx wrangler@4 deploy --help", "npx wrangler@4 --version",
-  ] as const)("allows the safe version-qualified invocation %s", (command) => { expectAllowed(command); });
+  ] as const)("allows the safe version-qualified invocation %s", expectAllowed);
 });
 
 describe("W2.7 remote D1 SQL policy", () => {
   const allowedReadOnlyCommands = [
-    `${REMOTE_D1} --command "select 1"`,
-    `${REMOTE_D1} --command "select 'update delete drop' from prices"`,
-    `${REMOTE_D1} --command "-- update
-SELECT 1"`,
-    `${REMOTE_D1} --command "/* delete; drop */
-SELECT 1"`,
-    `${REMOTE_D1} --command "EXPLAIN UPDATE prices SET value = 1"`,
-    `${REMOTE_D1} --command "PRAGMA table_info('prices')"`,
-    `${REMOTE_D1} --command "WITH rows AS (SELECT 1) SELECT * FROM rows"`,
-    `${REMOTE_D1} --command "SELECT 1; EXPLAIN QUERY PLAN SELECT 1"`,
+    "select 1",
+    "select 'update delete drop' from prices",
+    "-- update\nSELECT 1",
+    "/* delete; drop */\nSELECT 1",
+    "EXPLAIN UPDATE prices SET value = 1",
+    "PRAGMA table_info('prices')",
+    "WITH rows AS (SELECT 1) SELECT * FROM rows",
+    "SELECT 1; EXPLAIN QUERY PLAN SELECT 1",
   ] as const;
 
-  it.each(allowedReadOnlyCommands)("allows read-only remote D1 SQL: %s", (command) => { expectAllowed(command); });
+  it.each(allowedReadOnlyCommands.map((sql) => `${REMOTE_D1} --command "${sql}"`))(
+    "allows read-only remote D1 SQL: %s", expectAllowed,
+  );
 
   const blockedMutationCommands = [
     "INSERT INTO prices (value) VALUES (1)", "UPDATE prices SET value = 1", "DELETE FROM prices", "DROP TABLE prices",
@@ -1384,7 +1390,7 @@ describe("W2.7 Python and Node one-line writes", () => {
     "node -e 'console.log(\"out/index.html\")'", "node -e 'fs.writeFileSync(\"agents/index.html\", data)'",
   ] as const;
 
-  it.each(allowedInlineCommands)("allows a non-writing or non-protected inline command: %s", (command) => { expectAllowed(command); });
+  it.each(allowedInlineCommands)("allows a non-writing or non-protected inline command: %s", expectAllowed);
 });
 
 describe("W2.7 malformed hook payloads", () => {

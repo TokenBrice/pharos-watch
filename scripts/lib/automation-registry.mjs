@@ -496,10 +496,10 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts",
     bootstrap: true,
     dependsOn: ["stablecoin-catalog"],
-    outputPaths: ["shared/data/stablecoins/coins.worker-full.generated.json"],
+    outputPaths: ["shared/data/stablecoins/coins.worker-full.generated.json", "worker/.generated/catalog.jsonl.gz"],
     phase: 1,
     script: "scripts/build-data/generate-worker-stablecoin-catalog.ts",
-    sourcePaths: ["shared/data/stablecoins/coins.generated.json"],
+    sourcePaths: ["shared/data/stablecoins/coins.generated.json", "shared/types/worker-catalog.ts", "shared/types/safety-schema-primitives.ts"],
   }),
   generatedArtifact({
     id: "stablecoin-client-projections",

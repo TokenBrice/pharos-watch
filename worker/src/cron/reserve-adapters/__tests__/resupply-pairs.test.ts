@@ -175,7 +175,44 @@ function runResupply(options: {
   });
 }
 
+function fraxPairAnswers(debt: bigint, scale = ONE, vaultAsset?: string) {
+  return pairAnswers({
+    underlying: FRXUSD,
+    collateral: FRAX_COLLATERAL,
+    totalBorrowAmount: debt * scale,
+    totalCollateralShares: 100n * ONE,
+    maxRedeemableDebt: debt * scale,
+    collateralAssets: 40n * scale,
+    ...(vaultAsset ? { vaultAsset } : {}),
+  });
+}
+
+function fraxSlice(pct: number) {
+  return {
+    sourceKey: "resupply-pairs:ethereum:0xcacd6fd266af91b8aed52accc382b4e165586e29",
+    name: "Frax frxUSD lending markets", pct, risk: "high", coinId: "frxusd-frax", depType: "collateral",
+  };
+}
+
+function curveSlice(pct: number) {
+  return {
+    sourceKey: "resupply-pairs:ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+    name: "Curve crvUSD lending markets", pct, risk: "high", coinId: "crvusd-curve", depType: "collateral",
+  };
+}
+
 describe("resupply-pairs adapter", () => {
+  function accounting(borrow: bigint, shares: bigint, assets: bigint, redeemable: bigint) {
+    return {
+      underlyingDecimals: 18,
+      totalBorrowAmount: borrow * ONE,
+      totalBorrowShares: borrow * ONE,
+      totalCollateralShares: shares * ONE,
+      totalCollateralAssets: assets * ONE,
+      maxRedeemableDebt: redeemable * ONE,
+    };
+  }
+
   afterEach(() => vi.unstubAllGlobals());
 
   it("aggregates converted collateral assets by reviewed underlying", () => {
@@ -186,36 +223,21 @@ describe("resupply-pairs adapter", () => {
           pairAddress: CURVE_PAIR,
           underlyingAddress: CRVUSD,
           collateralAddress: CURVE_COLLATERAL,
-          underlyingDecimals: 18,
-          totalBorrowAmount: 60n * ONE,
-          totalBorrowShares: 60n * ONE,
-          totalCollateralShares: 100n * ONE,
-          totalCollateralAssets: 80n * ONE,
-          maxRedeemableDebt: 50n * ONE,
+          ...accounting(60n, 100n, 80n, 50n),
         },
         {
           pairKey: "PAIR_FRAXLEND_SFRXETH_FRXUSD",
           pairAddress: FRAX_PAIR,
           underlyingAddress: FRXUSD,
           collateralAddress: FRAX_COLLATERAL,
-          underlyingDecimals: 18,
-          totalBorrowAmount: 40n * ONE,
-          totalBorrowShares: 40n * ONE,
-          totalCollateralShares: 80n * ONE,
-          totalCollateralAssets: 120n * ONE,
-          maxRedeemableDebt: 30n * ONE,
+          ...accounting(40n, 80n, 120n, 30n),
         },
         {
           pairKey: "PAIR_FRAXLEND_SUSDE_FRXUSD",
           pairAddress: EMPTY_PAIR,
           underlyingAddress: FRXUSD,
           collateralAddress: EMPTY_COLLATERAL,
-          underlyingDecimals: 18,
-          totalBorrowAmount: 0n,
-          totalBorrowShares: 0n,
-          totalCollateralShares: 0n,
-          totalCollateralAssets: 0n,
-          maxRedeemableDebt: 0n,
+          ...accounting(0n, 0n, 0n, 0n),
         },
       ],
       underlyings,
@@ -229,10 +251,7 @@ describe("resupply-pairs adapter", () => {
       },
     );
 
-    expect(result.slices).toEqual([
-      { sourceKey: "resupply-pairs:ethereum:0xcacd6fd266af91b8aed52accc382b4e165586e29", name: "Frax frxUSD lending markets", pct: 60, risk: "high", coinId: "frxusd-frax", depType: "collateral" },
-      { sourceKey: "resupply-pairs:ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e", name: "Curve crvUSD lending markets", pct: 40, risk: "high", coinId: "crvusd-curve", depType: "collateral" },
-    ]);
+    expect(result.slices).toEqual([fraxSlice(60), curveSlice(40)]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       totalBorrowUsd: 100,
@@ -266,12 +285,7 @@ describe("resupply-pairs adapter", () => {
             pairAddress: CURVE_PAIR,
             underlyingAddress: "0x0000000000000000000000000000000000000001",
             collateralAddress: CURVE_COLLATERAL,
-            underlyingDecimals: 18,
-            totalBorrowAmount: ONE,
-            totalBorrowShares: ONE,
-            totalCollateralShares: 2n * ONE,
-            totalCollateralAssets: 2n * ONE,
-            maxRedeemableDebt: ONE,
+            ...accounting(1n, 2n, 2n, 1n),
           },
         ],
         underlyings,
@@ -291,14 +305,7 @@ describe("resupply-pairs adapter", () => {
 
     const spec = resupplyNetwork({
       [CURVE_PAIR]: curvePairAnswers(75n, 75n),
-      [FRAX_PAIR]: pairAnswers({
-        underlying: FRXUSD,
-        collateral: FRAX_COLLATERAL,
-        totalBorrowAmount: 25n * ONE,
-        totalCollateralShares: 100n * ONE,
-        maxRedeemableDebt: 25n * ONE,
-        collateralAssets: 40n * ONE,
-      }),
+      [FRAX_PAIR]: fraxPairAnswers(25n),
     });
     // Both underlyings stay in flight while the first-stage batch is on the
     // wire: the run must not serialize one pair's pipeline behind the other.
@@ -334,14 +341,7 @@ describe("resupply-pairs adapter", () => {
       network: resupplyNetwork(
         {
           [CURVE_PAIR]: curvePairAnswers(75n, 50n),
-          [FRAX_PAIR]: pairAnswers({
-            underlying: FRXUSD,
-            collateral: FRAX_COLLATERAL,
-            totalBorrowAmount: 25n * ONE,
-            totalCollateralShares: 100n * ONE,
-            maxRedeemableDebt: 25n * ONE,
-            collateralAssets: 40n * ONE,
-          }),
+          [FRAX_PAIR]: fraxPairAnswers(25n),
           [EMPTY_PAIR]: pairAnswers({
             underlying: FRXUSD,
             collateral: EMPTY_COLLATERAL,
@@ -352,10 +352,7 @@ describe("resupply-pairs adapter", () => {
       ),
     });
 
-    expect(result.slices).toEqual([
-      { sourceKey: "resupply-pairs:ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e", name: "Curve crvUSD lending markets", pct: 60, risk: "high", coinId: "crvusd-curve", depType: "collateral" },
-      { sourceKey: "resupply-pairs:ethereum:0xcacd6fd266af91b8aed52accc382b4e165586e29", name: "Frax frxUSD lending markets", pct: 40, risk: "high", coinId: "frxusd-frax", depType: "collateral" },
-    ]);
+    expect(result.slices).toEqual([curveSlice(60), fraxSlice(40)]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
       totalBorrowUsd: 100,
@@ -421,14 +418,7 @@ describe("resupply-pairs adapter", () => {
       network: resupplyNetwork(
         {
           [CURVE_PAIR]: curvePairAnswers(45n, 45n),
-          [FRAX_PAIR]: pairAnswers({
-            underlying: FRXUSD,
-            collateral: FRAX_COLLATERAL,
-            totalBorrowAmount: 30n * scale,
-            totalCollateralShares: 100n * ONE,
-            maxRedeemableDebt: 30n * scale,
-            collateralAssets: 40n * scale,
-          }),
+          [FRAX_PAIR]: fraxPairAnswers(30n, scale),
         },
         { decimals: { [CRVUSD]: 18n, [FRXUSD]: frxUsdDecimals } },
       ),
@@ -438,10 +428,7 @@ describe("resupply-pairs adapter", () => {
       totalBorrowUsd: 75,
       totalCollateralAssetsUsd: 60 + expectedFraxUsd,
     });
-    expect(result.slices).toEqual([
-      { sourceKey: "resupply-pairs:ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e", name: "Curve crvUSD lending markets", pct: 60, risk: "high", coinId: "crvusd-curve", depType: "collateral" },
-      { sourceKey: "resupply-pairs:ethereum:0xcacd6fd266af91b8aed52accc382b4e165586e29", name: "Frax frxUSD lending markets", pct: 40, risk: "high", coinId: "frxusd-frax", depType: "collateral" },
-    ]);
+    expect(result.slices).toEqual([curveSlice(60), fraxSlice(40)]);
   });
 
   it.each([
@@ -462,15 +449,7 @@ describe("resupply-pairs adapter", () => {
       network: resupplyNetwork(
         {
           [CURVE_PAIR]: curvePairAnswers(45n, 45n),
-          [FRAX_PAIR]: pairAnswers({
-            underlying: FRXUSD,
-            collateral: FRAX_COLLATERAL,
-            totalBorrowAmount: 30n * ONE,
-            totalCollateralShares: 100n * ONE,
-            maxRedeemableDebt: 30n * ONE,
-            collateralAssets: 40n * ONE,
-            vaultAsset,
-          }),
+          [FRAX_PAIR]: fraxPairAnswers(30n, ONE, vaultAsset),
         },
         { decimals: { [CRVUSD]: 18n, [FRXUSD]: decimalsResult } },
       ),
@@ -695,24 +674,13 @@ describe("money-llamma adapter", () => {
 
     expect(output.slices).toHaveLength(3);
     const byKey = Object.fromEntries(output.slices.map((slice) => [slice.sourceKey, slice]));
-    expect(byKey["money-llamma:wbtc"]).toEqual({
-      sourceKey: "money-llamma:wbtc",
-      name: "Custodied BTC (WBTC)",
-      pct: expect.closeTo(150_000 / 380_000 * 100, 1),
-      risk: "medium",
-    });
-    expect(byKey["money-llamma:weth"]).toEqual({
-      sourceKey: "money-llamma:weth",
-      name: "ETH",
-      pct: expect.closeTo(30_000 / 380_000 * 100, 1),
-      risk: "very-low",
-    });
-    expect(byKey["money-llamma:wsteth"]).toEqual({
-      sourceKey: "money-llamma:wsteth",
-      name: "wstETH",
-      pct: expect.closeTo(200_000 / 380_000 * 100, 1),
-      risk: "low",
-    });
+    for (const [sourceKey, name, value, risk] of [
+      ["money-llamma:wbtc", "Custodied BTC (WBTC)", 150_000, "medium"],
+      ["money-llamma:weth", "ETH", 30_000, "very-low"],
+      ["money-llamma:wsteth", "wstETH", 200_000, "low"],
+    ] as const) {
+      expect(byKey[sourceKey]).toEqual({ sourceKey, name, pct: expect.closeTo(value / 380_000 * 100, 1), risk });
+    }
     expect(output.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       totalReserveUsd: 380_000,
@@ -986,17 +954,18 @@ describe("decodeYamatoGetStates", () => {
   });
 });
 
+function yamatoState(collateral: bigint, debt: bigint) {
+  return {
+    totalCollateralRaw: collateral * YAMATO_WAD,
+    totalDebtRaw: debt * YAMATO_WAD,
+    mcrPct: 130, rrrPct: 80, srrPct: 20, grrPct: 1,
+  };
+}
+
 describe("adaptYamatoStates", () => {
   it("models Yamato as one ETH reserve slice with JPY debt and CR metadata", () => {
     const result = adaptYamatoStates(
-      {
-        totalCollateralRaw: 100n * YAMATO_WAD,
-        totalDebtRaw: 20_000_000n * YAMATO_WAD,
-        mcrPct: 130,
-        rrrPct: 80,
-        srrPct: 20,
-        grrPct: 1,
-      },
+      yamatoState(100n, 20_000_000n),
       {
         yamatoAddress: YAMATO_ADDRESS,
         priceFeedAddress: PRICE_FEED_ADDRESS,
@@ -1050,14 +1019,7 @@ describe("adaptYamatoStates", () => {
 
   it("degrades redemption route metadata when system CR is below MCR", () => {
     const result = adaptYamatoStates(
-      {
-        totalCollateralRaw: 1n * YAMATO_WAD,
-        totalDebtRaw: 100_000n * YAMATO_WAD,
-        mcrPct: 130,
-        rrrPct: 80,
-        srrPct: 20,
-        grrPct: 1,
-      },
+      yamatoState(1n, 100_000n),
       {
         ethJpyPriceRaw: 100_000n * YAMATO_WAD,
         redemption: {
@@ -1077,14 +1039,7 @@ describe("adaptYamatoStates", () => {
 
   it("floors the redeemable cap at the collateral getStates() actually measured", () => {
     const result = adaptYamatoStates(
-      {
-        totalCollateralRaw: 100n * YAMATO_WAD,
-        totalDebtRaw: 20_000_000n * YAMATO_WAD,
-        mcrPct: 130,
-        rrrPct: 80,
-        srrPct: 20,
-        grrPct: 1,
-      },
+      yamatoState(100n, 20_000_000n),
       {
         ethJpyPriceRaw: 400_000n * YAMATO_WAD,
         ethPriceUsd: 3_000,
@@ -1107,7 +1062,7 @@ describe("adaptYamatoStates", () => {
 
   it("publishes an exact full-debt redeemable cap as a unit capacity share", () => {
     const result = adaptYamatoStates(
-      { totalCollateralRaw: 100n * YAMATO_WAD, totalDebtRaw: 20_000_000n * YAMATO_WAD, mcrPct: 130, rrrPct: 80, srrPct: 20, grrPct: 1 },
+      yamatoState(100n, 20_000_000n),
       {
         ethJpyPriceRaw: 400_000n * YAMATO_WAD,
         ethPriceUsd: 3_000,
@@ -1119,25 +1074,11 @@ describe("adaptYamatoStates", () => {
 
   it("fails closed when getStates() reports zero collateral or debt", () => {
     expect(() =>
-      adaptYamatoStates({
-        totalCollateralRaw: 0n,
-        totalDebtRaw: 1n * YAMATO_WAD,
-        mcrPct: 130,
-        rrrPct: 80,
-        srrPct: 20,
-        grrPct: 1,
-      }),
+      adaptYamatoStates(yamatoState(0n, 1n)),
     ).toThrow("yamato getStates() returned zero collateral");
 
     expect(() =>
-      adaptYamatoStates({
-        totalCollateralRaw: 1n * YAMATO_WAD,
-        totalDebtRaw: 0n,
-        mcrPct: 130,
-        rrrPct: 80,
-        srrPct: 20,
-        grrPct: 1,
-      }),
+      adaptYamatoStates(yamatoState(1n, 0n)),
     ).toThrow("yamato getStates() returned zero debt");
   });
 });
@@ -1323,11 +1264,27 @@ function makeNetwork(options: {
   };
 }
 
+type GhoResult = ReturnType<typeof adaptGhoFacilitators>;
+
+function usdcSlice(result: GhoResult) {
+  return result.slices.find((slice) => slice.coinId === "usdc-circle");
+}
+
+function coreMinterPct(result: GhoResult) {
+  return result.slices.find((slice) => slice.name === "CoreGhoDirectMinter")?.pct;
+}
+
+function expectNoGsmCapacity(result: GhoResult) {
+  expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
+  expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
+  expect(result.metadata).not.toHaveProperty("trackedGsmBackingUsd");
+}
+
 describe("GHO parent-local exposure", () => {
   it("keeps Core at 50% when GSM replaces its own 100 of 200 issuance", () => {
     const result = adaptGhoFacilitators(sample());
-    expect(result.slices.find((slice) => slice.name === "CoreGhoDirectMinter")?.pct).toBe(50);
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBe(50);
+    expect(coreMinterPct(result)).toBe(50);
+    expect(usdcSlice(result)?.pct).toBe(50);
     expect(result.slices.some((slice) => slice.name === "GhoDirectFacilitator GSMs Mainnet")).toBe(false);
   });
 
@@ -1336,8 +1293,8 @@ describe("GHO parent-local exposure", () => {
     data.trackedModules[0].currentBackingGho = 40n * UNIT;
     data.totalSupply = 250n * UNIT;
     const result = adaptGhoFacilitators(data);
-    expect(result.slices.find((slice) => slice.name === "CoreGhoDirectMinter")?.pct).toBe(40);
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBe(16);
+    expect(coreMinterPct(result)).toBe(40);
+    expect(usdcSlice(result)?.pct).toBe(16);
     expect(result.metadata?.unknownExposurePct).toBe(44);
   });
 
@@ -1368,8 +1325,8 @@ describe("GHO parent-local exposure", () => {
     const data = sample();
     data.trackedModules.push({ ...data.trackedModules[0], address: CORE, label: "USDT GSM", coinId: "usdt-tether" });
     const result = adaptGhoFacilitators(data);
-    expect(result.slices.find((slice) => slice.name === "CoreGhoDirectMinter")?.pct).toBe(50);
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBe(25);
+    expect(coreMinterPct(result)).toBe(50);
+    expect(usdcSlice(result)?.pct).toBe(25);
     expect(result.slices.find((slice) => slice.coinId === "usdt-tether")?.pct).toBe(25);
   });
 
@@ -1383,9 +1340,9 @@ describe("GHO parent-local exposure", () => {
       ...data.trackedModules[0], address: CORE, label: "USDT GSM", coinId: "usdt-tether", currentBackingGho: 0n,
     });
     const result = adaptGhoFacilitators(data);
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct)
+    expect(usdcSlice(result)?.pct)
       .toBeCloseTo(0.034709 / 699_000_000 * 100, 12);
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBeGreaterThan(0);
+    expect(usdcSlice(result)?.pct).toBeGreaterThan(0);
     expect(result.slices.some((slice) => slice.coinId === "usdt-tether")).toBe(false);
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 10);
   });
@@ -1410,42 +1367,41 @@ describe("GHO parent-local exposure", () => {
 });
 
 describe("GHO fetch boundary", () => {
+  const now = 1_800_000_000;
+
+  function runGho(network = makeNetwork(), coin = COIN) {
+    return runAdapter("gho", coin, { network, nowSec: now });
+  }
+
+  function expectDegradedGho(result: GhoResult, code: string) {
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "degraded" }));
+    expectValidAdapterOutput("gho", result, { now });
+  }
+
   it("preserves dependency identity and local attribution through RPC decoding", async () => {
-    const { result, network } = await runAdapter("gho", COIN, {
-      network: makeNetwork(),
-      nowSec: 1_800_000_000,
-    });
+    const { result, network } = await runGho();
     expect(network.rpcCalls.length).toBeGreaterThan(0);
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")).toMatchObject({
+    expect(usdcSlice(result)).toMatchObject({
       sourceKey: "gho:0x3333333333333333333333333333333333333333",
       pct: 50,
       depType: "collateral",
     });
-    expect(result.slices.find((slice) => slice.name === "CoreGhoDirectMinter")?.pct).toBe(50);
+    expect(coreMinterPct(result)).toBe(50);
   });
 
   it("keeps an unfrozen, unseized route open with zero liquidity", async () => {
-    const { result } = await runAdapter("gho", COIN, {
-      network: makeNetwork({ available: 0n }),
-      nowSec: 1_800_000_000,
-    });
+    const { result } = await runGho(makeNetwork({ available: 0n }));
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "open", capacityUsd: 0, capacityRatioOfSupply: 0 });
     expect(result.metadata?.trackedGsmBackingUsd).toBe(0);
-    expectValidAdapterOutput("gho", result, { now: 1_800_000_000 });
+    expectValidAdapterOutput("gho", result, { now });
   });
 
   it.each([{ frozen: null }, { seized: null }])("withholds aggregate telemetry for unavailable status %j", async (options) => {
-    const { result } = await runAdapter("gho", COIN, {
-      network: makeNetwork(options),
-      nowSec: 1_800_000_000,
-    });
+    const { result } = await runGho(makeNetwork(options));
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "unknown" });
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
-    expect(result.metadata).not.toHaveProperty("trackedGsmBackingUsd");
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBe(50);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "tracked-gsm-status-unavailable", effect: "degraded" }));
-    expectValidAdapterOutput("gho", result, { now: 1_800_000_000 });
+    expectNoGsmCapacity(result);
+    expect(usdcSlice(result)?.pct).toBe(50);
+    expectDegradedGho(result, "tracked-gsm-status-unavailable");
   });
 
   it.each([false, true])("withholds aggregate capacity when required backing reads fail (partial=%s)", async (partial) => {
@@ -1455,17 +1411,11 @@ describe("GHO fetch boundary", () => {
     ] } };
     const network = makeNetwork({ available: partial ? 100n * UNIT : null, seized: 1n });
     network.rpc![`ethereum:eth_call:${CORE}:0x476cce03`] = null;
-    const { result } = await runAdapter("gho", { ...COIN, liveReservesConfig: config }, {
-      network,
-      nowSec: 1_800_000_000,
-    });
+    const { result } = await runGho(network, { ...COIN, liveReservesConfig: config });
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "unknown" });
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
-    expect(result.metadata).not.toHaveProperty("trackedGsmBackingUsd");
-    expect(result.slices.find((slice) => slice.name === "CoreGhoDirectMinter")?.pct).toBe(50);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "tracked-gsm-read-failed", effect: "degraded" }));
-    expectValidAdapterOutput("gho", result, { now: 1_800_000_000 });
+    expectNoGsmCapacity(result);
+    expect(coreMinterPct(result)).toBe(50);
+    expectDegradedGho(result, "tracked-gsm-read-failed");
   });
 
   it.each([
@@ -1474,19 +1424,13 @@ describe("GHO fetch boundary", () => {
   ] as const)("withholds capacity on malformed required read %s", async (selector, response, warning) => {
     const network = makeNetwork();
     network.rpc![`ethereum:eth_call:${MODULE}:${selector}`] = response;
-    const { result } = await runAdapter("gho", COIN, { network, nowSec: 1_800_000_000 });
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
-    expect(result.metadata).not.toHaveProperty("trackedGsmBackingUsd");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: warning, effect: "degraded" }));
-    expectValidAdapterOutput("gho", result, { now: 1_800_000_000 });
+    const { result } = await runGho(network);
+    expectNoGsmCapacity(result);
+    expectDegradedGho(result, warning);
   });
 
   it("publishes explicit seizure as paused and degraded rather than throwing", async () => {
-    const { result } = await runAdapter("gho", COIN, {
-      network: makeNetwork({ seized: 1n }),
-      nowSec: 1_800_000_000,
-    });
+    const { result } = await runGho(makeNetwork({ seized: 1n }));
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", capacityUsd: 0 });
     expect(result.metadata?.redemption).toHaveProperty("capacityRatioOfSupply", 0);
     expect(result.metadata?.trackedGsmBackingUsd).toBe(100);

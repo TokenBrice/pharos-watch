@@ -397,7 +397,7 @@ export async function syncReserveCoin(args: {
     warnings: ReserveSyncStateRecord["warnings"] = [],
     metadataExtras?: Record<string, unknown>,
   ) => {
-    if (!attemptStarted) return { finalized: false };
+    if (!attemptStarted || Date.now() >= deadlineMs) return { finalized: false };
     const d1StartedMs = Date.now();
     try {
       const state = buildReserveSyncStateRecord({
@@ -420,6 +420,10 @@ export async function syncReserveCoin(args: {
       const result = await timeStage("failureWrite", () => finalizeReserveSyncAttempt(db, state, args.deadlineMs));
       if (result.finalized) persistedFailure = state;
       return result;
+    } catch (error) {
+      if (Date.now() < deadlineMs && toErrorMessage(error) !== "run-budget-exhausted") throw error;
+      logWorkerEventArgs("handler", "warn", `[sync-live-reserves] Failure write exceeded budget for ${coin.id}`, error);
+      return { finalized: false };
     } finally {
       d1DurationMs += Date.now() - d1StartedMs;
     }

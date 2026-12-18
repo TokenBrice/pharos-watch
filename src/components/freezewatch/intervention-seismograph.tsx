@@ -232,7 +232,8 @@ export function InterventionSeismograph({
 
 function SeismographSvg({ points, peakTotal }: { points: QuarterPoint[]; peakTotal: number }) {
   const gradientId = useId();
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
   const n = points.length;
   const { ceiling, ticks } = useMemo(() => computeNiceAxis(peakTotal), [peakTotal]);
   const slotWidth = PLOT_WIDTH / Math.max(n, 1);
@@ -277,7 +278,10 @@ function SeismographSvg({ points, peakTotal }: { points: QuarterPoint[]; peakTot
     })
     .join(" ");
   const horizonPath = `M ${horizonPoints}`;
-  const activePoint = activeIndex != null ? points[activeIndex] ?? null : null;
+  const index = Math.min(hover ?? focus ?? 0, n - 1);
+  const point = points[index];
+  const activeIndex = point && (hover != null || focus != null) ? index : null;
+  const activePoint = activeIndex == null ? null : point;
   const activeCenterPct =
     activeIndex != null
       ? ((PADDING_LEFT + activeIndex * slotWidth + slotWidth / 2) / VIEWBOX_WIDTH) * 100
@@ -286,14 +290,32 @@ function SeismographSvg({ points, peakTotal }: { points: QuarterPoint[]; peakTot
   return (
     <div
       className="relative mt-5 overflow-visible rounded-xl border border-border/70 bg-muted/20 p-3"
-      onMouseLeave={() => setActiveIndex(null)}
+      onMouseLeave={() => setHover(null)}
     >
       <svg
-        role="img"
+        role={n ? "slider" : "img"}
+        tabIndex={n ? 0 : undefined}
         aria-label="Quarterly intervention seismograph"
+        aria-valuemin={n ? 1 : undefined}
+        aria-valuemax={n || undefined}
+        aria-valuenow={n ? index + 1 : undefined}
+        aria-valuetext={point ? `${point.quarter}, ${point.blacklist} freezes, ${point.destroy} destructions, ${point.unblacklist} releases` : undefined}
+        onFocus={() => setFocus(index)}
+        onBlur={() => setFocus(null)}
+        onKeyDown={(event) => {
+          if (!n) return;
+          const positions: Record<string, number> = {
+            ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1,
+            Home: 0, End: n - 1,
+          };
+          if (!Object.hasOwn(positions, event.key)) return;
+          event.preventDefault();
+          setHover(null);
+          setFocus(Math.max(0, Math.min(n - 1, positions[event.key])));
+        }}
         viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
         preserveAspectRatio="none"
-        className="block h-48 w-full sm:h-60"
+        className="pharos-focus-ring block h-48 w-full sm:h-60"
       >
         <defs>
           <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
@@ -338,8 +360,7 @@ function SeismographSvg({ points, peakTotal }: { points: QuarterPoint[]; peakTot
           return (
             <g
               key={point.quarter}
-              onMouseEnter={() => setActiveIndex(index)}
-              onFocus={() => setActiveIndex(index)}
+              onMouseEnter={() => setHover(index)}
             >
               {isActive ? (
                 <rect

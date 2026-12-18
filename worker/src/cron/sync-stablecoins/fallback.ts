@@ -1,3 +1,4 @@
+import type { RejectedSevereQuote } from "./enrich-prices-shared";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
@@ -202,7 +203,9 @@ export async function syncViaCoingeckoFallback(
     else delete asset.supplyRestoreMode;
   }
   const openConfirmedDepegs = await loadOpenConfirmedDepegs(db);
+  const rejectedSevereQuotes: RejectedSevereQuote[] = [];
   prevalidatePrices({
+    rejectedSevereQuotes,
     assets, previousTrustedPrices, openConfirmedDepegs: openConfirmedDepegs.byId, validationContexts, validationReferences,
     logLabel: "Pre-rejected fallback price",
   });
@@ -270,6 +273,7 @@ export async function syncViaCoingeckoFallback(
       input: {
         enrichStats,
         ...pricingMetadata,
+        rejectedSevereQuotes,
         openDepegContinuity,
         trackedCoverage,
       },

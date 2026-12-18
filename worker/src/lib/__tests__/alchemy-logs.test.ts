@@ -115,6 +115,11 @@ describe("getAlchemyBlockNumber", () => {
     });
   });
 
+  it.each(["", "0x", "0x1z", "0x20000000000000"])("rejects invalid block %s", async (value) => {
+    fetchMock.mockResolvedValueOnce(rpcRes(value));
+    expect(await getAlchemyBlockNumber(url, createBudget(1))).toBeNull();
+  });
+
   it("returns null on 5xx HTTP error", async () => {
     fetchMock.mockResolvedValueOnce(new Response("error", { status: 500 }));
     const budget = createBudget(100);

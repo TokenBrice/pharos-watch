@@ -1,4 +1,4 @@
-import type { ParsedVerb } from "@/lib/command-palette-verbs";
+import { paletteCoinCandidates, type ParsedVerb } from "@/lib/command-palette-verbs";
 
 export interface CommandPaletteVerbPreview {
   label: string;
@@ -20,13 +20,13 @@ export function executeParsedVerb(
 ): boolean {
   switch (parsedVerb.kind) {
     case "compare": {
-      if (parsedVerb.resolvedCoinIds.length === 0) return false;
+      if (parsedVerb.unresolved.length || parsedVerb.resolvedCoinIds.length === 0) return false;
       executor.push(parsedVerb.href);
       executor.closePalette();
       return true;
     }
     case "portfolio": {
-      if (parsedVerb.resolvedCoinIds.length === 0) return false;
+      if (parsedVerb.unresolved.length || parsedVerb.resolvedCoinIds.length === 0) return false;
       executor.push(parsedVerb.href);
       executor.closePalette();
       return true;
@@ -70,7 +70,16 @@ export function executeParsedVerb(
   }
 }
 
+function coinHint(token: string): string {
+  const choices = paletteCoinCandidates(token);
+  if (choices.length < 2) return `No eligible match for ${token}`;
+  return `${token} matches ${choices.length} coins. Use an ID such as ${choices.slice(0, 3).join(", ")}`;
+}
+
 export function buildVerbPreview(parsedVerb: ParsedVerb): CommandPaletteVerbPreview | null {
+  if ((parsedVerb.kind === "compare" || parsedVerb.kind === "portfolio") && parsedVerb.unresolved.length) {
+    return { label: "Clarify coin selection", sublabel: coinHint(parsedVerb.unresolved[0]), runnable: false };
+  }
   switch (parsedVerb.kind) {
     case "compare": {
       const ids = parsedVerb.resolvedCoinIds;
@@ -82,12 +91,9 @@ export function buildVerbPreview(parsedVerb: ParsedVerb): CommandPaletteVerbPrev
         };
       }
       const upperSymbols = parsedVerb.coinSymbols.map((s) => s.toUpperCase()).join(", ");
-      const unresolvedNote = parsedVerb.unresolved.length
-        ? ` · skipped: ${parsedVerb.unresolved.join(", ")}`
-        : "";
       return {
         label: `Compare ${upperSymbols}`,
-        sublabel: `Open /compare with ${ids.length} stablecoin${ids.length === 1 ? "" : "s"}${unresolvedNote}`,
+        sublabel: `Open /compare with ${ids.length} stablecoin${ids.length === 1 ? "" : "s"}`,
         runnable: true,
       };
     }
@@ -96,17 +102,14 @@ export function buildVerbPreview(parsedVerb: ParsedVerb): CommandPaletteVerbPrev
       if (ids.length === 0) {
         return {
           label: "Portfolio",
-          sublabel: "Type tickers separated by spaces (e.g. portfolio USDC USDS)",
+          sublabel: "Type tickers separated by spaces (e.g. portfolio USDC usds-sky)",
           runnable: false,
         };
       }
       const upperSymbols = parsedVerb.coinSymbols.map((s) => s.toUpperCase()).join(", ");
-      const unresolvedNote = parsedVerb.unresolved.length
-        ? ` · skipped: ${parsedVerb.unresolved.join(", ")}`
-        : "";
       return {
         label: `Portfolio ${upperSymbols}`,
-        sublabel: `Open /portfolio with ${ids.length} stablecoin${ids.length === 1 ? "" : "s"}${unresolvedNote}`,
+        sublabel: `Open /portfolio with ${ids.length} stablecoin${ids.length === 1 ? "" : "s"}`,
         runnable: true,
       };
     }
@@ -121,7 +124,7 @@ export function buildVerbPreview(parsedVerb: ParsedVerb): CommandPaletteVerbPrev
       if (!parsedVerb.resolvedCoinId || !parsedVerb.resolvedCoinName) {
         return {
           label: `${parsedVerb.coinQuery.toUpperCase()} · ${parsedVerb.sectionLabel}`,
-          sublabel: "No matching stablecoin",
+          sublabel: coinHint(parsedVerb.coinQuery),
           runnable: false,
         };
       }
@@ -160,7 +163,7 @@ export function buildVerbPreview(parsedVerb: ParsedVerb): CommandPaletteVerbPrev
       if (!parsedVerb.resolvedCoinId) {
         return {
           label: `Pin ${parsedVerb.coinSymbol.toUpperCase()}`,
-          sublabel: "No matching stablecoin",
+          sublabel: coinHint(parsedVerb.coinSymbol),
           runnable: false,
         };
       }
@@ -180,7 +183,7 @@ export function buildVerbPreview(parsedVerb: ParsedVerb): CommandPaletteVerbPrev
       if (!parsedVerb.resolvedCoinId) {
         return {
           label: `Unpin ${parsedVerb.coinSymbol.toUpperCase()}`,
-          sublabel: "No matching stablecoin",
+          sublabel: coinHint(parsedVerb.coinSymbol),
           runnable: false,
         };
       }

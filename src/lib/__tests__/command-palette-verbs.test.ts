@@ -22,7 +22,7 @@ describe("parsePaletteInput", () => {
 
     expect(parsed.filters).toEqual({
       safetyScoreMin: "80",
-      dewsMax: "20",
+      dewsMax: "19",
       pegs: "USD",
       mechanisms: "cdp",
       types: "decentralized",
@@ -32,13 +32,7 @@ describe("parsePaletteInput", () => {
 
     const params = new URLSearchParams(parsed.href.split("?")[1] ?? "");
     expect(parsed.href.startsWith("/screener/?")).toBe(true);
-    expect(params.get("safetyScoreMin")).toBe("80");
-    expect(params.get("dewsMax")).toBe("20");
-    expect(params.get("pegs")).toBe("USD");
-    expect(params.get("mechanisms")).toBe("cdp");
-    expect(params.get("types")).toBe("decentralized");
-    expect(params.get("lifecycle")).toBe("active");
-    expect(params.get("supplyMin")).toBe("1000000");
+    expect(Object.fromEntries(params)).toEqual(parsed.filters);
   });
 
   it("keeps a positive supply ceiling and drops one the screener would read as no maximum", () => {
@@ -54,6 +48,7 @@ describe("parsePaletteInput", () => {
     ["safety>=90 safety>=80", "safetyScoreMin", 90],
     ["safety>=80 safety>=80", "safetyScoreMin", 80],
     ["dews>=20 dews>=40 dews<=80", "dewsMin", 40],
+    ["dews>20.5", "dewsMin", 21],
     ["dews<=80 dews<=20", "dewsMax", 20],
     ["dews<=20 dews<=20", "dewsMax", 20],
     ["supply>=100 supply>=200 supply<=500", "supplyMin", 200],
@@ -78,8 +73,8 @@ describe("parsePaletteInput", () => {
     expect(parsed.filters).toEqual({ pegs: ["USD", "EUR"], mechanisms: ["cdp", "fiat-cash"], lifecycle: "active" });
   });
 
-  it.each(["dews>=80 dews<=20", "supply>=200 supply<=100", "safety>=110"])(
-    "marks contradictory or unrepresentable scalar input non-runnable: %s", (input) => {
+  it.each(["dews>100", "dews>NaN", "dews>=80 dews<=20", "supply>=200 supply<=100", "safety>=110"])(
+    "rejects invalid bounds: %s", (input) => {
       const parsed = parsePaletteInput(`screen ${input}`);
       if (parsed.kind !== "screen") throw new Error("expected screen");
       expect(parsed.error).toBeTruthy();
@@ -114,6 +109,7 @@ describe("palette verb coin resolution", () => {
       if (parsed.kind !== "pin") throw new Error("expected pin");
       expect(parsed.resolvedCoinId === null || ids.has(parsed.resolvedCoinId), ticker).toBe(true);
     }
+    expect(parsePaletteInput("pin USD")).toMatchObject({ resolvedCoinId: null });
     const usdh = parsePaletteInput("pin usdh");
     // Native Markets' USDH is frozen; the live namesakes must not absorb the verb.
     expect(usdh.kind === "pin" && usdh.resolvedCoinId).toBeNull();

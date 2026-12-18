@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   CRON_TRIGGER_SCHEDULES,
 } from "@shared/lib/cron-jobs";
@@ -395,7 +396,10 @@ import { makeScheduledEnv } from "../test-helpers/scheduled-runtime.test-support
 import { ScheduledSlotAggregateError } from "../handlers/scheduled";
 
 function makeCaptureArchiveBucket(): R2Bucket {
-  return { put: vi.fn().mockResolvedValue({ key: "stored" }) } as unknown as R2Bucket;
+  return { put: vi.fn().mockResolvedValue({ key: "stored" }), get: async () => {
+    const blob = readFileSync("worker/.generated/catalog.jsonl.gz");
+    return { size: blob.length, body: new Response(blob).body };
+  } } as unknown as R2Bucket;
 }
 
 const indexImportCronCalls = Object.entries(cronMocks)

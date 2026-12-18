@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { uploadWorkerCatalogBlob } from "../build-data/generate-worker-stablecoin-catalog";
 import { createR2MeasurementsClient } from "../lib/r2-measurements-client";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -27,6 +28,21 @@ const credentials = {
 };
 
 describe("R2 measurements client", () => {
+  it("verifies new and existing pinned catalog bytes", async () => {
+    const blob = Buffer.from("abc");
+    const put = vi.fn();
+    const get = vi.fn().mockResolvedValue(blob);
+    const upload = () => uploadWorkerCatalogBlob({ put, get }, "key", blob);
+    await upload();
+    expect(put).toHaveBeenCalledWith("key", blob, { contentType: "application/gzip", ifNoneMatch: "*" });
+    expect(get).toHaveBeenCalledWith("key");
+    put.mockRejectedValue(new R2ObjectExistsError("key"));
+    await upload();
+    expect(get).toHaveBeenCalledTimes(2);
+    get.mockResolvedValue(Buffer.from("bad"));
+    await expect(upload()).rejects.toThrow("verification failed");
+  });
+
   it("matches an independent SigV4 vector for reserved URI bytes and normalized headers", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
     const client = createR2MeasurementsClient({ ...credentials, fetch: fetchMock });

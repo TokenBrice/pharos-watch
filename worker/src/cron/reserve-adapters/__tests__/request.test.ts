@@ -432,7 +432,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
     for (const redirect of policies) {
       await expect(request(ctx, { redirect })).resolves.toEqual({ redirect });
     }
-    await expect(request(ctx)).resolves.toEqual({ redirect: "follow" });
+    await expect(request(ctx)).resolves.toEqual({ redirect: method === "GET" ? "follow" : "manual" });
     expect(network.fetchSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -470,7 +470,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
     const network = installAdapterNetwork({ json: { [url]: { ok: true } } });
     const ctx = newRequestCtx();
     const name = method === "GET" ? "accept" : "content-type";
-    const options = { headers: { [name]: "application/json", "user-agent": ADAPTER_USER_AGENT }, redirect: "follow" as const };
+    const options = { headers: { [name]: "application/json", "user-agent": ADAPTER_USER_AGENT }, redirect: method === "GET" ? "follow" as const : "manual" as const };
     expect(await Promise.all([request(ctx), request(ctx, options)])).toEqual([{ ok: true }, { ok: true }]);
     await request(ctx, { headers: new Headers(options.headers) });
     expect(network.fetchSpy).toHaveBeenCalledOnce();

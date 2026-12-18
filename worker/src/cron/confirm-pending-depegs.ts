@@ -149,8 +149,13 @@ export async function confirmPendingDepegs(
     executedMutationCount += statements.length;
   };
 
+  let openCount = openEventRows.length;
   for (const row of rows) {
     throwIfAborted(signal);
+    if (openCount >= MAX_OPEN_DEPEG_EVENTS) {
+      logOpenDepegEventLimitReached("confirmation");
+      return { status: "held", reason: "depeg-open-event-limit-reached", providerDiagnostics };
+    }
     const pendingState = normalizePendingDepegRow(row);
     const plan = buildConfirmationPlan({
       db,
@@ -210,13 +215,18 @@ export async function confirmPendingDepegs(
       }
     }
 
-    await executeCandidateMutations([...holdWrites, ...evaluatePromotionDecision({
+    const decision = evaluatePromotionDecision({
       db,
       plan,
       evidence,
       now,
       reopenEscalationCandidate,
-    })]);
+    });
+    await executeCandidateMutations([...holdWrites, ...decision.statements]);
+    if (decision.promoted) {
+      openCount++;
+      openSet.add(row.stablecoin_id);
+    }
   }
 
   if (executedMutationCount > 0) {

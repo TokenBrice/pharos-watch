@@ -37,6 +37,8 @@ The homepage never renders data-health warnings: no stale/degraded/failed/retain
 
 ## Query And State Model
 
+Market Pulse mounts mobile tiles below 48rem and desktop cards above that breakpoint. The desktop depeg card reads only the resolver book. FreezeWatch selects up to three valued events from the latest twelve interventions and uses the summary for counts.
+
 Cache-sharing clients isolate heavy rankings/signal queries from the eager summary. Shared loading/ready/empty/unavailable/stale-with-data semantics still decide what renders: failed reads without retained data show the neutral placeholder, never healthy/empty; only successful zero-row responses claim empty.
 
 Rankings use the site-only `/api/dex-liquidity-table` projection rather than full DEX liquidity. Its nullable score is shared by row display, sorting and export; source health and CSV generation provenance retain the original producer metadata. It is not a capped cohort statistic or a replacement for the full liquidity page. The rankings' coin-state chips and the yield card read `useCoinStates({ enabled: false })`: the peg-summary and resolver entries the grid already loaded, and DEWS only when another page already cached stress signals; neither issues those reads itself (a DEWS band never blocks a yield row).

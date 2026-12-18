@@ -296,55 +296,13 @@ describe("adaptCollateralPositions", () => {
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "unparseable-minted-balance", effect: "degraded" }));
   });
 
-  it("attaches optional bridge-backed redeemable capacity metadata", () => {
-    const result = adaptCollateralPositions(
-      {
-        "0xbtc": {
-          ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"],
-          positions: [{ collateralBalance: "100000000" }],
-        },
-      },
-      {
-        "0xbtc": { price: { usd: 100000 } },
-      },
-      2,
-      395_346.145491,
-      { sourceUrls: ["https://example.com/positions", "https://example.com/prices"] },
-    );
-
-    expect(result.metadata).toMatchObject({
-      redemption: {
-        capacityUsd: 395_346.145491,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-        routeStatusSource: "static-config",
-        holderEligibility: "any-holder",
-        settlementDelaySec: 0,
-        sourceUrls: ["https://example.com/positions", "https://example.com/prices"],
-      },
-    });
-  });
-
-  it("keeps route status unknown when same-run capacity is zero without a route probe", () => {
-    const result = adaptCollateralPositions(
-      {
-        "0xbtc": {
-          ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"],
-          positions: [{ collateralBalance: "100000000" }],
-        },
-      },
-      {
-        "0xbtc": { price: { usd: 100000 } },
-      },
-      2,
-      0,
-    );
-
+  it.each([0, 395_346.145491])("keeps route status unknown for capacity %s", (capacityUsd) => {
+    const sourceUrls = ["https://example.com/positions", "https://example.com/prices"];
+    const result = adaptCollateralPositions(POSITIONS_PAYLOAD, BASE_PRICES, 2, capacityUsd, { sourceUrls });
     expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 0,
-      routeStatus: "unknown",
-      routeStatusSource: "static-config",
+      capacityUsd, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain",
+      routeStatus: "unknown", routeStatusSource: "static-config", holderEligibility: "any-holder",
+      settlementDelaySec: 0, sourceUrls,
     });
   });
 
@@ -499,6 +457,24 @@ const memberPricesWith = (usd: Record<string, number> = {}) =>
   ]));
 
 const EURA_TOKEN = BRIDGE_INVENTORY.find((bridge) => bridge.label === "EURA")!.token;
+
+it.each([0, -LIVE_RESERVE_FRESHNESS_SEC - 1, MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1])(
+  "requires a fresh ZCHF bridge price (offset %s)", async (offset) => {
+    const timestamp = BRIDGE_NOW + offset;
+    const { result } = await runAdapter("collateral-positions-api", "zchf-frankencoin", {
+      nowSec: BRIDGE_NOW, network: {
+        json: {
+          [POSITIONS_URL.replace("deuro", "frankencoin")]: POSITIONS_PAYLOAD,
+          [PRICES_URL.replace("deuro", "frankencoin")]: {
+            ...BASE_PRICES, "0x79d4f0232a66c4c91b89c76362016a1707cfbf4f": { price: { usd: 1 }, timestamp },
+          },
+        },
+        rpc: { "0x70a08231": 1_000_000n },
+      },
+    });
+    expect(result.metadata?.redemption?.capacityUsd).toBe(offset ? undefined : 1);
+  },
+);
 
 describe("fetchCollateralPositionsApiReserves bridge basket", () => {
   it("sums every verified bridge inventory and converts the EUR total to USD", async () => {

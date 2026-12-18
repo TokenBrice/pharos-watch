@@ -689,6 +689,16 @@ describe("adaptDgldGoldMapperState", () => {
     }, PARAMS)).toThrow();
   });
 
+  it("rejects duplicate bars and future clocks hidden by older networks", () => {
+    expect(() => adaptDgldGoldMapperState({ networks: NETWORKS, bars: [...BARS, BARS[0]!] }, PARAMS)).toThrow(/duplicate bar/);
+    for (const field of ["mintedAt", "redeemedAt"]) {
+      const bars = BARS.map((bar, i) => i ? bar : { ...bar, [field]: "2099-01-01T00:00:00Z" });
+      expect(() => adaptDgldGoldMapperState({ networks: NETWORKS, bars }, PARAMS)).toThrow(/future/);
+    }
+    const networks = NETWORKS.map((row, i) => i ? row : { ...row, reconCheckedAt: "2099-01-01T00:00:00Z" });
+    expect(() => adaptDgldGoldMapperState({ networks, bars: BARS }, PARAMS)).toThrow(/future/);
+  });
+
   it.each([false, true])("rejects duplicate network IDs before summing even when the duplicate is inactive=%s", (inactive) => {
     const duplicate = inactive
       ? { ...NETWORKS[0], supply: { raw: "0", decimal: "0" }, gap: { raw: "0", decimal: "0" } }

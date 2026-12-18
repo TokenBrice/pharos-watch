@@ -96,11 +96,36 @@ function retryAfterHeader(required: boolean) {
   };
 }
 
+const HEADER_DESCRIPTIONS = {
+  "Cache-Control": "Caching policy and remaining reuse lifetime.",
+  ETag: "Representation validator for If-None-Match when cacheable.",
+  "X-Data-Updated-At": "Producer timestamp in Unix seconds or unknown.",
+  "X-Data-Age": "Age of the served generation in seconds.",
+  "X-Data-Freshness": "Freshness verdict for this representation.",
+  "X-Data-Freshness-Budget": "Freshness budget in seconds.",
+  "X-Data-Freshness-Reason": "Machine-readable reason for a non-fresh verdict.",
+  Warning: "Additional freshness or availability warning.",
+  "X-Safety-Score-Status": "Safety Score publication state.",
+  "X-Safety-Score-Generation": "Served Safety Score generation.",
+  "X-Badge-Reason": "Reason for a neutral badge.",
+};
+const responseHeaders = (...names: (keyof typeof HEADER_DESCRIPTIONS)[]) =>
+  Object.fromEntries(names.map((name) => [name, { $ref: `#/components/headers/${name}` }]));
+
+const NOT_FOUND_PATHS = new Set([
+  "/api/events", "/api/stress-signals", "/api/digest-snapshot", "/api/mint-burn-flows",
+  "/api/mint-burn-events", "/api/risk-check", "/api/resolve",
+]);
+
 function buildErrorResponses(endpoint: PublicApiArtifactEndpoint) {
   const protectedRoute = endpoint.security !== "none";
   const requiredPlans = getEndpointDefinitionByKey(endpoint.key)?.requiredKeyPlans;
   const planGated = Boolean(requiredPlans && requiredPlans.length > 0);
   return {
+    ...(endpoint.path.includes("{") || NOT_FOUND_PATHS.has(endpoint.path)
+      ? { "404": { description: "Requested resource not found", content: ERROR_RESPONSE_CONTENT } } : {}),
+    ...(["/api/digest-archive", "/api/depeg-events"].includes(endpoint.path)
+      ? { "409": { description: "Traversal changed. Restart from the first page.", content: ERROR_RESPONSE_CONTENT } } : {}),
     "400": { description: "Bad request", content: ERROR_RESPONSE_CONTENT },
     ...(protectedRoute
       ? {
@@ -159,15 +184,23 @@ function buildOperation(endpoint: PublicApiArtifactEndpoint) {
     ...(endpoint.additionalResponseSchemas ?? []),
   ];
   const examples = validateAndCollectExamples(responseSchemas);
+  const conditional = !getEndpointDefinitionByKey(endpoint.key)?.cacheBypass;
+  const headers = responseHeaders("Cache-Control", "X-Data-Updated-At", "X-Data-Age", "X-Data-Freshness",
+    "X-Data-Freshness-Budget", "X-Data-Freshness-Reason", "Warning");
+  if (conditional) Object.assign(headers, responseHeaders("ETag"));
   return {
     tags: endpoint.tags,
     summary: endpoint.summary,
     description: endpoint.description,
     operationId: endpoint.operationId,
     ...(endpoint.security === "none" ? { security: [] } : {}),
-    parameters: buildParameters(endpoint),
+    parameters: [
+      ...buildParameters(endpoint),
+      ...(conditional ? [{ name: "If-None-Match", in: "header", description: "Previously returned ETag", required: false, schema: { type: "string" } }] : []),
+    ],
     responses: {
       "200": {
+        headers,
         description: "Successful response. See the public API reference for endpoint-specific payload fields.",
         content: {
           "application/json": {
@@ -178,6 +211,7 @@ function buildOperation(endpoint: PublicApiArtifactEndpoint) {
           },
         },
       },
+      ...(conditional ? { "304": { description: "Representation unchanged", headers } } : {}),
       ...buildErrorResponses(endpoint),
     },
   };
@@ -340,6 +374,49 @@ export function buildOpenApiResponseSchemas(
   ) as Record<string, Record<string, unknown>>;
 }
 
+function badgeOperation(head: boolean) {
+  return {
+    operationId: head ? "headSafetyBadge" : "getSafetyBadge",
+    summary: "Embeddable Safety Score badge",
+    description: head ? "Fetch badge headers without the SVG body." : "Render a public Safety Score badge for an active stablecoin.",
+    security: [],
+    parameters: [
+      { name: "id", in: "path", required: true, schema: { type: "string" } },
+      { name: "theme", in: "query", schema: { type: "string", enum: ["dark", "light"], default: "dark" } },
+      { name: "style", in: "query", schema: { type: "string", enum: ["flat", "card"], default: "flat" } },
+    ],
+    responses: {
+      "200": {
+        description: "Safety Score or neutral fallback badge",
+        headers: responseHeaders("Cache-Control", "X-Safety-Score-Status", "X-Safety-Score-Generation", "X-Badge-Reason"),
+        ...(head ? {} : { content: { "image/svg+xml": { schema: { type: "string" } } } }),
+      },
+      "404": { description: "Unknown or inactive stablecoin", ...(head ? {} : { content: ERROR_RESPONSE_CONTENT }) },
+    },
+  };
+}
+
+const mcpOperation = {
+  operationId: "callMcp",
+  summary: "Stateless MCP JSON-RPC 2.0",
+  description: "Send a single request or notification. API keys unlock additional tools. Read structuredContent for complete tool results.",
+  security: [{}, { ApiKeyAuth: [] }],
+  parameters: [{ name: "MCP-Protocol-Version", in: "header", schema: { type: "string" } }],
+  requestBody: { required: true, content: { "application/json": { schema: {
+    type: "object", required: ["jsonrpc", "method"],
+    properties: { jsonrpc: { const: "2.0" }, method: { type: "string" }, id: { type: ["string", "number", "null"] }, params: {} },
+  } } } },
+  responses: {
+    "200": { description: "JSON-RPC result or error", headers: responseHeaders("Cache-Control"),
+      content: { "application/json": { schema: { type: "object", required: ["jsonrpc", "id"] } } } },
+    "202": { description: "Notification accepted", headers: responseHeaders("Cache-Control") },
+    "400": { description: "Malformed JSON-RPC request or unsupported MCP version" },
+    "401": { description: "Invalid API key" },
+    "413": { description: "Request exceeds 16 KiB" },
+    "429": { description: "Request quota exceeded", headers: retryAfterHeader(true) },
+  },
+};
+
 export function buildOpenApiDocument() {
   const paths = Object.fromEntries(
     PUBLIC_API_ARTIFACT_ENDPOINTS.map((endpoint) => [
@@ -371,8 +448,13 @@ export function buildOpenApiDocument() {
     servers: [{ url: "https://api.pharos.watch", description: "Public integration API" }],
     security: [{ ApiKeyAuth: [] }],
     tags: PUBLIC_API_ARTIFACT_TAGS.map((name) => ({ name, description: TAG_DESCRIPTIONS[name] })),
-    paths,
+    paths: Object.assign(paths, {
+      "/api/mcp": { post: mcpOperation },
+      "/api/badge/{id}.svg": { get: badgeOperation(false), head: badgeOperation(true) },
+    }),
     components: {
+      headers: Object.fromEntries(Object.entries(HEADER_DESCRIPTIONS).map(([name, description]) =>
+        [name, { description, schema: { type: "string" } }])),
       securitySchemes: {
         ApiKeyAuth: {
           type: "apiKey",
