@@ -62,6 +62,8 @@ function isMexicoPlacementHoliday(daySec: number): boolean {
 }
 
 /**
+ * TARGET closes on Good Friday and Easter Monday. Allow the Thursday fixing
+ * through Tuesday, when publication resumes and the daily fetch runs.
  * Banxico dates SF43936 by weekly placement: Thursday, or the nearest banking
  * day (prefer the earlier one) if Thursday is closed. The grace allows the daily
  * benchmark fetch to see the next effective placement.
@@ -74,10 +76,15 @@ export function getYieldBenchmarkRecordMaxAgeSeconds(
   publishedBound?: number | null,
 ): number {
   const maxAge = YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[key];
-  if (key !== "MXN") return publishedBound ?? maxAge;
+  if (key !== "MXN" && key !== "EUR") return publishedBound ?? maxAge;
   const recordAt = benchmarkRecordObservedAtSeconds(recordDate);
   if (recordAt == null) return maxAge;
-  const weekday = new Date(recordAt * 1_000).getUTCDay() || 7;
+  const day = new Date(recordAt * 1_000);
+  if (key === "EUR") {
+    const easter = easterSundayUtcDaySec(day.getUTCFullYear());
+    return recordAt === easter - 3 * DAY_SECONDS ? maxAge + DAY_SECONDS : maxAge;
+  }
+  const weekday = day.getUTCDay() || 7;
   const thursday = recordAt + WEEK_SECONDS + (CETES_PLACEMENT_WEEKDAY - weekday) * DAY_SECONDS;
   const wednesday = thursday - DAY_SECONDS;
   const friday = thursday + DAY_SECONDS;
@@ -172,11 +179,15 @@ export function assessYieldBenchmarkRate(
   if (previousMarketRate == null || !Number.isFinite(previousMarketRate) || previousMarketRate === 0) {
     return { accepted: true, rejection: null, confirmedLevelShift: false };
   }
+  const ratio = rate / previousMarketRate;
+  // Even a sub-50 bp move can be a unit change. Preserve zero and sign crossings.
+  if (ratio > 0 && isUnitScaleRatio(ratio)) {
+    return { accepted: false, rejection: "unit-scale", confirmedLevelShift: false };
+  }
   if (Math.abs(rate - previousMarketRate) <= RATE_ABSOLUTE_MOVE_ALWAYS_PLAUSIBLE) {
     return { accepted: true, rejection: null, confirmedLevelShift: false };
   }
-  const ratio = rate / previousMarketRate;
-  if (isUnitScaleRatio(ratio)) {
+  if (ratio <= 0) {
     return { accepted: false, rejection: "unit-scale", confirmedLevelShift: false };
   }
   if (Math.abs(ratio - 1) <= YIELD_BENCHMARK_MAX_RELATIVE_CHANGE[key]) {
@@ -261,7 +272,7 @@ export function classifyYieldBenchmarkFreshness(meta: {
   }
   const nowSec = options?.nowSec ?? Math.floor(Date.now() / 1000);
   const recordDate = options?.recordDate;
-  const maxRecordAgeSec = meta.key === "MXN"
+  const maxRecordAgeSec = meta.key === "MXN" || meta.key === "EUR"
     ? getYieldBenchmarkRecordMaxAgeSeconds(meta.key, recordDate)
     : options?.maxRecordAgeSec;
   if (maxRecordAgeSec != null && Number.isFinite(maxRecordAgeSec)) {

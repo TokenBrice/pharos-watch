@@ -469,7 +469,7 @@ describe("fetchTbillRate", () => {
     });
     const { result, metadata } = await runBenchmarksWithMetadata();
     expect(result.status).toBe("ok");
-    expect(metadata).toMatchObject({ gbpSource: "boe-sonia-compounded-index", gbpRecordDate: "2026-04-01" });
+    expect(metadata).toMatchObject({ gbpSource: "boe-sonia-compounded-index", gbpRecordDate: "2026-06-24" });
     expect(metadata.gbpRate).toBeCloseTo(4.05556, 5);
     expect(metadata.gbpResponseAttempts).toEqual([
       expect.objectContaining({ provider: "fred-sonia-compounded-index", failure: future ? "parse-failed" : "transport-failed" }),
@@ -821,7 +821,7 @@ describe("fetchTbillRate", () => {
     expect(metadata).toMatchObject({ usdSource: "treasury-yield-xml", usdRate: 3.72, fallbackMode: null });
     expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:USD", true);
     expect(latestCachePayload()).toMatchObject({
-      rate: 3.72, source: "treasury-yield-xml", fallbackMode: null, isFallback: false, recordDate: "2026-03-13",
+      rate: 3.72, source: "treasury-yield-xml", fallbackMode: null, isFallback: false, recordDate: "2026-06-24",
     });
     if (kind === "drift") {
       expect(String(metadata.fallbackMode)).not.toContain("usd-rate-out-of-band");
@@ -1495,7 +1495,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       rate: 3.72,
       source: "treasury-yield-xml",
       isFallback: false,
-      recordDate: "2026-03-13",
+      recordDate: "2026-06-24",
     });
   });
 
@@ -1533,6 +1533,18 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     }
   });
 
+  it("refuses stale Treasury and ECB fixings even after a successful HTTP read", async () => {
+    mockTbillByUrl({
+      "id=DGS3MO": null,
+      "home.treasury.gov": new Response(TREASURY_XML_SNIPPET.replaceAll("2026", "2025")),
+      "data-api.ecb.europa.eu": new Response(ECB_ESTR_3M_CSV_SNIPPET),
+    });
+    await runBenchmarks();
+    expect(writtenBenchmarks().USD?.isFallback).toBe(true);
+    expect(writtenBenchmarks().EUR).toBeNull();
+    for (const key of ["USD", "EUR"]) expect(recordOutcome).toHaveBeenCalledWith(db, `TREASURY_RATES:${key}`, false);
+  });
+
   it("rejects a future-dated DGS3MO row instead of publishing it as market data", async () => {
     mockTbillByUrl({
       "id=DGS3MO": new Response("DATE,DGS3MO\n2099-01-01,3.72\n", { status: 200 }),
@@ -1542,7 +1554,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     const result = await runBenchmarks();
 
     expect(runMetadata(result).usdSource).toBe("treasury-yield-xml");
-    expect(writtenBenchmarks().USD?.recordDate).toBe("2026-03-13");
+    expect(writtenBenchmarks().USD?.recordDate).toBe("2026-06-24");
   });
 
   it("retains the previous USD_EFFR instead of publishing a months-old DFF row", async () => {
@@ -1923,7 +1935,7 @@ describe("parseFredLatest", () => {
 describe("parseBoeSoniaCompoundedIndexCsv", () => {
   it("annualizes the trailing 90-day rate from the SONIA Compounded Index", () => {
     const result = parseBoeSoniaCompoundedIndexCsv(BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET);
-    expect(result?.recordDate).toBe("2026-04-01");
+    expect(result?.recordDate).toBe("2026-06-24");
     expect(result?.rate).toBeCloseTo(4.05556, 5);
   });
 
@@ -2023,7 +2035,7 @@ describe("parseRbaF1MoneyMarketCsv", () => {
 describe("parseTreasuryYieldXml", () => {
   it("extracts the latest BC_3MONTH rate and date", () => {
     const result = parseTreasuryYieldXml(TREASURY_XML_SNIPPET);
-    expect(result).toEqual({ recordDate: "2026-03-13", rate: 3.72 });
+    expect(result).toEqual({ recordDate: "2026-06-24", rate: 3.72 });
   });
 
   it("returns null for empty or non-XML input", () => {
@@ -2193,7 +2205,7 @@ describe("parseCbrtEvdsSeries", () => {
   it("extracts the latest BIST TLREF observation above the standard 20% cap", () => {
     expect(parseCbrtEvdsSeries(CBRT_TLREF_JSON_SNIPPET)).toEqual({
       rate: 40,
-      recordDate: "2026-06-08",
+      recordDate: "2026-06-24",
     });
   });
 
