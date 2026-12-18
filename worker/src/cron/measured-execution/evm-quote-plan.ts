@@ -157,14 +157,16 @@ export async function executeEvmQuotePlan<TPlan extends EvmQuotePlanItem, TOutco
         const budgetStopReasonsByLabel = new Map<string, DexMeasuredExecutionBudgetStopReason>();
 
         if (input.spec.adaptive) {
+          const singletonLabels = new Set<string>();
           const executeAdaptive = async (adaptiveCalls: readonly EvmMulticall3Call[]) =>
             executeAdaptiveMulticall<EvmMulticall3Call, EvmMulticall3Result>({
               chain,
               calls: adaptiveCalls,
               blockNumber,
               signal: input.signal,
-              execute: ({ chain: requestChain, calls: requestCalls, blockNumber: requestBlock, signal, onBudgetStop }) =>
-                input.spec.executeMulticall({
+              execute: ({ chain: requestChain, calls: requestCalls, blockNumber: requestBlock, signal, onBudgetStop }) => {
+                if (requestCalls.length === 1) singletonLabels.add(requestCalls[0]!.label);
+                return input.spec.executeMulticall({
                   chain: requestChain,
                   calls: requestCalls,
                   blockNumber: requestBlock,
@@ -173,7 +175,8 @@ export async function executeEvmQuotePlan<TPlan extends EvmQuotePlanItem, TOutco
                   signal,
                   rpcBudget: input.rpcBudget,
                   onBudgetStop,
-                }),
+                });
+              },
               failureResult: (call) => ({ label: call.label, success: false, returnData: "0x" }),
               getLabel: (call) => call.label,
               ...(input.rpcBudget
@@ -192,7 +195,12 @@ export async function executeEvmQuotePlan<TPlan extends EvmQuotePlanItem, TOutco
 
           if (input.spec.adaptive.retryFailedCallsIndividually) {
             for (const call of calls) {
-              if (resultsByLabel.get(call.label)?.success) continue;
+              // Empty inner failures can reflect aggregate gas pressure. Revert data
+              // or an already isolated EVM failure is conclusive at this block.
+              const result = resultsByLabel.get(call.label);
+              if (result?.success || budgetStopReasonsByLabel.has(call.label)) continue;
+              if (!transportFailureLabels.has(call.label) &&
+                (result?.returnData !== "0x" || singletonLabels.has(call.label))) continue;
               throwIfAborted(input.signal);
               const retry = await executeAdaptive([call]);
               for (const result of retry.results) resultsByLabel.set(result.label, result);

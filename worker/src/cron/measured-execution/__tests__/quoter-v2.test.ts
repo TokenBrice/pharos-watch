@@ -495,7 +495,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
       passesCostBound: false,
       reverted: true,
     });
-    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(2);
+    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps RPC transport failures operationally degraded", async () => {

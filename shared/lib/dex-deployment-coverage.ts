@@ -542,8 +542,8 @@ export function getDexDiscoveryProviders(chain: string, address?: string): DexDi
  * before it keep asserting an empty provider set until the crawl rotation
  * reaches that deployment again — for a windowed footprint that is several
  * runs. The registry, not the row, owns which providers exist, so a row naming
- * a provider the registry no longer resolves (or naming none where coverage now
- * exists) is superseded metadata awaiting a re-crawl rather than evidence about
+ * a provider the registry no longer resolves (or omitting a newly registered
+ * provider) is superseded metadata awaiting a re-crawl rather than evidence about
  * the deployment.
  */
 export function isCensusProviderSetSupersededByRegistry(
@@ -552,9 +552,8 @@ export function isCensusProviderSetSupersededByRegistry(
   persistedProviders: readonly string[],
 ): boolean {
   const liveProviders = new Set<string>(getDexDiscoveryProviders(chain, address));
-  return persistedProviders.length === 0
-    ? liveProviders.size > 0
-    : persistedProviders.some((provider) => !liveProviders.has(provider));
+  return new Set(persistedProviders).size !== liveProviders.size
+    || persistedProviders.some((provider) => !liveProviders.has(provider));
 }
 
 export function getActiveDexCoverageWaiver(

@@ -415,6 +415,7 @@ export async function runYieldCoverageAudit(
   const deadCuratedPins = identifyDeadCuratedPins(dlPools, {
     publishedStablecoinIds: publishedYieldIds,
     unavailablePoolIds,
+    publishedVenueRows,
   });
   const manifestById = new Map(YIELD_ADAPTER_MANIFEST.map((entry) => [entry.stablecoinId, entry]));
   const manifestMissingIds = ACTIVE_YIELD_BEARING_STABLECOINS

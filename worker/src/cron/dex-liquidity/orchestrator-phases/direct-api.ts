@@ -44,6 +44,7 @@ import {
 import type { DexPriceObs, GtNewPool, LiquidityFallbackCounters, SourcePoolGraph, PoolEntry, SymbolLookups } from "../types";
 import { mergeDexPriceObservationMap } from "../subgraph-helpers";
 import { DIRECT_API_FETCH_PHASE_CONCURRENCY, DIRECT_API_PROVIDER_TIMEOUT_MS } from "../direct-api-policy";
+import { safeErrorMessage } from "../../../lib/safe-error-message";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { mapWithConcurrency } from "../../../lib/concurrency";
 import {
@@ -494,8 +495,10 @@ export async function runDirectApiFetchPhase(
         if (event) circuitEvents.push(event);
         failedSources.push(circuitKey);
         fallbackSignals.push(`${circuitKey}-exception`);
+        const reason = safeErrorMessage(toErrorMessage(err));
+        sourceWarnings.push(`${circuitKey}: ${reason}`);
         return finish(makeDexApiFetchResult([], {
-          ok: false, degraded: true, errors: [toErrorMessage(err)],
+          ok: false, degraded: true, errors: [reason],
         }), "bounded-sample");
       }
     },
