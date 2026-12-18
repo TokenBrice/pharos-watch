@@ -29,45 +29,47 @@ export async function observeConfiguredErc4626Capacity(
       : null;
   }
 
-  if (configured.source === "atomic-full-backing") {
-    const underlyingDecimals = decodeErc20Decimals(input.underlyingDecimalsRaw);
-    return makeObservation(
-      "erc4626-atomic-full-backing",
-      input.supplyAssetsRaw,
-      underlyingDecimals ?? 0,
-      [],
-      undefined,
-      underlyingDecimals == null ? { capacityUnavailable: true } : {},
-    );
-  }
-
-  if (configured.source === "fraxtal-hop-withdrawable") {
-    return observeFraxtalHopCapacity(input, configured);
-  }
-
-  let probe: CapacityProbeResult;
-  if (configured.source === "morpho-vault-v2") {
-    probe = await fetchMorphoVaultV2Liquidity({ ...input, config: configured });
-  } else if (configured.source === "morpho-vault-v1") {
-    probe = await fetchMorphoVaultV1Liquidity({ ...input, config: configured });
-  } else if (configured.source === "yearn-v3-withdrawable") {
-    probe = await fetchYearnV3WithdrawableCapacity({
-      ...input,
-      settlementDelaySec: configured.settlementDelaySec,
-    });
-  } else if (configured.source === "stusds-unused-funds") {
-    probe = await fetchStusdsUnusedFundsCapacity({ ...input, config: configured });
-  } else {
-    probe = await fetchSboldSpWithdrawableCapacity(input);
-  }
-
   const underlyingDecimals = decodeErc20Decimals(input.underlyingDecimalsRaw);
-  const source: Erc4626CapacitySource =
-    configured.source === "morpho-vault-v1"
-      ? "morpho-vault-v1-liquidity"
-      : configured.source === "morpho-vault-v2"
-        ? "morpho-vault-v2-liquidity"
-        : configured.source;
+  let probe: CapacityProbeResult;
+  let source: Erc4626CapacitySource;
+  switch (configured.source) {
+    case "atomic-full-backing":
+      return makeObservation(
+        "erc4626-atomic-full-backing",
+        input.supplyAssetsRaw,
+        underlyingDecimals ?? 0,
+        [],
+        undefined,
+        underlyingDecimals == null ? { capacityUnavailable: true } : {},
+      );
+    case "fraxtal-hop-withdrawable":
+      return observeFraxtalHopCapacity(input, configured);
+    case "morpho-vault-v2":
+      source = "morpho-vault-v2-liquidity";
+      probe = await fetchMorphoVaultV2Liquidity({ ...input, config: configured });
+      break;
+    case "morpho-vault-v1":
+      source = "morpho-vault-v1-liquidity";
+      probe = await fetchMorphoVaultV1Liquidity({ ...input, config: configured });
+      break;
+    case "yearn-v3-withdrawable":
+      source = configured.source;
+      probe = await fetchYearnV3WithdrawableCapacity({ ...input, settlementDelaySec: configured.settlementDelaySec });
+      break;
+    case "stusds-unused-funds":
+      source = configured.source;
+      probe = await fetchStusdsUnusedFundsCapacity({ ...input, config: configured });
+      break;
+    case "sbold-sp-withdrawable":
+      source = configured.source;
+      probe = await fetchSboldSpWithdrawableCapacity(input);
+      break;
+    default: {
+      const unhandled: never = configured;
+      throw new Error(`Unsupported ERC-4626 capacity profile: ${String(unhandled)}`);
+    }
+  }
+
   if (probe.capacityRaw != null && underlyingDecimals != null) {
     return makeObservation(source, probe.capacityRaw, underlyingDecimals, probe.warnings, probe.route, probe.diagnostics, probe.telemetry);
   }

@@ -12,15 +12,18 @@ import {
   encodeAddress,
   encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
-import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint8Word } from "../../lib/evm-abi-codec";
+import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint8Word, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { normalizeEvmAddress, resolveCoinContractAddress } from "./evm";
 import {
+  fetchOnchainMulticall3,
   makeOnchainCallers,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveInfoWarning,
   type OnchainCallers,
 } from "./helpers";
+import { pinnedBlockPlan } from "./evm-observation-plan";
+import { multicallResultOrNull } from "./erc4626";
 import { reserveDegradedWarning } from "./warnings";
 import type { AdapterContext, AdapterResult } from "./types";
 import { readWrapperCoverage, wrapperCoverageResult } from "./wrapper-coverage";
@@ -48,6 +51,7 @@ function encodeCanSwapViaPathCall(
 }
 
 interface WrapperUnderlyingBalances {
+  onchain: OnchainCallers;
   mTokenAddress: `0x${string}`;
   totalSupplyRaw: bigint;
   wrapperDecimals: number;
@@ -60,14 +64,36 @@ interface WrapperUnderlyingBalances {
 // multichain coin's coverage ratio is computed from the true sum of supply and
 // backing across every deployment rather than a single chain's snapshot.
 async function readWrapperUnderlyingBalances(
-  onchain: OnchainCallers,
+  input: Parameters<typeof makeOnchainCallers>[0],
+  options: Parameters<typeof makeOnchainCallers>[1],
   wrapperAddress: `0x${string}`,
   mTokenSelector: string,
   expectedMTokenAddress: `0x${string}` | null,
   coinId: string,
   deploymentLabel: string,
 ): Promise<WrapperUnderlyingBalances> {
-  const mTokenRaw = await onchain.raw(wrapperAddress, mTokenSelector);
+  const { ctx } = await pinnedBlockPlan({ ...options, chain: input.chain });
+  const pinned = { ...options, ctx, chain: input.chain };
+  const onchain = makeOnchainCallers(input, pinned);
+  // A reviewed target lets us read both sides together. Verify mToken() before
+  // accepting any balances. Citrea has no canonical Multicall3 deployment.
+  const batch = expectedMTokenAddress && input.chain !== "citrea"
+    ? await fetchOnchainMulticall3({
+        ...pinned,
+        calls: [
+          { label: "m-token", contract: wrapperAddress, data: mTokenSelector },
+          { label: "supply", contract: wrapperAddress, data: TOTAL_SUPPLY_SELECTOR },
+          { label: "wrapper-decimals", contract: wrapperAddress, data: DECIMALS_SELECTOR },
+          { label: "balance", contract: expectedMTokenAddress, data: encodeBalanceOfCallData(wrapperAddress) },
+          { label: "m-decimals", contract: expectedMTokenAddress, data: DECIMALS_SELECTOR },
+        ],
+      })
+    : null;
+  // If the aggregate is unavailable, replay the whole read at the same block.
+  // Failed members of a returned aggregate remain failures.
+  const read = (label: string, contract: string, data: string) =>
+    batch ? multicallResultOrNull(batch, label) : onchain.raw(contract, data);
+  const mTokenRaw = await read("m-token", wrapperAddress, mTokenSelector);
   const mTokenAddress = decodeNonZeroAddressWord(mTokenRaw)?.toLowerCase() as `0x${string}` | undefined;
   if (!mTokenAddress) {
     throw new Error(`${ADAPTER_KEY} could not read mToken() for ${coinId}${deploymentLabel}`);
@@ -78,12 +104,10 @@ async function readWrapperUnderlyingBalances(
     );
   }
 
-  const [totalSupplyRaw, wrapperDecimalsRaw, underlyingBalanceRaw, underlyingDecimalsRaw] = await Promise.all([
-    onchain.uint256(wrapperAddress, TOTAL_SUPPLY_SELECTOR),
-    onchain.raw(wrapperAddress, DECIMALS_SELECTOR),
-    onchain.uint256(mTokenAddress, encodeBalanceOfCallData(wrapperAddress)),
-    onchain.raw(mTokenAddress, DECIMALS_SELECTOR),
-  ]);
+  const totalSupplyRaw = decodeUint256Word(await read("supply", wrapperAddress, TOTAL_SUPPLY_SELECTOR));
+  const wrapperDecimalsRaw = await read("wrapper-decimals", wrapperAddress, DECIMALS_SELECTOR);
+  const underlyingBalanceRaw = decodeUint256Word(await read("balance", mTokenAddress, encodeBalanceOfCallData(wrapperAddress)));
+  const underlyingDecimalsRaw = await read("m-decimals", mTokenAddress, DECIMALS_SELECTOR);
   if (totalSupplyRaw == null) throw new Error(`${ADAPTER_KEY} totalSupply() failed for ${coinId}${deploymentLabel}`);
   if (underlyingBalanceRaw == null) {
     throw new Error(`${ADAPTER_KEY} M balanceOf(wrapper) failed for ${coinId}${deploymentLabel}`);
@@ -93,7 +117,7 @@ async function readWrapperUnderlyingBalances(
   if (wrapperDecimals == null) throw new Error(`${ADAPTER_KEY} wrapper decimals invalid for ${coinId}${deploymentLabel}`);
   if (underlyingDecimals == null) throw new Error(`${ADAPTER_KEY} M decimals invalid for ${coinId}${deploymentLabel}`);
 
-  return { mTokenAddress, totalSupplyRaw, wrapperDecimals, underlyingBalanceRaw, underlyingDecimals };
+  return { mTokenAddress, totalSupplyRaw, wrapperDecimals, underlyingBalanceRaw, underlyingDecimals, onchain };
 }
 
 export async function fetchM0WrapperUnderlyingReserves(
@@ -109,23 +133,16 @@ export async function fetchM0WrapperUnderlyingReserves(
     ? normalizeAddress(params.expectedMTokenAddress)
     : null;
   const timeoutMs = 12_000;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs,
-  });
-
   const primary = await readWrapperUnderlyingBalances(
-    onchain,
+    input,
+    { signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl, timeoutMs },
     wrapperAddress,
     params.mTokenSelector ?? DEFAULT_M_TOKEN_SELECTOR,
     expectedMTokenAddress,
     coin.id,
     "",
   );
-  const { mTokenAddress, wrapperDecimals, underlyingDecimals } = primary;
+  const { mTokenAddress, wrapperDecimals, underlyingDecimals, onchain } = primary;
   let totalSupplyRaw = primary.totalSupplyRaw;
   let underlyingBalanceRaw = primary.underlyingBalanceRaw;
 
@@ -141,7 +158,7 @@ export async function fetchM0WrapperUnderlyingReserves(
   if (additionalDeployments.length > 0) {
     // Fail-closed: any additional-deployment read failure (RPC outage, decoding
     // failure, decimals mismatch) throws rather than computing coverage from
-    // whichever deployments happened to succeed — a partial-chain aggregate is
+    // whichever deployments happened to succeed. A partial-chain aggregate is
     // exactly the false-snapshot failure mode this aggregation exists to fix.
     const additionalReads = await mapWithConcurrency(additionalDeployments, 4, async (deployment) => {
       const deploymentRpcUrl = deployment.rpcUrl ?? getPublicRpcUrl(deployment.chain);
@@ -150,12 +167,9 @@ export async function fetchM0WrapperUnderlyingReserves(
           `${ADAPTER_KEY} no RPC URL available for additional deployment ${deployment.chain} on ${coin.id} (refusing partial aggregate)`,
         );
       }
-      const deploymentOnchain = makeOnchainCallers(
-        { chain: deployment.chain, rpcMode: "public-rpc" },
-        { signal, ctx, rpcUrl: deploymentRpcUrl, timeoutMs },
-      );
       const reads = await readWrapperUnderlyingBalances(
-        deploymentOnchain,
+        { chain: deployment.chain, rpcMode: "public-rpc" },
+        { signal, ctx: ctx?.observedBlock ? { ...ctx, observedBlock: undefined } : ctx, rpcUrl: deploymentRpcUrl, timeoutMs },
         wrapperAddress,
         params.mTokenSelector ?? DEFAULT_M_TOKEN_SELECTOR,
         mTokenAddress,

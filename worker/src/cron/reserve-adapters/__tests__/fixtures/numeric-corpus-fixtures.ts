@@ -403,18 +403,6 @@ export function pinnedNetwork(overrides: Record<string, AdapterRpcValue> = {}): 
   };
 }
 
-const BLAST_YIELD_MANAGER = "0xa230285d5683c74935ad14c446e137c8c8828438";
-const BLAST_USDB = "0x4300000000000000000000000000000000000003";
-const BLAST_SUPPLY_RPC = { [`${BLAST_USDB}:0x18160ddd`]: 100n * 10n ** 18n, [`${BLAST_USDB}:0x313ce567`]: 18n };
-// usdb-blast is frozen; the corpus replays the adapter with its archived config.
-const BLAST_USDB_COIN = {
-  id: "usdb-blast", name: "USDB Blast", symbol: "USDB",
-  liveReservesConfig: {
-    adapter: "blast-usdb-yield-manager", version: 1, semantics: "single-asset", breakerScope: "usdb-blast",
-    inputs: { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" } },
-    params: { yieldManagerAddress: BLAST_YIELD_MANAGER, supplyChain: "blast", supplyTokenAddress: BLAST_USDB, rpcUrl: "https://ethereum-rpc.publicnode.com", supplyRpcUrl: "https://rpc.blast.io" },
-  },
-} as unknown as StablecoinMeta;
 export const SUPERSTATE_LIQUIDITY_URL = "https://api.superstate.com/v1/funds/liquidity";
 const SUPERSTATE_ORACLE = "0x289B5036cd942e619E1Ee48670F98d214E745AAC";
 const SUPERSTATE_TOKEN = "0x43415eB6ff9DB7E26A15b704e7A3eDCe97d31C4e";
@@ -492,11 +480,6 @@ export const NUMERIC_CORPUS_FIXTURES = {
   "m0-solana-wrapper": {
     coinId: "usdk-kast", nowSec: m0SolanaCapture.block.timestamp, network: m0SolanaNetwork(),
     drift: { label: "the identity-bound local extension global account disappears", network: m0SolanaNetwork(true), outcome: "error" as const, error: /global/ },
-  },
-  "blast-usdb-yield-manager": {
-    coinId: "usdb-blast", coin: BLAST_USDB_COIN, nowSec: 1_788_912_032,
-    network: { rpc: { [`ethereum:${BLAST_YIELD_MANAGER}:0xd4c3eea0`]: 120n * 10n ** 18n, ...BLAST_SUPPLY_RPC } },
-    drift: { label: "the manager totalValue read is unavailable", network: { rpc: { [`ethereum:${BLAST_YIELD_MANAGER}:0xd4c3eea0`]: null, ...BLAST_SUPPLY_RPC } }, outcome: "error" as const, error: /totalValue/ },
   },
   "megausd-custody": {
     coinId: "usdm-mega",

@@ -30,7 +30,7 @@ function encodeLatestRoundData(answer: bigint, updatedAt: number): `0x${string}`
 
 interface PorNetworkOptions {
   feedAddress?: string;
-  feedDecimals?: bigint;
+  feedDecimals?: AdapterRpcValue;
   reserves?: bigint;
   updatedAt: number;
   evmSupply?: Record<string, bigint | null>;
@@ -329,10 +329,10 @@ describe("fetchChainlinkPorReserves", () => {
     params: baseParams,
   };
 
-  it("rejects excessive feed decimals before scaling the answer", async () => {
+  it.each([37n, encodeLatestRoundData(8n, 1)])("rejects out-of-range or multiword feed decimals", async (feedDecimals) => {
     const now = 1_700_000_000;
-    await expect(runPor(makePorCoin({ contracts: [] }), config, porNetwork({ updatedAt: now, feedDecimals: 37n }), now))
-      .rejects.toThrow(/feed decimals/);
+    await expect(runPor(makePorCoin({ contracts: [] }), config, porNetwork({ updatedAt: now, feedDecimals }), now))
+      .rejects.toThrow(/decimals/);
   });
 
   it("withholds the ratio when an unscoped roster has an unreadable non-EVM deployment", async () => {

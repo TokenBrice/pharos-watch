@@ -762,6 +762,23 @@ describe("JSON POST retry and size limits", () => {
     vi.unstubAllGlobals();
   });
 
+  it("applies family ceilings to intake and telemetry before decoding", async () => {
+    const url = "https://issuer.example/";
+    const signal = new AbortController().signal;
+    for (const [mib, read] of [
+      [8, fetchJsonWithRetry], [4, fetchTextWithRetry], [4, fetchBinaryResponseWithRetry],
+      [2, fetchJsonPostWithRetry.bind(null, url, { jsonrpc: "2.0" })],
+    ] as const) {
+      const ctx = newRequestCtx();
+      const cap = mib * 1024 * 1024;
+      vi.stubGlobal("fetch", async () => new Response("{}", { headers: { "Content-Length": String(cap + 1) } }));
+      const options = { maxRetries: 0 };
+      await expect(mib === 2 ? read(signal, 1000, ctx, options) : read(url, signal, 1000, ctx, options))
+        .rejects.toMatchObject({ code: "resource-budget-exceeded" });
+      expect(getRequestResourceSnapshot(ctx, "test")).toMatchObject({ bodyCapBytes: cap, rejectedBodies: 1 });
+    }
+  });
+
   it("enforces maxResponseBytes on JSON POST responses", async () => {
     const network = installAdapterNetwork({
       json: { "https://issuer.example/graphql": { ok: true, note: "x".repeat(256) } },
