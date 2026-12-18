@@ -102,6 +102,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
     sevenDaysAgoSec: fetched.sevenDaysAgoSec,
     dlPools: fetched.dlPools,
     onChainRates: fetched.onChainRates,
+    prices: fetched.prices,
     safetyScores: fetched.safetyScores,
     safetySnapshotAvailable: fetched.safetySnapshotAvailable,
     riskFreeRates: fetched.riskFreeRates,

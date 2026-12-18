@@ -4,7 +4,7 @@ import { isBlockedYieldOpportunitySource } from "../yield-helpers";
 import { type StablecoinSupplyMapState } from "./state";
 import { type ParsedYieldBenchmarkRegistry } from "./benchmarks";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import type { YieldOptionalSourceOutcome } from "./sources-rpc";
+import type { YieldOptionalSourceOutcome, YieldPriceMap } from "./sources-rpc";
 import { appendLinkedVariantParentYieldSources } from "./resolve-linked-variants";
 import { resolveTrackedYieldSources } from "./resolve-observations";
 import { enforceExternalOpportunityTvlEligibility, appendPoolFamilyYieldSources } from "./resolve-pools";
@@ -20,6 +20,7 @@ interface ResolveYieldSourcesParams {
   riskFreeRates: ParsedYieldBenchmarkRegistry;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  prices?: YieldPriceMap;
   coingeckoApiKey?: string | null;
   supplementalCandidates?: ResolvedYieldCandidate[];
   stablecoinSupplyById: Map<string, number>;

@@ -41,6 +41,7 @@ import {
   createOptionalRpcFamilyTelemetry,
   fetchAaveV3SupplyRates,
   fetchCompoundV3SupplyRates,
+  loadYieldPriceEvidence,
   type AaveV3RateTarget,
   type OptionalRpcFamilyTelemetry,
   OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT,
@@ -587,7 +588,9 @@ async function runCompoundFamily(
   const { value, status } = await runOptionalSupplementalFamily(
     "Compound V3 supplemental family",
     context.signal,
-    () => fetchCompoundV3SupplyRates([...COMPOUND_V3_COMETS], context.signal, context.chainRpcs),
+    async () => fetchCompoundV3SupplyRates(
+      [...COMPOUND_V3_COMETS], context.signal, context.chainRpcs, await loadYieldPriceEvidence(context),
+    ),
     {
       results: [],
       telemetry: createOptionalRpcFamilyTelemetry(0),
