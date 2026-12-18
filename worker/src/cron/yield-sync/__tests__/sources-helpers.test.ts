@@ -320,6 +320,7 @@ describe("pinned native yield", () => {
     const source = await run();
     expect(source?.currentApy).toBeCloseTo(3.03970632, 7);
     expect(source?.sourceTvlUsd).toBeCloseTo(1532658.3773, 3);
+    expect(source?.chain).toBe("xpr");
     expect(source?.sourceObservedAt).toBe(Date.parse(timestamp + "Z") / 1000 - 0.5);
     for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("before=419842012&limit=1");
   });

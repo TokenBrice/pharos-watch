@@ -78,6 +78,10 @@ describe("derived source admission", () => {
           yieldType: "lending-opportunity", sourceRisk: { deploymentPlace: "native-wrapper" } });
       }
     }
+    const unavailable = await resolveTrackedYieldSources({
+      ...input, safetySnapshotAvailable: false, safetyScores: new Map(candidates.map((id) => [id, { score: 80, grade: "B+" }])),
+    });
+    expect(unavailable.resolved.filter(({ id }) => candidates.includes(id))).toEqual([]);
   });
 
   it("values net asUSDF backing once and prices standalone BRL assets in USD", async () => {

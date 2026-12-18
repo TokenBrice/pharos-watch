@@ -238,7 +238,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     expectedAdapterFamily: "static report profile while the engagement conflict remains unresolved",
     freshnessEvidence: "Reviewed 2026-12-18. The Nephos Agant report archive redirected to RUNCLOUD-8G-WAF-BLOCKED. No current report was verified.",
     scoreGradePlausible: false,
-    note: "Public report-index availability is now verified, not an issuer-nondisclosure gap. No runtime adapter is configured; the reserves endpoint 404 is expected for this curated-only profile. Nephos still states it is not a regulated UK auditor; retain static validation unless the contradictory engagement scope is resolved, rather than promoting only the favorable opening language.",
+    note: "Index availability is currently unverified after the 2026-12-18 WAF redirect (no runtime adapter is configured; the reserves endpoint 404 is expected for this curated-only profile). Nephos still states it is not a regulated UK auditor; retain static validation unless access recovers and the contradictory engagement scope is resolved, rather than promoting only the favorable opening language.",
   },
   "hbusdt-hyperbeat": {
     sourceUrl: "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault",

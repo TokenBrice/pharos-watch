@@ -1,5 +1,6 @@
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { type ChainRpcConfig } from "../../lib/chain-registry";
+import { MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
 import { runTimedOptionalSource, type YieldPriceMap } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
@@ -49,7 +50,14 @@ const OPTIONAL_SOURCE_READERS = {
   scrvusd: (signal, context) => fetchCurveScrvusdCurrentRateSource(context.startSec, signal, context.chainRpcs, context.prices),
   lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey, context.prices),
   bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs, context.prices),
-  enosys: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, ENOSYS_SP_CONFIG, signal, context.chainRpcs, context.prices),
+  enosys: (signal, context) => (
+    context.safetyScore != null
+    && Number.isFinite(context.safetyScore)
+    && context.safetyScore >= MIN_SAFETY_SCORE_FOR_YIELD
+    && context.safetyScore <= 100
+      ? fetchLiquityV2StabilityPoolSource(context.startSec, ENOSYS_SP_CONFIG, signal, context.chainRpcs, context.prices)
+      : Promise.resolve(null)
+  ),
   metalX: (signal, context) => fetchMetalXSource(context.startSec, signal, context.prices, context.safetyScore),
   ybold: (signal) => fetchYearnYboldSource(signal),
   gtusdcMorpho: (signal, context) => fetchMorphoNetVaultSource(OPTIONAL_YIELD_SOURCES.gtusdcMorpho, context.startSec, signal, context.db),

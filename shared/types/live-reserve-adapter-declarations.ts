@@ -2687,10 +2687,8 @@ const ADAPTER_DECLARATIONS = {
     europAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V2,
     {
-      // Schuman's official report discovery source is now its WordPress media API.
-      // Retain the HTML kind for already-generated catalog artifacts during clean
-      // cutover; source entries use JSON and the adapter validates that media index.
-      primaryInputKinds: ["http-html", "http-json"],
+      // Schuman's official report discovery source is its WordPress media API (JSON).
+      primaryInputKinds: ["http-json"],
       // Schuman's reviewed reports are quarterly and land up to 49 days after
       // quarter end. See LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC.
       validation: LAGGED_QUARTERLY_ATTESTATION_VALIDATION,

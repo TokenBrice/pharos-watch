@@ -798,7 +798,7 @@ describe("assurance adapter descriptor provenance", () => {
           evidenceClass: independent ? "independent" : "static-validated",
           sourceOriginClass: independent ? "independent-assurance" : "issuer-attested",
         });
-        expect(definition!.primaryInputKinds).toContain("http-html");
+        expect(definition!.primaryInputKinds).toContain(coin.liveReservesConfig.inputs.primary.kind);
       }
       expect(boundCoins, `no active coin is bound to ${adapterKey}`).toBeGreaterThan(0);
     }

@@ -14,6 +14,7 @@ import {
 } from "@shared/lib/yield-source-cadence";
 import type { YieldRowSafetyResolution } from "@shared/lib/yield-opportunity-risk";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
+import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -186,6 +187,9 @@ export function readDefiLlamaBatchTimestamp(value: unknown, nowSec = Infinity): 
 export function getRankingStaleThresholdMs(dataSource: string, sourceKey?: string | null): number {
   if (dataSource === "price-derived") return PRICE_DERIVED_STALE_THRESHOLD_MS;
   if (dataSource === "rate-derived") return RATE_DERIVED_STALE_THRESHOLD_MS;
+  if (dataSource === "protocol-api" && sourceKey === OPTIONAL_YIELD_SOURCES.jltxx.sourceKey) {
+    return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
+  }
   if (dataSource === "protocol-api" && sourceKey != null && SLOW_NAV_SOURCE_KEYS.has(sourceKey)) {
     return SLOW_NAV_SOURCE_STALE_THRESHOLD_MS;
   }

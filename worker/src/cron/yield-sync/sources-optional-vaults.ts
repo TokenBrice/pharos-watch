@@ -845,7 +845,7 @@ export async function fetchMorphoVaultSources(
         if (vault.version === "v2") {
           const state = outcome.body.data;
           const accruedAt = isRecord(state) ? parseMorphoUnixTimestamp(state.last_accrual_timestamp) : null;
-          if (accruedAt == null || accruedAt > Math.floor(Date.now() / 1000) ||
+          if (accruedAt == null || accruedAt > Math.floor(Date.now() / 1000) + MORPHO_PRICE_FUTURE_SKEW_SEC ||
               (startSec - accruedAt) * 1000 > STALE_THRESHOLD_MS) continue;
         }
         const totalAssets = finiteDecimalNumberFromBigInt(totalAssetsRaw, vault.decimals);

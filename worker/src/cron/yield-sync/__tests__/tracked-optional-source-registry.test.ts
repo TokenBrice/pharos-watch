@@ -74,4 +74,17 @@ describe("tracked optional source registry coverage", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("gates standalone enosys on a finite safetyScore >= 50 without fetching", async () => {
+    const enosys = STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === OPTIONAL_YIELD_SOURCES.enosys.sourceKey)!;
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      for (const safetyScore of [undefined, 49, Number.NaN, 101]) {
+        expect(await enosys.run({ db: mockD1(), startSec: 1_797_616_000, safetyScore })).toBeNull();
+      }
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

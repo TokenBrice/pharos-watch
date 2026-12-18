@@ -37,7 +37,7 @@ const BODY_CAPS = {
 } as const;
 
 function isJsonRpc(body: unknown): boolean {
-  const first = Array.isArray(body) ? body[0] : body;
+  const first: unknown = Array.isArray(body) ? (body as readonly unknown[])[0] : body;
   return first != null && typeof first === "object" && "jsonrpc" in first && first.jsonrpc === "2.0";
 }
 

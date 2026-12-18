@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import {
   COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
   LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
@@ -10,6 +11,7 @@ import {
   SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
   STALE_THRESHOLD_MS,
   SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
+  classifyYieldSourceAgeTier,
   derivePysNullReason,
   getComparisonAnchorStaleThresholdMs,
   getRankingAgingThresholdMs,
@@ -94,6 +96,17 @@ describe("getRankingStaleThresholdMs", () => {
     expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:re-protocol-reusd")).toBe(
       SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
     );
+    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:jltxx")).toBe(
+      BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000,
+    );
+    expect(classifyYieldSourceAgeTier({
+      dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
+      sourceAgeSeconds: 3 * 86_400 + 16 * 3_600,
+    })).toBe("aging");
+    expect(classifyYieldSourceAgeTier({
+      dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
+      sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1,
+    })).toBe("stale");
     expect(getRankingStaleThresholdMs("defillama", "protocol-api:hashnote-usyc")).toBe(STALE_THRESHOLD_MS);
   });
 

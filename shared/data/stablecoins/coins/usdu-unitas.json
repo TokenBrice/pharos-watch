@@ -52,10 +52,6 @@
   "collateralQuality": "exotic",
   "custodyModel": "institutional-regulated",
   "governanceQuality": "multisig",
-  "yieldConfig": {
-    "yieldSource": "Unitas savings (sUSDu)",
-    "yieldType": "governance-set"
-  },
   "liveReservesConfig": {
     "adapter": "accountable",
     "version": 1,

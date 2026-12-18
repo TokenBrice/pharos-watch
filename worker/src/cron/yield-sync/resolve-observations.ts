@@ -66,41 +66,86 @@ export async function loadTier1PrevRateRows(
   // Newest published rate at or before the anchor, one row per coin, ties
   // resolved by rowid DESC. Driving from the id list keeps each coin to index
   // seeks; ranking the whole 30-day partition read ~124k rows per run.
-  const result = await runWithOverloadRetry(() => db
-    .prepare(
-      `SELECT /* pharos:yield-sync:tier1-previous-rate */
-         h.stablecoin_id, h.source_key, h.exchange_rate, h.recorded_at
-       FROM json_each(?) AS ids
-       JOIN yield_history h ON h.rowid = (
-         SELECT h2.rowid
-           FROM yield_history h2
-          WHERE h2.stablecoin_id = ids.value
-            AND h2.recorded_at = (
-              SELECT MAX(h3.recorded_at)
-                FROM yield_history h3
-               WHERE h3.stablecoin_id = ids.value
-                 AND h3.recorded_at <= ?
-                 AND h3.exchange_rate > 0
-                 AND (h3.publication_generation_id IS NULL OR h3.publication_state = 'published')
-            )
-            AND h2.exchange_rate > 0
-            AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
-          ORDER BY h2.rowid DESC
-          LIMIT 1
-       )`,
-    )
-    .bind(JSON.stringify(candidateIds), sevenDaysAgoSec)
-    .all<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }>(),
-    3, signal, { waitOutResourceWindow: true });
-  for (const row of result.results ?? []) {
-    if (tier1PrevRateRows.has(row.stablecoin_id)) continue;
-    // A different receipt projected onto the same base cannot seed this vault.
-    if (isStandaloneYieldOpportunity(row.stablecoin_id, "deterministic-onchain")
-      && row.source_key !== buildOnChainSourceKey(row.stablecoin_id)) continue;
-    tier1PrevRateRows.set(row.stablecoin_id, {
-      exchangeRate: row.exchange_rate,
-      recordedAt: row.recorded_at,
-    });
+  const regularIds: string[] = [];
+  const standaloneIds: string[] = [];
+  for (const id of candidateIds) {
+    if (isStandaloneYieldOpportunity(id, "deterministic-onchain")) standaloneIds.push(id);
+    else regularIds.push(id);
+  }
+  const collectRows = (
+    rows: Array<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }> | undefined,
+  ) => {
+    for (const row of rows ?? []) {
+      if (tier1PrevRateRows.has(row.stablecoin_id)) continue;
+      // A different receipt projected onto the same base cannot seed this vault.
+      if (isStandaloneYieldOpportunity(row.stablecoin_id, "deterministic-onchain")
+        && row.source_key !== buildOnChainSourceKey(row.stablecoin_id)) continue;
+      tier1PrevRateRows.set(row.stablecoin_id, {
+        exchangeRate: row.exchange_rate,
+        recordedAt: row.recorded_at,
+      });
+    }
+  };
+  if (regularIds.length > 0) {
+    const result = await runWithOverloadRetry(() => db
+      .prepare(
+        `SELECT /* pharos:yield-sync:tier1-previous-rate */
+           h.stablecoin_id, h.source_key, h.exchange_rate, h.recorded_at
+         FROM json_each(?) AS ids
+         JOIN yield_history h ON h.rowid = (
+           SELECT h2.rowid
+             FROM yield_history h2
+            WHERE h2.stablecoin_id = ids.value
+              AND h2.recorded_at = (
+                SELECT MAX(h3.recorded_at)
+                  FROM yield_history h3
+                 WHERE h3.stablecoin_id = ids.value
+                   AND h3.recorded_at <= ?
+                   AND h3.exchange_rate > 0
+                   AND (h3.publication_generation_id IS NULL OR h3.publication_state = 'published')
+              )
+              AND h2.exchange_rate > 0
+              AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
+            ORDER BY h2.rowid DESC
+            LIMIT 1
+         )`,
+      )
+      .bind(JSON.stringify(regularIds), sevenDaysAgoSec)
+      .all<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }>(),
+      3, signal, { waitOutResourceWindow: true });
+    collectRows(result.results);
+  }
+  if (standaloneIds.length > 0) {
+    const standalonePairs = standaloneIds.map((id) => ({ id, key: buildOnChainSourceKey(id) }));
+    const result = await runWithOverloadRetry(() => db
+      .prepare(
+        `SELECT /* pharos:yield-sync:tier1-previous-rate */
+           h.stablecoin_id, h.source_key, h.exchange_rate, h.recorded_at
+         FROM json_each(?) AS ids
+         JOIN yield_history h ON h.rowid = (
+           SELECT h2.rowid
+             FROM yield_history h2
+            WHERE h2.stablecoin_id = json_extract(ids.value, '$.id')
+              AND h2.source_key = json_extract(ids.value, '$.key')
+              AND h2.recorded_at = (
+                SELECT MAX(h3.recorded_at)
+                  FROM yield_history h3
+                 WHERE h3.stablecoin_id = json_extract(ids.value, '$.id')
+                   AND h3.source_key = json_extract(ids.value, '$.key')
+                   AND h3.recorded_at <= ?
+                   AND h3.exchange_rate > 0
+                   AND (h3.publication_generation_id IS NULL OR h3.publication_state = 'published')
+              )
+              AND h2.exchange_rate > 0
+              AND (h2.publication_generation_id IS NULL OR h2.publication_state = 'published')
+            ORDER BY h2.rowid DESC
+            LIMIT 1
+         )`,
+      )
+      .bind(JSON.stringify(standalonePairs), sevenDaysAgoSec)
+      .all<{ stablecoin_id: string; source_key: string; exchange_rate: number | null; recorded_at: number }>(),
+      3, signal, { waitOutResourceWindow: true });
+    collectRows(result.results);
   }
   return tier1PrevRateRows;
 }
@@ -217,6 +262,7 @@ export async function resolveTrackedYieldSources(params: {
           source.venueProtocol = rateConfig.wrapper.venueProtocol;
           source.sourceRisk = { deploymentPlace: "native-wrapper" };
         } else if (rateConfig.tvlRead?.kind === "astherus-net-usdf") {
+          // Canonical venue slug for linked-variant projection onto USDF (unreviewed until rated).
           source.project = "aster-usdf";
         }
         resolved.push({ id, symbol, yield: morphoFallbackChain ? { ...source, chain: morphoFallbackChain } : source });
@@ -246,7 +292,10 @@ export async function resolveTrackedYieldSources(params: {
 
     // Keep the actual layer through resolution. A base-symbol fallback after
     // a variant miss has no claim to the receipt's label or deployment.
-    const variant = holder || isStandaloneYieldOpportunity(id, "variant-pool") ? YIELD_VARIANT_MAP[id] : undefined;
+    const resolvedWrapper = Boolean(rateConfig?.wrapper && alreadyResolvedKeys.has(buildOnChainSourceKey(id)));
+    const variant = holder || (!resolvedWrapper && isStandaloneYieldOpportunity(id, "variant-pool"))
+      ? YIELD_VARIANT_MAP[id]
+      : undefined;
     const wrapperPool = variant ? selectVariantDlPool(variant, params.dlPools, {
       isExcluded: (pool) => reservedExplicitPoolIds.has(pool.pool) || LAYER3_EXCLUDED_VENUE_PROJECTS.has(pool.project.trim().toLowerCase()),
     }).selected : null;

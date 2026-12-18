@@ -118,7 +118,7 @@ export async function fetchMetalXSource(
     underlying_symbol: xmd, mint_enabled: z.literal(true), redeem_enabled: z.literal(true),
   }));
   return {
-    dataSource: "onchain", chain: "xpr-network", sourceKey: buildOnChainSourceKey("xmd-metal-dollar"),
+    dataSource: "onchain", chain: "xpr", sourceKey: buildOnChainSourceKey("xmd-metal-dollar"),
     yieldType: "lending-opportunity", yieldSource: "Metal X Lending (XMD, base only)", venueProtocol: "metal-x",
     sourceObservedAt, currentApy: apy, apyBase: apy, apyReward: null, exchangeRate: null,
     sourcePool: null, sourceTvlUsd, comparisonAnchorObservedAt: null,
