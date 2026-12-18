@@ -240,17 +240,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     allowedRouteFamilyIfProven: null,
   }),
   reviewed({
-    id: "nusd-nexus",
-    disposition: "hard-reject",
-    reasonCode: "route-status-unverified",
-    blocker:
-      "The Synapse documentation endpoint could not be fetched on 2026-10-01. The current website documents bridging but no maintained NUSD holder redemption terms; the earlier unverified-route assessment remains, without treating a failed fetch as proof of nonexistence.",
-    rationale: "Legacy token history and secondary bridge liquidity are insufficient to model a current backstop.",
-    evidenceNeeded: "New maintained issuer or protocol documentation plus live callable route evidence.",
-    evidenceUrls: ["https://docs.synapseprotocol.com/", "https://synapseprotocol.com/"],
-    allowedRouteFamilyIfProven: null,
-  }),
-  reviewed({
     id: "nxusd-nereus",
     disposition: "defer",
     reasonCode: "borrower-repay-only",
@@ -273,16 +262,21 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     evidenceUrls: ["https://alphapartner.vip/", "https://ap-organization-1.gitbook.io/alpha-partners"],
     allowedRouteFamilyIfProven: null,
   }),
-  reviewed({
+  reviewedOn("2026-12-18", {
     id: "usdu-usdu-finance",
-    disposition: "hard-reject",
-    reasonCode: "secondary-market-only",
+    disposition: "defer",
+    reasonCode: "capacity-unpublished",
     blocker:
-      "USDU materials describe DAO adapter issuance and Curve conversion, not a contractual holder redemption into USDC.",
-    rationale: "A Curve trade is already part of market liquidity and is not a separate redemption backstop.",
-    evidenceNeeded: "New protocol redemption mechanics with deterministic output, capacity, fees, and route status.",
-    evidenceUrls: ["https://usdu.gitbook.io/docs/", "https://usdu.finance/"],
-    allowedRouteFamilyIfProven: null,
+      "At Ethereum block 26658459 (2026-12-18T16:34:23Z), both SwapBridgeMorphoV1 modules passed checkValidModule. Their totalAssets were 1.223623 and 1.010305 nominal units respectively, but both Morpho vaults returned zero maxWithdraw for their module.",
+    rationale:
+      "Permissionless swapOut burns USDU for USDC or USDT independently of Curve. Neither module accounting nor a one-time withdrawal limit proves current executable depth.",
+    evidenceNeeded: "Bind each module and its current authorization to a same-block vault withdrawal, exact swapOut payout, fee, gas and fresh output valuation.",
+    evidenceUrls: [
+      "https://sourcify.dev/server/v2/contract/1/0x6b6893d82edbc8d6769ba3c407102d33da2b623f?fields=sources,abi,compilation",
+      "https://sourcify.dev/server/v2/contract/1/0xd9141f634ef9e871a5fe4f64195747db77a13f3e?fields=sources,abi,compilation",
+      "https://api-ethereum-mainnet.n.dwellir.com",
+    ],
+    allowedRouteFamilyIfProven: "stablecoin-redeem",
   }),
   reviewed({
     id: "usdx-kava",

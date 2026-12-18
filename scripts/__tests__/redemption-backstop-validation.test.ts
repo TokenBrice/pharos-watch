@@ -86,7 +86,7 @@ describe("validateRedemptionBackstopRegistry", () => {
   });
 
   it("keeps redemption policy approvals in owned shared config", () => {
-    expect(isRedemptionFreshnessAllowedByPolicy({ stablecoinId: "frxusd-frax", freshnessKind: "unverified", hasScoringEligibleFreshness: false })).toBe(true);
+    expect(isRedemptionFreshnessAllowedByPolicy({ stablecoinId: "frxusd-frax", freshnessKind: "unverified", hasScoringEligibleFreshness: false })).toBe(false);
     expect(isRedemptionFreshnessAllowedByPolicy({ stablecoinId: "usdt-tether", freshnessKind: "unverified", hasScoringEligibleFreshness: false })).toBe(false);
     expect(getAllowedRedemptionCapacityWarningReason("gho-aave", { code: "aggregated-residual-issuance", effect: "degraded" })).not.toBeNull();
     expect(getAllowedRedemptionCapacityWarningReason("usdt-tether", { code: "aggregated-residual-issuance", effect: "degraded" })).toBeNull();
@@ -285,7 +285,7 @@ describe("check-redemption-backstops CLI", () => {
     expect(result.stdout).toBe(readFileSync(reportPath, "utf8"));
   }, GATE_LOAD_TIMEOUT_MS);
 
-  it.each(["krusdc-keyrock", "steakusdg-steakhouse", "steakeurcv-steakhouse"])(
+  it.each(["krusdc-keyrock", "steakusdg-steakhouse", "steakeurcv-steakhouse", "frxusd-frax"])(
     "requires %s to retain its execution-only baseline rather than unconditionally consume reserve telemetry",
     (id) => {
       const config = getRedemptionBackstopConfig(id)!;
@@ -323,7 +323,7 @@ describe("check-redemption-backstops CLI", () => {
 
   it("requires a policy when active live redemption telemetry is not consumed", () => {
     expectFinding(validateCliFixture({
-      "frxusd-frax": { ...baseConfig, routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain", settlementModel: "atomic" },
-    }), { severity: "error", code: "unused-live-redemption-telemetry", stablecoinId: "frxusd-frax" });
+      "usdai-usd-ai": { ...baseConfig, routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain", settlementModel: "atomic" },
+    }), { severity: "error", code: "unused-live-redemption-telemetry", stablecoinId: "usdai-usd-ai" });
   });
 });

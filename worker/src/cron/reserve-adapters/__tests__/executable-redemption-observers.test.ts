@@ -1070,7 +1070,7 @@ describe("USDfr exact par controller", () => {
   it("measures only guarded cash and only the KYC holder cohort", async () => {
     const r = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
     expect(r).toMatchObject({ capacityRaw: 313420467390n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
-    expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, reserveCompositionUsedAsCapacity: false });
+    expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, gasCostReason: "kyc-holder-redemption-gas-unobserved", reserveCompositionUsedAsCapacity: false });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "100000000000000000000000", outputRaw: "100000000000", burnedRaw: "100000000000000000000000", supportedByInventory: true });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "1000000000000000000000000", outputRaw: "1000000000000", burnedRaw: "1000000000000000000000000", supportedByInventory: false });
   });
@@ -1180,6 +1180,7 @@ describe("apyUSD new UnlockReceipt funding", () => {
     expect(r).toMatchObject({ capacityRaw: 166373079492689462764770535n, capacityState: "measured", settlementDelaySec: 1728000, feeBps: 10, allInFeeBps: null });
     expect(r?.settlementBoundUnproven).toBeUndefined();
     expect(r?.diagnostics).toMatchObject({ minClaimDurationSec: 259200, minFeeDurationSec: 1728000, existingEscrowIncludedInCapacity: false, vestedYieldUsedAsLiquidity: false,
+      gasCostVerified: false, gasCostReason: "request-and-delayed-claim-gas-unobserved",
       sharesBurnedRaw: "115754082613999509610328486", upfrontFeeRaw: "166373079492689462764771", atomic300SecondCredit: false, scheduleMutableForExistingReceipts: true });
   });
   it("records true zero idle without using NAV or existing receipt escrow", async () => {

@@ -515,7 +515,7 @@ describe("readRedemptionBackstopLiveMetadata", () => {
 
   it.each([
     ["allows unverified freshness for route-approved stablecoins",
-      "frxusd-frax", "live-proxy-validated", "live-proxy", true, null],
+      "usdf-falcon", "live-proxy-validated", "live-proxy", true, null],
     ["denies unverified freshness when the route lacks explicit approval",
       "lusd-liquity", "live-direct-bounded", "live-direct", false,
       "Live redemption capacity has unverified freshness; route-specific approval required"],
