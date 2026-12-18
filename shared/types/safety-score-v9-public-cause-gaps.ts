@@ -17,6 +17,17 @@ export function resolveCauseGapId(response: V9PublicCauseGapContext, card: V9Pub
   return response.foreignCauseGaps[globalRef]!;
 }
 
+/** Documentation can only name gaps in the publication or a card's decoded local table. */
+export function collectV9PublicCauseGapIds(
+  response: V9PublicCauseGapContext & { cards: readonly V9PublicCauseGapTable[] },
+): Set<string> {
+  const ids = new Set(response.foreignCauseGaps);
+  for (const card of response.cards) {
+    for (let ref = 0; ref < card.localCauseGaps.length; ref++) ids.add(resolveCauseGapId(response, card, ref));
+  }
+  return ids;
+}
+
 export function readV9PublicCausePathReference(path: string): { basePath: string; ref: number } | null {
   const suffix = /:cause:(\d+)$/u.exec(path);
   return suffix ? { basePath: path.slice(0, suffix.index), ref: Number(suffix[1]) } : null;

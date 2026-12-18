@@ -526,7 +526,7 @@ const ExtensionEnvelopeShape = {
   sources: z
     .object({
       registryObservedAtSec: UnixSecondsSchema,
-      unavailableRedemptionObservedAtSec: UnixSecondsSchema,
+      unavailableRedemptionObservedAtSec: UnixSecondsSchema.nullable(),
       liveReserves: SourceClockSchema,
       chainSupply: SourceClockSchema,
       peg: SourceClockSchema,

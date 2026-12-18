@@ -226,7 +226,7 @@ describe("computeSafetyScoreV9", () => {
 
   it.each([22, 52])("never retries materialization before ordinary :%s compute", async minute => {
     mockPublishedPreparation();
-    const slotStartedAtSec = Date.parse(`2026-10-25T12:${minute}:00Z`) / 1000;
+    const slotStartedAtSec = (Math.floor(fixedInput.clockSec / 3600) + 1) * 3600 + minute * 60;
     const deadlineMs = slotStartedAtSec * 1000 + 180_000;
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(slotStartedAtSec * 1000);
@@ -645,15 +645,15 @@ describe("computeSafetyScoreV9", () => {
       });
     });
 
-    it("keeps equal generations current without consulting either budget", async () => {
+    it.each([[50_000, "current"], [-1, "future-dated"]] as const)("checks matching generations at age %is", async (age, verdict) => {
       vi.useFakeTimers();
-      vi.setSystemTime((fixedInput.updatedAt + 50_000) * 1_000);
+      vi.setSystemTime((fixedInput.updatedAt + age) * 1_000);
       mocks.getCacheUpdatedAt.mockResolvedValueOnce(fixedInput.updatedAt);
       mocks.loadDexGeneration.mockReset().mockResolvedValue({ generationId: fixedInput.dexGenerationId });
       mockPublishedPreparation();
       const result = await runCompute();
-      expect(result.status).toBe("ok");
-      expect(JSON.parse(result.metadata!).dexCapture).toMatchObject({ verdict: "current", admitted: true });
+      expect(result.status).toBe(age < 0 ? "degraded" : "ok");
+      expect(JSON.parse(result.metadata!).dexCapture).toMatchObject({ verdict, admitted: age >= 0 });
     });
 
     it.each([

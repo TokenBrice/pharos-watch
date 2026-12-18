@@ -231,7 +231,7 @@ describe("toStructural", () => {
     const meta = { id: "posture-fixture", flags: {}, mintAuthority: { authorityPosture: curated } } as StablecoinMeta;
     const projection = buildDdrStructuralContext([{
       id: meta.id, dependencies: { serial: [] },
-      breakdowns: { control: { components: [{ kind: "mint", posture: derived }] } },
+      breakdowns: { control: { components: [{ key: "mint", kind: "mint", posture: derived }] } },
     }]);
     expect(toStructural(meta, projection).authorityPosture).toBe(expected);
     expect(toStructural(meta, null).authorityPosture).toBe(curated);
@@ -246,7 +246,7 @@ describe("toStructural", () => {
         id: "fixture-k1",
         dependencies: { serial: [] },
         breakdowns: {
-          control: { components: [{ kind: "mint", posture: "concentrated-admin" }] },
+          control: { components: [{ key: "mint", kind: "mint", posture: "concentrated-admin" }] },
         },
       },
     ]);

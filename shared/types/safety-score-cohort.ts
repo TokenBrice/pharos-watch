@@ -56,7 +56,7 @@ const SafetyScoreCohortCardBaseSchema = z.strictObject({
       primaryRoute: z.strictObject({ key: primaryRoute.key, score: primaryRoute.score, capacity: primaryRoute.capacity }).nullable(),
     }),
     control: z.strictObject({
-      components: z.array(z.strictObject({ kind: controlComponent.shape.kind, posture: controlComponent.shape.posture })),
+      components: z.array(z.strictObject({ key: controlComponent.shape.key.optional(), kind: controlComponent.shape.kind, posture: controlComponent.shape.posture })),
     }),
   }).nullable(),
 });
