@@ -10,6 +10,7 @@ import { checkApiKeyEndpointEntitlement, formatRequiredKeyPlansLabel, isApiKeyEn
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import { readRequestTextBounded } from "../lib/api-json-body";
 import { finalizeProducerClockResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
+import { logWorkerEvent } from "../lib/structured-log";
 import { safetyScoreResponsePolicy } from "../lib/safety-score-v9/http-response";
 
 const MCP_MAX_BODY_BYTES = 16 * 1024;
@@ -349,7 +350,7 @@ function summarizeToolResult(payload: Record<string, unknown>, transport: Record
     }
   }
   if (identifiers.size) parts.push(`IDs: ${[...identifiers].slice(0, 3).join(", ")}`);
-  return `${parts.join(" | ").slice(0, 420)}. Summary only. See structuredContent for the full response.`;
+  return `${parts.join(" | ").slice(0, 420)}. Summary only. Full JSON follows and is available in structuredContent.`;
 }
 
 async function formatToolResponse(id: string | number | null, restResponse: Response): Promise<Response> {
@@ -384,7 +385,11 @@ async function formatToolResponse(id: string | number | null, restResponse: Resp
     : { data: parsed, _transport: transportMeta };
 
   return jsonRpcResult(id, {
-    content: [{ type: "text", text: summarizeToolResult(structuredContent, transportMeta) }],
+    content: [
+      { type: "text", text: summarizeToolResult(structuredContent, transportMeta) },
+      // Legacy MCP clients only consume text blocks.
+      { type: "text", text: JSON.stringify(structuredContent) },
+    ],
     structuredContent,
     _meta: transportMeta,
     isError: !restResponse.ok,
@@ -525,7 +530,7 @@ async function executeToolCall(
       if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
       if (parsed.data.id) {
         if (Object.keys(parsed.data).some((key) => key !== "id")) {
-          return jsonRpcError(id, -32602, "get_compliance id cannot be combined with list filters");
+          return invalidToolArgsResponse(id, "get_compliance id cannot be combined with list filters");
         }
         const coinId = parsed.data.id;
         const path = API_PATHS.complianceCoin(coinId);
@@ -697,7 +702,11 @@ export async function handleMcp(
       }
       try {
         return await executeToolCall(db, execCtx, apiKey, trustedAdmin, requestId, callParams.data.name, callParams.data.arguments);
-      } catch {
+      } catch (error) {
+        logWorkerEvent({
+          scope: "api", level: "error", event: "mcp_tool_error", route: API_PATHS.mcp(),
+          message: "MCP tool execution failed", error,
+        });
         return jsonRpcError(requestId, -32603, "Internal tool error");
       }
     }

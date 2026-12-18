@@ -721,9 +721,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(isMcpPlanDeniedResponse(gradesAllRes)).toBe(false);
     const gradesAll = (await gradesAllRes.json()) as { result: { structuredContent: { grades: Array<{ id: string }> } } };
     expect(gradesAll.result).toMatchObject({ isError: false, _meta: { safetyScoreStatus: "current" } });
-    expect(gradesAll.result).toMatchObject({ content: [{ text: expect.stringMatching(/grades=3.*structuredContent/) }] });
-    expect(await (await postMcp(toolCall(32, { name: "get_compliance", arguments: { id: "usdc-circle", includePreLaunch: false } }))).json())
-      .toMatchObject({ error: { code: -32602 } });
+    expect(gradesAll.result).toMatchObject({ content: [{ text: expect.stringMatching(/grades=3.*structuredContent/) }, { text: JSON.stringify(gradesAll.result.structuredContent) }] });
+    expect(await mcpResult(await postMcp(toolCall(32, { name: "get_compliance", arguments: { id: "usdc-circle", includePreLaunch: false } }))))
+      .toMatchObject({ isError: true, content: [{ text: expect.stringContaining("cannot be combined") }] });
     expect(gradesAll.result.structuredContent.grades.map((g) => g.id)).toEqual(["dai-makerdao", "usdc-circle", "usdt-tether"]);
     expect(put).toHaveBeenCalledTimes(1);
 
