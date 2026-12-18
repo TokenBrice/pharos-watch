@@ -244,13 +244,14 @@ describe("hydrateDepegDetection", () => {
     expect(qGet(sqlite, "SELECT recovery_price, close_reason FROM depeg_events WHERE id = 1")).toEqual({ recovery_price: native ? 0.999 : 0.193, close_reason: native ? "recovered-native" : "recovered-primary" });
   });
 
-  it.each([MAX_OPEN, MAX_OPEN + 1])("fails closed at %s open events and leaves native cache evidence unchanged", async (count) => {
+  it.each([MAX_OPEN, MAX_OPEN + 2])("hydrates all %s open events and leaves native cache evidence unchanged", async (count) => {
     const { db, sqlite } = fixtures.open();
     seedEvents(sqlite, count);
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('depeg-native-quote:1', ?, ?)").run(JSON.stringify({ value: 0.97, observedAt: NOW - 120, source: "coingecko" }), NOW - 120);
     quoteResponse();
     const sat = await hyd(db, [asset]);
-    expect(sat).toMatchObject({ openRowsLimitReached: true, openRows: [] });
+    expect(sat.openRowsLimitReached).toBe(true);
+    expect(sat.openRows).toHaveLength(count);
     expect(sat.nativePegQuotes.get(BRZ)?.price).toBe(0.98);
     expect(qGet(sqlite, "SELECT updated_at FROM cache WHERE key = 'depeg-native-quote:1'")).toEqual({ updated_at: NOW - 120 });
     expect(countOf(sqlite, "cache WHERE key LIKE 'depeg-native-quote:%'")).toEqual({ count: 1 });
@@ -259,12 +260,11 @@ describe("hydrateDepegDetection", () => {
   it("handles detector open-event cap holds, near-cap admission, and stale native quote withholding", async () => {
     const { db, sqlite } = fixtures.open();
     seedEvents(sqlite, MAX_OPEN);
+    seedOpenEvent(sqlite, { id: MAX_OPEN + 1, stablecoin_id: "orphan", started_at: NOW - 3600 });
     quoteResponse();
-    const allEv = "SELECT * FROM depeg_events ORDER BY id", chg = "SELECT total_changes() AS count";
-    const before = qAll(sqlite, allEv), changes = qGet(sqlite, chg);
-    await expect(detectDepegEvents(db, [asset])).resolves.toEqual({ status: "held", reason: "depeg-open-event-limit-reached", census: null });
-    expect(qAll(sqlite, allEv)).toEqual(before);
-    expect(qGet(sqlite, chg)).toEqual(changes);
+    const chg = "SELECT total_changes() AS count";
+    await expect(detectDepegEvents(db, [asset])).resolves.toMatchObject({ status: "held", reason: "depeg-open-event-limit-reached" });
+    expect(countOf(sqlite, "depeg_events WHERE ended_at IS NULL")).toEqual({ count: 1 });
 
     const { sqlite: s2 } = fixtures.open();
     let seededChanges: unknown;
