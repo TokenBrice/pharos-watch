@@ -389,6 +389,8 @@ Curated reserve compositions are not week-bucketed: their boundary stays owned b
 `resolveReviewedReserveAdmission()` and they remain in the reserve queue under the same
 window. Keep the horizon calendar a 30-day artifact, never the issue body.
 
+The separate C → U table counts current researched nondisclosure classifications for active assets by pillar and UTC month of the last admitted second. The full calendar stays visible for planning. Only deadlines inside the selected window list individual review IDs. A scope can revert to U if the gap remains unresolved after the reviewed research budget expires.
+
 **Renewal SLA.** Every score-eligible record whose boundary falls before 2027-01-19 is
 renewed from current primary sources, or listed as an issuer wait with a date or event
 trigger, within 48 hours of the sweep. A renewal re-verifies its evidence and writes its

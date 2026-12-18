@@ -144,6 +144,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "Fully admitted immutable asset values and the unchanged canonical fact-set digest remain authoritative; the index only reuses private compressed bytes and cannot retain prior generations.",
   },
   {
+    sourcePath: "shared/lib/safety-score-v9/exit-execution.ts",
+    stateNames: ["bundledReviewIndexes"],
+    owner: "Safety Score V9 execution review lookup",
+    kind: "cache",
+    resetOrTtl: "WeakMap keyed by the bundled review array, reset on isolate recycle.",
+    durableTruth: "Only the bundled execution review registry supplies digest aliases. Each certificate checks policy, identity and clocks independently.",
+  },
+  {
     sourcePath: "shared/lib/safety-score-v9/formula.ts",
     stateNames: ["validatedScoringInputs"],
     owner: "Safety Score V9 immutable scoring-input validation",

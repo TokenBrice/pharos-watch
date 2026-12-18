@@ -215,6 +215,8 @@ The command palette and supporter wallet checker compare the newest cached table
 
 Active dossier social previews and explicit dated scorecards render from the same admitted publication and preserve its published grade, including hysteresis. Coin scorecards display available pillar scores and grades. The methodology label comes from the served publication identity. Admission rechecks observation/publication clocks, exact identity, subject and health after rendering; held, stale or pipeline-gap evidence cannot become a current per-coin assessment. The overview reconciles rated, not-rated and unavailable members, averaging only rated scores without inventing an aggregate grade. Retained editions seal public metadata and exact PNG bytes in strongly consistent permanent R2, never substitute a newer publication on read, and separate revalidatable HTML presentation from immutable image identity; [OG Images](https://github.com/TokenBrice/pharos-watch/blob/main/docs/og-images.md#dated-scorecards) owns sharing, quotas and retention.
 
+The cohort and curation queue identify the native mint by its exact `mint` key. DDR ignores bridge, deployment and legacy keyless rows when reading the published posture. Documentation gap IDs use decoded local witness text.
+
 Graph/DDR/digest-detail/ops read the accepted cohort; grade/identity readers use the index; daily datasets decode full cards. Projections bind accepted identity/health; missing/invalid/mismatched cohorts fail closed with machine-readable reasons without full-card decoding.
 
 Portfolio dependency exposure is unavailable, not $0, when a basket link's share is unknown. Observed zero shares stay $0, and unknown-share links still count as routes.

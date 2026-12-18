@@ -561,6 +561,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     expect(SafetyScoreV9ResponseSchema.parse(left.candidate)).toEqual(left.candidate);
     expect(left.candidate.resultDigest).toBe(left.evaluatedSet.scoreResultDigest);
     expect(left.candidate.factSetDigest).toBe(left.compiledFacts.v9FactSetDigest);
+    expect(left.compiledFacts.sourceFingerprints.redemption.observedAtSec).toBeNull();
     expect(left.candidate.cards[0]?.backingFromLiveReserves).toBe(true);
     expect(left.compilerFactSchemaIdentity).toMatchObject({
       compiledFactSchemaVersion: 4,
