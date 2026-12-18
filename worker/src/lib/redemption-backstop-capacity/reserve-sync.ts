@@ -9,8 +9,8 @@ import { getLatestSuccessfulReserveSnapshotMetadata } from "../live-reserves/sto
 import { mentoFpmmIds, resolveMentoFpmmDelay } from "./mento-phase";
 import {
   maskUnboundRouteOutput,
-  readRedemptionBackstopLiveMetadata,
-  evaluateRedemptionCapacityEvidenceAdmission,
+  matchesRedemptionOutputs,
+  resolveRedemptionReserveEvidence,
   type RedemptionBackstopLiveMetadata,
 } from "../redemption-backstop/live-metadata";
 import {
@@ -92,20 +92,16 @@ export async function resolveReserveSyncCapacity(
     options.reserveSnapshotMetadata !== undefined
       ? options.reserveSnapshotMetadata
       : await getLatestSuccessfulReserveSnapshotMetadata(db, stablecoinId, now);
-  const admission = evaluateRedemptionCapacityEvidenceAdmission(stablecoinId, retainedSnapshot, now);
-  const suppliedMetadata = options.redemptionLiveMetadata;
-  let liveMetadata = admission.eligible && suppliedMetadata
-    ? suppliedMetadata
-    : readRedemptionBackstopLiveMetadata(stablecoinId, retainedSnapshot, now);
-  // Re-reading rejected evidence only adds restrictions: a caller's rejected
-  // payout identity must still withhold that output's terms and cohort status,
-  // while the snapshot's own rejection stays the published cause.
-  if (liveMetadata !== suppliedMetadata && suppliedMetadata?.capacityRejectionReason === "route-output-identity-unobserved") {
-    const masked = maskUnboundRouteOutput(liveMetadata);
-    liveMetadata = {
+  const { live, admission } = resolveRedemptionReserveEvidence(stablecoinId, retainedSnapshot, now, options.reserveEvidence);
+  // Apply this consumer's exact payout check independently. A stale snapshot
+  // keeps its rejection cause even when the payout terms must also be masked.
+  let liveMetadata = live;
+  if (model.requiredOutputAssetKeys && !matchesRedemptionOutputs(model.requiredOutputAssetKeys, live.outputAssetKeys)) {
+    const masked = maskUnboundRouteOutput(live);
+    liveMetadata = admission.eligible ? masked : {
       ...masked,
-      capacityReason: liveMetadata.capacityReason ?? masked.capacityReason,
-      capacityRejectionReason: liveMetadata.capacityRejectionReason ?? masked.capacityRejectionReason,
+      capacityReason: live.capacityReason ?? masked.capacityReason,
+      capacityRejectionReason: live.capacityRejectionReason ?? masked.capacityRejectionReason,
     };
   }
   const mentoFpmm = mentoFpmmIds.has(stablecoinId);
@@ -174,19 +170,21 @@ export async function resolveReserveSyncCapacity(
     };
   }
 
-  // Positive capacity requires admitted evidence: a rejection cause always wins.
+  // A ratio has no amount without this run's denominator. Both alternatives
+  // come from the same output-bound observation, including explicit zero.
+  const observedUsd = liveMetadata.immediateRedeemableUsd ??
+    (liveMetadata.immediateRedeemableRatio != null && supplyUsd != null
+      ? supplyUsd * liveMetadata.immediateRedeemableRatio : null);
   if (
     !capacityBasisUnverified &&
     liveMetadata.canUseCapacity &&
     liveMetadata.capacityRejectionReason == null &&
     liveMetadata.capacityConfidence != null &&
-    (liveMetadata.immediateRedeemableUsd != null ||
-      (liveMetadata.immediateRedeemableRatio != null && supplyUsd != null))
+    observedUsd != null
   ) {
     const paused = liveMetadata.routeStatus === "paused";
     // Retained packets can contain inventory observed behind a closed gate.
-    const rawCapacityUsd = paused ? 0 : liveMetadata.immediateRedeemableUsd
-      ?? (supplyUsd as number) * (liveMetadata.immediateRedeemableRatio as number);
+    const rawCapacityUsd = paused ? 0 : observedUsd;
     // Confidence resolution, most conservative source first: an adapter that
     // marks this run's capacity documented-bound (e.g. sBOLD when its
     // collateral-health gate is restricted or unreadable) always downgrades,
@@ -270,7 +268,7 @@ export async function resolveReserveSyncCapacity(
   // rejection is only its staleness).
   const canUseConfiguredFallback = !mentoFpmm &&
     liveMetadata.capacityRejectionReason !== "route-output-identity-unobserved" &&
-    !liveMetadata.routeOutputContradicted && !suppliedMetadata?.routeOutputContradicted &&
+    !liveMetadata.routeOutputContradicted &&
     (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
   if (canUseConfiguredFallback && model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0) {
     const capacityFields = buildBoundedCapacityFields({

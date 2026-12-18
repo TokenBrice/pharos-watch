@@ -14,7 +14,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import type { RedemptionRouteStatus, RedemptionRouteStatusSource } from "@shared/types/redemption";
 import { LiveReserveRedemptionOutputValuationSchema, type LiveReserveRedemptionOutputValuation } from "@shared/types/live-reserves";
 import type { ReserveSnapshotMetadataRecord } from "../live-reserves/store";
-import { readRedemptionBackstopLiveMetadata } from "./live-metadata";
+import { resolveRedemptionReserveEvidence, type RedemptionReserveEvidence } from "./live-metadata";
 
 import { classifyPrimaryDepegTrust } from "../depeg-trust-policy";
 
@@ -133,8 +133,9 @@ function currentPayoutWeights(
   id: string,
   snapshot: ReserveSnapshotMetadataRecord | undefined,
   now: number,
+  evidence?: RedemptionReserveEvidence,
 ): PayoutWeights | null {
-  const live = readRedemptionBackstopLiveMetadata(id, snapshot, now);
+  const { live } = resolveRedemptionReserveEvidence(id, snapshot, now, evidence);
   const inventory = snapshot?.metadata.redemption?.basketWeights;
   if (id === "deuro-deuro" && inventory !== undefined) {
     // On-chain face amounts have their own clock. Missing FX withholds USD
@@ -266,6 +267,7 @@ export async function loadSevereActiveDepegAvailabilityMap(
   currentObservationsById: ReadonlyMap<string, RedemptionCurrentDepegObservation>,
   reserveEvidence?: {
     metadataById: ReadonlyMap<string, ReserveSnapshotMetadataRecord>;
+    evidenceFor?: (id: string) => { observation: RedemptionReserveEvidence } | null;
     now: number;
   },
 ): Promise<Map<string, RedemptionRouteAvailability>> {
@@ -329,7 +331,8 @@ export async function loadSevereActiveDepegAvailabilityMap(
 
     const payout = reserveEvidence && config.outputAssetType === "stable-basket" &&
       (config.capacityModel.kind === "reserve-sync-metadata" || !hasUnusedLiveRedemptionTelemetry(meta.id))
-      ? currentPayoutWeights(meta.id, reserveEvidence.metadataById.get(meta.id), reserveEvidence.now)
+      ? currentPayoutWeights(meta.id, reserveEvidence.metadataById.get(meta.id), reserveEvidence.now,
+          reserveEvidence.evidenceFor?.(meta.id)?.observation)
       : null;
     const { weights: outputDependencyWeights, reserveDerived } = resolveOutputDependencyWeights(meta, config, payout);
     const evaluation = evaluateOutputDependencyImpairment(outputDependencyWeights, incidentsById);

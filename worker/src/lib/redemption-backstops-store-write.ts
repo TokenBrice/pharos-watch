@@ -77,61 +77,59 @@ ${SNAPSHOT_RUN_ROW_INSERT_COLUMNS}
 ${SNAPSHOT_RUN_ROW_UPDATE_ASSIGNMENTS}`;
 
 
-function buildDetailsJson(record: RedemptionBackstopSnapshotRecord, mentoPhaseEntry?: RedemptionBackstopSnapshotEntry): string {
-  return JSON.stringify(
-    RedemptionBackstopDetailsSchema.parse({
-      ...(record.reserveInput ? { reserveInput: record.reserveInput } : {}),
-      resolutionState: record.resolutionState,
-      ...(record.outputDependencyResolution ? { outputDependencyResolution: record.outputDependencyResolution } : {}),
-      capacityConfidence: record.capacityConfidence,
-      ...(record.capacityRejectionReason ? { capacityRejectionReason: record.capacityRejectionReason } : {}),
-      ...(record.capacityBasis ? { capacityBasis: record.capacityBasis } : {}),
-      capacitySemantics: record.capacitySemantics,
-      ...(record.capacityProfile ? { capacityProfile: record.capacityProfile } : {}),
-      ...(record.executionRouteFailures ? { executionRouteFailures: record.executionRouteFailures } : {}),
-      ...(record.exitRouteObservationCoverage ? { exitRouteObservationCoverage: record.exitRouteObservationCoverage } : {}),
-      feeConfidence: record.feeConfidence,
-      feeModelKind: record.feeModelKind,
-      modelConfidence: record.modelConfidence,
-      ...(record.confidenceDetails ? { confidenceDetails: record.confidenceDetails } : {}),
-      routeStatus: record.routeStatus,
-      routeStatusSource: record.routeStatusSource,
-      ...(record.routeStatusReason ? { routeStatusReason: record.routeStatusReason } : {}),
-      ...(record.routeStatusReviewedAt ? { routeStatusReviewedAt: record.routeStatusReviewedAt } : {}),
-      holderEligibility: record.holderEligibility,
-      routeFamily: record.routeFamily,
-      provider: record.provider,
-      sourceMode: record.sourceMode,
-      immediateCapacityUsd: record.immediateCapacityUsd,
-      immediateCapacityRatio: record.immediateCapacityRatio,
-      ...(record.eventualRedeemabilityScore != null
-        ? { eventualRedeemabilityScore: record.eventualRedeemabilityScore }
-        : {}),
-      ...(record.capacityKind ? { capacityKind: record.capacityKind } : {}),
-      ...(record.freshnessKind ? { freshnessKind: record.freshnessKind } : {}),
-      ...(record.sourceTimestamp != null ? { sourceTimestamp: record.sourceTimestamp } : {}),
-      ...(record.sourceUrls ? { sourceUrls: record.sourceUrls } : {}),
-      ...(record.settlementDelaySec != null ? { settlementDelaySec: record.settlementDelaySec } : {}),
-      ...(record.queueDepthUsd != null ? { queueDepthUsd: record.queueDepthUsd } : {}),
-      ...(record.dailyLimitUsd != null ? { dailyLimitUsd: record.dailyLimitUsd } : {}),
-      ...(record.minRedeemUsd != null ? { minRedeemUsd: record.minRedeemUsd } : {}),
-      ...(record.liveHolderEligibility ? { liveHolderEligibility: record.liveHolderEligibility } : {}),
-      feeBps: record.feeBps,
-      ...(record.costScenarioScores ? { costScenarioScores: record.costScenarioScores } : {}),
-      ...(record.routeExitCorrelation ? { routeExitCorrelation: record.routeExitCorrelation } : {}),
-      ...(record.docs ? { docs: record.docs } : {}),
-      ...(record.notes ? { notes: record.notes } : {}),
-      ...(record.capsApplied ? { capsApplied: record.capsApplied } : {}),
-      ...(record.feeDescription ? { feeDescription: record.feeDescription } : {}),
-      ...(mentoPhaseEntry ? { mentoPhaseEntry } : {}),
-    }),
-  );
+function parseSnapshotDetails(record: RedemptionBackstopSnapshotRecord, mentoPhaseEntry?: RedemptionBackstopSnapshotEntry) {
+  return RedemptionBackstopDetailsSchema.parse({
+    ...(record.reserveInput ? { reserveInput: record.reserveInput } : {}),
+    resolutionState: record.resolutionState,
+    ...(record.outputDependencyResolution ? { outputDependencyResolution: record.outputDependencyResolution } : {}),
+    capacityConfidence: record.capacityConfidence,
+    ...(record.capacityRejectionReason ? { capacityRejectionReason: record.capacityRejectionReason } : {}),
+    ...(record.capacityBasis ? { capacityBasis: record.capacityBasis } : {}),
+    capacitySemantics: record.capacitySemantics,
+    ...(record.capacityProfile ? { capacityProfile: record.capacityProfile } : {}),
+    ...(record.executionRouteFailures ? { executionRouteFailures: record.executionRouteFailures } : {}),
+    ...(record.exitRouteObservationCoverage ? { exitRouteObservationCoverage: record.exitRouteObservationCoverage } : {}),
+    feeConfidence: record.feeConfidence,
+    feeModelKind: record.feeModelKind,
+    modelConfidence: record.modelConfidence,
+    ...(record.confidenceDetails ? { confidenceDetails: record.confidenceDetails } : {}),
+    routeStatus: record.routeStatus,
+    routeStatusSource: record.routeStatusSource,
+    ...(record.routeStatusReason ? { routeStatusReason: record.routeStatusReason } : {}),
+    ...(record.routeStatusReviewedAt ? { routeStatusReviewedAt: record.routeStatusReviewedAt } : {}),
+    holderEligibility: record.holderEligibility,
+    routeFamily: record.routeFamily,
+    provider: record.provider,
+    sourceMode: record.sourceMode,
+    immediateCapacityUsd: record.immediateCapacityUsd,
+    immediateCapacityRatio: record.immediateCapacityRatio,
+    ...(record.eventualRedeemabilityScore != null
+      ? { eventualRedeemabilityScore: record.eventualRedeemabilityScore }
+      : {}),
+    ...(record.capacityKind ? { capacityKind: record.capacityKind } : {}),
+    ...(record.freshnessKind ? { freshnessKind: record.freshnessKind } : {}),
+    ...(record.sourceTimestamp != null ? { sourceTimestamp: record.sourceTimestamp } : {}),
+    ...(record.sourceUrls ? { sourceUrls: record.sourceUrls } : {}),
+    ...(record.settlementDelaySec != null ? { settlementDelaySec: record.settlementDelaySec } : {}),
+    ...(record.queueDepthUsd != null ? { queueDepthUsd: record.queueDepthUsd } : {}),
+    ...(record.dailyLimitUsd != null ? { dailyLimitUsd: record.dailyLimitUsd } : {}),
+    ...(record.minRedeemUsd != null ? { minRedeemUsd: record.minRedeemUsd } : {}),
+    ...(record.liveHolderEligibility ? { liveHolderEligibility: record.liveHolderEligibility } : {}),
+    feeBps: record.feeBps,
+    ...(record.costScenarioScores ? { costScenarioScores: record.costScenarioScores } : {}),
+    ...(record.routeExitCorrelation ? { routeExitCorrelation: record.routeExitCorrelation } : {}),
+    ...(record.docs ? { docs: record.docs } : {}),
+    ...(record.notes ? { notes: record.notes } : {}),
+    ...(record.capsApplied ? { capsApplied: record.capsApplied } : {}),
+    ...(record.feeDescription ? { feeDescription: record.feeDescription } : {}),
+    ...(mentoPhaseEntry ? { mentoPhaseEntry } : {}),
+  });
 }
 
 /** Admit both the public row and its deliberately selected persisted details. */
 export function validateRedemptionBackstopSnapshot(record: RedemptionBackstopSnapshotRecord): void {
   RedemptionBackstopSnapshotEntrySchema.parse(record);
-  buildDetailsJson(record);
+  parseSnapshotDetails(record);
 }
 
 function buildSnapshotRowValues(record: RedemptionBackstopSnapshotRecord): unknown[] {
@@ -166,7 +164,8 @@ function buildSnapshotRowValues(record: RedemptionBackstopSnapshotRecord): unkno
     record.queueEnabled ? 1 : 0,
     record.updatedAt,
     record.methodologyVersion,
-    buildDetailsJson(record, mentoPhaseEntry),
+    // Only serialize the final projection. History copies these exact run-row bytes.
+    JSON.stringify(parseSnapshotDetails(record, mentoPhaseEntry)),
   ];
 }
 

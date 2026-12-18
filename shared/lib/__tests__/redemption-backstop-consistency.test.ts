@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import models from "../../data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { buildRedemptionBackstopRegistry, type RedemptionBackstopConfigManifestEntry } from "@shared/lib/redemption-backstop-configs/manifest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -17,6 +17,34 @@ const entries = Object.entries(REDEMPTION_BACKSTOP_CONFIGS);
 const CLOCK_SEC = Date.UTC(2026, 9, 31) / 1_000;
 
 describe("redemption backstop config consistency", () => {
+  // PR coverage retains the settlement and route consistency guards below.
+  it("preserves every registry entry and its JSON bytes with the original family spreads", { tags: ["nightly"] }, async () => {
+    const rebuilt = vi.fn();
+    vi.resetModules();
+    vi.doMock("../redemption-backstop-configs/factory", async (original) => {
+      const { documentedBoundSupplyFull } = await import("../redemption-backstop-configs/shared");
+      return {
+        ...await original<typeof import("../redemption-backstop-configs/factory")>(),
+        createRedemptionConfigBuilders: (base: typeof entries[number][1]) => ({
+          define: (row: object) => { rebuilt(); return { ...base, ...row }; },
+          reviewed: (date: string, row: object) => ({ ...base, ...documentedBoundSupplyFull(date), ...row }),
+        }),
+      };
+    });
+    try {
+      const legacy = (await import("../redemption-backstop-configs")).REDEMPTION_BACKSTOP_CONFIGS;
+      expect(rebuilt).toHaveBeenCalled();
+      expect(Object.keys(legacy)).toEqual(Object.keys(REDEMPTION_BACKSTOP_CONFIGS));
+      for (const [id, config] of entries) {
+        expect(config, id).toStrictEqual(legacy[id]);
+        expect(JSON.stringify(config), id).toBe(JSON.stringify(legacy[id]));
+      }
+    } finally {
+      vi.doUnmock("../redemption-backstop-configs/factory");
+      vi.resetModules();
+    }
+  });
+
   it("uses every reviewed settlement override as the canonical public model", () => {
     const clockSec = Date.UTC(2026, 9, 8) / 1_000;
     const reviewed = entries.filter(([, config]) => config.v9RouteReviewTerms?.settlementModel != null);

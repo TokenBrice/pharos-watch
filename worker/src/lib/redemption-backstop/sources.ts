@@ -46,7 +46,8 @@ import { mergeRedemptionRouteStatus, type DirectObserverExecutionEvent, type Red
 import { REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE, resolveRedemptionStaticFields } from "./cost";
 import {
   maskUnboundRouteOutput,
-  readRedemptionBackstopLiveMetadata,
+  matchesRedemptionOutputs,
+  resolveRedemptionReserveEvidence,
   type RedemptionBackstopLiveMetadata,
 } from "./live-metadata";
 import {
@@ -189,8 +190,7 @@ export async function buildRedemptionBackstopEntry(
   const observerModel = config.capacityModel.kind === "executable-observer" ? config.capacityModel : null;
   const descriptor = observerModel ? getExecutableRedemptionObserver(observerModel.observerId) : null;
   if (observerModel && (!descriptor || descriptor.coinId !== stablecoinId || descriptor.sourceLane !== "direct" ||
-      observerModel.requiredOutputAssetKeys.length !== descriptor.outputAssetKeys.length ||
-      !observerModel.requiredOutputAssetKeys.every((key) => descriptor.outputAssetKeys.includes(key)))) {
+      !matchesRedemptionOutputs(observerModel.requiredOutputAssetKeys, descriptor.outputAssetKeys))) {
     throw new Error(`${stablecoinId} executable observer registry mismatch`);
   }
   const reserveSnapshotMetadata = observerModel
@@ -226,9 +226,9 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
-  let observedLiveMetadata = observerModel
-    ? readRedemptionBackstopLiveMetadata(stablecoinId, null, now)
-    : options.redemptionLiveMetadata ?? readRedemptionBackstopLiveMetadata(stablecoinId, reserveSnapshotMetadata, now);
+  const reserveEvidence = resolveRedemptionReserveEvidence(stablecoinId, reserveSnapshotMetadata, now,
+    observerModel ? undefined : options.reserveEvidence);
+  let observedLiveMetadata = reserveEvidence.live;
   if (directObservation) {
     observedLiveMetadata = {
       ...observedLiveMetadata,
@@ -245,12 +245,7 @@ export async function buildRedemptionBackstopEntry(
   const requiredOutputKeys = observerModel?.requiredOutputAssetKeys ?? (
     config.capacityModel.kind === "reserve-sync-metadata" ? config.capacityModel.requiredOutputAssetKeys : undefined
   );
-  const observedOutputKeys = observedLiveMetadata.outputAssetKeys;
-  const outputBound = !requiredOutputKeys || (
-    Array.isArray(observedOutputKeys) &&
-    observedOutputKeys.length === requiredOutputKeys.length &&
-    requiredOutputKeys.every((key) => observedOutputKeys.includes(key))
-  );
+  const outputBound = !requiredOutputKeys || matchesRedemptionOutputs(requiredOutputKeys, observedLiveMetadata.outputAssetKeys);
   // Non-reserve-sync routes with an unused-live-redemption-telemetry policy share
   // the unbound-output mask: drop capacity, live fees, valuation and favorable or
   // cohort status while keeping independently sourced adverse pause signals.
@@ -265,7 +260,7 @@ export async function buildRedemptionBackstopEntry(
   const capacity = await resolveRedemptionCapacity(db, stablecoinId, config.capacityModel, supplyUsd, now, {
     ...options,
     reserveSnapshotMetadata,
-    redemptionLiveMetadata: liveMetadata,
+    reserveEvidence,
     executableRedemptionObservation: directObservation,
     executableObserverValuation,
   });

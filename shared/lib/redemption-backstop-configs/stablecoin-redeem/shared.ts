@@ -1,6 +1,6 @@
+import { createRedemptionConfigBuilders } from "../factory";
 import {
   cloneRedemptionBackstopConfig,
-  documentedBoundSupplyFull,
   fixedFee,
   sourceRef,
   sourceRefFull,
@@ -15,11 +15,10 @@ import {
 
 /** Scaffold for the one-coin modules in this directory: applies the shared
  *  `stablecoinRedeemBase` defaults so each module only states its overrides. */
-export function defineStablecoinRedeemConfig(overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig { return { ...stablecoinRedeemBase, ...overrides }; }
-
-export function defineReviewedStablecoinRedeemConfig(reviewedAt: string, overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig {
-  return defineStablecoinRedeemConfig({ ...documentedBoundSupplyFull(reviewedAt), ...overrides });
-}
+export const {
+  define: defineStablecoinRedeemConfig,
+  reviewed: defineReviewedStablecoinRedeemConfig,
+} = createRedemptionConfigBuilders(stablecoinRedeemBase);
 
 type ReserveSyncFallback = Omit<
   Extract<RedemptionBackstopConfig["capacityModel"], { kind: "reserve-sync-metadata" }>,

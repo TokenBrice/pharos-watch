@@ -1,5 +1,5 @@
+import { observerFields, queueCapacity } from "./executable-redemption-observer-helpers";
 import { parseAbi } from "viem/utils";
-import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionObserverDescriptor, type ExecutableRedemptionReadClient } from "./executable-redemption-read-client";
 import type { EvmRpcOptions } from "../../evm-rpc";
 import type { ReserveObservationContext } from "../../reserve-observation/types";
@@ -27,9 +27,7 @@ const ABI = parseAbi([
   "function balanceOf(address) view returns (uint256)",
   "function redeemRequests(uint256) view returns (address,uint64,uint256)",
 ]);
-function field(label: string, contract: string, functionName: string, args?: readonly unknown[]) {
-  return abiObservation({ label, contract, abi: ABI, functionName, args });
-}
+const field = observerFields(ABI);
 export const observeMonetrixFundedQueue: ExecutableRedemptionObserverDescriptor["observe"] = async (blockNumber, blockTimestamp, rpcOptions, client, ctx, signal) => {
   const { values: s } = await readStateWithPlan("usdm-monetrix", "monetrix-queue-state", [
     field("usdc", VAULT, "usdc"), field("usdm", VAULT, "usdm"),
@@ -50,9 +48,9 @@ export const observeMonetrixFundedQueue: ExecutableRedemptionObserverDescriptor[
   const cooldown = s.cooldown as bigint;
   if (cooldown < 60n || cooldown > 30n * 86400n) throw new Error("Monetrix cooldown outside verified config bounds");
   return {
-    capacityRaw: 0n, capacityState: "unquantified", capacitySource: "monetrix-existing-obligations-diagnostic-only",
-    settlementBoundUnproven: true, underlyingDecimals: 6, capacityKind: "live-direct-bounded",
-    freshnessKind: "same-run-onchain", routeStatusSource: "onchain", routeStatus: s.paused ? "paused" : "open",
+    ...queueCapacity(!s.paused, "unquantified"),
+    capacitySource: "monetrix-existing-obligations-diagnostic-only",
+    underlyingDecimals: 6,
     routeStatusReason: s.paused ? "Holder request/claim lane paused" : "Request/claim open; pooled escrow requires operator replenishment and proves no new-holder completion bound",
     feeBps: null, holderEligibility: "any-holder", outputAssetKeys: ["usdc-circle"], blockNumber, sourceTimestamp: blockTimestamp,
     sourceUrls: ["https://doc.monetrix.xyz/guide/getting-started/redeem", "https://sourcify.dev/server/v2/contract/999/0x08f69c88c47ef1c5274fc11bfe350561252c77f2?fields=sources,abi,compilation", "https://hyperevmscan.io/address/0x17100f8cafd727550bb32e6f1496d463da6d978f#code"],
