@@ -139,7 +139,8 @@ try{
 if(!shared){
 if(k==="remote") f.git(f.t,"checkout","-qb","origin/main")
 if(k==="empty") f.git(f.t,"config","diff.autoRefreshIndex","true")
-f.save()
+// Only these two cases change repository identity before review.
+if(k==="remote"||k==="empty") f.save();else f.fastSave()
 }
 if(k==="remote"){
 const ref="refs/remotes/origin/main"

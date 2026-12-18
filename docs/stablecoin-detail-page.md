@@ -7,6 +7,8 @@ Route contract for `/stablecoin/[id]/`, the central per-asset analytics surface.
 
 ## Route Shape
 
+See also [Profile FAQ and structured data](#profile-faq-and-structured-data), [Inactive-profile JavaScript split spike](#inactive-profile-javascript-split-spike), [Metadata](#metadata), [Pre-launch detail variant](#pre-launch-detail-variant).
+
 - **Client entrypoint / compositor:** `src/app/stablecoin/[id]/client.tsx` delegates to `src/app/stablecoin/[id]/detail-content.tsx`, which composes the adjacent section-group modules under the same route
 - **Yield workbench.** `src/app/yield/coin/page.tsx` hosts the shared per-coin workbench at `/yield/coin/?id=<id>`.
 - **Primary hook:** `src/hooks/use-stablecoin-detail-view-model.ts`
@@ -47,6 +49,8 @@ Frozen archived-row projection lives in `src/lib/frozen-snapshot-live-summary.ts
 - adds a USDC-specific March 2023 depeg answer to that FAQ and its matching JSON-LD; the static Answer First fallback also links to the existing event timeline and SVB case study, without changing the hydrated hero's case-study link or creating a new route
 - emits N-level `BreadcrumbJsonLd` plus a Dataset JSON-LD payload for active assets
 
+## Profile FAQ and structured data
+
 Reviewed historical questions in `STABLECOIN_HISTORICAL_CONTEXT` distinguish individual trades from sampled prices. The hyUSD December 2026 timeline and curated annotation do not create a confirmed event in the depeg ledger.
 
 Rated safety FAQ answers open with one dated sentence ("As of {Mon D, YYYY}, Pharos grades {SYM} {grade} ({score}/100) on its Safety Score.") built from the release's `scores-latest` mirror and `PUBLIC_DATASET_CURRENT_DATE`, so both visible prose and FAQPage JSON-LD remain dated assessments even when the live grade changes. The mirror carries no pillar breakdown, so the second sentence names the most specific build-time fact instead: recorded freeze controls and current reviewed redemption eligibility, falling back to the backing classification. Unrated coins say no grade was published and make no safety call. The interactive Safety Score stays independent and supplies the current risk read; archive and inactive answers retain their lifecycle-specific wording.
@@ -77,7 +81,7 @@ Static HTML and Markdown overviews with supported live claim placeholders are wi
 
 Server-rendered profile supply facts are intentionally omitted (documented no-go): `usde-ethena` sits with ~19.6 KiB headroom under the 895,000 B `representativeDetailHtmlBytes` build-size ceiling (`scripts/maintenance/report-build-size.mjs`), while supply hydrates client-side and dated supply snapshots remain published on `/stablecoins/` and the `top-stablecoins` dataset.
 
-### Inactive-profile JavaScript split spike
+## Inactive-profile JavaScript split spike
 
 The 2026-12-03 spike wrapped the detail client in an SSR-enabled `next/dynamic` client entrypoint. Both Next.js 16.4.5 webpack builds used the same retained release inputs (`1fffa1ccae12`) and gate-scoped critical CSS. The requested `jpysc-startale` and `ust-terra` profile URLs were absent. The export contains delisted `jpysc-sbi-startale`, frozen `mim-abracadabra` and pre-launch `eur-qivalis`.
 
@@ -99,7 +103,7 @@ Local browser medians come from three cold runs per build and profile. Lighthous
 
 The split was abandoned. JPYSC saved 46.7% raw and 41.1% gzip, short of the majority-reduction gate. USDT missed the no-regression gate with a 16 ms increase in median lab INP. SSR preloads kept the dossier chunks eager on USDT and MIM. Counting only script tags would have reported 530,761 B gzip for spike USDT, missing 389,607 B of preloaded chunks. Total export JavaScript grew from 15,764,218 B to 15,947,116 B and exceeded the 15,800,000 B ceiling. The preload-aware measurement and a dedicated delisted-profile budget remain in the [Pages size gate](./testing.md#performance-guardrails).
 
-### Metadata
+## Metadata
 
 `buildStablecoinDetailMetadata()` (`src/lib/page-metadata.ts`) owns every profile `<title>` and meta description. Titles keep a 51-character core so the full title with the root ` | Pharos` suffix fits about 60 characters; frozen archives keep their earlier 61-character core. Descriptions are composed from whole sentences with `composeDescription()` at 180 characters or fewer and never end in "…".
 
@@ -123,7 +127,7 @@ The shared `/yield/coin/?id=<id>` route is `noindex, follow` and loads the selec
 
 The yield workbench loads optional per-coin metadata independently of rankings. A failed metadata import keeps the generic lifecycle fallback and available workbench; late results after effect cleanup are ignored.
 
-### Pre-launch detail variant
+## Pre-launch detail variant
 
 `PreLaunchDetail` (`src/components/upcoming/pre-launch-detail.tsx`) is the server-rendered variant for tracked assets whose metadata status is still `pre-launch`. It is a deliberate variant of the live dossier, not a separate page style, and shows registry facts only: no market figure, no invented date.
 

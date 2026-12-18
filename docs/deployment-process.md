@@ -146,6 +146,8 @@ The [KYC observation admission contract](./runbooks/blacklist-sync.md#kyc-balanc
 
 ## CI Deploy Sequence
 
+See also [Reference and supply rollout](#reference-and-supply-rollout), [Exact Pages artifact](#exact-pages-artifact), [Independent production monitors](#independent-production-monitors).
+
 Daily dataset release selection uses the previous completed UTC date. Before repointing latest, require current Safety publication admission and retain the existing rollback for a failed admission.
 
 Workflow YAML owns job wiring; this section owns the production safety ordering. [Testing: CI Pipeline](./testing.md#ci-pipeline) owns PR/nightly/weekly validation and trusted retained-data Pages replay. `PHAROS_PAGES_REPLAY` is forbidden in production deploy/rebuild and local release rehearsal: only the validated PR replay lane may relax mirror wall-clock age.
@@ -167,7 +169,7 @@ The Kraken Spot WebSocket v2 snapshot path from v6.87–v6.89 (enabled and disab
 
 After deploying Pricing v6.92, inspect the first completed `sync-stablecoins` run and subsequent depeg canary generation: confirm the `api.kraken.com/0/public/Depth` diagnostic's candidate/resolved/stale counts, verify that Coinbase `/book?level=1` 429s clear under the `500ms` (`<= 2 req/s`) pacer across all eight Coinbase products (including `EURC-USDC` and `TGBP-USDC`), compare per-asset published `priceObservedAtMode` (`upstream` vs `local_fetch`) and actionable `invalid-reference` census counts against the pre-deploy baseline, and confirm `sync-stablecoins` slot latency remains inside the existing eight-minute deadline (prior baseline 49–164 s, mean ~105 s).
 
-### Reference and supply rollout
+## Reference and supply rollout
 
 Apply all pending D1 migrations through [0318_supply_history_guard_legacy_snapshot.sql](../worker/migrations/0318_supply_history_guard_legacy_snapshot.sql). Before activating either Worker, verify the ledger also includes [0315_mint_burn_rollback_protection.sql](../worker/migrations/0315_mint_burn_rollback_protection.sql), [0316_supply_history_guard_native_unavailable.sql](../worker/migrations/0316_supply_history_guard_native_unavailable.sql), and [0317_depeg_pending_closure_rollback_guard.sql](../worker/migrations/0317_depeg_pending_closure_rollback_guard.sql). Activate and verify the heavy Worker, activate and verify the public Worker, then release Pages. Keep the additive D1 schema in place.
 
@@ -213,7 +215,7 @@ The following behavior applies with either switch setting.
 | DEWS mint/burn flow | Legacy intervals use the existing flow score. Intervals under the new writer require epoch proof. An empty 0312 history permits the legacy calculation. |
 | Telegram recoveries and receipts | Legacy USD recovery classifications remain alertable. Dispatch retries a withheld recovery while the coin has no active replacement. A verified replacement opens under its own event ID and later worsening alerts use that ID. Reopening duration requires an admitted recovery clock. Terminal 0313 receipts retain the plan payload for roll-up deduplication. |
 
-### Exact Pages artifact
+## Exact Pages artifact
 
 Production releases (`pages-release.yml`) and the PR `Pages artifact` lane set `PHAROS_OG_EVERGREEN_MAP_ONLY=1` so `out/` stays R2-first without `public/og/v2/`; before Pages activation the publisher renders and uploads only absent identities in memory (PRs touching OG render inputs also run a separate temp-dir full render check outside `out/`). Local `npm run build` retains default `public/og/v2/` rendering for offline static preview. The preview map is a derived server-only output, not a replay input or client build-ID dependency.
 
@@ -236,7 +238,7 @@ The digest artifact keeps every weekly recap and the latest 30 dailies as standa
 
 The yield artifact serves one `noindex` workbench shell at `/yield/coin/`. Pages assets smoke checks the shell for ranking IDs and canary coins. A legacy workbench probe should preserve `sources` through the redirect and mount the workbench for the requested coin.
 
-### Independent production monitors
+## Independent production monitors
 
 Read-only monitors do not enter production-mutation concurrency or replace acceptance. [Production Canaries](../.github/workflows/production-canaries.yml) owns authenticated API/OG, Pages assets and HTTPS transport checks; [Worker Memory Monitor](../.github/workflows/worker-memory-monitor.yml) owns sampled memory, independently filtered kills and the capacity-headroom verdict, whose attribution belongs to [memory triage](./runbooks/cron-slot-abandonment.md#first-checks). Scheduled delivery is best effort, not continuous/hourly observation proof. [Dependency scenarios](./runbooks/dependency-network.md#offline-scenario-workflow) independently publishes modeled artifacts without deploying code or adding cron work. Workflow failures use the [incident runbook](./runbooks/workflow-incidents.md).
 

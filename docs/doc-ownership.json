@@ -250,7 +250,7 @@
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "active-price-coverage-health"},
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "native-hive-order-book"},
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "primary-collection-bookkeeping"},
-        {"path": "docs/process/supply-snapshot-appendix.md", "anchor": "supply-snapshot--review-evidence-appendix"},
+        {"path": "docs/process/supply-snapshot-appendix.md", "anchor": "using-supply-review-evidence"},
         { "path": "docs/runbooks/stablecoins-cache.md", "runbook": { "label": "Stablecoin cache or publication failure", "kind": "symptom" } }
       ],
       "checks": ["npm run audit:pricing-providers", "npx vitest run worker/src/lib"],
@@ -1348,7 +1348,7 @@
         {"path": "docs/process/safety-score-curation-expiry-sweep.md", "anchor": "1-capture-the-current-production-input"},
         "docs/process/safety-score-v9-readiness.md",
         "docs/process/shock-coverage-refresh.md",
-        {"path": "docs/process/report-cards-evidence-log.md", "anchor": "safety-score-review-evidence-log"},
+        {"path": "docs/process/report-cards-evidence-log.md", "anchor": "reading-historical-reviews"},
         {"path": "docs/process/report-cards-evidence-log.md", "anchor": "dependency-rulings"}
       ],
       "checks": ["npm run audit:mint-authority-review", "npx vitest run shared/lib/safety-score-v9 worker/src/lib"],
@@ -1589,6 +1589,13 @@
         { "path": "docs/scripts.md", "anchor": "pr-and-release-gates" }
       ],
       "reading": [
+        {
+          "sources": [".github/workflows/pull-request-checks.yml", ".github/actions/setup-workspace/action.yml"],
+          "local": [
+            { "path": "docs/testing.md", "anchor": "pr-outcomes-and-transport" },
+            { "path": "docs/testing.md", "anchor": "pr-pages-artifact-validation" }
+          ]
+        },
         {
           "sources": [".ci/test-corpus-budget.json"],
           "local": [{ "path": "docs/testing.md", "anchor": "test-corpus-budget" }]

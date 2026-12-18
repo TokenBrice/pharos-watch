@@ -10,7 +10,17 @@ import { ReportCardsV9AcceptedResponseSchema } from "@shared/types/report-cards-
 import { SafetyScoreV9ResolvedCurrentCardSchema } from "@shared/types/safety-score-v9-public";
 import { makeWorkerReportCardsV9Response, makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
 import { handleSnapshotCoin, handleSnapshotDay, handleSnapshotsIndex } from "../snapshot";
-import historicalSnapshot from "./fixtures/snapshot-2026-10-07-v10.09.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { WitnessHistoricalReportCardsV9ResponseSchema } from "@shared/types/report-cards-v9";
+
+type WitnessReport = ReturnType<typeof WitnessHistoricalReportCardsV9ResponseSchema.parse>;
+const historicalSnapshot = readGzipJsonFixture<{
+  snapshotDate: string;
+  generatedAt: number;
+  methodologyVersions: { reportCard: string };
+  safetyScoreIdentity: WitnessReport["safetyScoreIdentity"];
+  reportCards: Omit<WitnessReport, "schemaVersion"> & { schemaVersion: number };
+}>(new URL("./fixtures/snapshot-2026-10-07-v10.09.json.gz", import.meta.url));
 
 type HistoricalSnapshotRow = {
   payload_gz: Uint8Array;
@@ -53,19 +63,23 @@ function setMethodology(envelope: typeof historicalSnapshot, version: string) {
   envelope.reportCards.methodology.version = version;
 }
 
+function recountEvidence(card: WitnessReport["cards"][number]) {
+  const evidence = card.scoreTrace.evidenceResponsibility;
+  for (const summary of evidence.summaries) {
+    const facts = evidence.facts.filter(fact => fact[3] === summary.responsibility);
+    Object.assign(summary, countV9EvidenceObligations(facts, fact => fact[2] as number | null,
+      fact => fact[6] as number[], fact => fact[4] as boolean));
+  }
+}
+
 /** Modeled 10.28 archive: retain recorded inline controls, add distinct fixture-only typed route IDs. */
 function historicalTypedSnapshot() {
   const envelope = structuredClone(historicalSnapshot);
   setMethodology(envelope, "10.28");
   envelope.reportCards.schemaVersion = 8;
   for (const card of envelope.reportCards.cards) {
-    const evidence = card.scoreTrace.evidenceResponsibility;
-    for (const summary of evidence.summaries) {
-      const facts = evidence.facts.filter(fact => fact[3] === summary.responsibility);
-      Object.assign(summary, countV9EvidenceObligations(facts, fact => fact[2] as number | null,
-        fact => fact[6] as number[], fact => fact[4] as boolean));
-    }
-    const exit = card.breakdowns.exit;
+    recountEvidence(card);
+    const exit = card.breakdowns!.exit;
     for (const [index, route] of [exit.primaryRoute, ...exit.alternatives].entries()) {
       if (route !== null) Object.assign(route, {
         routeId: `fixture:archive:${card.id}:route:${index}`, lane: route.routeFamily === "dex-amm" ? "dex" : "redemption",
@@ -81,8 +95,7 @@ function historicalResolvedSnapshot(version = "10.30") {
   // Report8 archives predate both the block and the report9-only reason key.
   const { openEvidence: _liveBlock, openEvidenceUnavailableReason: _liveReason, ...report } =
     structuredClone(makeWorkerReportCardsV9Response());
-  // The imported JSON fixture infers literal archive types; the archive row is
-  // re-parsed at request time, so this modeled payload is a fixture shape only.
+  // The request handler reparses the modeled archive row.
   envelope.reportCards = {
     ...report,
     schemaVersion: 8,
@@ -132,15 +145,7 @@ describe("historical snapshot recorded safety contracts", () => {
   it("dispatches 10.10/report7 to distinct-obligation accounting with legacy routes", async () => {
     const envelope = structuredClone(historicalSnapshot);
     setMethodology(envelope, "10.10");
-    for (const card of envelope.reportCards.cards) {
-      const evidence = card.scoreTrace.evidenceResponsibility;
-      for (const summary of evidence.summaries) {
-        const facts = evidence.facts.filter((fact) => fact[3] === summary.responsibility);
-        const counts = countV9EvidenceObligations(facts, (fact) => fact[2] as number | null,
-          (fact) => fact[6] as number[], (fact) => fact[4] as boolean);
-        Object.assign(summary, counts);
-      }
-    }
+    envelope.reportCards.cards.forEach(recountEvidence);
     const { row } = snapshotRow(envelope);
     expect((await handleSnapshotDay(database(row), envelope.snapshotDate)).status).toBe(200);
   });
@@ -148,7 +153,7 @@ describe("historical snapshot recorded safety contracts", () => {
   it("serves a modeled 10.28/report8 archive with inline control details without rewriting bytes or identity", async () => {
     const envelope = historicalTypedSnapshot();
     expect(envelope.reportCards.cards.some(card =>
-      card.breakdowns.control.components.some(component => component.controlDetails.length > 0))).toBe(true);
+      card.breakdowns!.control.components.some(component => "controlDetails" in component && component.controlDetails && component.controlDetails.length > 0))).toBe(true);
     expect(HistoricalTypedReportCardsV9ResponseSchema.safeParse(envelope.reportCards).success).toBe(true);
     expect(ReportCardsV9ResponseSchema.safeParse(envelope.reportCards).success).toBe(false);
     const { row, payload } = snapshotRow(envelope);
@@ -337,7 +342,7 @@ describe("historical snapshot recorded safety contracts", () => {
     expect((await handleSnapshotDay(database(row), envelope.snapshotDate)).status).toBe(500);
 
     const badScore = structuredClone(historicalSnapshot);
-    badScore.reportCards.cards[0].score += 10;
+    badScore.reportCards.cards[0].score = badScore.reportCards.cards[0].score! + 10;
     const corrupt = snapshotRow(badScore);
     expect((await handleSnapshotDay(database(corrupt.row), badScore.snapshotDate)).status).toBe(500);
   });
@@ -349,8 +354,8 @@ describe("historical snapshot recorded safety contracts", () => {
       if (card.scoreTrace.wrapperParentLimit === null) throw new Error("Historical wrapper fixture is required");
       card.scoreTrace.wrapperParentLimit.localRiskDiscount += 1;
     } else {
-      if (card.breakdowns.exit.primaryRoute === null) throw new Error("Historical route fixture is required");
-      card.breakdowns.exit.primaryRoute.eligibilityMultiplier = 0;
+      if (card.breakdowns!.exit.primaryRoute === null) throw new Error("Historical route fixture is required");
+      card.breakdowns!.exit.primaryRoute.eligibilityMultiplier = 0;
     }
     const { row } = snapshotRow(envelope);
     expect((await handleSnapshotDay(database(row), envelope.snapshotDate)).status).toBe(500);

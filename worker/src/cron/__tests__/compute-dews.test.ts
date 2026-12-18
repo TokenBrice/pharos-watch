@@ -111,7 +111,7 @@ function staleDexRow(nowSec: number) {
 
 function seededStressDb(ids: string[]) {
   const fixture = sqliteFixtures.open();
-  const priorTime = Math.floor(Date.now() / 1000) - 86400;
+  const priorTime = nowSeconds() - 86400;
   for (const table of ["stress_signals", "stress_signal_history"]) {
     const clock = table === "stress_signals" ? "computed_at" : "snapshot_date";
     const insert = fixture.sqlite.prepare(`INSERT INTO ${table}
@@ -133,6 +133,9 @@ function seededStressDb(ids: string[]) {
 /** Answers every `getCache` read from its key alone. */
 const onCacheRead = (read: (key: Parameters<typeof getCache>[1]) => ReturnType<typeof getCache>) =>
   vi.mocked(getCache).mockImplementation(async (_db, key) => read(key));
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+const runMetadata = (result: Awaited<ReturnType<typeof computeAndStoreDEWS>>) => JSON.parse(result.metadata ?? "{}");
 
 describe("computeAndStoreDEWS", () => {
   beforeEach(() => {
@@ -159,12 +162,12 @@ describe("computeAndStoreDEWS", () => {
     ["future", 61, "future-timestamp"],
     ["missing", null, "missing-sample"],
   ] as const)("publishes DEWS without the amplifier for inadmissible PSI %s", async (_label, offset, reason) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const storedAt = offset == null ? null : nowSec + offset;
     const result = await computeAndStoreDEWS(makeDb([], {
       psiSample: storedAt == null ? null : { score: 0, stored_at: storedAt },
     }));
-    const metadata = JSON.parse(result.metadata ?? "{}");
+    const metadata = runMetadata(result);
     expect(metadata.dependencies.psi).toMatchObject({
       updatedAt: storedAt, freshnessBudgetSec: 3600, reason,
     });
@@ -181,7 +184,7 @@ describe("computeAndStoreDEWS", () => {
     ["future clock", 61, "future-timestamp"],
     ["invalid clock", Number.POSITIVE_INFINITY, "invalid-timestamp"],
   ] as const)("admits the stablecoins generation freshness for %s", async (_label, offset, reason) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const updatedAt = offset === null ? null : nowSec + offset;
     onCacheRead(async (key) => {
       if (key !== "stablecoins") return null;
@@ -189,7 +192,7 @@ describe("computeAndStoreDEWS", () => {
     });
     const sqlSeen: string[] = [];
     const result = await computeAndStoreDEWS(makeDb(sqlSeen));
-    const metadata = JSON.parse(result.metadata ?? "{}");
+    const metadata = runMetadata(result);
     expect(metadata.dependencies.stablecoins).toEqual({
       generationId: updatedAt !== null && Number.isFinite(updatedAt) ? `stablecoins:${updatedAt}` : null,
       updatedAt: updatedAt !== null && Number.isFinite(updatedAt) ? updatedAt : null,
@@ -215,7 +218,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("retains the accepted DEWS pointer and buffered rows when stablecoins are stale", async () => {
     const { sqlite, db } = sqliteFixtures.open();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const acceptedAt = nowSec - 1800;
     const pointer = JSON.stringify({
       updatedAt: acceptedAt, source: "compute-dews", publishStatus: "published",
@@ -314,12 +317,12 @@ describe("computeAndStoreDEWS", () => {
           ],
           fxFallbackRates: { peggedEUR: 1.08 },
         }),
-        updatedAt: Math.floor(Date.now() / 1000),
+        updatedAt: nowSeconds(),
       } as never;
     });
 
     const result = await computeAndStoreDEWS(makeDb([]));
-    const metadata = JSON.parse(result.metadata ?? "{}") as { sourceCoverage: Record<string, number> };
+    const metadata = runMetadata(result) as { sourceCoverage: Record<string, number> };
     const derivePegRateCalls = vi.mocked(derivePegRates).mock.calls;
     const pegAssets = derivePegRateCalls[derivePegRateCalls.length - 1]?.[0] ?? [];
 
@@ -336,8 +339,8 @@ describe("computeAndStoreDEWS", () => {
     expect(result.status).toBeUndefined();
     expect(result.itemCount).toBe(1);
     expect(writeFreshnessSentinel).toHaveBeenCalledTimes(1);
-    expect(writeFreshnessSentinel).toHaveBeenCalledWith(expect.anything(), "dews", Math.floor(Date.now() / 1000), `dews:${Math.floor(Date.now() / 1000)}`, undefined);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    expect(writeFreshnessSentinel).toHaveBeenCalledWith(expect.anything(), "dews", nowSeconds(), `dews:${nowSeconds()}`, undefined);
+    const metadata = runMetadata(result) as {
       d1Cost?: { rowsWritten: number; coverage: string; reasons: string[] };
       freshnessSentinelPublished: boolean;
       publicationPointerWritten: boolean;
@@ -347,7 +350,7 @@ describe("computeAndStoreDEWS", () => {
     };
     expect(metadata.freshnessSentinelPublished).toBe(true);
     expect(metadata.publicationPointerWritten).toBe(true);
-    expect(metadata.publishedGeneration).toBe(Math.floor(Date.now() / 1000));
+    expect(metadata.publishedGeneration).toBe(nowSeconds());
     expect(metadata.currentGenerationRows).toBe(1);
     expect(metadata.latestGenerationRows).toBe(1);
     expect(metadata.d1Cost?.reasons).toContain("outer-cron-lifecycle-excluded");
@@ -362,9 +365,9 @@ describe("computeAndStoreDEWS", () => {
 
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe("degraded");
-    expect(JSON.parse(result.metadata ?? "{}").reason).toBe("dews-no-publishable-assets");
+    expect(runMetadata(result).reason).toBe("dews-no-publishable-assets");
     expect(writeFreshnessSentinel).not.toHaveBeenCalled();
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       rowsWritten: number;
       freshnessSentinelPublished: boolean;
     };
@@ -382,7 +385,7 @@ describe("computeAndStoreDEWS", () => {
   });
 
   it("preserves explicit zero supply-history anchors for DEWS scoring", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSeconds();
     onCacheRead(async (key) => {
       if (key === "dews:bootstrap-complete") return null;
       return dewsCache([dewsCoin({
@@ -425,7 +428,7 @@ describe("computeAndStoreDEWS", () => {
       if (key === "dews:bootstrap-complete") return null;
       return dewsCache([dewsCoin({
         id, pegType: id === "usdt-tether" ? "peggedUSD" : "peggedEUR", circulatingNative: 90_000_000,
-        supplyObservedAt: hasClock ? Math.floor(Date.now() / 1000) : undefined,
+        supplyObservedAt: hasClock ? nowSeconds() : undefined,
       })]) as never;
     });
     const sqlSeen: string[] = [];
@@ -440,7 +443,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("withholds EURC carry velocity while publishing the dated USD comparison", async () => {
     const id = "eurc-circle";
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSeconds();
     const day = 86_400;
     const baseline = makeChainBaseline("base", 100_000_000, now - day);
     // The same 1B EURC was worth $1.1B at the weekly close.
@@ -470,7 +473,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("keeps a mature mint/burn baseline when a fresh 24h row is quiet", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
       mintBurn24hRows: [
         {
@@ -514,7 +517,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("withholds an old eventful baseline outside the published scope without a freshness failure", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
       mintBurnProofAvailable: false,
       mintBurn30dRows: [
@@ -542,7 +545,7 @@ describe("computeAndStoreDEWS", () => {
         sourceAges: expect.objectContaining({ mintBurn: null }),
       }),
     );
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       sourceFailures: Array<{ source: string }>;
       sourceCoverage: Record<string, number>;
     };
@@ -563,7 +566,7 @@ describe("computeAndStoreDEWS", () => {
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(1);
     expect(writeFreshnessSentinel).not.toHaveBeenCalled();
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       freshnessSentinelPublished: boolean;
       publicationPointerWritten: boolean;
       publishedGeneration: number | null;
@@ -575,14 +578,14 @@ describe("computeAndStoreDEWS", () => {
     expect(metadata.degradedSources).toEqual(["dex-liquidity"]);
     expect(sqlSeen.some((sql) => sql.includes("pharos:dews:publication-row-insert"))).toBe(false);
     expect(sqlSeen.some((sql) => sql.includes("pharos:dews:publication-generation-withheld"))).toBe(true);
-    expect(JSON.parse(result.metadata ?? "{}").sourceFailures).toContainEqual(
+    expect(runMetadata(result).sourceFailures).toContainEqual(
       expect.objectContaining({ source: "dex-liquidity" }),
     );
   });
 
   it("quarantines malformed previous stress signals while publishing a healthy peer", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     onCacheRead(async (key) => {
       if (key === "dews:bootstrap-complete") return null;
       if (key === "dews:published-generation") return {
@@ -608,12 +611,12 @@ describe("computeAndStoreDEWS", () => {
     expect(result.itemCount).toBe(1);
     expect(computeDEWS).toHaveBeenCalledTimes(1);
     expect(writeFreshnessSentinel).toHaveBeenCalled();
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(runMetadata(result)).toMatchObject({
       quarantinedStablecoinIds: ["usdt-tether"],
       publicationPointerWritten: true,
       quality: { reasons: ["dews-asset-inputs-quarantined"] },
     });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       fallbackMode: string | null;
       malformedCoreInputRows: number;
       malformedPersistedInputs: Array<{ source: string; stablecoinId: string; context: string }>;
@@ -639,7 +642,7 @@ describe("computeAndStoreDEWS", () => {
     expect(result.itemCount).toBe(0);
     expect(computeDEWS).not.toHaveBeenCalled();
     expect(writeFreshnessSentinel).not.toHaveBeenCalled();
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(runMetadata(result)).toMatchObject({
       reason: "dews-no-publishable-assets",
       quarantinedStablecoinIds: ["usdt-tether"],
       publicationPointerWritten: false,
@@ -666,7 +669,7 @@ describe("computeAndStoreDEWS", () => {
   });
 
   it("degrades only the asset's worst-pool component for unreadable top-pool detail, without a cohort hold", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const dexRow = { weighted_balance_ratio: 0.5, avg_pool_stress: 50, liquidity_score: 80, total_tvl_usd: 5_000_000, updated_at: nowSec };
     const run = async (topPoolsJson: string) => {
       vi.mocked(computeDEWS).mockClear();
@@ -843,7 +846,7 @@ describe("computeAndStoreDEWS", () => {
     [2 * CRON_INTERVALS["sync-yield-data"], false],
     [DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC + 1, true],
   ])("holds the cohort only once rankings exceed the last-good retention budget (age %s s)", async (ageSec, stale) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const producerBudgetSec = CRON_INTERVALS["sync-yield-data"]
       + resolveCronTimeoutBudget("sync-yield-data").configuredTimeoutMs / 1000;
     const db = makeDb([], {
@@ -853,7 +856,7 @@ describe("computeAndStoreDEWS", () => {
 
     const result = await computeAndStoreDEWS(db);
 
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       reason: string;
       sourceFailures: Array<{ source: string; reason: string }>;
       dependencies: { yieldRankings: { generationId: string | null; ageSeconds: number | null; reason: string | null } };
@@ -883,12 +886,12 @@ describe("computeAndStoreDEWS", () => {
     [86400, "future-timestamp"],
     [Number.POSITIVE_INFINITY, "invalid-timestamp"],
   ] as const)("withholds the cohort for inadmissible yield generation offset %s", async (offset, reason) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const result = await computeAndStoreDEWS(makeDb([], {
       yieldRankingsPayload: { rankings: [{ id: "usdt-tether", sourceRisk: { rewardShare: 0.9 } }] },
       yieldRankingsUpdatedAt: nowSec + offset,
     }));
-    const metadata = JSON.parse(result.metadata ?? "{}");
+    const metadata = runMetadata(result);
     expect(metadata.publicationPointerWritten).toBe(reason == null);
     expect(metadata.freshnessSentinelPublished).toBe(reason == null);
     expect(metadata.reason).toBe(reason == null ? "dews-generation-published" : "dews-cohort-dependency-unavailable");
@@ -912,7 +915,7 @@ describe("computeAndStoreDEWS", () => {
             usdtSupplyHistory(),
           ],
         }),
-        updatedAt: Math.floor(Date.now() / 1000),
+        updatedAt: nowSeconds(),
       } as never;
     });
     const sqlSeen: string[] = [];
@@ -921,7 +924,7 @@ describe("computeAndStoreDEWS", () => {
     const result = await computeAndStoreDEWS(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       sourceFailures: Array<{ source: string }>;
     };
     expect(metadata.sourceFailures.map((failure) => failure.source)).toContain("dex-prices");
@@ -932,7 +935,7 @@ describe("computeAndStoreDEWS", () => {
     ["ignores fresh dex price rows that do not satisfy the live depeg trust floor", 60, 250_000],
   ] as const)("%s", async (_label, age, source_total_tvl) => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const dexPriceRows = [{
       stablecoin_id: "usdt-tether", dex_price_usd: 0.97, source_total_tvl, updated_at: nowSec - age,
       price_sources_json: JSON.stringify([{ aggregateObservedAt: nowSec - 60 }]),
@@ -946,7 +949,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("does not feed stale per-coin dex_liquidity rows into DEWS pool or liquidity inputs", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
       dexLiqRows: [staleDexRow(nowSec)],
       dexPublicationLatest: {
@@ -979,7 +982,7 @@ describe("computeAndStoreDEWS", () => {
         staleFlags: expect.objectContaining({ dexLiquidity: true }),
       }),
     );
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(runMetadata(result)).toMatchObject({
       sourceCoverage: { dexLiquidityStaleRows: 1, dexLiquidityFreshRows: 0 },
       dependencies: {
         dexLiquidity: {
@@ -995,7 +998,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("keeps stale dex_liquidity failures visible when publication diagnostics fail", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
       failDexPublicationDiagnostics: true,
       dexLiqRows: [staleDexRow(nowSec)],
@@ -1004,7 +1007,7 @@ describe("computeAndStoreDEWS", () => {
     const result = await computeAndStoreDEWS(db);
 
     expect(result.status).toBe("degraded");
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(runMetadata(result)).toMatchObject({
       sourceFailures: expect.arrayContaining([expect.objectContaining({ source: "dex-liquidity-freshness" })]),
       sourceCoverage: { dexLiquidityStaleRows: 1, dexLiquidityFreshRows: 0 },
       dependencies: {
@@ -1019,7 +1022,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("does not smooth with stale previous stress-signal rows", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     onCacheRead(async (key) => {
       if (key === "dews:bootstrap-complete") return null;
       if (key === "dews:published-generation") return {
@@ -1055,7 +1058,7 @@ describe("computeAndStoreDEWS", () => {
         staleFlags: expect.objectContaining({ previousSignals: true }),
       }),
     );
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       sourceCoverage: Record<string, number>;
     };
     expect(metadata.sourceCoverage.previousStressSignalsStaleRows).toBe(1);
@@ -1099,7 +1102,7 @@ describe("computeAndStoreDEWS", () => {
 
   it("leaves complete 30-day mint/burn baselines unchanged", async () => {
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
       mintBurn24hRows: [
         {
@@ -1141,7 +1144,7 @@ describe("computeAndStoreDEWS", () => {
     { source: "fx" as const, available: true, reference: 1.08, reason: null },
     { source: null, available: false, reference: 0, reason: "peg-reference-missing" },
   ])("uses the selected $source reference for non-USD divergence", async ({ source, available, reference, reason }) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const observation = { pegKey: "peggedEUR", usdPerUnit: 1.08, source: "openExchangeRates",
       cadence: "intraday", observedAtSec: nowSec - 60 };
     const generation = `stablecoins:${nowSec}`;
@@ -1230,11 +1233,11 @@ describe("computeAndStoreDEWS", () => {
             },
           ],
         }),
-        updatedAt: Math.floor(Date.now() / 1000),
+        updatedAt: nowSeconds(),
       } as never;
     });
     const sqlSeen: string[] = [];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSeconds();
     const db = makeDb(sqlSeen, {
       blacklistRows: [
         {
@@ -1336,7 +1339,7 @@ describe("computeAndStoreDEWS", () => {
             },
           ],
         }),
-        updatedAt: Math.floor(Date.now() / 1000),
+        updatedAt: nowSeconds(),
       } as never;
     });
     const { db, sqlite, priorTime } = seededStressDb(["usdt-tether", "pyusd-paypal"]);
@@ -1351,7 +1354,7 @@ describe("computeAndStoreDEWS", () => {
       .toEqual([{ stablecoin_id: "usdt-tether" }]);
     expect(sqlite.prepare("SELECT score FROM stress_signal_history WHERE stablecoin_id = ? AND snapshot_date = ?")
       .all("pyusd-paypal", priorTime)).toEqual([{ score: 22 }]);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       rowsRetiredCurrent: number;
       rowsSkippedNoCurrentSupply: number;
       sourceCoverage: Record<string, number>;
@@ -1379,7 +1382,7 @@ describe("computeAndStoreDEWS", () => {
             },
           ],
         }),
-        updatedAt: Math.floor(Date.now() / 1000),
+        updatedAt: nowSeconds(),
       } as never;
     });
     const { db, sqlite } = seededStressDb(["usdt-tether", "pyusd-paypal"]);
@@ -1392,7 +1395,7 @@ describe("computeAndStoreDEWS", () => {
     // its current row survives instead of being permanently deleted.
     expect(sqlite.prepare("SELECT DISTINCT stablecoin_id FROM stress_signals ORDER BY stablecoin_id").all())
       .toEqual([{ stablecoin_id: "pyusd-paypal" }, { stablecoin_id: "usdt-tether" }]);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = runMetadata(result) as {
       rowsRetiredCurrent: number;
       rowsSkippedNoCurrentSupply: number;
     };
