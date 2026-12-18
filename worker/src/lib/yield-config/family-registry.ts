@@ -1,3 +1,4 @@
+import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
 import {
@@ -21,6 +22,24 @@ export const AAVE_V3_PINNED_RESERVES = [
   { stablecoinId: "usdt-tether", chain: "arbitrum", assetAddress: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9" },
   { stablecoinId: "usdc-circle", chain: "base", assetAddress: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" },
 ] as const;
+
+// https://docs.somnia.network/settlement/somnialend/deployed-contracts
+// Pool, receipt and underlying reconciled at finalized block 494655330.
+export const SOMNIALEND_RESERVE = {
+  stablecoinId: "usdso-somnia",
+  chain: "somnia",
+  symbol: "USDso",
+  assetAddress: "0x00000022da000002656c64d9ea6011ea952d008a",
+  assetDecimals: 18,
+  venue: {
+    venueProtocol: "somnialend",
+    sourceKeyPrefix: "somnialend-onchain:",
+    projectLabel: "SomniaLend",
+    poolAddress: "0xec6758e6324c167db39b6908036240460a2b0168",
+    aToken: "0x3a587605c9805d2306bf8093f71863de5aea3e86",
+    rpcUrl: SUPPLY_RPC_DEFAULTS.somnia.rpcUrl,
+  },
+} as const;
 
 interface SupplementalFamilyCapabilities {
   runner: "rate-limited" | "simple" | "rpc";
@@ -84,6 +103,7 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
     staleThresholdSec: SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000,
     routes: [
       { prefix: "aave-v3-onchain:", venueProtocol: "aave-v3", chainSegmentIndex: 1 },
+      { prefix: SOMNIALEND_RESERVE.venue.sourceKeyPrefix, venueProtocol: SOMNIALEND_RESERVE.venue.venueProtocol, chainSegmentIndex: 1 },
     ],
   },
   roycoDawn: {

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  SOMNIALEND_RESERVE,
   REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
@@ -8,7 +9,9 @@ import {
 } from "../family-registry";
 import { buildYieldSourceRisk, resolveYieldVenueProtocol } from "../source-risk";
 import type { EvaluatedYieldSource } from "../evaluation";
-import { getSupplementalCandidateFamily } from "../sources-supplemental";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { appendPoolFamilyYieldSources } from "../resolve-pools";
+import { getSupplementalCandidateFamily, loadSupplementalSourceFamilies } from "../sources-supplemental";
 import { DIRECT_PROTOCOL_API_STRATEGIES } from "../../../lib/yield-config/yield-config-rate-sources";
 import { resolveEvidenceClass } from "../candidate-assessment";
 
@@ -33,6 +36,38 @@ describe("yield source-key routing table", () => {
     }
   });
 
+  it.each([0n, 1n, 3n, 17n])("admits priced SomniaLend reserves with flags %s", async (flags) => {
+    const { stablecoinId: id, symbol, assetAddress, venue } = SOMNIALEND_RESERVE;
+    const startSec = Math.floor(Date.now() / 1000);
+    const value = JSON.stringify({ peggedAssets: [{ id, symbol, price: 0.8, priceSource: "coingecko", priceObservedAt: startSec }] });
+    const db = mockD1([{ match: "FROM cache", rows: [{ value, updated_at: startSec }] }]);
+    const reply = (result: unknown, i = 0) => ({ jsonrpc: "2.0", id: i + 1, result });
+    const head = reply({ number: "0x1", timestamp: "0x" + (startSec - 5).toString(16), hash: "0x" + "a".repeat(64) });
+    const word = (n: bigint) => n.toString(16).padStart(64, "0");
+    const fetch = vi.spyOn(globalThis, "fetch");
+    try {
+      const reserve = Array(15).fill(0n);
+      reserve[0] = flags << 56n | 18n << 48n;
+      reserve[2] = 5n * 10n ** 24n;
+      reserve[8] = BigInt(venue.aToken);
+      for (const body of [head, [
+        "0x13a7", "0x" + reserve.map(word).join(""),
+        ...[BigInt(assetAddress), 18n, 18n, 25n * 10n ** 22n].map(n => "0x" + word(n)),
+      ].map(reply), head]) fetch.mockResolvedValueOnce(Response.json(body));
+      const { candidates } = await loadSupplementalSourceFamilies({ db, startSec, chainRpcs: new Map(), families: ["aaveV3"] });
+      if (flags !== 1n) return expect(candidates).toEqual([]);
+      expect(candidates[0].yield).toMatchObject({ venueProtocol: "somnialend", sourceObservedAt: startSec - 5, sourceTvlUsd: 200000 });
+      for (const score of [49, 50, 51, 101, NaN]) {
+        const resolved: [] = [];
+        appendPoolFamilyYieldSources({ resolved, dlPools: [], supplementalCandidates: candidates, safetySnapshotAvailable: score !== 51,
+          safetyScores: new Map([[id, { score, grade: "C" }]]), stablecoinSupplyById: new Map([[id, 1e7]]), stablecoinSupplyMapState: "ok" });
+        expect(resolved).toHaveLength(score === 50 ? 1 : 0);
+      }
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   const cases: Array<{
     sourceKey: string;
     venueProtocol: string;
@@ -47,6 +82,7 @@ describe("yield source-key routing table", () => {
     { sourceKey: "protocol-api:beefy:optimism:0x444", venueProtocol: "beefy", family: "beefy", chain: "optimism" },
     { sourceKey: "protocol-api:vaults-fyi:base:0x777", venueProtocol: "vaults-fyi", family: null, chain: "base" },
     { sourceKey: "protocol-api:compound-v3-supply:ethereum:0x555", venueProtocol: "compound-v3", family: "compoundV3", chain: "ethereum" },
+    { sourceKey: "somnialend-onchain:somnia:0x123", venueProtocol: "somnialend", family: "aaveV3", chain: "somnia" },
     { sourceKey: "aave-v3-onchain:base:0x666", venueProtocol: "aave-v3", family: "aaveV3", chain: "base" },
     { sourceKey: "royco-dawn:ethereum:tranche-1", venueProtocol: "royco-dawn", family: "roycoDawn", chain: "ethereum" },
     // B29: standalone first-party readers — no chain segment, no supplemental family.

@@ -1,6 +1,6 @@
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { type ChainRpcConfig } from "../../lib/chain-registry";
-import { MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
+import { meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
 import { runTimedOptionalSource, type YieldPriceMap } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
@@ -11,7 +11,7 @@ import {
   fetchJpmorganJltxxSource,
   fetchReProtocolReusdSource,
 } from "./sources-optional-nav";
-import { fetchMetalXSource } from "./sources-optional-native-p3";
+import { fetchHermeticaStakingSource, fetchMetalXSource } from "./sources-optional-native-p3";
 import {
   ENOSYS_SP_CONFIG,
   fetchBprotocolLqtyOnlySource,
@@ -51,11 +51,13 @@ const OPTIONAL_SOURCE_READERS = {
   lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey, context.prices),
   bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs, context.prices),
   enosys: (signal, context) => (
-    context.safetyScore != null
-    && Number.isFinite(context.safetyScore)
-    && context.safetyScore >= MIN_SAFETY_SCORE_FOR_YIELD
-    && context.safetyScore <= 100
+    meetsYieldSafetyFloor(context.safetyScore)
       ? fetchLiquityV2StabilityPoolSource(context.startSec, ENOSYS_SP_CONFIG, signal, context.chainRpcs, context.prices)
+      : Promise.resolve(null)
+  ),
+  hermetica: (signal, context) => (
+    meetsYieldSafetyFloor(context.safetyScore)
+      ? fetchHermeticaStakingSource(context.startSec, signal, context.prices, context.safetyScore, context.db)
       : Promise.resolve(null)
   ),
   metalX: (signal, context) => fetchMetalXSource(context.startSec, signal, context.prices, context.safetyScore),

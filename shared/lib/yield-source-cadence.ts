@@ -174,6 +174,19 @@ export const OPTIONAL_YIELD_SOURCES = {
     timeoutLabel: "Metal X XMD supply",
     slowNav: false,
   },
+  hermetica: {
+    stablecoinId: "usdh-hermetica",
+    sourceKey: "onchain:usdh-hermetica",
+    manifestLabel: "Hermetica staking (sUSDh)",
+    yieldSource: "Hermetica staking (sUSDh)",
+    yieldType: "lending-opportunity",
+    venueProtocol: "hermetica",
+    standalone: true,
+    dispatchOrder: 31,
+    routeOrder: 31,
+    timeoutLabel: "Hermetica sUSDh staking",
+    slowNav: false,
+  },
   ...MORPHO_NET_YIELD_SOURCES,
 } as const;
 

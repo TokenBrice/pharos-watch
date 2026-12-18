@@ -30,6 +30,7 @@ import {
   COMPOUND_V3_COMETS,
   MORPHO_V2_VAULTS,
   AAVE_V3_PINNED_RESERVES,
+  SOMNIALEND_RESERVE,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   getSupplementalFamilyStaleThresholdSec,
@@ -364,7 +365,7 @@ function getTrackedContractAddress(stablecoinId: string, chain: string): string 
   return contract?.address ?? null;
 }
 
-function buildAaveTargets(startSec: number): AaveV3RateTarget[] {
+function buildAaveTargets(startSec: number, includeSomnia: boolean): AaveV3RateTarget[] {
   const targets: AaveV3RateTarget[] = [];
 
   for (const meta of WORKER_ACTIVE_STABLECOINS) {
@@ -392,6 +393,11 @@ function buildAaveTargets(startSec: number): AaveV3RateTarget[] {
     && reserve.assetAddress === target.assetAddress.toLowerCase(),
   ));
   const rotating = targets.filter((target) => !pinned.includes(target));
+  // The compatible reserve takes one rotating slot only when its price input
+  // exists. Keep all three Aave pins and the six-target ceiling.
+  if (includeSomnia && WORKER_ACTIVE_STABLECOINS.some((meta) => meta.id === SOMNIALEND_RESERVE.stablecoinId)) {
+    pinned.push(SOMNIALEND_RESERVE);
+  }
   const rotatingCount = Math.min(AAVE_TARGETS_PER_RUN - pinned.length, rotating.length);
   const rotation = Math.floor(startSec / AAVE_TARGET_ROTATION_INTERVAL_SEC);
   const start = (rotation * rotatingCount) % rotating.length;
@@ -623,7 +629,7 @@ async function runAaveFamily(
   // Aave runs immediately in the stablecoins producer tail and retains strict
   // use-time quote freshness (rejecting delayed :25-slot reads).
   const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
-  const targets = buildAaveTargets(context.startSec).map((target) => ({
+  const targets = buildAaveTargets(context.startSec, prices.has(SOMNIALEND_RESERVE.stablecoinId)).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),
   }));
@@ -650,8 +656,8 @@ async function runAaveFamily(
   const { results, telemetry } = value;
 
   const candidates: ResolvedYieldCandidate[] = [];
-  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd } of results) {
-    if (apy <= 0) continue;
+  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, sourceObservedAt } of results) {
+    if (apy <= 0 || (venue && sourceObservedAt == null)) continue;
     candidates.push({
       stablecoinId,
       symbol,
@@ -665,10 +671,12 @@ async function runAaveFamily(
         sourceTvlUsd,
         dataSource: "protocol-api",
         exchangeRate: null,
-        sourceKey: buildAaveSourceKey(stablecoinId, chain, assetAddress),
-        yieldSource: `Aave v3 (${chain})`,
+        sourceKey: venue ? `${venue.sourceKeyPrefix}${chain}:${assetAddress.toLowerCase()}`
+          : buildAaveSourceKey(stablecoinId, chain, assetAddress),
+        yieldSource: `${venue?.projectLabel ?? "Aave v3"} (${chain})`,
+        ...(venue ? { venueProtocol: venue.venueProtocol } : {}),
         yieldType: "lending-opportunity",
-        sourceObservedAt: context.startSec,
+        sourceObservedAt: sourceObservedAt ?? context.startSec,
         comparisonAnchorObservedAt: null,
       },
     });

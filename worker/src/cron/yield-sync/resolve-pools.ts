@@ -9,7 +9,7 @@ import { normalizeTokenAddress } from "../dex-liquidity/token-resolution";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, ResolvedYieldEntry, SafetyScoreSnapshot } from "./types";
 import { resolveYieldSourceLabel, resolveYieldTypeLabel } from "./source-risk";
-import { MIN_LENDING_POOL_APY, MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY, MIN_LENDING_POOL_TVL_USD, MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
+import { meetsYieldSafetyFloor, MIN_LENDING_POOL_APY, MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY, MIN_LENDING_POOL_TVL_USD, MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
 import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource, resolvePoolChain } from "../yield-helpers";
 import { type StablecoinSupplyMapState } from "./state";
 import { AUTO_LENDING_POOL_MAP, AUTO_LENDING_SAFETY_BYPASS_IDS, isAutoLendingCollisionBlockedForStablecoin, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yield-config/yield-config-lending-protocols";
@@ -17,7 +17,7 @@ import { EXPLICIT_YIELD_SOURCE_POOL_MAP, type ExplicitYieldPoolConfig } from "..
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { buildYieldIdentityLookups, canUseSymbolOnlyYieldMatch, getTrackedContracts, resolveYieldCandidateStablecoinId } from "./identity";
-import { isSupplementalVaultYieldSource, resolveYieldSourceKeyRoute } from "./family-registry";
+import { isSupplementalVaultYieldSource, resolveYieldSourceKeyRoute, SOMNIALEND_RESERVE } from "./family-registry";
 
 export function buildDlChainFilter(
   meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">,
@@ -494,6 +494,11 @@ function appendResolvedYieldCandidates(
   const trackedMorphoVaultKeys = new Set<string>(Object.values(MORPHO_NET_YIELD_SOURCES).map(({ supplementalSourceKey }) => supplementalSourceKey));
 
   for (const entry of entries) {
+    if (entry.yield.sourceKey.startsWith(SOMNIALEND_RESERVE.venue.sourceKeyPrefix) &&
+        (entry.stablecoinId !== SOMNIALEND_RESERVE.stablecoinId || !meetsYieldSafetyFloor(safetyScores?.get(entry.stablecoinId)?.score))) {
+      blockedDrops += 1;
+      continue;
+    }
     if (entry.yield.sourceKey.endsWith(":v2") && resolveYieldSourceKeyRoute(entry.yield.sourceKey)?.family === "morpho") {
       const score = entry.stablecoinId ? safetyScores?.get(entry.stablecoinId)?.score : undefined;
       if (score == null || !Number.isFinite(score) || score < MIN_SAFETY_SCORE_FOR_YIELD) {
