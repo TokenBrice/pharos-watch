@@ -29,19 +29,19 @@ async function refresh(db: D1Database, now: number, remaining = 20_000) {
 function insertAttempt(
   sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"],
   { stablecoinId = "usdc-circle", attemptedAt = 1000, adapterKey = "circle", status = "ok",
-    warnings = null, lastError = null, metadata = "{}", attemptId = null }: {
-    warnings?: string | null; metadata?: string;
+    warnings = null, warningCount = 0, lastError = null, metadata = "{}", attemptId = null }: {
+    warnings?: string | null; warningCount?: number; metadata?: string;
   } & Partial<Attempt>,
 ): void {
   sqlite
     .prepare(
       `INSERT INTO reserve_sync_attempt_history
-         (stablecoin_id, attempted_at, adapter_key, breaker_key, status, warnings, last_error, metadata, attempt_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (stablecoin_id, attempted_at, adapter_key, breaker_key, status, warnings, warning_count, last_error, metadata, attempt_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       stablecoinId, attemptedAt, adapterKey, `live-reserves:${adapterKey}`,
-      status, warnings, lastError, metadata, attemptId,
+      status, warnings, warningCount, lastError, metadata, attemptId,
     );
 }
 
@@ -90,6 +90,8 @@ describe("store-history-read", () => {
   });
 
   it.each([
+    ["missing warning", { warningCount: 1 }],
+    ["fatal", { warningCount: 1, warnings: '[{"code":"c","message":"m","effect":"fatal"}]' }],
     ["metadata", { metadata: "{not-json" }],
     ["warnings", { warnings: "{not-json" }],
     ["warning entries", { warnings: '[{"message":"no code"}]' }],
@@ -125,6 +127,8 @@ describe("store-history-read", () => {
         ["adapter-c", ["ok"], 999],
       ] as const) statuses.forEach((status, index) => insertAttempt(sqlite, {
         stablecoinId: `${adapterKey}-${index}`, attemptedAt, adapterKey, status,
+        metadata: status === "error" ? '{"failureCategory":"schema-shape"}' : "{}",
+        lastError: status === "skipped" ? "HTTP 429" : null,
       }));
       const memo = (await refresh(db, 3000))!;
       expect(await refresh(db, 3000)).toBeNull();
@@ -132,9 +136,9 @@ describe("store-history-read", () => {
       expect(await load(db, 3000)).toEqual(memo);
       expect(memo.computedAt).toBe(3000);
       expect(writes).toBe(Math.min(failures + 1, 4));
-      expect(memo.rows).toEqual([
-        { adapterKey: "adapter-a", attempts: 4, ok: 2, degraded: 1, degradedByDesign: 0, error: 1, skipped: 0, successRate: 0.5 },
-        { adapterKey: "adapter-b", attempts: 2, ok: 0, degraded: 0, degradedByDesign: 0, error: 0, skipped: 2, successRate: 0 },
+      expect(memo.rows).toMatchObject([
+        { adapterKey: "adapter-a", attempts: 4, ok: 2, degraded: 1, degradedByDesign: 0, error: 1, skipped: 0, successRate: 0.5, failureBreakdown: { evidence: { count: 1 } } },
+        { adapterKey: "adapter-b", attempts: 2, ok: 0, degraded: 0, degradedByDesign: 0, error: 0, skipped: 2, successRate: 0, failureBreakdown: { transport: { rate: 1 } } },
       ]);
       sqlite.exec("UPDATE cache SET value = 'x'");
       expect(await load(db, 3000)).toEqual(memo);
@@ -169,8 +173,10 @@ describe("store-history-read", () => {
     const structural = { code: "nav-portfolio-composition-unverified", message: "m", severity: "warning", effect: "degraded" };
     const operational = { ...structural, code: "source-stale" };
     const info = { ...structural, code: "primary-fallback-used", severity: "info", effect: "info" };
-    const rows: Array<[Attempt["status"], unknown[] | string | null]> = [
+    const rows: Array<readonly [Attempt["status"], readonly unknown[] | string | null, number?]> = [
       ["ok", null],
+      ["degraded", [structural, { ...structural, effect: "fatal" }]],
+      ["degraded", [structural], 0],
       ["degraded", [structural]],
       ["degraded", [structural, info]],
       ["degraded", [structural, operational]],
@@ -185,15 +191,19 @@ describe("store-history-read", () => {
       ["degraded", "not json"],
       ["degraded", null],
       ["error", [structural]],
+      ...["morpho-vault-v1-cooldown-skipped", "morpho-vault-v2-cooldown-skipped", "reserve-undercollateralized",
+        "unmapped-bucket", "source-total-reconciliation-mismatch", "new-code"].map(code => ["degraded", [{ ...structural, code }]] as const),
     ];
-    rows.forEach(([status, warnings], index) => insertAttempt(sqlite, {
+    rows.forEach(([status, warnings, count], index) => insertAttempt(sqlite, {
       stablecoinId: `coin-${index}`, attemptedAt: 2000, adapterKey: "chainlink-nav", status,
-      warnings: Array.isArray(warnings) ? JSON.stringify(warnings) : warnings,
+      warningCount: count ?? (Array.isArray(warnings) ? warnings.length : 0),
+      warnings: typeof warnings === "object" && warnings ? JSON.stringify(warnings) : warnings,
     }));
     vi.useFakeTimers();
     const rollup = (await refresh(db, 3000))!;
-    expect(rollup.rows).toEqual([
-      { adapterKey: "chainlink-nav", attempts: 14, ok: 1, degraded: 12, degradedByDesign: 3, error: 1, skipped: 0, successRate: 4 / 14 },
+    expect(rollup.rows).toMatchObject([
+      { adapterKey: "chainlink-nav", attempts: 22, ok: 1, degraded: 20, degradedByDesign: 3, error: 1, skipped: 0, successRate: 4 / 22,
+        failureBreakdown: { transport: { count: 2, rate: 2 / 22 }, staleness: { count: 3 }, evidence: { count: 3 }, other: { count: 10 } } },
     ]);
   });
 });
