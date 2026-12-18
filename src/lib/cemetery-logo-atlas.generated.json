@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "revision": "b5c8581ebace",
+  "revision": "ef5bcf3e1e69",
   "cellSize": 48,
   "columns": 16,
   "rows": 16,
@@ -1078,108 +1078,108 @@
         600
       ]
     },
-    "ush-hedge-usd-2024-06": {
+    "usdz-anzen": {
       "color": [
         600,
         600
       ],
       "gray": [
         650,
+        600
+      ]
+    },
+    "ush-hedge-usd-2024-06": {
+      "color": [
+        700,
+        600
+      ],
+      "gray": [
+        750,
         600
       ]
     },
     "usn-usn-2022-10": {
       "color": [
-        700,
-        600
-      ],
-      "gray": [
-        750,
-        600
-      ]
-    },
-    "usnbt-nubits-2018-03": {
-      "color": [
         0,
         650
       ],
       "gray": [
         50,
+        650
+      ]
+    },
+    "usnbt-nubits-2018-03": {
+      "color": [
+        100,
+        650
+      ],
+      "gray": [
+        150,
         650
       ]
     },
     "usnd-nerite": {
       "color": [
-        100,
+        200,
         650
       ],
       "gray": [
-        150,
+        250,
         650
       ]
     },
     "usp-usp-stablecoin-2023-02": {
       "color": [
-        200,
+        300,
         650
       ],
       "gray": [
-        250,
+        350,
         650
       ]
     },
     "uspd-us-permissionless-dollar-2025-12": {
       "color": [
-        300,
+        400,
         650
       ],
       "gray": [
-        350,
+        450,
         650
       ]
     },
     "usr-resolv": {
       "color": [
-        400,
+        500,
         650
       ],
       "gray": [
-        450,
+        550,
         650
       ]
     },
     "ust-terrausd-2022-05": {
       "color": [
-        500,
+        600,
         650
       ],
       "gray": [
-        550,
+        650,
         650
       ]
     },
     "usx-dforce": {
       "color": [
-        600,
+        700,
         650
       ],
       "gray": [
-        650,
+        750,
         650
       ]
     },
     "uxd-uxd-stablecoin-2024-08": {
       "color": [
-        700,
-        650
-      ],
-      "gray": [
-        750,
-        650
-      ]
-    },
-    "vai-vai-2021-09": {
-      "color": [
         0,
         700
       ],
@@ -1188,7 +1188,7 @@
         700
       ]
     },
-    "vndc-jade-labs": {
+    "vai-vai-2021-09": {
       "color": [
         100,
         700
@@ -1198,7 +1198,7 @@
         700
       ]
     },
-    "volt-volt-protocol-2022-08": {
+    "vndc-jade-labs": {
       "color": [
         200,
         700
@@ -1208,7 +1208,7 @@
         700
       ]
     },
-    "vst-vesta-stable-2023-09": {
+    "volt-volt-protocol-2022-08": {
       "color": [
         300,
         700
@@ -1218,7 +1218,7 @@
         700
       ]
     },
-    "wemix-dollar-wemix": {
+    "vst-vesta-stable-2023-09": {
       "color": [
         400,
         700
@@ -1228,7 +1228,7 @@
         700
       ]
     },
-    "xai-silo-finance": {
+    "wemix-dollar-wemix": {
       "color": [
         500,
         700
@@ -1238,7 +1238,7 @@
         700
       ]
     },
-    "xnk-kinka": {
+    "xai-silo-finance": {
       "color": [
         600,
         700
@@ -1248,7 +1248,7 @@
         700
       ]
     },
-    "xtusd-xt": {
+    "xnk-kinka": {
       "color": [
         700,
         700
@@ -1258,7 +1258,7 @@
         700
       ]
     },
-    "xusd-stream-finance-xusd-2025-11": {
+    "xtusd-xt": {
       "color": [
         0,
         750
@@ -1268,7 +1268,7 @@
         750
       ]
     },
-    "yu-yu-2025-11": {
+    "xusd-stream-finance-xusd-2025-11": {
       "color": [
         100,
         750
@@ -1278,7 +1278,7 @@
         750
       ]
     },
-    "yusd-yusd-stablecoin-2023-12": {
+    "yu-yu-2025-11": {
       "color": [
         200,
         750
@@ -1288,7 +1288,7 @@
         750
       ]
     },
-    "zeusd-zoth": {
+    "yusd-yusd-stablecoin-2023-12": {
       "color": [
         300,
         750
@@ -1298,7 +1298,7 @@
         750
       ]
     },
-    "zkusd-goal3": {
+    "zeusd-zoth": {
       "color": [
         400,
         750
@@ -1308,13 +1308,23 @@
         750
       ]
     },
-    "zusd-gmo-zusd-2025-06": {
+    "zkusd-goal3": {
       "color": [
         500,
         750
       ],
       "gray": [
         550,
+        750
+      ]
+    },
+    "zusd-gmo-zusd-2025-06": {
+      "color": [
+        600,
+        750
+      ],
+      "gray": [
+        650,
         750
       ]
     }

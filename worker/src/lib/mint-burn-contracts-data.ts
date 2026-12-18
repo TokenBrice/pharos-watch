@@ -100,13 +100,6 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
       "0x81b72171642fab457aa815c0b8412a22b63a6af8",
     ], "avusd-avant"),
   },
-  {
-    stablecoinId: "usdz-anzen",
-    dustThreshold: 10_000,
-    bridgeDetection: layerZeroOftBridgeDetection([
-      "0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
-    ], "usdz-anzen", "ethereum", undefined, "0x000000000000000000000000000000000000dead"),
-  },
   { stablecoinId: "tbill-openeden", dustThreshold: 10_000 },
   // --- Top-100 supported expansion (Ethereum only) ---
   {

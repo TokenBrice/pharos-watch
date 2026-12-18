@@ -4,7 +4,7 @@
   "cellSize": 48,
   "gutter": 2,
   "webp": {
-    "quality": 59,
+    "quality": 58,
     "alphaQuality": 80,
     "effort": 6
   },
@@ -13,10 +13,10 @@
     0.7152,
     0.0722
   ],
-  "inputSha256": "b5c8581ebace63cc3a851df5a5e11c59c93e38d24c7a5ceccd4548c3a0325f35",
+  "inputSha256": "ef5bcf3e1e692cb7c4c569fc02476f6962fe163328d0ceff43e29edddc0e44f8",
   "image": {
-    "sha256": "db87658a3e64c6b45d64b24650db920a88910682fadf943efa2af3be1cefd0a1",
-    "bytes": 149490,
+    "sha256": "bcf0e5b122fbbca0f6d80298148a75a0fef23ea14ea7928f98bf24da8fa18c5b",
+    "bytes": 149854,
     "width": 798,
     "height": 798
   },
@@ -529,6 +529,11 @@
     {
       "logo": "/logos/cemetery/usdx-stableslabs.png",
       "sha256": "2c4019aeabc887ff1d3d305c7f83bc2ccec16bb68e063a6fa664ef55f32596f4",
+      "kernel": "lanczos3"
+    },
+    {
+      "logo": "/logos/usdz-anzen.png",
+      "sha256": "5cc64a3ab1aa7a6775fdb8fc287c7521a8dd4c45dab8d530c42de8b77af4022a",
       "kernel": "lanczos3"
     },
     {
@@ -1080,6 +1085,10 @@
     {
       "id": "usdx-stables-labs-usdx-2025-11",
       "logo": "/logos/cemetery/usdx-stableslabs.png"
+    },
+    {
+      "id": "usdz-anzen",
+      "logo": "/logos/usdz-anzen.png"
     },
     {
       "id": "ush-hedge-usd-2024-06",

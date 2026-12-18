@@ -123,7 +123,7 @@ describe("mint/burn retained coverage", () => {
     expect(receipt()).toEqual(original);
   });
 
-  it.each(["usdz-anzen", "ousd-origin-protocol"])("gates large %s claims on current clean-hour proof", async (id) => {
+  it.each([["ousd-origin-protocol", "protocol_internal"]] as const)("gates large %s claims on current clean-hour proof", async (id, excludedClass) => {
     const { db, sqlite } = fixtures.open();
     const config = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === id)!;
     const hour = Math.floor(NOW / 3600) * 3600 - 3600;
@@ -150,7 +150,7 @@ describe("mint/burn retained coverage", () => {
     expect(claims()).toEqual([]);
     await certify("recovered");
     expect(claims()).toEqual([{ id: "event" }]);
-    sqlite.prepare("UPDATE mint_burn_events SET flow_type = ?").run(id === "usdz-anzen" ? "bridge_transfer" : "protocol_internal");
+    sqlite.prepare("UPDATE mint_burn_events SET flow_type = ?").run(excludedClass);
     expect(claims()).toEqual([]);
   });
 });

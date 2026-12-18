@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters } from "viem/utils";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { HALTED_CHAIN_LIABILITIES, reconcileUsdzLiability } from "../anzen-usdz";
-import { adapterCoins, expectValidAdapterOutput, installAdapterNetwork, runAdapter, type AdapterRpcCall, type AdapterRpcValue, type AdapterRpcWord } from "./reserve-adapter.test-support";
+import { expectValidAdapterOutput, installAdapterNetwork, runAdapter, type AdapterRpcCall, type AdapterRpcValue, type AdapterRpcWord } from "./reserve-adapter.test-support";
 
 const EXPECTED_HASHES: Record<string, string> = {
   "0x6000": "0x362165471d41a934b39e4b4ae9f54b35faa8835087f182881c2ba79756183ebd",
@@ -31,6 +31,28 @@ const ORACLE = "0x900fff3bbf47ded50fd4940d055e1324f38b0d4f";
 const ENDPOINT = "0x1a44076050125825900e736c501f859c50fe728c";
 const LAYERZERO_METADATA_URL = "https://metadata.layerzero-api.com/v1/metadata/experiment/ofts/list?symbols=USDz";
 const WAD = 10n ** 18n;
+
+// usdz-anzen is frozen, so replay the adapter against its archived config.
+const ANZEN_USDZ_COIN = {
+  id: "usdz-anzen",
+  name: "Anzen USDz",
+  symbol: "USDz",
+  contracts: [
+    { chain: "ethereum", address: ETHEREUM, decimals: 18 },
+    { chain: "base", address: BASE, decimals: 18 },
+    { chain: "arbitrum", address: ARBITRUM, decimals: 18 },
+    { chain: "blast", address: BLAST, decimals: 18 },
+    { chain: "manta", address: MANTA, decimals: 18 },
+  ],
+  liveReservesConfig: {
+    adapter: "anzen-usdz",
+    version: 2,
+    semantics: "single-asset",
+    breakerScope: "usdz-anzen",
+    display: { url: "https://app.anzen.finance/transparency", label: "Anzen transparency" },
+    inputs: { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" } },
+  },
+} as unknown as StablecoinMeta;
 
 function word(value: bigint | boolean | string): `0x${string}` {
   if (typeof value === "string") {
@@ -192,7 +214,7 @@ interface AnzenRunOptions extends AnzenNetworkOptions {
 async function runAnzen(options: AnzenRunOptions = {}) {
   const { coin, ...networkOptions } = options;
   const network = installAnzenNetwork(networkOptions);
-  const { result } = await runAdapter("anzen-usdz", "usdz-anzen", {
+  const { result } = await runAdapter("anzen-usdz", ANZEN_USDZ_COIN, {
     network,
     ...(coin ? { coin } : {}),
   });
@@ -270,10 +292,8 @@ describe("fetchAnzenUsdzReserves", () => {
   });
 
   it("fails closed on reviewed topology, code, and identity drift", async () => {
-    const bound = adapterCoins("anzen-usdz")[0];
-    if (!bound) throw new Error("missing catalog-bound Anzen coin");
     await expect(runAnzen({
-      coin: { contracts: bound.contracts?.filter((entry) => entry.chain !== "blast") },
+      coin: { contracts: ANZEN_USDZ_COIN.contracts?.filter((entry) => entry.chain !== "blast") },
     })).rejects.toThrow("contract set");
 
     // A failed or drifted live chain refuses the run rather than dropping that chain.

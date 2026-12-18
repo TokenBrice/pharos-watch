@@ -169,7 +169,7 @@ describe("mint_burn projector", () => {
       .toEqual(lifecycle === "accepted" ? [{ id: "event" }] : []);
   });
 
-  it.each([["usdz-anzen", "bridge_transfer"], ["ousd-origin-protocol", "protocol_internal"]])(
+  it.each([["ousd-origin-protocol", "protocol_internal"]])(
     "preserves %s claims through a proof gap and retracts a proved %s", async (stablecoinId, excludedClass) => {
       const { db, sqlite } = fixtures.open();
       const config = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === stablecoinId)!;

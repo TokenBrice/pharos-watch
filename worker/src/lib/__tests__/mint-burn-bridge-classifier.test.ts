@@ -58,15 +58,10 @@ describe("receipt-bound bridge classification", () => {
     for (const config of bridgeConfigs) {
       const originals = config.stablecoinId === "eurc-circle"
         ? BRIDGE_RECEIPTS.filter((fixture) => ["v1-send-direct", "v1-receive-direct", "v2-send-direct", "v2-receive"].includes(fixture.name))
-        : config.stablecoinId === "usdz-anzen" ? [sample("usdai-send"), sample("usdai-executor-receive")]
-          : BRIDGE_RECEIPTS.filter((fixture) => receiptConfig(fixture, bridgeConfigs) === config && !fixture.name.startsWith("native-") && fixture.name !== "economic-burn");
+        : BRIDGE_RECEIPTS.filter((fixture) => receiptConfig(fixture, bridgeConfigs) === config && !fixture.name.startsWith("native-") && fixture.name !== "economic-burn");
       expect(originals.length, config.stablecoinId).toBeGreaterThan(0);
       for (const original of originals) {
         const source = receiptConfig(original, bridgeConfigs), fixture = source === config ? original : rebindReceipt(original, source, config);
-        if (config.stablecoinId === "usdz-anzen" && original.name === "usdai-executor-receive") {
-          logFor(fixture, BRIDGE_TOPICS.oftReceived).topics[2] = zero;
-          logFor(fixture, BRIDGE_TOPICS.transfer).topics[2] = `0x${"0".repeat(60)}dead`;
-        }
         const rows = receiptRows(fixture, config);
         classify(fixture, config, rows);
         expect(rows.some((row) => row.flow_type === "bridge_transfer"), fixture.name).toBe(true);
@@ -74,10 +69,10 @@ describe("receipt-bound bridge classification", () => {
     }
   });
 
-  it.each([true, false])("classifies the USDz OFT burn separately from an issuer burn (packet proof %s)", (withPacket) => {
+  it.each([true, false])("classifies a LayerZero OFT burn separately from an issuer burn (packet proof %s)", (withPacket) => {
     const source = arrange("usdai-send");
-    const config = bridgeConfigs.find((entry) => entry.stablecoinId === "usdz-anzen")!;
-    const fixture = rebindReceipt(source.fixture, source.config, config);
+    const config = source.config;
+    const fixture = structuredClone(source.fixture);
     const bridgeTransfer = logFor(fixture, BRIDGE_TOPICS.transfer);
     fixture.logs.unshift({ ...bridgeTransfer, topics: [...bridgeTransfer.topics], logIndex: "0x0", data: `0x${word(1n)}` });
     if (!withPacket) fixture.logs = fixture.logs.filter((log) => log.topics[0] !== BRIDGE_TOPICS.packetSent);
@@ -175,17 +170,9 @@ describe("receipt-bound bridge classification", () => {
   });
 
   it("preserves mint uncertainty and operation order under malformed or incomplete bridge evidence", () => {
-    for (const mutation of ["equal-fee", "invalid-data", "unaligned-unrelated-log", "invalid-message", "missing-packet", "zero-recipient"] as const) {
-      let fixture: BridgeReceipt;
-      let config: typeof bridgeConfigs[number];
-      if (mutation === "zero-recipient") {
-        const source = arrange("usdai-executor-receive");
-        config = bridgeConfigs.find((entry) => entry.stablecoinId === "usdz-anzen")!;
-        fixture = rebindReceipt(source.fixture, source.config, config);
-      } else {
-        fixture = sample(mutation === "missing-packet" ? "usdai-executor-receive" : "v2-receive-fee");
-        config = receiptConfig(fixture, bridgeConfigs);
-      }
+    for (const mutation of ["equal-fee", "invalid-data", "unaligned-unrelated-log", "invalid-message", "missing-packet"] as const) {
+      const fixture: BridgeReceipt = sample(mutation === "missing-packet" ? "usdai-executor-receive" : "v2-receive-fee");
+      const config: typeof bridgeConfigs[number] = receiptConfig(fixture, bridgeConfigs);
       if (mutation === "equal-fee") {
         const principal = logFor(fixture, "0x2"), fee = logFor(fixture, "0x4");
         fee.data = principal.data; fee.topics[2] = principal.topics[2];
@@ -196,10 +183,6 @@ describe("receipt-bound bridge classification", () => {
       if (mutation === "invalid-data" || mutation === "unaligned-unrelated-log") fixture.logs.push({ address: other, topics: [], data: mutation === "invalid-data" ? "0xz" : "0x01", logIndex: "0xffff" });
       if (mutation === "invalid-message") logFor(fixture, BRIDGE_TOPICS.cctpV2Received).data = "0x";
       if (mutation === "missing-packet") fixture.logs = fixture.logs.filter((log) => log.topics[0] !== BRIDGE_TOPICS.packetDelivered);
-      if (mutation === "zero-recipient") {
-        logFor(fixture, BRIDGE_TOPICS.oftReceived).topics[2] = zero;
-        logFor(fixture, BRIDGE_TOPICS.transfer).topics[2] = `0x${"0".repeat(60)}dead`;
-      }
       const rows = receiptRows(fixture, config);
       classify(fixture, config, rows);
       const unresolved = ["invalid-data", "invalid-message", "missing-packet"].includes(mutation);

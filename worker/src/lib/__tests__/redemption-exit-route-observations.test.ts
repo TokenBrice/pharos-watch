@@ -1047,13 +1047,13 @@ describe("derived supply-model route observations", () => {
 
 describe("reserve-sync observations with tiny live capacity", () => {
   it("publishes a fail-closed observation when scoring capacity is a near-zero USDC payout", () => {
-    const anzenConfig = getRedemptionBackstopConfig("usdz-anzen");
-    expect(anzenConfig).toBeDefined();
-    expect(anzenConfig?.outputAssets).toEqual(["usdc-circle"]);
+    const originConfig = getRedemptionBackstopConfig("ousd-origin-protocol");
+    expect(originConfig).toBeDefined();
+    expect(originConfig?.outputAssets).toEqual(["usdc-circle"]);
 
     const observation = build({
-      stablecoinId: "usdz-anzen",
-      config: anzenConfig!,
+      stablecoinId: "ousd-origin-protocol",
+      config: originConfig!,
       capacityProfile: {
         scoringUsd: 0.006695,
         scoringHorizon: "immediate",
@@ -1072,7 +1072,7 @@ describe("reserve-sync observations with tiny live capacity", () => {
     });
 
     expect(observation).toMatchObject({
-      routeId: "redemption:usdz-anzen:stablecoin-redeem",
+      routeId: "redemption:ousd-origin-protocol:stablecoin-redeem",
       routeFamily: "protocol-redemption",
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
       evidenceKind: "onchain-contract-state",
