@@ -254,6 +254,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
   }
 
   let calls = 0;
+  let timedOut = false;
   const json = await rateLimit(async () => {
     throwIfAborted(signal);
     const remainingMs = deadlineMs == null ? timeoutMs : Math.min(timeoutMs, deadlineMs - Date.now());
@@ -261,14 +262,25 @@ export async function fetchEvmLogsForTopicWithCompleteness(
     budget.count++;
     calls++;
     const timeout = AbortSignal.timeout(remainingMs);
-    const result = await fetchJsonWithRetry<unknown>(
-      `${ETHERSCAN_V2_BASE}?${params}`,
-      {
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      },
-      indexedTopic ? 0 : 1,
-      { deadlineMs },
-    );
+    let result: Awaited<ReturnType<typeof fetchJsonWithRetry<unknown>>>;
+    try {
+      result = await fetchJsonWithRetry<unknown>(
+        `${ETHERSCAN_V2_BASE}?${params}`,
+        {
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        },
+        indexedTopic ? 0 : 1,
+        { deadlineMs },
+      );
+    } catch (error) {
+      throwIfAborted(signal);
+      if (timeout.aborted) {
+        timedOut = true;
+        logWorkerEvent({ scope: "lib", level: "warn", event: "etherscan_logs_timeout", message: "Etherscan log request timed out", provider: "etherscan", metadata: { chainId: evmChainId, timeoutMs: remainingMs } });
+        return null;
+      }
+      throw error;
+    }
     if (!result?.response.ok) {
       if (result) {
         logWorkerEvent({ scope: "lib", level: "warn", event: "etherscan_logs_http_error", message: "Etherscan log request returned an HTTP error", provider: "etherscan", status: result.response.status, metadata: { chainId: evmChainId } });
@@ -296,7 +308,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
       scannedToBlock: unscannedBlock,
       calls,
       maxDepth: depth,
-      failureReason: json?.message ?? "etherscan-api-error",
+      failureReason: timedOut ? "etherscan-timeout" : (json?.message ?? "etherscan-api-error"),
     };
   }
 
