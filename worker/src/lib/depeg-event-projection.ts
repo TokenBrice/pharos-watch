@@ -310,7 +310,7 @@ function activeIncidentProjectionSql(stablecoinFilter: string): string {
             AND COUNT(CASE WHEN links.incident_key = incidents.incident_key THEN linked_event.id END)
               = COUNT(CASE WHEN links.incident_key = incidents.incident_key THEN links.event_id END)
             THEN 1 ELSE 0 END AS references_valid
-         FROM depeg_resolver_incidents incidents
+         FROM depeg_resolver_incidents incidents${stablecoinId ? "" : " INDEXED BY idx_ddr_incident_current_event"}
          LEFT JOIN depeg_events first_event
            ON first_event.id = incidents.first_event_id
          LEFT JOIN depeg_event_provenance first_provenance
