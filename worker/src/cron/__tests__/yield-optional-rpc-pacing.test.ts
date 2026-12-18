@@ -125,15 +125,14 @@ const AAVE_TARGETS: AaveV3RateTarget[] = [
 ];
 
 describe("optional RPC family endpoint pacing", () => {
+  const priceEvidence = () => ({
+    price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+    priceUpdatedAt: Math.floor(Date.now() / 1000), priceObservedAtMode: "upstream" as const,
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
-    for (const target of AAVE_TARGETS) {
-      target.usdPriceEvidence = {
-        price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
-        priceUpdatedAt: Math.floor(Date.now() / 1000),
-        priceObservedAtMode: "upstream",
-      };
-    }
+    for (const target of AAVE_TARGETS) target.usdPriceEvidence = priceEvidence();
   });
 
   afterEach(() => {
@@ -173,7 +172,10 @@ describe("optional RPC family endpoint pacing", () => {
       resolveResult: resolveCompoundResult,
     });
     const { value: { results, telemetry }, elapsedMs } = await settleWithinBudget(
-      fetchCompoundV3SupplyRates([...COMPOUND_V3_COMETS], undefined, makeChainRpcs(["ethereum", "base", "arbitrum"])),
+      fetchCompoundV3SupplyRates(
+        [...COMPOUND_V3_COMETS], undefined, makeChainRpcs(["ethereum", "base", "arbitrum"]),
+        new Map(COMPOUND_V3_COMETS.map(({ stablecoinId }) => [stablecoinId, priceEvidence()])),
+      ),
       FAMILY_BUDGET_MS,
     );
 

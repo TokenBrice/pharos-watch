@@ -1,7 +1,7 @@
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { type ChainRpcConfig } from "../../lib/chain-registry";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
-import { runTimedOptionalSource } from "./sources-rpc";
+import { runTimedOptionalSource, type YieldPriceMap } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
 
 import {
@@ -20,6 +20,7 @@ export interface TrackedOptionalSourceContext {
   startSec: number;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  prices?: YieldPriceMap;
   coingeckoApiKey?: string | null;
   /** B15 — forwarded to `runTimedOptionalSource` so a swallowed failure reaches run metadata. */
   onOutcome?: (outcome: { label: string; outcome: "failed" | "timeout" }) => void;
@@ -38,9 +39,9 @@ interface TrackedOptionalSourceEntry {
 }
 
 const OPTIONAL_SOURCE_READERS = {
-  scrvusd: (signal, context) => fetchCurveScrvusdCurrentRateSource(context.startSec, signal, context.chainRpcs),
-  lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey),
-  bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs),
+  scrvusd: (signal, context) => fetchCurveScrvusdCurrentRateSource(context.startSec, signal, context.chainRpcs, context.prices),
+  lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey, context.prices),
+  bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs, context.prices),
   ybold: (signal) => fetchYearnYboldSource(signal),
   gtusdcMorpho: (signal, context) => fetchMorphoNetVaultSource(OPTIONAL_YIELD_SOURCES.gtusdcMorpho, context.startSec, signal, context.db),
   bbqusdcMorpho: (signal, context) => fetchMorphoNetVaultSource(OPTIONAL_YIELD_SOURCES.bbqusdcMorpho, context.startSec, signal, context.db),

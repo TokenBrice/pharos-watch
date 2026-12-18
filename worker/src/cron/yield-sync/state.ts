@@ -65,6 +65,8 @@ import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-hel
 import { SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL, SUPPLY_HISTORY_MARKET_PRICE_SQL } from "../../lib/supply-history-db";
 import {
   fetchOnChainRates,
+  loadYieldPriceEvidence,
+  type YieldPriceMap,
 } from "./sources-rpc";
 import {
   loadDlStablecoinPools,
@@ -304,6 +306,7 @@ export interface YieldSyncLoadedState {
   onChainHealthState: DeterministicOnChainHealthState;
   onChainCooldownRemainingSec: number;
   onChainSkippedDueToCooldown: boolean;
+  prices: YieldPriceMap;
   onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }>;
   onChainFailures: Record<string, number> | null;
   onChainAttemptedCount: number;
@@ -539,7 +542,11 @@ export function buildNextDeterministicOnChainHealthState(params: {
   };
 }
 
-async function loadStablecoinSupplyMap(db: D1Database, startSec: number): Promise<StablecoinSupplyMapLoadResult> {
+async function loadStablecoinInputs(
+  db: D1Database,
+  startSec: number,
+  signal?: AbortSignal,
+): Promise<StablecoinSupplyMapLoadResult & { prices: YieldPriceMap }> {
   // R2: a failed read must never become a claim about the data. This used to
   // catch the D1 error and return `malformed`, which made an unreachable cache
   // indistinguishable from a genuinely unparseable payload — the run then
@@ -549,12 +556,13 @@ async function loadStablecoinSupplyMap(db: D1Database, startSec: number): Promis
   // belongs to the run as a visible failure with the previous generation
   // retained; only real payload problems keep the `malformed` state.
   const cacheRow = await getCache(db, "stablecoins");
+  const prices = await loadYieldPriceEvidence({ db, startSec, signal }, cacheRow);
   // Discovery, final TVL admission and depth ratios all consume this same map.
   if (cacheRow) {
     const clock = assessFreshnessTimestamp(startSec, cacheRow.updatedAt, 0);
-    if (clock.reason != null) return { state: clock.reason, supplyById: new Map() };
+    if (clock.reason != null) return { state: clock.reason, supplyById: new Map(), prices };
     if (clock.ageSeconds > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) {
-      return { state: "stale", supplyById: new Map() };
+      return { state: "stale", supplyById: new Map(), prices };
     }
   }
   const result = loadStablecoinSupplyMapFromCacheValue(cacheRow?.value);
@@ -565,7 +573,7 @@ async function loadStablecoinSupplyMap(db: D1Database, startSec: number): Promis
       "[sync-yield-data] Failed to parse stablecoins cache for lending size gates",
     );
   }
-  return result;
+  return { ...result, prices };
 }
 
 export async function loadYieldSyncState(params: {
@@ -580,13 +588,13 @@ export async function loadYieldSyncState(params: {
     supplementalResult,
     onChainHealthCache,
     riskFreeRateRegistry,
-    stablecoinSupplyMap,
+    { prices, state: stablecoinSupplyMapState, supplyById: stablecoinSupplyById },
   ] = await Promise.all([
     loadDlStablecoinPools(params.db, params.signal),
     loadYieldSupplementalCandidates(params.db, params.startSec),
     getCache(params.db, DETERMINISTIC_ONCHAIN_HEALTH_CACHE_KEY),
     loadRiskFreeRateRegistryWithState(params.db, params.startSec),
-    loadStablecoinSupplyMap(params.db, params.startSec),
+    loadStablecoinInputs(params.db, params.startSec, params.signal),
   ]);
   const { registry: riskFreeRates, cacheState: riskFreeRateRegistryCacheState } = riskFreeRateRegistry;
   const { pools: dlPools, meta: dlPoolsMeta, envelopeRejectedCount } = dlPoolsResult;
@@ -612,7 +620,10 @@ export async function loadYieldSyncState(params: {
         explorerAttemptedCount: 0,
         explorerResolvedCount: 0,
       }
-    : fetchOnChainRates(params.signal, params.chainRpcs, params.etherscanApiKey);
+    : fetchOnChainRates(params.signal, params.chainRpcs, params.etherscanApiKey, {
+        prices,
+        deadlineMs: params.startSec * 1000 + 510_000,
+      });
   const safetySnapshotPromise = computeSafetyScoresSnapshot(params.db);
   const [onChainFetchResult, safetySnapshot] = await Promise.all([
     onChainFetchResultPromise,
@@ -628,7 +639,6 @@ export async function loadYieldSyncState(params: {
   } = onChainFetchResult;
   const riskFreeRateMeta = riskFreeRates.USD;
 
-  const { state: stablecoinSupplyMapState, supplyById: stablecoinSupplyById } = stablecoinSupplyMap;
   const safetyScores = safetySnapshot.scores;
   const safetyCoverageRatio = safetySnapshot.coverageRatio;
   // `computeSafetyScoresSnapshot` reports `kind: "degraded"` for exactly two
@@ -663,6 +673,7 @@ export async function loadYieldSyncState(params: {
     onChainHealthState,
     onChainCooldownRemainingSec,
     onChainSkippedDueToCooldown,
+    prices,
     onChainRates,
     onChainFailures,
     onChainAttemptedCount,
