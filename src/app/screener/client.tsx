@@ -11,6 +11,7 @@ import { useStablecoins } from "@/hooks/use-stablecoins";
 import { logosById } from "@/lib/logos";
 import { usePegSummary, useReportCardsV9Table, useStressSignals, useDexLiquidityTable } from "@/hooks/api-hooks";
 import { getNextSortState } from "@/hooks/use-sort";
+import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useCoinStates } from "@/hooks/use-coin-states";
@@ -182,19 +183,16 @@ export function ScreenerClient() {
     window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
   }, [hasHydrated]);
 
-  const { searchParams, replaceParams } = useUrlFilters();
-  const searchQuery = searchParams.get("q") ?? "";
-  const setSearchQuery = (value: string) => replaceParams((params) => {
-    if (value) params.set("q", value);
-    else params.delete("q");
-  });
+  const { searchParams, replaceParams, getParam, setParam } = useUrlFilters();
+  const { searchInput, setSearchInput, deferredSearch } = useUrlSearchSync("screener", { getParam, setParam });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const resetFilters = useCallback(() => {
+    setSearchInput("");
     replaceParams((params) => {
       for (const key of [...Object.keys(SCREENER_URL_SCHEMA), "q", "sort", "dir"]) params.delete(key);
     });
-  }, [replaceParams]);
+  }, [replaceParams, setSearchInput]);
 
   const handleToggleSelect = useCallback((coinId: string) => {
     setSelectedIds((prev) => (prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]));
@@ -307,7 +305,7 @@ export function ScreenerClient() {
     // Deadline states wait for the visitor's day clock: loading until then, never zero matches.
     clock: { loading: !clockReady, hasData: clockReady },
   });
-  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const normalizedSearch = deferredSearch.trim().toLowerCase();
   const filteredRows = useMemo(() => {
     if (scoreFilterDataState !== "ready") return [];
     const base = applyFilters(allRows, filters);
@@ -445,8 +443,8 @@ export function ScreenerClient() {
     <div className="space-y-4">
       <ScreenerToolbar
         filters={filters}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        searchQuery={searchInput}
+        onSearchChange={setSearchInput}
         matchingRows={matchingRows}
         totalRows={totalRows}
         fundCount={SCREENABLE_FUND_COUNT}

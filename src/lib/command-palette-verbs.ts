@@ -451,7 +451,15 @@ function parseScreenTokens(rest: string): ScreenTokens {
     const op: "gte" | "lte" | "eq" =
       rawOp === ">=" || rawOp === ">" ? "gte" : rawOp === "<=" || rawOp === "<" ? "lte" : "eq";
     // Published DEWS scores are integers. URL ranges use inclusive bounds.
-    const value = key === "dews" && rawOp === "<" ? String(Math.ceil(Number(rawValue)) - 1) : rawValue.trim();
+    let value = rawValue.trim();
+    if (key === "dews" && (rawOp === "<" || rawOp === ">")) {
+      const bound = Number(value);
+      if (!Number.isFinite(bound)) {
+        error = "DEWS requires a numeric bound.";
+        continue;
+      }
+      value = String(rawOp === "<" ? Math.ceil(bound) - 1 : Math.floor(bound) + 1);
+    }
     const pairs = mapping.resolve(op, value);
     for (const [k, v] of pairs) setOrAppend(k, v);
   }

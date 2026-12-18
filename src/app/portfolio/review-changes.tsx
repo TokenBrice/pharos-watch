@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getPegDeviationLevel } from "@shared/lib/classification";
+import { readUnroundedPublishedDeviation } from "@/lib/current-peg";
 import { usePegSummary } from "@/hooks/api-hooks";
 import { getWindowStorage, readJsonStorageValue, safeStorageSetItem } from "@/lib/browser-storage";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
@@ -45,10 +47,11 @@ export function ReviewChanges({ ids, cards, dates, gradesReady }: {
   for (const id of ids) {
     const meta = CLIENT_TRACKED_META_BY_ID.get(id);
     const peg = data?.coins.find((coin) => coin.id === id);
+    const { deviationBps } = readUnroundedPublishedDeviation(meta?.flags.pegCurrency, peg);
     const row = {
       status: meta ? meta.status ?? "active" : "unknown",
       grade: cards.find((card) => card.id === id)?.grade ?? "unrated",
-      price: peg?.price == null ? "unknown" : String(peg.price),
+      deviation: deviationBps == null ? "unknown" : getPegDeviationLevel(Math.abs(deviationBps)),
       depeg: !peg || meta?.flags.navToken || meta?.status === "frozen" ? "unknown" : peg.activeDepeg ? "open" : "closed",
       "GENIUS review": dates[id] ?? "unknown",
     };
@@ -69,7 +72,7 @@ export function ReviewChanges({ ids, cards, dates, gradesReady }: {
         Since my last review · {isLoading ? "Loading" : unavailable ? "Data unavailable" : saved ? `${changes.length} changed` : "Set baseline"}
       </summary>
       <p className="my-2 text-xs text-muted-foreground">
-        {saved && new Date(saved.at).toLocaleString()} Saved in this browser only. Includes price in USD, grade, status, depeg and GENIUS review date.
+        {saved && new Date(saved.at).toLocaleString()} Saved in this browser only. Includes peg deviation band, grade, status, depeg and GENIUS review date.
       </p>
       {!unavailable && <ul className="space-y-1 font-mono text-xs">{changes.map((line) => <li key={line}>{line}</li>)}</ul>}
       <button type="button" className="pharos-control-pill mt-2" disabled={unavailable} onClick={() => {

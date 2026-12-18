@@ -48,6 +48,7 @@ describe("parsePaletteInput", () => {
     ["safety>=90 safety>=80", "safetyScoreMin", 90],
     ["safety>=80 safety>=80", "safetyScoreMin", 80],
     ["dews>=20 dews>=40 dews<=80", "dewsMin", 40],
+    ["dews>20.5", "dewsMin", 21],
     ["dews<=80 dews<=20", "dewsMax", 20],
     ["dews<=20 dews<=20", "dewsMax", 20],
     ["supply>=100 supply>=200 supply<=500", "supplyMin", 200],
@@ -72,8 +73,8 @@ describe("parsePaletteInput", () => {
     expect(parsed.filters).toEqual({ pegs: ["USD", "EUR"], mechanisms: ["cdp", "fiat-cash"], lifecycle: "active" });
   });
 
-  it.each(["dews>=80 dews<=20", "supply>=200 supply<=100", "safety>=110"])(
-    "marks contradictory or unrepresentable scalar input non-runnable: %s", (input) => {
+  it.each(["dews>100", "dews>NaN", "dews>=80 dews<=20", "supply>=200 supply<=100", "safety>=110"])(
+    "rejects invalid bounds: %s", (input) => {
       const parsed = parsePaletteInput(`screen ${input}`);
       if (parsed.kind !== "screen") throw new Error("expected screen");
       expect(parsed.error).toBeTruthy();

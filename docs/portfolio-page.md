@@ -24,7 +24,7 @@ Coin options derive from `CLIENT_ACTIVE_STABLECOINS`, excluding every other life
 
 ## Persistence And Sharing
 
-Local holdings support **Since my last review**. Mark reviewed stores the browser time and each holding’s ID, lifecycle, safety grade, USD price, open depeg flag and GENIUS review date in `pharos:portfolio:review:v1`. No amounts are saved in this snapshot. Shared URL portfolios neither display nor overwrite it. Corrupt holdings remain untouched until the reader exports the raw text or confirms a reset. Compare opens at most the first five holdings.
+Local holdings support **Since my last review**. Mark reviewed stores the browser time and each holding’s ID, lifecycle, safety grade, absolute peg deviation band (unknown when unavailable), open depeg flag and GENIUS review date in `pharos:portfolio:review:v1`. No amounts are saved in this snapshot. Shared URL portfolios neither display nor overwrite it. Corrupt holdings remain untouched until the reader exports the raw text or confirms a reset. Compare opens at most the first five holdings.
 
 Shared `?p=<encoded-holdings>` takes priority over the local `pharos:portfolio` JSON array. Both discard unknown or noncanonical IDs, reject invalid amounts and merge duplicate holdings. Only deliberate local edits write to storage. A missing key or explicit `[]` starts empty. Failed reads, malformed JSON, non-arrays and nonempty arrays with no usable holdings block writes. Initialization and storage events never write back normalized holdings.
 

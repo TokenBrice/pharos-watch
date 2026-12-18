@@ -1,6 +1,7 @@
 "use client";
 
 import { ReviewChanges } from "./review-changes";
+import { triggerFileDownload } from "@/lib/exports/download";
 import { resetInvalidPortfolio } from "@/lib/portfolio-storage";
 import { useEffect, useMemo, useCallback, useState, useRef } from "react";
 import Link from "next/link";
@@ -260,7 +261,11 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
         {portfolio.invalidRevision != null && (
           <div role="alert" className="space-y-2 border-y py-3 text-sm">
             <p>Saved holdings could not be read. Export the original data before resetting to resume local edits.</p>
-            <a className="pharos-prose-link" download="portfolio-raw.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(portfolio.invalidRevision)}`}>Export raw data</a>
+            <button className="pharos-prose-link" type="button" onClick={() => {
+              if (portfolio.invalidRevision != null) {
+                triggerFileDownload([portfolio.invalidRevision], "text/plain;charset=utf-8", "portfolio-raw.txt");
+              }
+            }}>Export raw data</button>
             <button className="pharos-control-pill ml-3" type="button" onClick={async () => {
               if (portfolio.invalidRevision != null && window.confirm("Permanently remove unreadable holdings from this browser?")) {
                 setResetFailed(!await resetInvalidPortfolio(portfolio.invalidRevision));
