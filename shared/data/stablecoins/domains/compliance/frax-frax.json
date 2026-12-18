@@ -129,7 +129,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "Legacy Frax Dollar maintains an AMO-supported USD peg, while the issuer documentation states holders have no guaranteed redemption for specified assets. Its general dollar-stablecoin use and absent fixed monetary-value issuer obligation leave payment-stablecoin applicability unclear.",
       "references": [

@@ -143,7 +143,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "USDM is intended for transactions and preserving value and carries a USD par-redemption obligation. Moneta issues outside the EEA and NBX independently issues in the EEA, with separate reserves and redemption liabilities despite a common Cardano asset identifier.",
       "references": [
