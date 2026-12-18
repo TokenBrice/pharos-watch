@@ -9,6 +9,7 @@ import { R2ObjectExistsError, SignedR2ObjectClient, type R2PutOptions } from "..
 import { publishSocialPreviews, runSocialPreviewPublisherCli } from "../maintenance/publish-social-previews";
 import { SOCIAL_PREVIEW_MAP_PATH } from "../lib/social-preview-build";
 import { SOCIAL_PREVIEW_BUCKET_NAME } from "../../shared/lib/social-preview-storage";
+import { runPublicSnapshotOffloadCli } from "../maintenance/offload-public-snapshots";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { makeRoot, cleanup } = createTempRepoTracker("social-preview-publisher");
@@ -87,6 +88,17 @@ describe("R2 measurements client", () => {
   });
 });
 
+describe("public snapshot archive CLI", () => {
+  it("delete-inline dry-run and execute gates", async () => {
+    let executed = false, out = "";
+    const d1 = { queryRaw: (sql: string) => JSON.stringify([{ success: true, results: sql.includes("JOIN public_snapshot_archive")
+      ? [{ snapshot_date: "2026-01-01", compressed_byte_size: 10 }] : [] }]), executeStatements: () => { executed = true; } };
+    await runPublicSnapshotOffloadCli(["delete-inline", "--date", "2026-01-01"], { d1, stdout: { write: (t: string) => { out += t; } } });
+    expect([JSON.parse(out).dryRun, JSON.parse(out).candidateCount, executed]).toEqual([true, 1, false]);
+    await expect(runPublicSnapshotOffloadCli(["delete-inline", "--date", "2026-01-01", "--execute"], { d1 })).rejects.toThrow("--confirm-reader-floor");
+  });
+});
+
 describe("shared R2 object transport", () => {
   it("signs create-only conditions and image metadata for the dedicated bucket", async () => {
     const fetchMock = vi.fn<typeof fetch>()
@@ -142,23 +154,15 @@ async function publicationFixture(assets = 1) {
   const repoRoot = makeRoot();
   const bytes = await sharp({ create: { width: 1200, height: 630, channels: 4, background: "#15283b" } }).png().toBuffer();
   const urls = Array.from({ length: assets }, (_, index) => `/og/v2/image-${createHash("sha256").update(`${index}`).digest("hex")}.png`);
-  const url = urls[0];
-  const write = (path: string, value: string | Uint8Array) => {
-    mkdirSync(dirname(join(repoRoot, path)), { recursive: true });
-    writeFileSync(join(repoRoot, path), value);
-  };
+  const url = urls[0], write = (path: string, value: string | Uint8Array) => { mkdirSync(dirname(join(repoRoot, path)), { recursive: true }); writeFileSync(join(repoRoot, path), value); };
   // Routes sharing a drawing share one image.
   write(SOCIAL_PREVIEW_MAP_PATH, JSON.stringify({ "/shared/": { url }, ...Object.fromEntries(urls.map((url, index) => [`/${index}/`, { url }])) }));
   for (const assetUrl of urls) write(`out${assetUrl}`, bytes);
-  const accountStatePath = "scripts/ci/cloudflare-account-state-manifest.json";
-  const accountState = JSON.parse(readFileSync(join(process.cwd(), accountStatePath), "utf8"));
+  const accountStatePath = "scripts/ci/cloudflare-account-state-manifest.json", accountState = JSON.parse(readFileSync(join(process.cwd(), accountStatePath), "utf8"));
   write(accountStatePath, JSON.stringify(accountState));
-  const env = { CLOUDFLARE_ACCOUNT_ID: "account-123", CLOUDFLARE_API_TOKEN: "configuration-read-token" };
-  const events: string[] = [];
+  const env = { CLOUDFLARE_ACCOUNT_ID: "account-123", CLOUDFLARE_API_TOKEN: "configuration-read-token" }, events: string[] = [];
   const responses: Partial<Record<"project" | "lifecycle", Response | Error>> = {};
-  const project = (production: unknown) => Response.json({ success: true, result: {
-    name: accountState.pages.project, deployment_configs: { production },
-  } });
+  const project = (production: unknown) => Response.json({ success: true, result: { name: accountState.pages.project, deployment_configs: { production } } });
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const path = new URL(String(input)).pathname;
     const resource = path === `/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/pages/projects/${accountState.pages.project}`
@@ -186,11 +190,8 @@ async function publicationFixture(assets = 1) {
       stored.set(key, { bytes: Buffer.from(body), options });
     }),
   };
-  const publish = (options: Parameters<typeof publishSocialPreviews>[0] = {}) =>
-    publishSocialPreviews({ repoRoot, client, env, fetchImpl, ...options });
-  const noS3 = () => {
-    for (const operation of Object.values(client)) expect(operation).not.toHaveBeenCalled();
-  };
+  const publish = (options: Parameters<typeof publishSocialPreviews>[0] = {}) => publishSocialPreviews({ repoRoot, client, env, fetchImpl, ...options });
+  const noS3 = () => { for (const operation of Object.values(client)) expect(operation).not.toHaveBeenCalled(); };
   const rejectBeforeS3 = async (message: string | RegExp, options = {}) => {
     await expect(publish({ execute: true, ...options })).rejects.toThrow(message);
     noS3();
