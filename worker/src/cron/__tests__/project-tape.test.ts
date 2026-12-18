@@ -4,6 +4,7 @@ import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import { YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
 import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { PlacedProjectTapeResultSchema as TapeResult } from "@shared/types/placed-executor";
+import * as abort from "../../lib/abort";
 import { projectTape } from "../project-tape";
 import { TAPE_PROJECTOR_JOBS } from "../../lib/tape-projectors/registry";
 import { mockTapeD1, tapeInsertBinds, tapeInsertBindsForType } from "../../lib/tape-projectors/__tests__/test-support";
@@ -86,6 +87,24 @@ function safetyRow(overrides: Record<string, unknown>) {
 }
 
 describe("projectTape", () => {
+  it("retries only replay-safe window refusals, once per class and twice per run", async () => {
+    const sleep = vi.spyOn(abort, "sleepWithSignal").mockResolvedValue();
+    const window = Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+    const calls = Object.fromEntries(TAPE_PROJECTOR_JOBS.map(job =>
+      [job.name, vi.spyOn(job, "run").mockResolvedValue({ projected: 0, advanced: null })]));
+    calls["depeg.opened"].mockRejectedValueOnce(Error("D1 DB is overloaded"));
+    calls["depeg.resolved"].mockRejectedValueOnce(window);
+    calls["score.upgraded"].mockRejectedValueOnce(window);
+    calls["mint_burn.large_flow"].mockRejectedValue(window);
+    calls["methodology.bumped"].mockRejectedValueOnce(window);
+    const result = await projectTape(mockTapeD1([]));
+    expect(Object.keys(calls).filter(name => calls[name].mock.calls.length > 1))
+      .toEqual(["depeg.resolved", "mint_burn.large_flow"]);
+    expect(calls["mint_burn.large_flow"]).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe("degraded");
+  });
+
   it("emits binding-call costs while preserving SQL rows and projector failures", async () => {
     const rows = [{ id: "observed" }];
     const failure = new Error("original SQL failure Bearer test-secret");

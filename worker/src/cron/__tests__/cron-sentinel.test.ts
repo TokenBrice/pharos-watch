@@ -39,6 +39,7 @@ vi.mock("../../lib/db-cache", () => ({
 }));
 
 import { getCronQualityReasons } from "@shared/lib/cron-quality-reasons";
+import { getCaches, setCacheIfNewer } from "../../lib/db-cache";
 import { runCronSentinel, type CronSentinelOptions } from "../cron-sentinel";
 import { runDailyCronSentinel } from "../cron-sentinel-daily";
 
@@ -86,6 +87,9 @@ describe("runCronSentinel", () => {
     });
 
     expect(result.status).toBe(failed ? "error" : "ok");
+    for (const fn of [getCaches, setCacheIfNewer]) {
+      expect(vi.mocked(fn).mock.calls.map(args => args.slice(-2))).toContainEqual([signal, { waitOutResourceWindow: true }]);
+    }
     called(mocks.growth);
     called(mocks.duration);
     expect(mocks.reconciliation).toHaveBeenCalledWith(expect.anything(), {
