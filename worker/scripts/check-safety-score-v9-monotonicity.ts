@@ -24,12 +24,19 @@
  *   7. Negative self-test: verifies `detectMonotonicityViolations` catches a
  *      counterfactual removed-evidence rise and rejects mismatched `fixedInput`
  *      / missing `evaluatedSet.assets` with `CliUsageError` (exit 2).
+ *   8. Extended only (`--extended`): strip live-reserve rows and assert zero
+ *      score/preCap rises and zero monotonicity violations.
+ *   9. Extended only (`--extended`, advisory): strip exit execution certificates
+ *      from captured exit routes and report any score/preCap rise.
+ *  10. Extended only (`--extended`, advisory): drop `ECONOMIC_PARTITION_V1`
+ *      chain-supply rows and report any score/preCap rise.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
 import { scoreV9EvaluatedAsset, type V9ProductionScoreTrace } from "@shared/lib/safety-score-v9/score";
 import { loadV9CandidateMethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { computeRedemptionPayloadFingerprint, computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
@@ -67,6 +74,7 @@ const USAGE = `Usage: npm run safety-score-v9:check-monotonicity -- [options]
 
 Options:
   --capture <path>   Optional V9 capture JSON to sweep instead of the offline full-registry fixture
+  --extended         Also run the extended evidence-loss perturbation sweeps
   --json             Emit machine-readable JSON summary
   -h, --help         Show this help`;
 
@@ -80,6 +88,7 @@ interface SweepOutcome {
   inheritableRises: string[];
   newQuarantines: string[];
   violations: MonotonicityViolation[];
+  advisory?: boolean;
 }
 
 function deriveSweepClockSec(): number {
@@ -398,9 +407,18 @@ function summarizeSweep(
   mutatedAssets: number,
   beforePipeline: Awaited<ReturnType<typeof buildSafetyScoreV9Candidate>>,
   afterPipeline: Awaited<ReturnType<typeof buildSafetyScoreV9Candidate>>,
+  options: { advisory?: boolean; sameFixedInput?: boolean } = {},
 ): SweepOutcome {
   const beforeArtifact = { pipeline: beforePipeline };
-  const afterArtifact = { pipeline: afterPipeline };
+  // Input-mutation sweeps derive a new base-input generation id for the
+  // perturbed input. The monotonicity precondition still compares the exact
+  // same scoring clock/fixed-input identity; the detector itself reads only the
+  // evaluated facts/traces, not the fixed-input bytes.
+  const afterArtifact = {
+    pipeline: options.sameFixedInput === false
+      ? { ...afterPipeline, fixedInput: beforePipeline.fixedInput }
+      : afterPipeline,
+  };
   const { violations, checkedAssetCount } = detectMonotonicityViolations(beforeArtifact, afterArtifact);
   const beforeById = new Map(beforePipeline.evaluatedSet.assets.map((asset) => [asset.assetId, asset]));
   const outcome: SweepOutcome = {
@@ -416,7 +434,7 @@ function summarizeSweep(
     .map((q) => q.assetId)
     .filter((assetId) => !beforeQuarantines.has(assetId))
     .sort();
-  return outcome;
+  return options.advisory ? { ...outcome, advisory: true } : outcome;
 }
 
 function runNegativeSelfTest(
@@ -802,6 +820,7 @@ async function main(): Promise<void> {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: {
       capture: { type: "string" },
+      extended: { type: "boolean" },
       json: { type: "boolean" },
     },
   });
@@ -809,6 +828,7 @@ async function main(): Promise<void> {
 
   const sweeps: SweepOutcome[] = [];
   const capture = typeof values.capture === "string" ? loadCaptureInput(values.capture) : null;
+  const extended = values.extended === true;
   const distributions: Distribution[] = capture ? ["skewed"] : ["skewed", "uniform"];
   for (const distribution of distributions) {
     const input = capture ?? {
@@ -817,13 +837,13 @@ async function main(): Promise<void> {
       laneIncidentCertificates: undefined,
       laneEmitterDescriptors: undefined,
     };
-    for (const sweep of await runSweeps(input, distribution)) {
+    for (const sweep of await runSweeps(input, distribution, extended)) {
       sweeps.push({ ...sweep, name: capture ? sweep.name : `${distribution}/${sweep.name}` });
     }
   }
   const clockSec = capture?.fixedInput.clockSec ?? deriveSweepClockSec();
   const failures = sweeps.filter(
-    (s) => s.scoreRises.length > 0 || s.preCapRises.length > 0 || s.inheritableRises.length > 0 || s.newQuarantines.length > 0 || s.violations.length > 0,
+    (s) => !s.advisory && (s.scoreRises.length > 0 || s.preCapRises.length > 0 || s.inheritableRises.length > 0 || s.newQuarantines.length > 0 || s.violations.length > 0),
   );
   if (values.json === true) {
     process.stdout.write(`${JSON.stringify({ clockSec, sweeps, negativeSelfTest: "passed" }, null, 2)}\n`);
@@ -831,7 +851,7 @@ async function main(): Promise<void> {
     for (const s of sweeps) {
       const routeDetail = s.mutatedRoutes === undefined ? "" : ` routes=${s.mutatedRoutes}`;
       process.stdout.write(
-        `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} inheritableRises=${s.inheritableRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}\n`,
+        `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} inheritableRises=${s.inheritableRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}${s.advisory ? " advisory" : ""}\n`,
       );
       if (s.scoreRises.length > 0) process.stderr.write(`  scoreRises: ${s.scoreRises.slice(0, 15).join(", ")}\n`);
       if (s.preCapRises.length > 0) process.stderr.write(`  preCapRises: ${s.preCapRises.slice(0, 15).join(", ")}\n`);
@@ -853,6 +873,7 @@ async function main(): Promise<void> {
 async function runSweeps(
   captureInput: ReturnType<typeof loadCaptureInput>,
   distribution: Distribution,
+  extended: boolean,
 ): Promise<SweepOutcome[]> {
   const runCandidateOnInput = async (
     fixedInput: Readonly<SafetyScoreV9CompilerInput>,
@@ -1149,6 +1170,125 @@ async function runSweeps(
       if (prior != null && next != null && next > prior) result.scoreRises.push(`${asset.assetId}:Control ${prior}->${next}`);
     }
     sweeps.push(result);
+  }
+
+  if (extended) {
+    const baseInput = captureInput.fixedInput;
+    const withoutBaseId = (): Omit<SafetyScoreV9CompilerInput, "baseInputGenerationId"> => {
+      const { baseInputGenerationId: _generationId, ...rest } = baseInput;
+      return rest;
+    };
+
+    // Extended sweep 8: strip all live-reserve rows and provenance.
+    const liveReserveRemovedInput = normalizeSafetyScoreV9CompilerInput({
+      ...withoutBaseId(),
+      liveReserveMap: {},
+      liveReserveProvenanceMap: {},
+      liveToFallbackCoins: [],
+    });
+    const strippedLiveAssets = Object.keys(baseInput.liveReserveMap).length;
+    sweeps.push(
+      summarizeSweep(
+        "live-reserve-removal",
+        strippedLiveAssets,
+        baseline,
+        await runCandidateOnInput(liveReserveRemovedInput, undefined, true),
+        { sameFixedInput: false },
+      ),
+    );
+
+    // Extended sweep 9: remove exit-execution certificate observations from
+    // both DEX and redemption route evidence (the captured certificate loss).
+    const certificateMutatedAssets = new Set<string>();
+    let removedCertificateObservations = 0;
+    const withoutCertificateObservations = (observations: unknown): { next: unknown[]; changed: boolean } => {
+      if (!Array.isArray(observations)) return { next: [], changed: false };
+      const next = observations.filter((observation) => {
+        if (observation === null || typeof observation !== "object" || Array.isArray(observation)) return true;
+        const hasCertificate = (observation as Record<string, unknown>).executionCertificate !== undefined;
+        if (hasCertificate) removedCertificateObservations += 1;
+        return !hasCertificate;
+      });
+      return { next, changed: next.length !== observations.length };
+    };
+    const dexLiqMap = Object.fromEntries(
+      Object.entries(baseInput.dexLiqMap).map(([assetId, row]) => {
+        const observations = row.exitRouteObservations;
+        if (!Array.isArray(observations)) return [assetId, row];
+        const stripped = withoutCertificateObservations(observations);
+        if (stripped.changed) certificateMutatedAssets.add(assetId);
+        return [assetId, { ...row, exitRouteObservations: stripped.next as typeof observations }];
+      }),
+    );
+    const redemptionBackstopMap = Object.fromEntries(
+      Object.entries(baseInput.redemptionBackstopMap).map(([assetId, row]) => {
+        const observations = row.capacityProfile?.exitRouteObservations;
+        if (!Array.isArray(observations)) return [assetId, row];
+        const stripped = withoutCertificateObservations(observations);
+        if (stripped.changed) certificateMutatedAssets.add(assetId);
+        return [
+          assetId,
+          row.capacityProfile
+            ? { ...row, capacityProfile: { ...row.capacityProfile, exitRouteObservations: stripped.next as typeof observations } }
+            : row,
+        ];
+      }),
+    );
+    const certificateRemovedInput = normalizeSafetyScoreV9CompilerInput({
+      ...withoutBaseId(),
+      dexLiqMap,
+      redemptionBackstopMap,
+      dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(
+        dexLiqMap,
+        baseInput.dexGenerationId,
+      ),
+      redemptionPayloadFingerprint: computeRedemptionPayloadFingerprint(
+        redemptionBackstopMap,
+        baseInput.redemptionGenerationId,
+      ),
+    });
+    const certificateSweep = summarizeSweep(
+      "exit-execution-certificate-removal",
+      certificateMutatedAssets.size,
+      baseline,
+      await runCandidateOnInput(certificateRemovedInput, undefined, true),
+      { sameFixedInput: false, advisory: true },
+    );
+    certificateSweep.mutatedRoutes = removedCertificateObservations;
+    sweeps.push(certificateSweep);
+
+    // Extended sweep 10: drop chain-supply rows for the reviewed economic
+    // partition inventory.
+    const partitionAssetIds = Object.keys(ECONOMIC_PARTITION_V1.inventoryByAsset);
+    const chainCirculatingById = { ...baseInput.chainCirculatingById };
+    const chainSplitProvenanceById = baseInput.chainSplitProvenanceById
+      ? { ...baseInput.chainSplitProvenanceById }
+      : undefined;
+    const supplyAttribution = { ...baseInput.safetyScoreV9SupplyAttributionById };
+    let droppedChainRows = 0;
+    for (const assetId of partitionAssetIds) {
+      if (chainCirculatingById[assetId] !== undefined) {
+        delete chainCirculatingById[assetId];
+        droppedChainRows += 1;
+      }
+      if (chainSplitProvenanceById) delete chainSplitProvenanceById[assetId];
+      delete supplyAttribution[assetId];
+    }
+    const economicPartitionInput = normalizeSafetyScoreV9CompilerInput({
+      ...withoutBaseId(),
+      chainCirculatingById,
+      ...(chainSplitProvenanceById ? { chainSplitProvenanceById } : {}),
+      safetyScoreV9SupplyAttributionById: supplyAttribution,
+    });
+    sweeps.push(
+      summarizeSweep(
+        "economic-partition-chain-row-drop",
+        droppedChainRows,
+        baseline,
+        await runCandidateOnInput(economicPartitionInput, undefined, true),
+        { sameFixedInput: false, advisory: true },
+      ),
+    );
   }
 
   return sweeps;
