@@ -55,10 +55,8 @@ export interface ReleaseRefreshResult {
 }
 
 export function shouldFailReleaseRefresh(result: ReleaseRefreshResult): boolean {
-  const allProducersFailed =
-    !result.digests.ok && !result.depegEvents.ok && !result.publicDatasets.ok;
   const rollbackFailed = !result.publicDatasets.ok && !result.publicDatasets.rolledBack;
-  return allProducersFailed || rollbackFailed;
+  return !result.digests.ok || rollbackFailed;
 }
 
 interface RefreshProducerContext {
@@ -245,11 +243,11 @@ export async function refreshPagesReleaseData({
   if (shrinkRejected) {
     digestLog = appendLog(
       digestLog,
-      `::warning::digest archive shrank (${refreshedCount} < ${committedCount}); using committed snapshot`,
+      `::error::digest archive shrank (${refreshedCount} < ${committedCount})`,
     );
   }
   if (digestOk) renameSync(refreshedDigestPath, committedDigestPath);
-  else digestLog = appendLog(digestLog, "::warning::digest refresh failed; using committed digest snapshot");
+  else if (!shrinkRejected) digestLog = appendLog(digestLog, "::error::digest refresh failed");
 
   const depegOk = depegRun.status === 0;
   let depegLog = depegRun.output ?? "";
@@ -348,7 +346,7 @@ if (isDirectRun(import.meta.url, process.argv[1])) {
       throw new Error(
         !result.publicDatasets.ok && !result.publicDatasets.rolledBack
           ? "Public-dataset refresh and rollback both failed"
-          : "All release-data producers failed",
+          : "Digest archive refresh failed or shrank",
       );
     }
   }, { label: "refresh-pages-release-data", usage: USAGE });

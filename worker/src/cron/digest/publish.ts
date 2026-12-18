@@ -21,6 +21,7 @@ import { buildTweetText } from "../../lib/twitter-digest-text";
 import { buildTelegramMessage } from "../../telegram/delivery/telegram";
 import {
   deliverTwitterDigestWithLedger,
+  queueTwitterDigestDelivery,
   TwitterDigestLedgerPersistenceError,
 } from "../../lib/twitter-digest-ledger";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -297,6 +298,19 @@ export async function deliverDigestEdition(
       }
     },
   });
+
+  // Only proven pre-send holds can establish unsent evidence. Preserve any
+  // earlier attempt, including uncertain outcomes, with INSERT OR IGNORE.
+  if (input.twitter?.creds && (tweetStatus === "skipped: circuit-open"
+    || tweetStatus === "skipped: stale-safety-identity" || tweetStatus === "skipped: safety-identity-unavailable")) {
+    try {
+      await queueTwitterDigestDelivery(input.db, input.twitter.markerKey, input.editionNumber,
+        input.deliveryAt ?? input.generatedAt, input.signal);
+    } catch (error) {
+      input.degradedReasons.push("twitter-send-marker-write");
+      recordCronFailure(job, error, { metadata: { stage: "twitter-send-marker-write" } });
+    }
+  }
 
   throwIfAborted(input.signal);
   await reportCronProgress(input.reportProgress, {

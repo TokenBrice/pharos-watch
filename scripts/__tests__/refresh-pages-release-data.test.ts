@@ -139,6 +139,7 @@ describe("Pages release data refresh", () => {
       digests: ({ outputPath }) => { writeJson(outputPath!, [{ id: 1 }]); return ok(); },
       depegEvents: () => ok(), publicDatasets: () => ok(),
     });
+    expect(shouldFailReleaseRefresh(result)).toBe(true);
     expect(result.digests).toMatchObject({ ok: false, refreshedCount: 1, shrinkRejected: true });
     expect(readJson(join(p.repoRoot, "data/digests.json"))).toHaveLength(2);
   });
@@ -237,6 +238,7 @@ describe("Pages release data refresh", () => {
       publicDatasets: () => { writeFileSync(datasetPath, "refreshed\n"); return ok(); },
     }, { resultPath });
     expect(result[failed].ok).toBe(false);
+    expect(shouldFailReleaseRefresh(result)).toBe(failed === "digests");
     expect(result[failed === "digests" ? "depegEvents" : "digests"].ok).toBe(true);
     expect(readFileSync(failedPath)).toEqual(original);
     expect(readJson(failed === "digests" ? depegPath : digestPath)).toEqual(failed === "digests" ? [{ id: "new" }] : [{ id: 3 }, { id: 4 }]);
