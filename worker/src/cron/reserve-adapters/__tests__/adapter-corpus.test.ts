@@ -25,7 +25,6 @@ import {
 import type { AdapterResult } from "../types";
 import m0SolanaCapture from "./fixtures/m0-solana-local-2026-10-21.json";
 // Keep numeric-contract source ownership explicit alongside registered replay.
-import "../blast-usdb-yield-manager";
 import "../custody-inventory";
 import "../liquity-v1";
 import "../kava-cdp";
@@ -118,32 +117,6 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
       },
       warnings: [{ code: "m0-local-wrapper-scope", effect: "info", severity: "info" }],
       absentMetadata: ["redemption"],
-    },
-  },
-  // Synthetic RPC values retained from blast-usdb-yield-manager.test.ts.
-  "blast-usdb-yield-manager": {
-    ...NUMERIC_CORPUS_FIXTURES["blast-usdb-yield-manager"],
-    expected: {
-      slices: [{
-        sourceKey: "blast-usdb-yield-manager:dai",
-        name: "MakerDAO DSR / DAI yield manager",
-        pct: 100,
-        risk: "low",
-        coinId: "dai-makerdao",
-        depType: "mechanism",
-      }],
-      metadata: {
-        freshnessMode: "not-applicable",
-        totalReserveUsd: 120,
-        supplyUsd: 100,
-        details: {
-          proofKind: "blast-usdb-yield-manager-total-value",
-          supplyChain: "blast",
-          sharePrice: 1.2,
-        },
-      },
-      warnings: [],
-      absentMetadata: ["collateralizationRatio"],
     },
   },
   "megausd-custody": {

@@ -180,6 +180,7 @@ export function installErc4626Network({
       return responseValue(response);
     };
   const rpc: AdapterNetworkSpec["rpc"] = {
+    "eth_getBlockByNumber:latest": { timestamp: Math.floor(Date.now() / 1000) - 30 },
     eth_getBlockByNumber: () =>
       blockTimestamp === null ? null : { timestamp: blockTimestamp ?? Math.floor(Date.now() / 1000) - 30 },
     [`${vault}:asset()`]: withHandlers(asset == null ? null : asset),

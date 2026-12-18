@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { emptyReserveCompositionOverview } from "@shared/types/live-reserves";
@@ -311,6 +313,20 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
     mocks.states.mockResolvedValue(new Map([[COIN, { lastStatus: "error" }]]));
     mocks.acknowledged.mockResolvedValue(new Set<string>());
     mocks.scoringEvidence.mockResolvedValue(scoringEvidence());
+  });
+
+  it("ignores malformed metadata outside the ranked history window", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    try {
+      sqlite.exec("CREATE TABLE reserve_sync_attempt_history(id INTEGER PRIMARY KEY, stablecoin_id, attempted_at, status, metadata)");
+      const insert = sqlite.prepare("INSERT INTO reserve_sync_attempt_history VALUES(NULL, ?, ?, 'error', ?)");
+      insert.run(COIN, 1, "{");
+      for (let i = 0; i < 12; i++) insert.run(COIN, NOW - i * 14_400, '{"failureCategory":"upstream-http"}');
+      const result = await runReservePostSyncWatchdog(createSqliteD1(sqlite));
+      expect(JSON.parse(result.metadata!).firedRuleIds).toContain("reserve-adapter-failure-sustained");
+    } finally {
+      sqlite.close();
+    }
   });
 
   function historyDb(rows: Array<Record<string, unknown>>): D1Database {

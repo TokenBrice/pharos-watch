@@ -143,7 +143,7 @@ export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
 
 const CORPUS_BACKLOG_NAMES = [
   "money-llamma", "hylo-solana", "3jane-usd3", "accountable", "anzen-usdz", "moc-doc", "moc-v3-buckets",
-  "astherus-earn-wrapper", "blast-usdb-yield-manager", "bridge-transparency", "cap-vault", "chainlink-nav",
+  "astherus-earn-wrapper", "bridge-transparency", "cap-vault", "chainlink-nav",
   "chronicle-nav", "chainlink-por", "circle-transparency", "collateral-positions-api", "crvusd", "curated-validated",
   "usdai-hub", "dola-inverse", "erc4626-single-asset", "escrow-balance", "evm-branch-balances", "parallelizer-balances",
   "xdai-bridge", "xpr-account-balances", "flying-tulip-ftusd", "frax-balance-sheet", "fx",
