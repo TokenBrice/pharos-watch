@@ -1,5 +1,5 @@
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { decodeHtmlEntities } from "./helpers";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 
@@ -72,7 +72,9 @@ function annotateArchiveSectionYears(html: string): string {
   );
 }
 
-export const RLUSD_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const RLUSD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
+  datePolicy: "reviewed-month",
   adapterName: "rlusd-independent-assurance",
   product: "RLUSD",
   profile: "rlusd-v1",

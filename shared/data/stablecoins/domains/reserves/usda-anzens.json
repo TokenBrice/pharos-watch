@@ -2,6 +2,7 @@
   "id": "usda-anzens",
   "reserves": [
     {
+      "sourceKey": "usda-independent-assurance:usda:ustb",
       "name": "Invesco Short Duration U.S. Government Securities Fund book-entry shares (CUSIP 86851T204)",
       "pct": 66.01997998,
       "risk": "low",
@@ -13,6 +14,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "usda-independent-assurance:usda:cash",
       "name": "U.S. dollars custodied by BitGo Trust for Anzens",
       "pct": 33.98002002,
       "risk": "low",

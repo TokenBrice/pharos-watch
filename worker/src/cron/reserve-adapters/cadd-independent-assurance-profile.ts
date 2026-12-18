@@ -1,4 +1,4 @@
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 
 // CAD Digital publishes Baker Tilly WM LLP's monthly CSAE 3000 reasonable
@@ -36,7 +36,8 @@ function caddReportDate(href: string, text: string): string | null {
   return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!);
 }
 
-export const CADD_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const CADD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: "cadd-independent-assurance",
   product: "CADD",
   profile: "cadd-v1",
