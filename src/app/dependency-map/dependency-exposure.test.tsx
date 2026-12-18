@@ -60,7 +60,8 @@ describe("Exposure mode", () => {
   });
 
   it("keeps the map and root picker available before choosing roots, without reporting empty reach", async () => {
-    window.history.replaceState(null, "", "/dependency-map/");
+    // Force Network: jsdom now matches the desktop media query, whose default view is Watershed.
+    window.history.replaceState(null, "", "/dependency-map/?view=network");
     const data = publication();
     const cards = data.nodes.map(card => ({ id: card.id, name: card.id, symbol: card.id, grade: card.grade, ratingStatus: card.ratingStatus, partialEvidence: card.partialEvidence }));
     const mcapMap = new Map([["known", 1000]]);
