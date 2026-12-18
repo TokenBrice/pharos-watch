@@ -142,7 +142,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     expectedAdapterFamily: "executable retired 2026-10-08; a new complete reserve source and admissible Worker-origin fetch are required",
     freshnessEvidence: "Local JSON dated 2026-12-18T08:00:17.579Z reports $12,614,491.514888689 in reserves against 12,304,272.159845328 USDO. Worker egress remains unverified.",
     scoreGradePlausible: true,
-    note: "The 2026-12-18 decision (#2732) authorizes Solana and Plasma identity and supply review only. Keep the adapter blocked until the issuer defines pendingUsdc, pendingReserverAssetsRedeem, tbillAmountQueue and the signed +/-$66.08M gaps, liabilities reconcile and Worker access is verified.",
+    note: "Solana reconciles to existing cUSDO shares (no separate USDO mint; CoinGecko mislabels the wrapper). Plasma holds 10 USDO omitted from issuer composition and remains a provisional bridge representation. Keep the adapter blocked (#2732) until the issuer defines pendingUsdc, pendingReserverAssetsRedeem, tbillAmountQueue and the signed +/-$66.08M gaps, liabilities reconcile and Worker access is verified.",
   },
   "hollar-hydrated": {
     sourceUrl: "https://docs.hydration.net/products/hollar/",
