@@ -292,7 +292,7 @@ export async function resolveTrackedYieldSources(params: {
 
     // Keep the actual layer through resolution. A base-symbol fallback after
     // a variant miss has no claim to the receipt's label or deployment.
-    const resolvedWrapper = Boolean(rateConfig?.wrapper && alreadyResolvedKeys.has(buildOnChainSourceKey(id)));
+    const resolvedWrapper = Boolean(rateConfig?.wrapper && hasAnySource);
     const variant = holder || (!resolvedWrapper && isStandaloneYieldOpportunity(id, "variant-pool"))
       ? YIELD_VARIANT_MAP[id]
       : undefined;

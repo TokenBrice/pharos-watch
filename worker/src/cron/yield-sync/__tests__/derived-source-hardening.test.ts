@@ -82,6 +82,12 @@ describe("derived source admission", () => {
       ...input, safetySnapshotAvailable: false, safetyScores: new Map(candidates.map((id) => [id, { score: 80, grade: "B+" }])),
     });
     expect(unavailable.resolved.filter(({ id }) => candidates.includes(id))).toEqual([]);
+    const sthPool = makeDlYieldPool({ symbol: "sthUSD", pool: "dl-sthusd", chain: "Ethereum", project: "theo", underlyingTokens: ["0xa808bc9775cb41c52c7842f8b50427fe7a770326"] });
+    const score60 = new Map([["thusd-theo", { score: 60, grade: "C+" }]]);
+    const seeded = await resolveTrackedYieldSources({ ...input, db: mockD1([{ match: "yield-sync:price-", rows: [] }, { match: "tier1-previous-rate", rows: [] }]), dlPools: [sthPool], safetyScores: score60 });
+    expect(seeded.resolved.filter((r) => r.id === "thusd-theo").map((r) => r.yield?.sourceKey)).toContain("dl-sthusd");
+    const anchored = await resolveTrackedYieldSources({ ...input, dlPools: [sthPool], safetyScores: score60 });
+    expect(anchored.resolved.filter((r) => r.id === "thusd-theo").map((r) => r.yield?.sourceKey)).toEqual(["onchain:thusd-theo"]);
   });
 
   it("values net asUSDF backing once and prices standalone BRL assets in USD", async () => {
