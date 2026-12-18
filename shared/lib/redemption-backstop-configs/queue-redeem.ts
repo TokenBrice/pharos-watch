@@ -629,13 +629,13 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       reviewedAt: "2026-12-18",
       rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of 1,000,000 reUSD per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
       docs: [
-        sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd.md"),
-        sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions.md"),
+        sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
+        sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
       ],
     },
     docs: [
-      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd.md"),
-      sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions.md"),
+      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
+      sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
     ],
     notes: [
       "Eligible KYC-approved holders can redeem instantly subject to available liquidity and chain, wallet and transaction limits. Aggregate vault balances do not establish executable capacity.",

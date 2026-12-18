@@ -193,14 +193,7 @@ export async function buildRedemptionBackstopEntry(
       !observerModel.requiredOutputAssetKeys.every((key) => descriptor.outputAssetKeys.includes(key)))) {
     throw new Error(`${stablecoinId} executable observer registry mismatch`);
   }
-  const requiredOutputKeys = observerModel?.requiredOutputAssetKeys ?? (
-    config.capacityModel.kind === "reserve-sync-metadata" ? config.capacityModel.requiredOutputAssetKeys : undefined
-  );
-  // Exact-output reserve routes (USDR to wM) apply the payout mask below.
-  // Otherwise excluded backing telemetry cannot describe this route, even its status.
-  const skipReserveTelemetry = observerModel != null ||
-    (!requiredOutputKeys?.length && hasUnusedLiveRedemptionTelemetry(stablecoinId));
-  const reserveSnapshotMetadata = skipReserveTelemetry
+  const reserveSnapshotMetadata = observerModel
     ? null
     : options.reserveSnapshotMetadata !== undefined
       ? options.reserveSnapshotMetadata
@@ -233,7 +226,7 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
-  let observedLiveMetadata = skipReserveTelemetry
+  let observedLiveMetadata = observerModel
     ? readRedemptionBackstopLiveMetadata(stablecoinId, null, now)
     : options.redemptionLiveMetadata ?? readRedemptionBackstopLiveMetadata(stablecoinId, reserveSnapshotMetadata, now);
   if (directObservation) {
@@ -249,13 +242,26 @@ export async function buildRedemptionBackstopEntry(
       outputAssetKeys: directObservation.outputAssetKeys,
     };
   }
+  const requiredOutputKeys = observerModel?.requiredOutputAssetKeys ?? (
+    config.capacityModel.kind === "reserve-sync-metadata" ? config.capacityModel.requiredOutputAssetKeys : undefined
+  );
   const observedOutputKeys = observedLiveMetadata.outputAssetKeys;
   const outputBound = !requiredOutputKeys || (
     Array.isArray(observedOutputKeys) &&
     observedOutputKeys.length === requiredOutputKeys.length &&
     requiredOutputKeys.every((key) => observedOutputKeys.includes(key))
   );
-  const liveMetadata = outputBound ? observedLiveMetadata : maskUnboundRouteOutput(observedLiveMetadata);
+  // Non-reserve-sync routes with an unused-live-redemption-telemetry policy share
+  // the unbound-output mask: drop capacity, live fees, valuation and favorable or
+  // cohort status while keeping independently sourced adverse pause signals.
+  const maskUnusedTelemetry = !observerModel &&
+    config.capacityModel.kind !== "reserve-sync-metadata" &&
+    hasUnusedLiveRedemptionTelemetry(stablecoinId);
+  const liveMetadata = !outputBound
+    ? maskUnboundRouteOutput(observedLiveMetadata)
+    : maskUnusedTelemetry
+      ? { ...maskUnboundRouteOutput(observedLiveMetadata), feeReason: null }
+      : observedLiveMetadata;
   const capacity = await resolveRedemptionCapacity(db, stablecoinId, config.capacityModel, supplyUsd, now, {
     ...options,
     reserveSnapshotMetadata,
@@ -477,7 +483,7 @@ export async function buildRedemptionBackstopEntry(
 
   const entry: RedemptionBackstopSnapshotEntry = {
     stablecoinId,
-    ...(!skipReserveTelemetry && options.reserveInput && (
+    ...(!observerModel && options.reserveInput && (
       (!routeSuspension && capacity.consumedReserveCapacity)
       || staticFields.selectedLiveFee
       || ((capacity.consumedReserveRouteStatus || config.capacityModel.kind === "unquantified") &&

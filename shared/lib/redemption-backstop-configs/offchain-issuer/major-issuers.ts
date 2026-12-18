@@ -704,7 +704,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ),
     ],
     notes: [
-      "Anchorage redeems at par for clients only, subject to fees. It may limit, delay or suspend requests and publishes no routine T+0/T+1 settlement window or immediate redemption floor.",
+      "Anchorage redeems at par for clients only, subject to the fee schedule (no issuer fee; gas/network fees remain holder-borne). It may limit, delay or suspend requests and publishes no routine T+0/T+1 settlement window or immediate redemption floor.",
       "The 2026-10-31 examination reported 99.035% BUIDL and 0.965% demand deposits, with no USDC allocation. At 2026-12-18 14:28:47 UTC the issuer feed showed $331.48M BUIDL, $20.73M in assets in motion and 0.000458 USDC. These balances do not support the former 10% USDC buffer.",
       "BUIDL offers daily NAV redemption. Circle's off-ramp and the Securitize/Ethena facility serve eligible fund investors. The facility launched with $25M USDC and has a conditional $100M maximum. Neither commits liquidity to USDtb holders.",
     ],
