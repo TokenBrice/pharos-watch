@@ -620,7 +620,9 @@ async function runCompoundFamily(
 async function runAaveFamily(
   context: SupplementalSourceFamilyContext,
 ): Promise<SupplementalSourceFamilyResult> {
-  const prices = await loadYieldPriceEvidence(context);
+  // Aave runs immediately in the stablecoins producer tail and retains strict
+  // use-time quote freshness (rejecting delayed :25-slot reads).
+  const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
   const targets = buildAaveTargets(context.startSec).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),

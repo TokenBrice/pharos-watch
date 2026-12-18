@@ -379,13 +379,14 @@ export type YieldPriceMap = ReadonlyMap<string, YieldPriceEvidence>;
 export async function loadYieldPriceEvidence(
   context: { db?: D1Database; startSec: number; signal?: AbortSignal },
   preloadedCache?: LoadStablecoinsCacheOptions["preloadedCache"],
+  options?: { useGenerationClock?: boolean },
 ): Promise<YieldPriceMap> {
   const cache = context.db ? await loadStablecoinsCache(context.db, { mode: "lenient", preloadedCache }) : null;
   context.signal?.throwIfAborted();
   if (!Number.isSafeInteger(context.startSec) || !cache || cache.kind === "error" || !cache.payload || cache.updatedAt == null ||
       !Number.isSafeInteger(cache.updatedAt) || cache.updatedAt <= 0 || cache.updatedAt > context.startSec ||
       context.startSec - cache.updatedAt > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) return new Map();
-  const generationUpdatedAt = cache.updatedAt;
+  const generationUpdatedAt = options?.useGenerationClock === false ? undefined : cache.updatedAt;
   return new Map(cache.payload.peggedAssets.map((asset) => [asset.id, {
     price: asset.price,
     priceSource: asset.priceSource,
