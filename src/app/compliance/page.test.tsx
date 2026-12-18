@@ -14,6 +14,10 @@ describe("CompliancePage summary copy", () => {
     const html = renderToStaticMarkup(<CompliancePage />);
 
     expect(html).toContain("MiCA Authorized");
+    expect(html).toMatch(/2027-01-08[\s\S]*2027-01-18[\s\S]*Regulatory Change Ledger/);
+    const dates = [...html.matchAll(/<time dateTime="([\d-]+)"/g)].map((match) => match[1]);
+    expect(dates).toHaveLength(8);
+    expect(dates).toEqual([...dates].sort().reverse());
     expect(html).toMatch(/\d+% of \d+ in-scope/);
     expect(html).toMatch(/of \d+ active stablecoins assessed for MiCA/);
     expect(html).toContain("GENIUS Active Signals");

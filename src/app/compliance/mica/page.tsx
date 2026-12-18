@@ -214,6 +214,7 @@ export default function MicaCompliancePage() {
           Where each assessed stablecoin stands under the EU <Term slug="mica">MiCA</Term> regulation: authorization
           status, e-money token (EMT) or asset-referenced token (ART) type, issuing entity, competent authority, and the
           register or white-paper evidence behind each status. Informational and source-backed, not legal advice.
+          {" "}ESMA set 2027-01-08 as the deadline for crypto-asset service providers to address legacy exposure to non-compliant tokens.
         </>,
       ]}
       preface={<JsonLdScript json={DATASET_JSON_LD} />}
