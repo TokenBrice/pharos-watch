@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCompactUsd, formatElapsedSeconds, formatPercentFromRatio } from "@shared/lib/format";
+import { formatCompactUsd, formatDateTimeLocale, formatElapsedSeconds, formatPercentFromRatio } from "@shared/lib/format";
 import type {
   StatusSectionError,
 } from "@shared/types/status/response";
@@ -11,6 +11,7 @@ import type {
   YieldSourceRiskCoverageField,
   YieldSourceRiskFieldCoverage,
 } from "@shared/types/status/yield-liquidity";
+import { useStatus } from "@/hooks/admin-api-hooks";
 import { StatTile } from "@/components/stat-tile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusCardEmptyState } from "@/components/status/page-primitives";
@@ -111,6 +112,24 @@ function auditQueueSubtext(coverageAudit: YieldHealthSummary["coverageAudit"]): 
   return `${coverageAudit.headlineGapCount} gaps · ${coverageAudit.recommendationCandidateCount} candidates${suffix}`;
 }
 
+function MonthlyAuditRun() {
+  // Subscribe to the workspace snapshot without starting a second polling loop.
+  const { data, isError } = useStatus({ enabled: false });
+  const head = data?.producerHeads?.find((row) => row.job === "yield-coverage-audit");
+  let detail = "Producer history unavailable";
+  if (!isError && !data?.sectionErrors.producerHistory && head) {
+    if (head.observed) {
+      const time = head.lastCompletedAt != null
+        ? `Last completed ${formatDateTimeLocale(head.lastCompletedAt)} UTC`
+        : "Completion time unavailable";
+      detail = `${time} · ${head.lastOutcome ?? "Outcome unavailable"}`;
+    } else {
+      detail = "No invocation recorded";
+    }
+  }
+  return <span className="mb-2 block text-xs text-muted-foreground">Monthly audit · {detail}</span>;
+}
+
 function rankingSubtext(health: YieldHealthSummary): string {
   const age = ageLabel(health.rankingAgeSec);
   if (health.rankingCountDelta == null || health.previousRankingCount == null) return age;
@@ -180,6 +199,7 @@ export function YieldHealthCard({
     return (
       <StatusCardEmptyState title="Yield health">
         {error ? `Yield health loader failed: ${error.message}` : "No yield health data available yet."}
+        <MonthlyAuditRun />
       </StatusCardEmptyState>
     );
   }
@@ -325,6 +345,7 @@ export function YieldHealthCard({
               Review vocabulary: {health.coverageAudit.allowedActions.join(", ")} (display-only)
             </div>
           </div>
+          <MonthlyAuditRun />
           <div className="grid gap-3 xl:grid-cols-2">
             <QueueItems title="Headline gaps" items={health.coverageAudit.headlineGaps} />
             <QueueItems title="Recommendation candidates" items={health.coverageAudit.recommendationCandidates} />

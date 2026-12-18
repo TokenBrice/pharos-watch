@@ -31,9 +31,10 @@ describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
     // 69 ERC-4626/Axis/XGLD entries plus the four reviewed Wave 3B custom readers
     // (fxSAVE nav, asUSDF exchangePrice, FalconX virtualPrice(AA), sUSD1+ unit NAV).
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(73);
+    // STBT and USDN add two fixed-share rebase readers.
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(75);
     // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("c302fb70e4141c82e747e0463a17a41aaaa9f79ea7cf0cf139217d996f49a341");
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("bcbab2ce1b34038752972b0c4d441680077acf970d6f6e3b873a9f4592ffaeed");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {

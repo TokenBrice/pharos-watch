@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import models from "../../data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { buildRedemptionBackstopRegistry, type RedemptionBackstopConfigManifestEntry } from "@shared/lib/redemption-backstop-configs/manifest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveReviewedRedemptionSettlementDelay } from "@shared/lib/redemption-backstop-configs/settlement";
@@ -49,9 +50,9 @@ describe("redemption backstop config consistency", () => {
   });
 
   it.each([
-    ["unknown", "wars-argentine-peso vbill-vaneck jaaa-janus-henderson-anemoy mxnb-juno"],
-    ["whitelisted-primary", "axcnh-anchorx"],
-    ["verified-customer", "qcad-stablecorp sbc-brale brla-brla-digital xo-exodus"],
+    ["unknown", "wars-argentine-peso"],
+    ["whitelisted-primary", "axcnh-anchorx vbill-vaneck jaaa-janus-henderson-anemoy"],
+    ["verified-customer", "qcad-stablecorp sbc-brale brla-brla-digital xo-exodus mxnb-juno"],
   ])("retains %s access and withheld settlement", (eligibility, ids) => {
     for (const id of ids.split(" ")) {
       const config = REDEMPTION_BACKSTOP_CONFIGS[id]!;
@@ -195,6 +196,7 @@ describe("redemption backstop config consistency", () => {
     ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
     ["ousd-origin-protocol", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["nusd-nexus", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
     // RD-2b (2026-12-07): the erc4626-instant execution certificates are consumed
     // only by the V9 exit lane; no executable-observer registry entry exists for
     // that model, and policies.ts withholds each adapter's reserve telemetry, so
@@ -209,6 +211,22 @@ describe("redemption backstop config consistency", () => {
     expect(config?.routeFamily).toBe(routeFamily);
     expect(config?.capacityModel.kind).toBe(capacityKind);
     expect(config?.costModel.kind).toBe(costKind);
+  });
+
+  it("binds frxUSD to the reviewed primary custodian payout", () => {
+    const id = "frxusd-frax";
+    const review = models.reviews.find((r) => r.identity.assetId === id)!;
+    expect(review.producer.externalShareToken?.primaryRedemptionRouteId).toBe("redemption:frxusd-frax:stablecoin-redeem");
+    expect(review.identity.outputAssetKeys).toEqual(["usdc-circle"]);
+    expect(getRedemptionBackstopConfig(id)?.capacityModel).toEqual({ kind: "reserve-sync-metadata", requiredOutputAssetKeys: review.identity.outputAssetKeys });
+  });
+
+  it("keeps the two iUSD pool choices diagnostic", () => {
+    expect(getRedemptionBackstopConfig("iusd-indigo-protocol")).toMatchObject({
+      unresolvedOutputAssetKeys: ["usdc-circle", "usdrf-realfi"],
+      capacityModel: { kind: "supply-ratio", confidence: "heuristic" },
+      costModel: { feeBps: 50 },
+    });
   });
 
   it("binds swanUSD's PSM exit to the same-run freePsmAssets telemetry, never to supply", () => {

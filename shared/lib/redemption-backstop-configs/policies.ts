@@ -115,11 +115,11 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     reviewedAt: "2026-10-30",
   },
   {
-    kind: "unverified-freshness",
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "frxusd-frax",
-    reason: "Frax redemption telemetry is sourced from protocol reserve state but lacks a verified source timestamp.",
+    reason: "The Frax balance sheet aggregates several stablecoins. Only an exact USDC custodian payout can support the Ethereum frxUSD redemption route.",
     owner: POLICY_OWNER,
-    reviewedAt: "2026-05-12",
+    reviewedAt: "2026-12-18",
   },
   {
     kind: "unverified-freshness",

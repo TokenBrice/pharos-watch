@@ -15,6 +15,7 @@ import type { YieldHistorySnapshotRow } from "../yield-sync/history-repository";
 import { buildYieldSourceRisk } from "../yield-sync/source-risk";
 import { computeTvlWeightedMedianApy, computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
 import { computeApyFromRate } from "../yield-helpers";
+import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -258,7 +259,15 @@ describe("evaluateYieldSourcesCooperative", () => {
         sourceObservedAt: fixingAt, sourceFetchedAt: startSec,
       }),
     }));
-    const { evaluatedSources } = await evaluateYieldSourcesCooperative(input);
+    const synthetic = { stablecoinId: "witry-brix", spreadBps: 0, label: "TRY proxy", benchmarkCurrency: "TRY" as const };
+    RATE_DERIVED_CONFIGS.push(synthetic);
+    let evaluatedSources: EvaluatedYieldSource[];
+    try {
+      ({ evaluatedSources } = await evaluateYieldSourcesCooperative(input));
+    } finally {
+      const idx = RATE_DERIVED_CONFIGS.indexOf(synthetic);
+      if (idx >= 0) RATE_DERIVED_CONFIGS.splice(idx, 1);
+    }
     expect(evaluatedSources).toHaveLength(2);
     for (const row of evaluatedSources) {
       expect(row).toMatchObject({ sourceFreshness: "fresh", rejected: false, sourceMaxAgeSeconds: 10 * DAY_SECONDS });

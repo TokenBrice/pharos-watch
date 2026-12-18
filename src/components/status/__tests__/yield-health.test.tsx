@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { YieldHealthCard } from "@/components/status/yield-health";
 import type { YieldHealthSummary } from "@shared/types/status/yield-liquidity";
+
+const status = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/admin-api-hooks", () => ({ useStatus: status }));
 
 function fieldCoverage(coverageRatio: number, eligibleCount = 120) {
   const populatedCount = Math.round(coverageRatio * eligibleCount);
@@ -169,6 +172,19 @@ function makeHealth(overrides: Partial<YieldHealthSummary> = {}): YieldHealthSum
 }
 
 describe("YieldHealthCard", () => {
+  status.mockReturnValue({});
+
+  it("shows the monthly producer outcome after run history expires", () => {
+    const job = "yield-coverage-audit";
+    const head = { job, observed: true, lastCompletedAt: 1700000000, lastOutcome: "degraded" };
+    status.mockReturnValueOnce({ data: { crons: { [job]: { runs: [] } }, producerHeads: [head], sectionErrors: {} } });
+    const card = <YieldHealthCard health={makeHealth()} />;
+    const view = render(card);
+    expect(screen.getByText(/Monthly audit.*2023.*UTC.*degraded/)).toBeTruthy();
+    view.rerender(<YieldHealthCard health={makeHealth()} />);
+    expect(screen.getByText(/Producer history unavailable/)).toBeTruthy();
+  });
+
 
   it("keeps unavailable Safety coverage unknown instead of displaying measured zero", () => {
     render(<YieldHealthCard health={makeHealth({

@@ -345,6 +345,7 @@
       "background": [
         {"path": "docs/process/live-reserves-appendix.md", "anchor": "adapter-specific-evidence-boundaries"},
         {"path": "docs/process/live-reserves-appendix.md", "anchor": "packet-admission-details"},
+        {"path": "docs/process/reserve-expansion-scoping-2026-12.md", "anchor": "common-acceptance-tests"},
         {"path": "docs/architecture.md", "anchor": "adr-36"},
         {"path": "docs/dependency-map.md", "anchor": "offline-modeled-scenarios"},
         {"path": "docs/dependency-map.md", "anchor": "shared-failure-domains-board"},

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveInput, LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveInput, LiveReserveRedemptionOutputValuation, LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import type { AdapterContext, AdapterResult } from "./types";
@@ -86,26 +86,22 @@ interface ProtocolAssetConfig {
 interface CollateralPositionsRedemptionOptions {
   sourceUrls?: string[];
   routeStatusReason?: string;
+  basketWeights?: LiveReserveRedemptionOutputValuation["basketWeights"];
   telemetryDetails?: Record<string, unknown>;
 }
 
 interface BridgeBasketProbe {
   capacityEur: number;
-  capacityUsd: number;
-  eurUsdReference: number;
-  outputValuation: {
-    sourceId: string;
-    observedAt: number;
-    unitValueUsd: number;
-    expectedUnitValueUsd: number;
-    basketWeights: Array<{ assetId: string; weight: number }>;
-  } | null;
+  capacityUsd: number | null;
+  eurUsdReference: number | null;
+  basketWeights?: LiveReserveRedemptionOutputValuation["basketWeights"];
+  outputValuation: LiveReserveRedemptionOutputValuation | null;
   /**
    * R1: a measured positive inventory that published no observed unit value
    * says why, so the withheld valuation reads as a named gap rather than an
    * omission.
    */
-  outputValuationUnavailableReason: "output-tokens-unpriced" | "output-price-freshness" | null;
+  outputValuationUnavailableReason: "output-tokens-unpriced" | "output-price-freshness" | "output-fx-unavailable" | null;
   bridgeInventories: Array<{
     label: string;
     bridgeAddress: string;
@@ -444,10 +440,11 @@ export function adaptCollateralPositions(
             collateralizationRatio: total / mintedUsd,
           }
         : {}),
-      ...(immediateRedeemableUsd != null
+      ...(immediateRedeemableUsd != null || redemptionOptions.basketWeights
         ? {
             redemption: {
-              capacityUsd: immediateRedeemableUsd,
+              ...(immediateRedeemableUsd != null ? { capacityUsd: immediateRedeemableUsd } : {}),
+              ...(redemptionOptions.basketWeights ? { basketWeights: redemptionOptions.basketWeights } : {}),
               capacityKind: "live-direct-bounded" as const,
               freshnessKind: "same-run-onchain" as const,
               routeStatus: "unknown" as const,
@@ -542,11 +539,25 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
       });
     }
 
+    // Face amounts are observed on-chain. Keep every bridge, including empty
+    // ones, even when the price feed cannot value the positive inventory.
+    const basketWeights = capacityEur > 0 ? bridgeInventories.map((inventory) => ({
+      assetId: DEURO_OUTPUT_ASSET_KEY_BY_LABEL[inventory.label]!,
+      weight: inventory.inventoryEur / capacityEur,
+    })) : undefined;
+    if (basketWeights?.some(({ assetId }) => !assetId)) return null;
+
     const fx = prices[basket.eurUsdPriceAddress.toLowerCase()]?.price;
     const eurUsdReference = fx?.usd != null && fx?.eur != null && fx.usd > 0 && fx.eur > 0
       ? fx.usd / fx.eur
       : null;
-    if (eurUsdReference == null || !Number.isFinite(eurUsdReference) || eurUsdReference <= 0) return null;
+    if (eurUsdReference == null || !Number.isFinite(eurUsdReference) || eurUsdReference <= 0) {
+      return {
+        capacityEur, capacityUsd: capacityEur === 0 ? 0 : null, eurUsdReference: null,
+        basketWeights, bridgeInventories, outputValuation: null,
+        outputValuationUnavailableReason: basketWeights ? "output-fx-unavailable" : null,
+      };
+    }
 
     // R1: the observed basket unit value must come from pricing each weighted
     // output token, never from the EUR/USD reference. That reference is the peg
@@ -586,28 +597,20 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
     const capacityUsd = capacityEur * (observedUnitValueUsd ?? eurUsdReference);
     if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
     const outputValuation =
-      observedUnitValueUsd != null
+      observedUnitValueUsd != null && basketWeights
         ? {
             sourceId: `collateral-positions-api:deuro-bridge-basket:${basket.eurUsdPriceAddress.toLowerCase()}`,
             observedAt: valuationTimestamps.sourceTimestamp!,
             unitValueUsd: observedUnitValueUsd,
             expectedUnitValueUsd: eurUsdReference,
-            basketWeights: bridgeInventories.map((inventory) => ({
-              assetId: DEURO_OUTPUT_ASSET_KEY_BY_LABEL[inventory.label]!,
-              weight: inventory.inventoryEur / capacityEur,
-            })),
+            basketWeights,
           }
         : null;
-    if (
-      outputValuation &&
-      outputValuation.basketWeights.some((weight) => weight.assetId === undefined)
-    ) {
-      return null;
-    }
     return {
       capacityEur,
       capacityUsd,
       eurUsdReference,
+      basketWeights,
       outputValuation,
       outputValuationUnavailableReason:
         capacityEur > 0 && outputValuation == null
@@ -697,6 +700,7 @@ export async function fetchCollateralPositionsApiReserves(
     params.redemptionBridgeBasket && bridgeBasketProbe
       ? {
           sourceUrls: params.redemptionBridgeBasket.sourceUrls,
+          basketWeights: bridgeBasketProbe.basketWeights,
           routeStatusReason: bridgeBasketProbe.capacityEur > 0
             ? `All ${bridgeBasketProbe.bridgeInventories.length} configured StablecoinBridge identities passed; summed idle inventory is ${bridgeBasketProbe.capacityEur} EUR`
             : `All ${bridgeBasketProbe.bridgeInventories.length} configured StablecoinBridge identities passed, but summed idle inventory is zero`,

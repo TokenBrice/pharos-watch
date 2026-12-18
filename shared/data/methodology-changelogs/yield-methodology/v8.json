@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.69",
+    "title": "On-chain rebase readers, curated savings pins and scoped HyperEVM matching",
+    "date": "2026-12-18",
+    "effectiveAt": 1797615000,
+    "summary": "Adds fixed-share Tier 1 on-chain rebase readers for STBT and USDN (replacing their intentional gaps once seven-day anchors accumulate), replaces wiTRY's TLREF benchmark proxy with its pinned native DeFiLlama pool, adds exact explicit savings-pool pins for sUSDp, sinvUSD and sUSDM, recognizes Monerium's forwarded Gnosis V1 EURe contract as a trading alias, and refines per-chain HyperEVM matching and TVL-binding diagnostics.",
+    "impact": [
+      "Adds `stbt-matrixdock` (`getAmountByShares(1e18)`) and `usdn-smardex` (`convertToTokens(1e36)`) to `ON_CHAIN_RATE_CONFIGS` using fixed share quantities so daily rebases enter the existing seven-day exchange-rate return path (initial observations seed anchors rather than emitting measured zero yield), and removes their intentional-gap entries.",
+      "Replaces `witry-brix`'s `RATE_DERIVED_CONFIGS` BIST TLREF proxy with its exact DeFiLlama native pool (`YIELD_POOL_MAP`), pins `usdp-parallel` (`sUSDp`), `invusd-inverse-finance` (`sinvUSD`) and `usdm-monetrix` (`sUSDM`) in `EXPLICIT_YIELD_SOURCE_POOL_MAP`, and adds Monerium's forwarded Gnosis V1 EURe contract under `tradedContracts`.",
+      "Exports `resolvePoolChain` into `resolve-pools.ts` so collision counts, blocklists and size gates use the resolved chain key, allows EVM-address DeFiLlama `\"Hyperliquid L1\"` pools to fall back to a registered `hyperliquid` contract only when the asset has no `hyperevm` entry, and excludes `tvl-binding-unavailable` from triggering `onchain-rate-fetches-partial` warning counts when the rate itself succeeded. Auto-discovered and explicit-pin `Hyperliquid L1` rows undergo a one-time selector venue-key normalization to `hyperevm` (native and variant rows keep the raw label until unified). PYS weights and freshness budgets are unchanged. Provisional activation is 2026-12-18 17:30:00 UTC (1797615000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.68",
     "title": "USD valuation from admitted prices and chain-scoped yield pool matching",
     "date": "2026-12-18",

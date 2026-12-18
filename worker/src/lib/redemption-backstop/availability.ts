@@ -12,7 +12,7 @@ import { hasUnusedLiveRedemptionTelemetry } from "@shared/lib/redemption-backsto
 import { ReferenceAdmissionSchema } from "@shared/types/reference-admission";
 import type { StablecoinData } from "@shared/types/supply";
 import type { RedemptionRouteStatus, RedemptionRouteStatusSource } from "@shared/types/redemption";
-import type { LiveReserveRedemptionOutputValuation } from "@shared/types/live-reserves";
+import { LiveReserveRedemptionOutputValuationSchema, type LiveReserveRedemptionOutputValuation } from "@shared/types/live-reserves";
 import type { ReserveSnapshotMetadataRecord } from "../live-reserves/store";
 import { readRedemptionBackstopLiveMetadata } from "./live-metadata";
 
@@ -41,7 +41,7 @@ interface MarketIncident {
 }
 
 export interface RedemptionRouteAvailability extends MarketIncident {
-  /** When both incidents apply, the payout incident owns the route verdict. */
+  /** A severe payout incident takes precedence. An uncertain one cannot weaken a severe own incident. */
   ownAssetIncident?: MarketIncident;
   outputImpairedShare?: number;
   outputImpairedDependencyId?: string;
@@ -127,16 +127,41 @@ function addDependencyWeight(
   weights.set(stablecoinId, Math.max(weights.get(stablecoinId) ?? 0, Math.min(1, weight)));
 }
 
+type PayoutWeights = Pick<LiveReserveRedemptionOutputValuation, "basketWeights">;
+
+function currentPayoutWeights(
+  id: string,
+  snapshot: ReserveSnapshotMetadataRecord | undefined,
+  now: number,
+): PayoutWeights | null {
+  const live = readRedemptionBackstopLiveMetadata(id, snapshot, now);
+  const inventory = snapshot?.metadata.redemption?.basketWeights;
+  if (id === "deuro-deuro" && inventory !== undefined) {
+    // On-chain face amounts have their own clock. Missing FX withholds USD
+    // capacity without invalidating the independently observed inventory.
+    const observedAt = live.evidenceObservedAt;
+    if (live.freshnessKind !== "same-run-onchain" || observedAt == null || observedAt > now ||
+        now - observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ||
+        (!live.canUseCapacity && live.capacityRejectionReason !== "redeemable-capacity-unobserved")) return null;
+    const weights = LiveReserveRedemptionOutputValuationSchema.shape.basketWeights.safeParse(inventory);
+    return weights.success ? { basketWeights: weights.data } : null;
+  }
+
+  const valuation = live.v9OutputValuation;
+  return valuation && valuation.observedAt <= now && now - valuation.observedAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC
+    ? valuation : null;
+}
+
 export function resolveOutputDependencyWeights(
   meta: Pick<WorkerRuntimeStablecoinMeta, "id" | "variantOf" | "pegReferenceId" | "reserves" | "dependencies">,
   config: RedemptionBackstopConfig,
-  outputValuation?: LiveReserveRedemptionOutputValuation | null,
+  payout?: PayoutWeights | null,
 ): { weights: Map<string, number | null>; reserveDerived: boolean } {
   const weights = new Map<string, number | null>();
   const reviewedOutputs = config.outputAssets?.length ? config.outputAssets : config.unresolvedOutputAssetKeys;
   if (reviewedOutputs?.length) {
     // Null preserves a reviewed identity without inventing a payout proportion.
-    const payoutWeights = outputValuation?.basketWeights;
+    const payoutWeights = payout?.basketWeights;
     const completeWeights = payoutWeights?.length === reviewedOutputs.length &&
       reviewedOutputs.every((id) => payoutWeights.some((entry) => entry.assetId === id));
     for (const id of reviewedOutputs) {
@@ -302,13 +327,11 @@ export async function loadSevereActiveDepegAvailabilityMap(
     const config = getRedemptionBackstopConfig(meta.id);
     if (!config) continue;
 
-    const valuation = reserveEvidence && config.outputAssetType === "stable-basket" &&
+    const payout = reserveEvidence && config.outputAssetType === "stable-basket" &&
       (config.capacityModel.kind === "reserve-sync-metadata" || !hasUnusedLiveRedemptionTelemetry(meta.id))
-      ? readRedemptionBackstopLiveMetadata(meta.id, reserveEvidence.metadataById.get(meta.id), reserveEvidence.now).v9OutputValuation
+      ? currentPayoutWeights(meta.id, reserveEvidence.metadataById.get(meta.id), reserveEvidence.now)
       : null;
-    const currentValuation = reserveEvidence && valuation && valuation.observedAt <= reserveEvidence.now &&
-      reserveEvidence.now - valuation.observedAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ? valuation : null;
-    const { weights: outputDependencyWeights, reserveDerived } = resolveOutputDependencyWeights(meta, config, currentValuation);
+    const { weights: outputDependencyWeights, reserveDerived } = resolveOutputDependencyWeights(meta, config, payout);
     const evaluation = evaluateOutputDependencyImpairment(outputDependencyWeights, incidentsById);
     if (!evaluation) continue;
 
@@ -317,18 +340,23 @@ export async function loadSevereActiveDepegAvailabilityMap(
     const dependencySymbol = getTrackedSymbol(dependencyId);
     const isParentImpairment = meta.variantOf === dependencyId || meta.pegReferenceId === dependencyId;
     if (evaluation.evidenceState === "uncertain") {
+      const uncertaintyReason =
+        `Output asset uncertainty: ${isParentImpairment ? "parent " : ""}${dependencySymbol} has an open downside depeg incident started ${formatIsoDate(incidentRow.started_at)}, but no admitted authoritative deviation within ${DEPEG_PRIMARY_PRICE_MAX_AGE_SEC} seconds establishes output availability; redemption score withheld.`;
       if (ownAssetIncident?.routeStatus === "degraded") {
         // Keep the confirmed severe own-asset verdict instead of downgrading it
         // to unknown, while still blocking a live-open override via the output dependency.
-        result.set(meta.id, { ...ownAssetIncident, outputImpairedDependencyId: dependencyId });
+        result.set(meta.id, {
+          ...ownAssetIncident,
+          routeStatusReason: `${ownAssetIncident.routeStatusReason} ${uncertaintyReason}`,
+          outputImpairedDependencyId: dependencyId,
+        });
         continue;
       }
       result.set(meta.id, {
         ...(ownAssetIncident ? { ownAssetIncident } : {}),
         routeStatus: "unknown",
         routeStatusSource: "market-implied",
-        routeStatusReason:
-          `Output asset uncertainty: ${isParentImpairment ? "parent " : ""}${dependencySymbol} has an open downside depeg incident started ${formatIsoDate(incidentRow.started_at)}, but no admitted authoritative deviation within ${DEPEG_PRIMARY_PRICE_MAX_AGE_SEC} seconds establishes output availability; redemption score withheld.`,
+        routeStatusReason: uncertaintyReason,
         routeStatusReviewedAt,
         activeDepegStartedAt: incidentRow.started_at,
         activeDepegDirection: "below",

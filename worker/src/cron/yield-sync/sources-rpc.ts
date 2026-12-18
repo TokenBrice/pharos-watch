@@ -662,8 +662,9 @@ export async function fetchOnChainRates(
     });
   }
   if (tvlDeadlineCount) failureCounts["tvl-deadline-exceeded"] = tvlDeadlineCount;
-  if (tvlBindingUnavailableCount) failureCounts["tvl-binding-unavailable"] = tvlBindingUnavailableCount;
   const totalFailures = Object.values(failureCounts).reduce((s, n) => s + n, 0);
+  // Unbound TVL is a configuration diagnostic, independent of RPC health.
+  if (tvlBindingUnavailableCount) failureCounts["tvl-binding-unavailable"] = tvlBindingUnavailableCount;
   if (totalFailures > 0) {
     const breakdown = Object.entries(failureCounts).map(([k, v]) => `${k}=${v}`).join(", ");
     logWorkerEvent({
@@ -683,7 +684,7 @@ export async function fetchOnChainRates(
 
   return {
     rates,
-    failureBreakdown: totalFailures > 0 ? failureCounts : null,
+    failureBreakdown: totalFailures > 0 || tvlBindingUnavailableCount > 0 ? failureCounts : null,
     attemptedCount,
     allDeterministicFailed: reads.length > 0 && rates.size === 0,
     explorerAttemptedCount,

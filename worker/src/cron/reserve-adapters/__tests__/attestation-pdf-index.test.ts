@@ -10,6 +10,10 @@ import wmxn from "@shared/data/stablecoins/coins/wmxn-ripio.json";
 import zarp from "@shared/data/stablecoins/coins/zarp-zarp.json";
 import usdu from "@shared/data/stablecoins/coins/usdu-universal.json";
 import zarsc from "@shared/data/stablecoins/coins/zarsc-supercoin.json";
+import usda from "@shared/data/stablecoins/coins/usda-anzens.json";
+import zaru from "@shared/data/stablecoins/coins/zaru-blocktower.json";
+import usdaBook from "@shared/data/stablecoins/domains/reserves/usda-anzens.json";
+import zaruBook from "@shared/data/stablecoins/domains/reserves/zaru-blocktower.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   adaptAttestationPdfIndex,
@@ -20,7 +24,7 @@ import { expectValidAdapterOutput, installAdapterNetwork, expectWarnings, runAda
 import ripioJune from "./fixtures/ripio-wfiat-june-2026.json";
 import { adaptOnReSchedule, parseOnReSchedule } from "../onre-holdings-csv";
 import capturedSchedule from "./fixtures/onre-holdings-2026-09-30.json";
-import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC, NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { parseJpmorganNav } from "../jpmorgan-nav";
 
 const ZARSC_SUPERCOIN_HTML = readGzipTextFixture(new URL("./fixtures/zarsc-supercoin.html.gz", import.meta.url));
@@ -322,6 +326,21 @@ describe("adaptAttestationPdfIndex", () => {
     const expired = validate(151);
     expect(expired).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
     expect(expired.some(({ code }) => code === "stale-redemption-source-timestamp")).toBe(false);
+  });
+
+  it.each([
+    { coin: usda, book: usdaBook, text: "Download latest report" },
+    { coin: zaru, book: zaruBook, text: "Proof of Reserves Report" },
+  ])("binds $coin.id to its reviewed monthly book", ({ coin, book, text }) => {
+    const { params, scoring } = coin.liveReservesConfig;
+    const report = coin.proofOfReserves.latestReport;
+    const url = report.sources.find((s) => s.url.endsWith(".pdf"))!.url;
+    const result = adaptAttestationPdfIndex(
+      `<a href="${url}">${text}</a>`, parseLiveReserveAdapterParams("attestation-pdf-index", params),
+    );
+    expect(result.metadata).toMatchObject({ reportBalanceDate: report.periodEnd, reportPdfUrl: url, freshnessMode: "verified" });
+    expect(result.slices).toEqual([...book.reserves].sort((a, b) => b.pct - a.pct));
+    expect(scoring.maxSourceAgeSec).toBe(NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC);
   });
 
   it("keeps USDU's reviewed reserve clock without fabricated redemption", () => {

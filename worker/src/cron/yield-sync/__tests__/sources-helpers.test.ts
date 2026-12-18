@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-rate-sources";
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
 import { fetchBprotocolLqtyOnlySource, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, LIQUITY_V2_SP_CONFIG } from "../sources-optional-onchain";
@@ -92,6 +93,16 @@ const word = (value: bigint, id = 1) => ({ id, jsonrpc: "2.0", result: "0x" + va
 const unit = 10n ** 18n;
 
 describe("fetchOnChainRates", () => {
+  it("records unbound TVL without a partial-fetch warning", async () => {
+    const config = { ...ON_CHAIN_RATE_CONFIGS[1]!, stablecoinId: "unbound" };
+    vi.spyOn(ON_CHAIN_RATE_CONFIGS, Symbol.iterator).mockReturnValueOnce([config].values());
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(word(unit)));
+    const warn = vi.spyOn(console, "warn");
+    const result = await fetchOnChainRates(undefined, chains, null, { prices: new Map() });
+    expect(result.failureBreakdown).toEqual({ "tvl-binding-unavailable": 1 });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("holds two slots through body reads, keeping registry order and isolating batch failures", async () => {
     vi.useFakeTimers();
     let active = 0, peak = 0;

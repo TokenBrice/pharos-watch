@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeDlYieldPool } from "../../__tests__/yield-resolve.test-support";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -37,7 +38,7 @@ function benchmarks() {
   return { ...registry, USD: usd, USD_EFFR: { ...usd, key: "USD_EFFR" as const, rate: 3.6 } };
 }
 
-async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1) {
+async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1, dlPools: ReturnType<typeof makeDlYieldPool>[] = []) {
   const db = mockD1([
     { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: "sdai-sky", exchange_rate: previousRate, recorded_at: now - 7 * DAY_SECONDS }] },
     { match: "yield-sync:price-anchor", rows: [{ price: 1, price_observed_at: now - 30 * DAY_SECONDS }] },
@@ -45,7 +46,7 @@ async function resolve(product = benchmarks().USD, price = 1.001, previousRate =
   ]);
   const riskFreeRates = { ...benchmarks(), USD: product };
   const result = await resolveTrackedYieldSources({ db, startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
-    dlPools: [], onChainRates: new Map([["sdai-sky", { rate: 1 }]]), safetyScores: new Map(), riskFreeRates });
+    dlPools, onChainRates: new Map([["sdai-sky", { rate: 1 }]]), safetyScores: new Map(), riskFreeRates });
   return { ...result, riskFreeRates };
 }
 
@@ -138,9 +139,13 @@ describe("derived source admission", () => {
     expect(rateDerived.map((entry) => entry.id)).toEqual([]);
   });
 
-  it("requires the configured TRY product rate for wiTRY even when USD is healthy", async () => {
+  it("projects the native wiTRY pool to iTRY without a TRY proxy", async () => {
     vi.useFakeTimers().setSystemTime(now * 1000);
-    const result = await resolve();
+    const pool = "da8c4ac9-733d-4a98-85a5-83b76b7e84d1";
+    const result = await resolve(undefined, 1, 1, [makeDlYieldPool({ pool, symbol: "WITRY", project: "brix" })]);
+    appendLinkedVariantParentYieldSources(result.resolved);
+    expect(result.resolved.find((row) => row.id === "itry-brix")?.yield)
+      .toMatchObject({ sourceKey: `linked-variant:witry-brix:${pool}`, yieldType: "lending-opportunity" });
     const productIds = result.resolved.filter((entry) => entry.yield?.dataSource === "rate-derived").map((entry) => entry.id);
     expect(productIds).toContain("ustbl-spiko");
     expect(productIds).not.toContain("witry-brix");

@@ -63,6 +63,7 @@ export function CoverageMatrixDataStateCard({ state }: { state: "loading" | "err
 
 export function CoverageFeatureSnapshotCard({
   featureSummaries,
+  lenses,
   sourceDepthProgress,
   widestFeature,
   narrowestFeature,
@@ -72,6 +73,7 @@ export function CoverageFeatureSnapshotCard({
   CoveragePageModel,
   "featureSummaries" | "sourceDepthProgress" | "widestFeature" | "narrowestFeature" | "mostConcentratedFeature"
 > & {
+  lenses?: CoveragePageModel["featureSummaries"];
   onFilterFeature?: (filter: CoverageMatrixFilterKey) => void;
 }) {
   const activeCoinTotal = featureSummaries.reduce((total, summary) => Math.max(total, summary.totalCount), 0);
@@ -202,6 +204,7 @@ export function CoverageFeatureSnapshotCard({
             <CoverageFeatureSnapshotRow
               key={summary.feature.key}
               summary={summary}
+              lenses={lenses?.filter((lens) => lens.feature.key === summary.feature.key)}
               onFilterFeature={onFilterFeature}
             />
           ))}

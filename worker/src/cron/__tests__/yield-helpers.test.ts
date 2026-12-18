@@ -443,7 +443,7 @@ describe("matchAllDlPools", () => {
     expect(result).toHaveLength(0);
   });
 
-  it.each([["usdh-test", "USDH", "FEUSDH"], ["usdn-smardex", "USDN", "USDN"]])("rejects substring/gap matches: %s", (id, symbol, poolSymbol) => {
+  it.each([["usdh-test", "USDH", "FEUSDH"], ["usdplus-streamflow", "USD+", "USD+"]])("rejects substring/gap matches: %s", (id, symbol, poolSymbol) => {
     const pools = [
       makeDlYieldPool({ pool: "p1", symbol: poolSymbol, project: "test", tvlUsd: 5e6, apy: 3, apyBase: 3, stablecoin: true }),
     ];
@@ -651,13 +651,36 @@ describe("findBestLendingPool", () => {
   it("matches Hyperliquid L1 pools carrying 20-byte EVM addresses against hyperevm contracts", () => {
     const addr = "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70";
     const pool = makeDlYieldPool({ pool: "2bae7cf8", symbol: "FEUSD", project: "aave-v3", chain: "Hyperliquid L1", stablecoin: true, underlyingTokens: [addr] });
+    for (const chain of ["hyperevm", "hyperliquid"]) {
+      const options = { chainFilter: new Set([chain]), contractAddresses: new Map([[chain, new Set([addr])]]) };
+      expect(findBestLendingPool("FEUSD", [pool], allowlist, options)?.pool).toBe(pool.pool);
+      expect(matchAllDlPools("test", "FEUSD", [pool], {}, {}, options)).toHaveLength(1);
+    }
     expect(findBestLendingPool("FEUSD", [pool], allowlist, {
-      chainFilter: new Set(["hyperevm"]),
-      contractAddresses: new Map([["hyperevm", new Set([addr])]]),
-    })?.pool).toBe("2bae7cf8");
+      contractAddresses: new Map([["hyperevm", new Set(["other"])], ["hyperliquid", new Set([addr])]]),
+    })).toBeNull();
     expect(findBestLendingPool("FEUSD", [pool], allowlist, {
       contractAddresses: ethereum(addr),
     })).toBeNull();
+  });
+
+  it("requires HyperEVM evidence for the Monetrix savings pin", () => {
+    const id = "usdm-monetrix";
+    const pool = makeDlYieldPool({
+      pool: "7bc0e89a-cec0-50e9-b371-e6cb66a80098", project: "monetrix-usdm", symbol: "SUSDM",
+      underlyingTokens: ["0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377"],
+    });
+    const resolve = (chain: string) => {
+      const resolved: ResolvedYieldEntry[] = [];
+      appendPoolFamilyYieldSources({
+        resolved, dlPools: [{ ...pool, chain }], supplementalCandidates: [],
+        stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map([[id, 2e6]]),
+        safetySnapshotAvailable: true, safetyScores: new Map(),
+      });
+      return resolved.find(entry => entry.id === id)?.yield;
+    };
+    expect(resolve("Hyperliquid L1")).toMatchObject({ sourceKey: pool.pool, chain: "hyperevm" });
+    expect(resolve("Ethereum")).toBeUndefined();
   });
 
   it("returns null when symbol-only matching is explicitly disallowed", () => {

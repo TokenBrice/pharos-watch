@@ -7,7 +7,7 @@ import {
   CBRT_TLREF_JSON_SNIPPET,
   installCacheByKey,
   installBenchmarkFetch,
-  makeBenchmarkCacheEntry,
+  makeBenchmarkCacheEntry as cacheEntry,
   makeCacheRow,
   makeNewCurrencyFetchRoutes,
   makeRiskFreeRatesCacheRow,
@@ -43,9 +43,7 @@ vi.mock("../../lib/circuit-breaker", () => ({
   recordOutcome: vi.fn(),
 }));
 
-import {
-  fetchTbillRate,
-} from "../fetch-tbill-rate";
+import { fetchTbillRate } from "../fetch-tbill-rate";
 import { parseBanxicoSeries } from "../tbill-sources/banxico";
 import { parseBcbSelicSeries, parseBcbSelicAnnualizedSeries } from "../tbill-sources/bcb";
 import { parseBoeSoniaCompoundedIndexCsv } from "../tbill-sources/boe";
@@ -77,9 +75,11 @@ import { classifyBcbSelicObservation } from "../tbill-sources/bcb";
 // ALFRED graph CSV uses the same observation shape with a date-stamped series column.
 const ALFRED_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET = "observation_date,IUDZOS2_20260625\n2026-03-26,100\n2026-06-24,101\n";
 
+const estrRow = (date: string, rate: string) =>
+  `EST.B.EU000A2QQF32.CR,B,EU000A2QQF32,CR,${date},${rate},A,F,,,,,P1D,,,,"ESA 2010 Sectors: S.121, S.122, S.123, S.124, S.125, S.126, S.127, S.128, S.129",,5,,,,,V,"Compounded euro short-term average rate, 3 months tenor","Compounded euro short-term average rate, 3 months tenor",,PC,0`;
 const ECB_ESTR_3M_CSV_SNIPPET = `KEY,FREQ,BENCHMARK_ITEM,DATA_TYPE_EST,TIME_PERIOD,OBS_VALUE,OBS_STATUS,CONF_STATUS,PRE_BREAK_VALUE,COMMENT_OBS,CALCUL_START_DATE,CALCUL_END_DATE,TIME_FORMAT,BREAKS,COMMENT_TS,COMPILING_ORG,COVERAGE,DATA_COMP,DECIMALS,DISS_ORG,PUBL_ECB,PUBL_MU,PUBL_PUBLIC,TIME_PER_COLLECT,TITLE,TITLE_COMPL,UNIT_INDEX_BASE,UNIT_MEASURE,UNIT_MULT
-EST.B.EU000A2QQF32.CR,B,EU000A2QQF32,CR,2026-03-25,1.93576,A,F,,,,,P1D,,,,"ESA 2010 Sectors: S.121, S.122, S.123, S.124, S.125, S.126, S.127, S.128, S.129",,5,,,,,V,"Compounded euro short-term average rate, 3 months tenor","Compounded euro short-term average rate, 3 months tenor",,PC,0
-EST.B.EU000A2QQF32.CR,B,EU000A2QQF32,CR,2026-03-26,1.9358,A,F,,,,,P1D,,,,"ESA 2010 Sectors: S.121, S.122, S.123, S.124, S.125, S.126, S.127, S.128, S.129",,5,,,,,V,"Compounded euro short-term average rate, 3 months tenor","Compounded euro short-term average rate, 3 months tenor",,PC,0
+${estrRow("2026-03-25", "1.93576")}
+${estrRow("2026-03-26", "1.9358")}
 `;
 
 const SIX_SAR3MC_CSV_SNIPPET = `date;end_date;start_date;symbol;value;day_count;dcc
@@ -88,45 +88,52 @@ const SIX_SAR3MC_CSV_SNIPPET = `date;end_date;start_date;symbol;value;day_count;
 23.03.2026;24.03.2026;24.12.2025;SAR3MC;-0.0540;90;360
 `;
 
+const ECB_HOST = "data-api.ecb.europa.eu";
+const BCB_HOST = "api.bcb.gov.br";
+const NY_FED_HOST = "markets.newyorkfed.org";
+const TREASURY_HOST = "home.treasury.gov";
+const FRED_USD = "fred-dgs3mo";
+const SGS1178 = "bcb-selic-1178";
 // Fresh rows relative to FROZEN_NOW keep the five-day observation guard active.
-const FRESH_FRED_OBSERVATION_DATE = "2026-06-24";
-const FRESH_FRED_ROUTES: BenchmarkFetchRoutes = {
-  "id=DGS3MO": new Response(`DATE,DGS3MO\n${FRESH_FRED_OBSERVATION_DATE},3.72\n`, { status: 200 }),
-  "id=DFF": new Response(`DATE,DFF\n${FRESH_FRED_OBSERVATION_DATE},4.33\n`, { status: 200 }),
-  "markets.newyorkfed.org": Response.json({
-    refRates: [{ type: "EFFR", effectiveDate: FRESH_FRED_OBSERVATION_DATE, percentRate: 4.33 }],
+const FRED_DATE = "2026-06-24";
+const FRESH_FEEDS: BenchmarkFetchRoutes = {
+  "id=DGS3MO": new Response(`DATE,DGS3MO\n${FRED_DATE},3.72\n`, { status: 200 }),
+  "id=DFF": new Response(`DATE,DFF\n${FRED_DATE},4.33\n`, { status: 200 }),
+  [NY_FED_HOST]: Response.json({
+    refRates: [{ type: "EFFR", effectiveDate: FRED_DATE, percentRate: 4.33 }],
   }),
-  "api.bcb.gov.br": Response.json(bcbFixtures.daily),
+  [BCB_HOST]: Response.json(bcbFixtures.daily),
 };
 
-function mockTbillByUrl(overrides: BenchmarkFetchRoutes = {}, calls?: string[]) {
-  installBenchmarkFetch(vi.mocked(fetchWithRetry), makeTbillFetchRoutes({ ...FRESH_FRED_ROUTES, ...overrides }), calls);
+const cacheMock = vi.mocked(getCache);
+const circuitMock = vi.mocked(shouldAttemptFetch);
+const fetchMock = vi.mocked(fetchWithRetry);
+
+function feedFixture(routes: typeof makeTbillFetchRoutes) {
+  return (overrides: BenchmarkFetchRoutes = {}, calls?: string[]) => {
+    installBenchmarkFetch(fetchMock, routes({ ...FRESH_FEEDS, ...overrides }), calls);
+  };
 }
 
-function mockNewCurrencyByUrl(overrides: BenchmarkFetchRoutes = {}, calls?: string[]) {
-  installBenchmarkFetch(
-    vi.mocked(fetchWithRetry),
-    makeNewCurrencyFetchRoutes({ ...FRESH_FRED_ROUTES, ...overrides }),
-    calls,
-  );
-}
+const mockFeeds = feedFixture(makeTbillFetchRoutes);
+const mockCurrencies = feedFixture(makeNewCurrencyFetchRoutes);
 
-function mockUnavailableTbillByUrl(calls?: string[]) {
-  installBenchmarkFetch(vi.mocked(fetchWithRetry), makeUnavailableTbillFetchRoutes(), calls);
+function mockOutage(calls?: string[]) {
+  installBenchmarkFetch(fetchMock, makeUnavailableTbillFetchRoutes(), calls);
 }
 
 /** Banxico requires a token; pass via env. */
 const BANXICO_TEST_ENV = { BANXICO_TOKEN: "test-token" } as const;
-const runBenchmarks = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV);
+const runDaily = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV);
 function runMetadata(result: { metadata?: string }) {
   return JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
 }
-async function runBenchmarksWithMetadata() {
-  const result = await runBenchmarks();
+async function runWithMeta() {
+  const result = await runDaily();
   return { result, metadata: runMetadata(result) };
 }
 
-const GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY = "fetch-tbill-rate:gbp-retained-fallback-streak";
+const GBP_STREAK_KEY = "fetch-tbill-rate:gbp-retained-fallback-streak";
 
 // Freeze Date so fixture age cannot silently reroute the SONIA fallback.
 const FROZEN_NOW = new Date("2026-06-25T12:00:00Z");
@@ -135,13 +142,13 @@ const fixtures = createLatestSchemaFixtureTracker();
 let db: D1Database;
 let sqlite: DatabaseSync;
 
-function cacheWritePayload<T = Record<string, unknown>>(key: string) {
+function readCache<T = Record<string, unknown>>(key: string) {
   const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(key);
   expect(row).toBeDefined();
   return JSON.parse(String(row?.value)) as T;
 }
 
-function installFrozenBenchmarkClock() {
+function freezeClock() {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(FROZEN_NOW);
@@ -153,8 +160,8 @@ function installFrozenBenchmarkClock() {
 
 /** The latest-schema fixture only the fetchTbillRate suites need; parser and
  * resolution suites stay free of the per-run migration replay. */
-function installBenchmarkFixtureDb() {
-  installFrozenBenchmarkClock();
+function useRatesDb() {
+  freezeClock();
   beforeEach(() => {
     ({ db, sqlite } = fixtures.open());
   });
@@ -163,58 +170,147 @@ function installBenchmarkFixtureDb() {
   });
 }
 
+function resetFetch() {
+  resetBenchmarkFetchMocks();
+  vi.mocked(logCronEvent).mockClear();
+}
+
 function resetBenchmarkFetchMocks() {
-  vi.mocked(fetchWithRetry).mockReset();
-  vi.mocked(getCache).mockReset().mockResolvedValue(null);
-  vi.mocked(shouldAttemptFetch).mockReset().mockResolvedValue(true);
+  fetchMock.mockReset();
+  cacheMock.mockReset().mockResolvedValue(null);
+  circuitMock.mockReset().mockResolvedValue(true);
   vi.mocked(recordOutcome).mockReset().mockResolvedValue(mockCircuitOutcomeRecord());
 }
 
-function installRegistry(entries: Record<string, unknown>, updatedAt: number) {
-  installRates({ risk_free_rates: makeRiskFreeRatesCacheRow(entries, updatedAt) });
+function seedRegistry(entries: Record<string, unknown>, updatedAt: number) {
+  seedCache({ risk_free_rates: makeRiskFreeRatesCacheRow(entries, updatedAt) });
+}
+
+function expectRequested(calls: string[], part: string, requested: boolean) {
+  expect(calls.some((url) => url.includes(part))).toBe(requested);
+}
+
+function expectRequestCount(calls: string[], part: string, count: number) {
+  expect(calls.filter((url) => url.includes(part))).toHaveLength(count);
+}
+
+function trackRequests(overrides: BenchmarkFetchRoutes = {}, install = mockFeeds) {
+  const calls: string[] = [];
+  install(overrides, calls);
+  return calls;
+}
+
+async function useSqliteCache() {
+  const cache = await vi.importActual<typeof DbCache>("../../lib/db-cache");
+  cacheMock.mockImplementation(cache.getCache);
+  return cache;
+}
+
+async function expectRun(status: "ok" | "degraded") {
+  const { result, metadata } = await runWithMeta();
+  expect(result.status).toBe(status);
+  return metadata;
+}
+
+const FRED_SONIA = "fred-sonia-compounded-index";
+const ALFRED_SONIA = "alfred-sonia-compounded-index";
+const GBP_RETAINED = "gbp-sonia-compounded-index-failed-retained";
+const FRED_URL = "fred.stlouisfed.org/graph/fredgraph.csv?id=IUDZOS2";
+const ALFRED_URL = "alfred.stlouisfed.org/graph/alfredgraph.csv?id=IUDZOS2";
+
+function soniaFailures(future: boolean) {
+  return [FRED_SONIA, ALFRED_SONIA].map(provider =>
+    expect.objectContaining({ provider, failure: future ? "parse-failed" : "transport-failed" }));
+}
+
+function mockSoniaOutage() {
+  mockFeeds({
+    [FRED_URL]: null,
+    [ALFRED_URL]: null,
+    "bankofengland.co.uk": null,
+  });
+}
+
+function expectGbpEvent(event: string, severity: string, fields: object) {
+  expect(logCronEvent).toHaveBeenCalledWith(db, expect.objectContaining({
+    job: "fetch-tbill-rate", eventType: "gbp-retained-fallback-" + event, severity, metadata: expect.objectContaining(fields),
+  }));
+}
+
+function retainedGbp(consecutiveRetainedRuns: number, lastRetainedAt: number, lastAlertedAt: number) {
+  return makeCacheRow({
+    consecutiveRetainedRuns, firstRetainedAt: 1774479600, lastRetainedAt, lastAlertedAt,
+    lastFallbackMode: GBP_RETAINED,
+    lastMarketSource: FRED_SONIA,
+    lastMarketRecordDate: "2026-03-25", lastMarketFetchedAt: 1774479600,
+  }, lastRetainedAt);
+}
+
+const euroEntry = (fetchedAt: number) =>
+  cacheEntry({ key: "EUR", rate: 1.94, recordDate: FRED_DATE, fetchedAt, source: "ecb-estr-3m" });
+const usdEntry = (fetchedAt: number, recordDate = FRED_DATE) =>
+  cacheEntry({ key: "USD", rate: 3.91, recordDate, fetchedAt, source: FRED_USD });
+
+function failureModes(retained: boolean, usdRetained = retained) {
+  return [
+    "usd:all-sources-failed",
+    "usd_effr:usd-effr-sources-failed",
+    "eur:ecb-failed",
+    "chf:six-saron-failed",
+    "gbp:gbp-sonia-compounded-index-failed",
+    "jpy:jpy-call-rate-failed",
+    "mxn:banxico-cetes-failed",
+    "brl:bcb-selic-failed",
+    "aud:aud-cash-rate-failed",
+    "cad:boc-corra-failed",
+    "rub:cbr-key-rate-failed",
+    "try:cbrt-tlref-failed",
+  ]
+    .map((reason, i) => reason + ((i ? retained : usdRetained) ? "-retained" : "")).join(",");
 }
 
 const EMPTY_NON_USD_BENCHMARKS = {
   EUR: null, CHF: null, GBP: null, JPY: null, BRL: null, AUD: null, CAD: null, RUB: null, TRY: null, SGD: null,
 };
 
-const priorUsd = { key: "USD", rate: 3.72, recordDate: "2026-03-02", fetchedAt: 1773100800, source: "fred-dgs3mo" };
-const writtenBenchmarks = () => cacheWritePayload<{ benchmarks: YieldBenchmarkRegistry }>("risk_free_rates").benchmarks;
+const priorUsd = { key: "USD", rate: 3.72, recordDate: "2026-03-02", fetchedAt: 1773100800, source: FRED_USD };
+const savedRates = () => readCache<{ benchmarks: YieldBenchmarkRegistry }>("risk_free_rates").benchmarks;
 
-const gbpStreakPayload = () => cacheWritePayload(GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY);
+const generation = () => readCache("risk_free_rates").generationId;
+const usdCache = () => readCache<ParsedYieldBenchmarkMeta>("risk_free_rate");
+const expectUsd = (fields: object) => expect(usdCache()).toMatchObject(fields);
+const expectGbpStreak = (fields: object) => expect(readCache(GBP_STREAK_KEY)).toMatchObject(fields);
+const expectRate = (key: YieldBenchmarkKey, fields: object) => expect(savedRates()[key]).toMatchObject(fields);
+const expectOutcome = (key: YieldBenchmarkKey, ok: boolean) => expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:" + key, ok);
 
-const installRates = (rows: Parameters<typeof installCacheByKey>[1]) =>
-  installCacheByKey(vi.mocked(getCache), rows);
+async function reloadWrittenRates() {
+  seedCache({ risk_free_rates: makeCacheRow(readCache("risk_free_rates"), FROZEN_SEC) });
+  const loaded = await loadRiskFreeRateRegistryWithState(db);
+  expect(loaded.cacheState).toBe("valid");
+  return loaded;
+}
+
+const seedCache = (rows: Parameters<typeof installCacheByKey>[1]) =>
+  installCacheByKey(cacheMock, rows);
 
 describe("fetchTbillRate", () => {
-  installBenchmarkFixtureDb();
+  useRatesDb();
 
-  const latestCachePayload = () => cacheWritePayload<ParsedYieldBenchmarkMeta>("risk_free_rate");
-
-  function installBaselineUsdCache() {
-    installRates({
-      risk_free_rate: {
-        value: JSON.stringify({
-          rate: 3.72,
-          recordDate: "2026-03-07",
-          fetchedAt: 1773100800,
-          source: "fred-dgs3mo",
-          isFallback: false,
-          fallbackMode: null,
-        }),
-        updatedAt: 1773100800,
-      },
-    });
+  function seedUsd() {
+    seedCache({ risk_free_rate: makeCacheRow({
+      rate: 3.72, recordDate: "2026-03-07", fetchedAt: 1773100800,
+      source: FRED_USD, isFallback: false, fallbackMode: null,
+    }, 1773100800) });
   }
 
-  function mockUsdRate(rate: string, recordDate = FRESH_FRED_OBSERVATION_DATE) {
-    mockTbillByUrl({
+  function mockUsdRate(rate: string, recordDate = FRED_DATE) {
+    mockFeeds({
       "id=DGS3MO": new Response(`DATE,DGS3MO\n${recordDate},${rate}\n`),
-      "home.treasury.gov": new Response(TREASURY_XML_SNIPPET.replaceAll("3.71", rate).replaceAll("3.72", rate)),
+      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET.replaceAll("3.71", rate).replaceAll("3.72", rate)),
     });
   }
 
-  function installWrittenBenchmarkCache() {
+  function reuseCache() {
     const read = (key: string) => {
       const row = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(key) as
         | { value: string; updated_at: number }
@@ -222,67 +318,55 @@ describe("fetchTbillRate", () => {
       expect(row).toBeDefined();
       return { value: row!.value, updatedAt: row!.updated_at };
     };
-    installRates({
+    seedCache({
       risk_free_rate: read("risk_free_rate"),
       risk_free_rates: read("risk_free_rates"),
     });
   }
 
-  function previousRiskFreeRatesCacheWithGbp() {
+  function gbpCache() {
     return makeRiskFreeRatesCacheRow({
-      USD: makeBenchmarkCacheEntry({ ...priorUsd, label: "USD 3M T-Bill" }),
-      GBP: makeBenchmarkCacheEntry({
+      USD: cacheEntry({ ...priorUsd, label: "USD 3M T-Bill" }),
+      GBP: cacheEntry({
         key: "GBP",
         label: "GBP 3M compounded SONIA",
         rate: 4.05,
         recordDate: "2026-03-25",
-        source: "fred-sonia-compounded-index",
+        source: FRED_SONIA,
       }),
     }, 1774479600);
   }
 
-
-
-  beforeEach(() => {
-    resetBenchmarkFetchMocks();
-    vi.mocked(logCronEvent).mockClear();
-  });
+  beforeEach(resetFetch);
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("returns degraded when circuit is already open", async () => {
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
+    circuitMock.mockResolvedValue(false);
+    const calls = trackRequests();
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
+    const metadata = await expectRun("degraded");
     expect(metadata.fallbackMode).toContain("usd:circuit-open");
     expect(metadata.failedBenchmarkResponseAttempts).toEqual(expect.arrayContaining(YIELD_BENCHMARK_KEY_VALUES
       .filter(key => key !== "SGD").map(key => ({ key, failureMode: "circuit-open", attempts: [] }))));
 
     expect(metadata.eurSource).toBeNull();
     expect(metadata.usdEffrSource).toBeNull();
-    expect(latestCachePayload()).toMatchObject({
-      rate: RISK_FREE_RATE_FALLBACK,
-      source: "hardcoded-fallback",
-      fallbackMode: "circuit-open",
-      isFallback: true,
-    });
-    expect(calls.some((url) => url.includes("id=DGS3MO"))).toBe(false);
-    expect(calls.some((url) => url.includes("treasury.gov"))).toBe(false);
-    expect(calls.some((url) => url.includes("data-api.ecb.europa.eu"))).toBe(false);
+    expectUsd({ rate: RISK_FREE_RATE_FALLBACK, source: "hardcoded-fallback", fallbackMode: "circuit-open",
+      isFallback: true });
+    expectRequested(calls, "id=DGS3MO", false);
+    expectRequested(calls, "treasury.gov", false);
+    expectRequested(calls, ECB_HOST, false);
     expect(recordOutcome).not.toHaveBeenCalled();
   });
 
   it("returns ok from benchmark feeds", async () => {
-    mockTbillByUrl();
+    mockFeeds();
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-    const requests = vi.mocked(fetchWithRetry).mock.calls;
+    const { result, metadata } = await runWithMeta();
+    const requests = fetchMock.mock.calls;
     const requestOptions = (part: string) => {
       const request = requests.find(([url]) => String(url).includes(part));
       expect(request, part).toBeDefined();
@@ -298,17 +382,17 @@ describe("fetchTbillRate", () => {
       .toMatchObject({ series: "TP.BISTTLREF.ORAN" });
     expect(new Headers(requestOptions("report-download")?.headers).get("Authorization")).toBeNull();
     const urls = requests.map(([url]) => String(url));
-    for (const fallback of ["id=DFF", "alfred.stlouisfed.org", "bankofengland.co.uk", "home.treasury.gov", "oauth/token"]) {
+    for (const fallback of ["id=DFF", "alfred.stlouisfed.org", "bankofengland.co.uk", TREASURY_HOST, "oauth/token"]) {
       expect(urls.filter((url) => url.includes(fallback))).toEqual([]);
     }
 
     expect(result.status).toBe("ok");
     expect(metadata).toMatchObject({
-      fallbackMode: null, usdSource: "fred-dgs3mo",
+      fallbackMode: null, usdSource: FRED_USD,
       usdRate: 3.72, usdEffrSource: "nyfed-effr",
       usdEffrRate: 4.33, eurSource: "ecb-estr-3m",
       eurRate: 1.9358, chfSource: "six-sar3mc",
-      chfRate: -0.0539, gbpSource: "fred-sonia-compounded-index",
+      chfRate: -0.0539, gbpSource: FRED_SONIA,
       gbpResponseAttemptCount: 1, jpySource: "boj-call-rate",
       jpyRate: 0.1, audSource: "rba-cash-rate-target",
       audRate: 4.3, mxnSource: "banxico-cetes-28d",
@@ -320,89 +404,65 @@ describe("fetchTbillRate", () => {
     expect(metadata.gbpRate).toBeCloseTo(4.05556, 5);
     expect(metadata.gbpResponseAttempts).toEqual([
       expect.objectContaining({
-        provider: "fred-sonia-compounded-index",
+        provider: FRED_SONIA,
         status: 200,
         parsed: true,
         failure: null,
       }),
     ]);
     expect(metadata.brlRate).toBeCloseTo(13.638253562615565, 12);
-    expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:USD", true);
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72,
-      source: "fred-dgs3mo",
-      fallbackMode: null,
-      isFallback: false,
-      recordDate: FRESH_FRED_OBSERVATION_DATE,
-    });
-    expect(writtenBenchmarks().USD_EFFR).toMatchObject({
-      key: "USD_EFFR",
-      rate: 4.33,
-      source: "nyfed-effr",
-      isFallback: false,
-      fallbackMode: null,
-    });
-    expect(writtenBenchmarks().TRY).toMatchObject({
-      key: "TRY",
-      rate: 40,
-      source: "cbrt-evds-tlref",
-      isFallback: false,
-      fallbackMode: null,
-    });
-    expect(Object.keys(writtenBenchmarks())).toEqual([...YIELD_BENCHMARK_KEY_VALUES]);
-    expect(writtenBenchmarks().AUD).toMatchObject({
-      rate: 4.3, source: "rba-cash-rate-target", label: "AUD cash-rate target",
-      isProxy: false, isFallback: false, fallbackMode: null,
-    });
+    expectOutcome("USD", true);
+    expectUsd({ rate: 3.72, source: FRED_USD, fallbackMode: null, isFallback: false,
+      recordDate: FRED_DATE });
+    for (const [key, rate, source] of [["USD_EFFR", 4.33, "nyfed-effr"], ["TRY", 40, "cbrt-evds-tlref"]] as const) {
+      expectRate(key, { key, rate, source, isFallback: false, fallbackMode: null });
+    }
+    expect(Object.keys(savedRates())).toEqual([...YIELD_BENCHMARK_KEY_VALUES]);
+    expectRate("AUD", { rate: 4.3, source: "rba-cash-rate-target", label: "AUD cash-rate target",
+      isProxy: false, isFallback: false, fallbackMode: null });
   });
 
   it.each([
     ["4.35", 4.35, "rba-cash-rate-target", "AUD cash-rate target", false],
     ["", 4.36, "rba-interbank-overnight", "AUD interbank overnight (cash-rate proxy)", true],
   ] as const)("persists and publicly projects RBA target '%s' with its consumed series", async (target, rate, source, label, isProxy) => {
-    mockTbillByUrl({
+    mockFeeds({
       "rba.gov.au/statistics/tables/csv/f1-data.csv": new Response(
         `23-Jun-2026,4.35,,4.36\n24-Jun-2026,${target},,4.36\n`, { status: 200 },
       ),
     });
-    const { result, metadata } = await runBenchmarksWithMetadata();
-    expect(result.status).toBe("ok");
+    const metadata = await expectRun("ok");
     expect(metadata).toMatchObject({ audSource: source, audRate: rate, fallbackMode: null });
     const expected = {
       key: "AUD", rate, recordDate: "2026-06-24", source, label,
       isProxy, isFallback: isProxy, fallbackMode: isProxy ? "aud-interbank-overnight-proxy" : null,
       lastMarketRate: rate, lastMarketSource: source,
     };
-    expect(writtenBenchmarks().AUD).toMatchObject(expected);
-    installRates({
-      risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), FROZEN_SEC),
-    });
-    const loaded = await loadRiskFreeRateRegistryWithState(db);
-    expect(loaded.cacheState).toBe("valid");
+    expectRate("AUD", expected);
+    const loaded = await reloadWrittenRates();
     expect(toYieldBenchmarkRegistry(loaded.registry).AUD).toMatchObject(expected);
-    const previous = writtenBenchmarks().AUD!;
-    installWrittenBenchmarkCache();
+    const previous = savedRates().AUD!;
+    reuseCache();
     vi.setSystemTime(FROZEN_NOW.getTime() + 3600_000);
-    mockTbillByUrl({ "rba.gov.au/statistics/tables/csv/f1-data.csv": null });
-    const failed = await runBenchmarks();
+    mockFeeds({ "rba.gov.au/statistics/tables/csv/f1-data.csv": null });
+    const failed = await runDaily();
     const failedMeta = runMetadata(failed);
     expect(failed.status).toBe("degraded");
     expect(failedMeta.fallbackMode).toBe("aud:aud-cash-rate-failed-retained");
     expect(failedMeta.resolvedBenchmarkKeys).not.toContain("AUD");
-    expect(writtenBenchmarks().AUD).toMatchObject({ rate, recordDate: previous.recordDate,
+    expectRate("AUD", { rate, recordDate: previous.recordDate,
       fetchedAt: previous.fetchedAt, fallbackMode: "aud-cash-rate-failed-retained" });
   });
 
   it("fetches every benchmark descriptor on each daily run", async () => {
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
+    const calls = trackRequests();
 
-    await runBenchmarks();
-    await runBenchmarks();
+    await runDaily();
+    await runDaily();
 
-    expect(calls.filter((url) => url.includes("data-api.ecb.europa.eu"))).toHaveLength(2);
-    expect(calls.filter((url) => url.includes("id=DGS3MO"))).toHaveLength(2);
-    expect(calls.filter((url) => url.includes("report-download"))).toHaveLength(2);
+    expectRequestCount(calls, ECB_HOST, 2);
+    expectRequestCount(calls, "id=DGS3MO", 2);
+    expectRequestCount(calls, "report-download", 2);
     const circuitOutcomes = vi.mocked(recordOutcome).mock.calls.map(([, key]) => key);
     for (const key of YIELD_BENCHMARK_KEY_VALUES.filter((key) => key !== "SGD")) {
       expect(circuitOutcomes.filter((circuitKey) => circuitKey === `TREASURY_RATES:${key}`)).toHaveLength(2);
@@ -410,18 +470,17 @@ describe("fetchTbillRate", () => {
   });
 
   it("isolates an open descriptor circuit from the other descriptors", async () => {
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
-    vi.mocked(shouldAttemptFetch).mockImplementation(
+    const calls = trackRequests();
+    circuitMock.mockImplementation(
       async (_db, source) => source !== "TREASURY_RATES:EUR",
     );
 
-    const result = await runBenchmarks();
+    const result = await runDaily();
 
     expect(result.status).toBe("degraded");
-    expect(calls.filter((url) => url.includes("data-api.ecb.europa.eu"))).toHaveLength(0);
-    expect(calls.filter((url) => url.includes("report-download"))).toHaveLength(1);
-    expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:CHF", true);
+    expectRequestCount(calls, ECB_HOST, 0);
+    expectRequestCount(calls, "report-download", 1);
+    expectOutcome("CHF", true);
   });
 
   it.each([
@@ -429,33 +488,28 @@ describe("fetchTbillRate", () => {
     ["stale", "observation_date,IUDZOS2\n2000-01-01,100\n2000-04-01,101\n", "2026-06-24"],
     ["frozen 36 days", "observation_date,IUDZOS2\n2026-02-15,100\n2026-05-20,101\n", "2026-06-23"],
   ] as const)("falls through %s FRED SONIA evidence to current ALFRED", async (_kind, fredCsv, recordDate) => {
-    mockTbillByUrl({
-      "fred.stlouisfed.org/graph/fredgraph.csv?id=IUDZOS2": fredCsv == null ? null : new Response(fredCsv),
-      "alfred.stlouisfed.org/graph/alfredgraph.csv?id=IUDZOS2": (_url, opts) => {
+    mockFeeds({
+      [FRED_URL]: fredCsv == null ? null : new Response(fredCsv),
+      [ALFRED_URL]: (_url, opts) => {
         expect((opts?.headers as Record<string, string> | undefined)?.["User-Agent"])
           .toBe("Pharos/1.0 (+https://pharos.watch)");
         return new Response(recordDate === "2026-06-24" ? ALFRED_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET
           : "observation_date,IUDZOS2_20260623\n2026-03-25,100\n2026-06-23,101\n");
       },
     });
-    const { result, metadata } = await runBenchmarksWithMetadata();
-    expect(result.status).toBe("ok");
-    expect(metadata).toMatchObject({ gbpSource: "alfred-sonia-compounded-index", gbpRecordDate: recordDate,
-      gbpResponseResolvedProvider: "alfred-sonia-compounded-index", fallbackMode: null });
+    const metadata = await expectRun("ok");
+    expect(metadata).toMatchObject({ gbpSource: ALFRED_SONIA, gbpRecordDate: recordDate,
+      gbpResponseResolvedProvider: ALFRED_SONIA, fallbackMode: null });
     expect(metadata.gbpRate).toBeCloseTo(4.05556, 5);
     expect(metadata.gbpResponseAttempts).toEqual([
-      expect.objectContaining({ provider: "fred-sonia-compounded-index", status: fredCsv == null ? null : 200,
+      expect.objectContaining({ provider: FRED_SONIA, status: fredCsv == null ? null : 200,
         parsed: false, failure: fredCsv == null ? "transport-failed" : "parse-failed" }),
-      expect.objectContaining({ provider: "alfred-sonia-compounded-index", status: 200, parsed: true, failure: null }),
+      expect.objectContaining({ provider: ALFRED_SONIA, status: 200, parsed: true, failure: null }),
     ]);
-    expect(writtenBenchmarks().GBP).toMatchObject({ source: "alfred-sonia-compounded-index", recordDate,
+    expectRate("GBP", { source: ALFRED_SONIA, recordDate,
       isFallback: false, fallbackMode: null });
     // The persisted print must satisfy the consumer's shared GBP bound.
-    installRates({
-      risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), FROZEN_SEC),
-    });
-    const loaded = await loadRiskFreeRateRegistryWithState(db);
-    expect(loaded.cacheState).toBe("valid");
+    const loaded = await reloadWrittenRates();
     const gbp = loaded.registry.GBP!;
     expect(classifyYieldBenchmarkFreshness(gbp, {
       recordDate: gbp.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.GBP,
@@ -464,47 +518,38 @@ describe("fetchTbillRate", () => {
   });
 
   it.each([false, true])("falls back to BoE when St. Louis Fed SONIA is unavailable (future=%s)", async (future) => {
-    mockTbillByUrl({
-      "fred.stlouisfed.org/graph/fredgraph.csv?id=IUDZOS2": future
+    mockFeeds({
+      [FRED_URL]: future
         ? new Response("observation_date,IUDZOS2\n2099-01-01,100\n2099-04-01,101\n") : null,
-      "alfred.stlouisfed.org/graph/alfredgraph.csv?id=IUDZOS2": future
+      [ALFRED_URL]: future
         ? new Response("observation_date,IUDZOS2_20990401\n2099-01-01,100\n2099-04-01,101\n") : null,
       "bankofengland.co.uk": new Response(BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET),
     });
-    const { result, metadata } = await runBenchmarksWithMetadata();
-    expect(result.status).toBe("ok");
+    const metadata = await expectRun("ok");
     expect(metadata).toMatchObject({ gbpSource: "boe-sonia-compounded-index", gbpRecordDate: "2026-06-24" });
     expect(metadata.gbpRate).toBeCloseTo(4.05556, 5);
     expect(metadata.gbpResponseAttempts).toEqual([
-      expect.objectContaining({ provider: "fred-sonia-compounded-index", failure: future ? "parse-failed" : "transport-failed" }),
-      expect.objectContaining({ provider: "alfred-sonia-compounded-index", failure: future ? "parse-failed" : "transport-failed" }),
+      ...soniaFailures(future),
       expect.objectContaining({ provider: "boe-sonia-compounded-index", parsed: true, failure: null }),
     ]);
   });
 
   it("surfaces a retained GBP SONIA fallback as structured metadata", async () => {
-    mockTbillByUrl({
-      "fred.stlouisfed.org/graph/fredgraph.csv?id=IUDZOS2": null,
-      "alfred.stlouisfed.org/graph/alfredgraph.csv?id=IUDZOS2": null,
-      "bankofengland.co.uk": null,
-    });
-    installRates({
-      risk_free_rates: previousRiskFreeRatesCacheWithGbp(),
+    mockSoniaOutage();
+    seedCache({
+      risk_free_rates: gbpCache(),
     });
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
+    const metadata = await expectRun("degraded");
     expect(metadata.fallbackMode).toBe("gbp:gbp-sonia-compounded-index-failed-retained");
-    expect(metadata.gbpSource).toBe("fred-sonia-compounded-index");
+    expect(metadata.gbpSource).toBe(FRED_SONIA);
     expect(metadata.gbpRate).toBe(4.05);
     expect(metadata.gbpRetainedFallbackActive).toBe(true);
     expect(metadata.gbpRetainedFallbackStreak).toBe(1);
     expect(metadata.gbpRetainedFallbackEventThreshold).toBe(2);
     expect(metadata.gbpResponseResolvedProvider).toBeNull();
     expect(metadata.gbpResponseAttempts).toEqual([
-      expect.objectContaining({ provider: "fred-sonia-compounded-index", failure: "transport-failed" }),
-      expect.objectContaining({ provider: "alfred-sonia-compounded-index", failure: "transport-failed" }),
+      ...soniaFailures(false),
       expect.objectContaining({ provider: "boe-sonia-compounded-index", failure: "transport-failed" }),
     ]);
     expect(metadata.fallbackBenchmarkCount).toBe(1);
@@ -512,42 +557,22 @@ describe("fetchTbillRate", () => {
     expect(metadata.retainedFallbackBenchmarks).toEqual([
       expect.objectContaining({
         key: "GBP",
-        source: "fred-sonia-compounded-index",
-        fallbackMode: "gbp-sonia-compounded-index-failed-retained",
+        source: FRED_SONIA,
+        fallbackMode: GBP_RETAINED,
         retained: true,
       }),
     ]);
-    expect(gbpStreakPayload()).toMatchObject({
-      consecutiveRetainedRuns: 1,
-      lastFallbackMode: "gbp-sonia-compounded-index-failed-retained",
-      lastMarketSource: "fred-sonia-compounded-index",
-      lastMarketRecordDate: "2026-03-25",
-    });
+    expectGbpStreak({ consecutiveRetainedRuns: 1, lastFallbackMode: GBP_RETAINED, lastMarketSource: FRED_SONIA,
+      lastMarketRecordDate: "2026-03-25" });
     expect(logCronEvent).not.toHaveBeenCalled();
   });
 
   it("logs a structured warning when the retained GBP SONIA fallback repeats", async () => {
     const legacyLastAlertedAt = Math.floor(Date.now() / 1000) - 3600;
-    mockTbillByUrl({
-      "fred.stlouisfed.org/graph/fredgraph.csv?id=IUDZOS2": null,
-      "alfred.stlouisfed.org/graph/alfredgraph.csv?id=IUDZOS2": null,
-      "bankofengland.co.uk": null,
-    });
-    installRates({
-      risk_free_rates: previousRiskFreeRatesCacheWithGbp(),
-      [GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY]: {
-        value: JSON.stringify({
-          consecutiveRetainedRuns: 1,
-          firstRetainedAt: 1774479600,
-          lastRetainedAt: 1774479600,
-          lastAlertedAt: legacyLastAlertedAt,
-          lastFallbackMode: "gbp-sonia-compounded-index-failed-retained",
-          lastMarketSource: "fred-sonia-compounded-index",
-          lastMarketRecordDate: "2026-03-25",
-          lastMarketFetchedAt: 1774479600,
-        }),
-        updatedAt: 1774479600,
-      },
+    mockSoniaOutage();
+    seedCache({
+      risk_free_rates: gbpCache(),
+      [GBP_STREAK_KEY]: retainedGbp(1, 1774479600, legacyLastAlertedAt),
     });
 
     const result = await fetchTbillRate(db, undefined, {
@@ -561,50 +586,19 @@ describe("fetchTbillRate", () => {
       gbpRetainedFallbackStreak: 2,
       gbpRetainedFallbackEventThreshold: 2,
     });
-    expect(gbpStreakPayload()).toMatchObject({
-      consecutiveRetainedRuns: 2,
-      firstRetainedAt: 1774479600,
-      lastFallbackMode: "gbp-sonia-compounded-index-failed-retained",
-      lastMarketSource: "fred-sonia-compounded-index",
-    });
-    expect(logCronEvent).toHaveBeenCalledWith(
-      db,
-      expect.objectContaining({
-        job: "fetch-tbill-rate",
-        eventType: "gbp-retained-fallback-repeated",
-        severity: "warning",
-        metadata: expect.objectContaining({
-          consecutiveRetainedRuns: 2,
-          threshold: 2,
-          fallbackMode: "gbp-sonia-compounded-index-failed-retained",
-          lastMarketSource: "fred-sonia-compounded-index",
-          lastMarketRecordDate: "2026-03-25",
-        }),
-      }),
-    );
+    expectGbpStreak({ consecutiveRetainedRuns: 2, firstRetainedAt: 1774479600, lastFallbackMode: GBP_RETAINED,
+      lastMarketSource: FRED_SONIA });
+    expectGbpEvent("repeated", "warning", { consecutiveRetainedRuns: 2, threshold: 2,
+      fallbackMode: GBP_RETAINED, lastMarketSource: FRED_SONIA, lastMarketRecordDate: "2026-03-25" });
   });
 
   it("resets the retained GBP SONIA fallback monitor after source recovery", async () => {
-    mockTbillByUrl();
-    installRates({
-      [GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY]: {
-        value: JSON.stringify({
-          consecutiveRetainedRuns: 2,
-          firstRetainedAt: 1774479600,
-          lastRetainedAt: 1774566000,
-          lastAlertedAt: 1774566000,
-          lastFallbackMode: "gbp-sonia-compounded-index-failed-retained",
-          lastMarketSource: "fred-sonia-compounded-index",
-          lastMarketRecordDate: "2026-03-25",
-          lastMarketFetchedAt: 1774479600,
-        }),
-        updatedAt: 1774566000,
-      },
+    mockFeeds();
+    seedCache({
+      [GBP_STREAK_KEY]: retainedGbp(2, 1774566000, 1774566000),
     });
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("ok");
+    const metadata = await expectRun("ok");
     expect(metadata).toMatchObject({
       gbpRetainedFallbackActive: false,
       gbpRetainedFallbackStreak: 0,
@@ -612,70 +606,50 @@ describe("fetchTbillRate", () => {
       gbpFreshPublicationStreak: 1,
       gbpFreshPublicationVerifiedTwice: false,
     });
-    expect(gbpStreakPayload()).toMatchObject({
-      consecutiveRetainedRuns: 0,
-      recoveredSource: "fred-sonia-compounded-index",
-    });
-    expect(logCronEvent).toHaveBeenCalledWith(
-      db,
-      expect.objectContaining({
-        job: "fetch-tbill-rate",
-        eventType: "gbp-retained-fallback-recovered",
-        severity: "info",
-        metadata: expect.objectContaining({
-          previousConsecutiveRetainedRuns: 2,
-          recoveredSource: "fred-sonia-compounded-index",
-          lastFallbackMode: "gbp-sonia-compounded-index-failed-retained",
-        }),
-      }),
-    );
+    expectGbpStreak({ consecutiveRetainedRuns: 0, recoveredSource: FRED_SONIA });
+    expectGbpEvent("recovered", "info", { previousConsecutiveRetainedRuns: 2, recoveredSource: FRED_SONIA,
+      lastFallbackMode: GBP_RETAINED });
   });
 
   it("verifies GBP delivery after two consecutive fresh publications", async () => {
-    const cache = await vi.importActual<typeof DbCache>("../../lib/db-cache");
-    vi.mocked(getCache).mockImplementation(cache.getCache);
-    mockTbillByUrl();
-    await runBenchmarks();
-    const firstGeneration = cacheWritePayload("risk_free_rates").generationId;
-    mockTbillByUrl();
+    await useSqliteCache();
+    mockFeeds();
+    await runDaily();
+    const firstGeneration = generation();
+    mockFeeds();
 
-    const { metadata } = await runBenchmarksWithMetadata();
+    const { metadata } = await runWithMeta();
 
     expect(metadata).toMatchObject({
       gbpFreshPublicationStreak: 2,
       gbpFreshPublicationVerifiedTwice: true,
     });
-    expect(gbpStreakPayload()).toMatchObject({
-      consecutiveFreshRuns: 2,
-      lastFreshSource: "fred-sonia-compounded-index",
-      generationId: expect.any(String),
-    });
-    expect(cacheWritePayload("risk_free_rates").generationId).not.toBe(firstGeneration);
-    for (const key of ["fetch-tbill-rate:usd-fresh-streak", GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY]) {
-      expect(cacheWritePayload(key)).toMatchObject({
+    expectGbpStreak({ consecutiveFreshRuns: 2, lastFreshSource: FRED_SONIA, generationId: expect.any(String) });
+    expect(generation()).not.toBe(firstGeneration);
+    for (const key of ["fetch-tbill-rate:usd-fresh-streak", GBP_STREAK_KEY]) {
+      expect(readCache(key)).toMatchObject({
         consecutiveFreshRuns: 2,
-        generationId: cacheWritePayload("risk_free_rates").generationId,
+        generationId: generation(),
       });
     }
   });
 
   it("publishes with an unknown predecessor when the previous-generation read fails", async () => {
-    const cache = await vi.importActual<typeof DbCache>("../../lib/db-cache");
-    vi.mocked(getCache).mockImplementation(cache.getCache);
-    mockTbillByUrl();
-    await runBenchmarks();
-    const previousGenerationId = cacheWritePayload("risk_free_rates").generationId;
+    const cache = await useSqliteCache();
+    mockFeeds();
+    await runDaily();
+    const previousGenerationId = generation();
     let registryReads = 0;
-    vi.mocked(getCache).mockImplementation(async (database, key) => {
+    cacheMock.mockImplementation(async (database, key) => {
       if (key === "risk_free_rates" && ++registryReads === 2) {
         throw new Error("previous generation unavailable");
       }
       return cache.getCache(database, key);
     });
-    mockTbillByUrl();
+    mockFeeds();
 
-    const result = await runBenchmarks();
-    const generationId = cacheWritePayload("risk_free_rates").generationId;
+    const result = await runDaily();
+    const generationId = generation();
     expect(result.status).toBe("ok");
     expect(generationId).not.toBe(previousGenerationId);
     expect(runMetadata(result)).toMatchObject({
@@ -688,12 +662,12 @@ describe("fetchTbillRate", () => {
       usdFreshPublicationStreak: 1,
       usdFreshPublicationVerifiedTwice: false,
     });
-    for (const key of ["fetch-tbill-rate:usd-fresh-streak", GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY]) {
-      expect(cacheWritePayload(key)).toMatchObject({ consecutiveFreshRuns: 1, generationId });
+    for (const key of ["fetch-tbill-rate:usd-fresh-streak", GBP_STREAK_KEY]) {
+      expect(readCache(key)).toMatchObject({ consecutiveFreshRuns: 1, generationId });
     }
-    expect(latestCachePayload().rate).toBe(writtenBenchmarks().USD?.rate);
-    mockTbillByUrl();
-    const recovered = await runBenchmarks();
+    expect(usdCache().rate).toBe(savedRates().USD?.rate);
+    mockFeeds();
+    const recovered = await runDaily();
     expect(runMetadata(recovered)).toMatchObject({
       previousGenerationId: generationId,
       previousGenerationUnavailableReason: null,
@@ -704,14 +678,13 @@ describe("fetchTbillRate", () => {
 
   it.each(["registry-write", "abort-before-commit", "ambiguous-uncommitted", "ambiguous-committed", "confirmed", "confirmed-aborted"] as const)(
     "keeps recovery evidence atomic with publication (%s)", async (failure) => {
-      const cache = await vi.importActual<typeof DbCache>("../../lib/db-cache");
-      vi.mocked(getCache).mockImplementation(cache.getCache);
-      mockTbillByUrl();
-      await runBenchmarks();
-      const marker = cacheWritePayload(GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY);
+      await useSqliteCache();
+      mockFeeds();
+      await runDaily();
+      const marker = readCache(GBP_STREAK_KEY);
       sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(
         JSON.stringify({ ...marker, consecutiveFreshRuns: 0, consecutiveRetainedRuns: 2 }),
-        GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY,
+        GBP_STREAK_KEY,
       );
       const before = sqlite.prepare("SELECT * FROM cache ORDER BY key").all();
       const controller = new AbortController();
@@ -747,13 +720,11 @@ describe("fetchTbillRate", () => {
       vi.mocked(logCronEvent).mockClear();
       if (failure.startsWith("confirmed")) {
         vi.mocked(logCronEvent).mockImplementationOnce(async (_database, event) => {
-          expect(gbpStreakPayload()).toMatchObject({
-            consecutiveRetainedRuns: 0, generationId: cacheWritePayload("risk_free_rates").generationId,
-          });
+          expectGbpStreak({ consecutiveRetainedRuns: 0, generationId: generation() });
           return { ...event, event: "cron_event", severity: event.severity ?? "info", recordedAt: Date.now() / 1000 };
         });
       }
-      mockTbillByUrl();
+      mockFeeds();
       const publication = fetchTbillRate(db, controller.signal, BANXICO_TEST_ENV);
       if (failure.startsWith("confirmed")) await expect(publication).resolves.toMatchObject({ status: "ok" });
       else await expect(publication).rejects.toThrow(
@@ -763,16 +734,14 @@ describe("fetchTbillRate", () => {
       );
       if (failure === "abort-before-commit") expect(batchSpy).not.toHaveBeenCalled();
       if (failure.startsWith("confirmed") || failure === "ambiguous-committed") {
-        const generationId = cacheWritePayload("risk_free_rates").generationId;
+        const generationId = generation();
         expect(generationId).not.toBe(marker.generationId);
-        expect(gbpStreakPayload()).toMatchObject({
-          generationId, consecutiveRetainedRuns: 0, consecutiveFreshRuns: 1,
-        });
-        expect(cacheWritePayload("fetch-tbill-rate:usd-fresh-streak")).toMatchObject({
+        expectGbpStreak({ generationId, consecutiveRetainedRuns: 0, consecutiveFreshRuns: 1 });
+        expect(readCache("fetch-tbill-rate:usd-fresh-streak")).toMatchObject({
           generationId, consecutiveFreshRuns: 2,
         });
-        expect(cacheWritePayload("risk_free_rate").rate).toBe(
-          writtenBenchmarks().USD?.rate,
+        expect(readCache("risk_free_rate").rate).toBe(
+          savedRates().USD?.rate,
         );
       } else {
         expect(sqlite.prepare("SELECT * FROM cache ORDER BY key").all()).toEqual(before);
@@ -784,26 +753,23 @@ describe("fetchTbillRate", () => {
   );
 
   it("does not make optional event delivery a prerequisite for committed recovery", async () => {
-    mockTbillByUrl();
-    installRates({
-      [GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY]: makeCacheRow({ consecutiveRetainedRuns: 2 }, FROZEN_SEC),
+    mockFeeds();
+    seedCache({
+      [GBP_STREAK_KEY]: makeCacheRow({ consecutiveRetainedRuns: 2 }, FROZEN_SEC),
     });
     vi.mocked(logCronEvent).mockRejectedValueOnce(new Error("event unavailable"));
-    await expect(runBenchmarks()).resolves.toMatchObject({ status: "ok" });
-    expect(gbpStreakPayload()).toMatchObject({
-      consecutiveRetainedRuns: 0, consecutiveFreshRuns: 1,
-      generationId: cacheWritePayload("risk_free_rates").generationId,
-    });
+    await expect(runDaily()).resolves.toMatchObject({ status: "ok" });
+    expectGbpStreak({ consecutiveRetainedRuns: 0, consecutiveFreshRuns: 1, generationId: generation() });
   });
 
   it("does not certify a fresh candidate when either monitor read fails", async () => {
     const cache = await vi.importActual<typeof DbCache>("../../lib/db-cache");
-    vi.mocked(getCache).mockImplementation(async (database, key) => {
+    cacheMock.mockImplementation(async (database, key) => {
       if (key.includes("streak")) throw new Error("monitor unavailable");
       return cache.getCache(database, key);
     });
-    mockTbillByUrl();
-    const result = await runBenchmarks();
+    mockFeeds();
+    const result = await runDaily();
     expect(runMetadata(result)).not.toHaveProperty("usdFreshPublicationVerifiedTwice");
     expect(sqlite.prepare("SELECT key FROM cache ORDER BY key").all()).toEqual([
       { key: "risk_free_rate" }, { key: "risk_free_rates" },
@@ -813,20 +779,18 @@ describe("fetchTbillRate", () => {
 
   it.each([
     ["unreachable", null], ["invalid", "DATE,DGS3MO\n2026-03-02,.\n"],
-    ["drift", `DATE,DGS3MO\n${FRESH_FRED_OBSERVATION_DATE},0.43\n`],
+    ["drift", `DATE,DGS3MO\n${FRED_DATE},0.43\n`],
   ] as const)("falls back to independent Treasury XML after %s FRED evidence", async (kind, csv) => {
-    mockTbillByUrl({
+    mockFeeds({
       "id=DGS3MO": csv == null ? null : new Response(csv),
-      "home.treasury.gov": new Response(TREASURY_XML_SNIPPET),
+      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET),
     });
-    if (kind === "drift") installBaselineUsdCache();
-    const { result, metadata } = await runBenchmarksWithMetadata();
-    expect(result.status).toBe("ok");
+    if (kind === "drift") seedUsd();
+    const metadata = await expectRun("ok");
     expect(metadata).toMatchObject({ usdSource: "treasury-yield-xml", usdRate: 3.72, fallbackMode: null });
-    expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:USD", true);
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72, source: "treasury-yield-xml", fallbackMode: null, isFallback: false, recordDate: "2026-06-24",
-    });
+    expectOutcome("USD", true);
+    expectUsd({
+      rate: 3.72, source: "treasury-yield-xml", fallbackMode: null, isFallback: false, recordDate: "2026-06-24" });
     if (kind === "drift") {
       expect(String(metadata.fallbackMode)).not.toContain("usd-rate-out-of-band");
       expect(logCronEvent).toHaveBeenCalledWith(db, expect.objectContaining({ eventType: "benchmark-rate-out-of-band" }));
@@ -834,41 +798,30 @@ describe("fetchTbillRate", () => {
   });
 
   it("falls back to FRED DFF when the NY Fed EFFR feed fails", async () => {
-    mockTbillByUrl({
-      "markets.newyorkfed.org": null,
+    mockFeeds({
+      [NY_FED_HOST]: null,
     });
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("ok");
+    const metadata = await expectRun("ok");
     expect(metadata.fallbackMode).toBeNull();
     expect(metadata.usdEffrSource).toBe("fred-dff");
     expect(metadata.usdEffrRate).toBe(4.33);
-    expect(writtenBenchmarks().USD_EFFR).toMatchObject({
-      key: "USD_EFFR",
-      rate: 4.33,
-      source: "fred-dff",
-      isFallback: false,
-      fallbackMode: null,
-    });
+    expectRate("USD_EFFR", { key: "USD_EFFR", rate: 4.33, source: "fred-dff", isFallback: false,
+      fallbackMode: null });
   });
 
   it.each(["2026-03-01", "2099-01-01"])("falls through an out-of-budget NY Fed observation (%s) to current DFF", async (recordDate) => {
-    const calls: string[] = [];
-    mockTbillByUrl({
-      "markets.newyorkfed.org": Response.json({
+    const calls = trackRequests({
+      [NY_FED_HOST]: Response.json({
         refRates: [{ type: "EFFR", effectiveDate: recordDate, percentRate: 9.99 }],
       }),
-    }, calls);
-    const result = await runBenchmarks();
-    expect(runMetadata(result)).toMatchObject({ usdEffrSource: "fred-dff", usdEffrRate: 4.33 });
-    expect(calls.some((url) => url.includes("id=DFF"))).toBe(true);
-    expect(writtenBenchmarks().USD_EFFR).toMatchObject({
-      rate: 4.33, source: "fred-dff", isFallback: false, fallbackMode: null,
-      recordDate: FRESH_FRED_OBSERVATION_DATE,
     });
+    const result = await runDaily();
+    expect(runMetadata(result)).toMatchObject({ usdEffrSource: "fred-dff", usdEffrRate: 4.33 });
+    expectRequested(calls, "id=DFF", true);
+    expectRate("USD_EFFR", { rate: 4.33, source: "fred-dff", isFallback: false, fallbackMode: null,
+      recordDate: FRED_DATE });
   });
-
 
   function expectBrlRetention(
     metadata: Record<string, unknown>, contentType: string, body: string,
@@ -876,18 +829,17 @@ describe("fetchTbillRate", () => {
   ) {
     const json = contentType === "application/json";
     expect(metadata.reason).toBe("brl:bcb-selic-failed-retained");
-    expect(metadata.brlResponseAttempts).toEqual([...["bcb-selic", "bcb-selic-1178"].map(provider => ({
+    expect(metadata.brlResponseAttempts).toEqual([...["bcb-selic", SGS1178].map(provider => ({
       provider, status: 200, contentType, bodyBytes: new TextEncoder().encode(body).length, parsed: false, recordDate: null,
       failure: json ? "upstream-error" : "html-body", ...(json ? { upstreamStatus: 500 } : {}),
     })), expect.objectContaining({ provider: "bcb-selic-relay", failure: "relay-missing" })]);
-    expect(writtenBenchmarks().BRL).toMatchObject({
+    expectRate("BRL", {
       rate, recordDate, fetchedAt: observedAt, source: "bcb-selic", isFallback: true, fallbackMode: "bcb-selic-failed-retained",
-      lastMarketRate: rate, lastMarketRecordDate: recordDate, lastMarketFetchedAt: observedAt, lastMarketSource: "bcb-selic",
-    });
+      lastMarketRate: rate, lastMarketRecordDate: recordDate, lastMarketFetchedAt: observedAt, lastMarketSource: "bcb-selic" });
     expect(metadata.retainedFallbackBenchmarks).toEqual([
       expect.objectContaining({ key: "BRL", retained: true, fetchedAt: observedAt }),
     ]);
-    expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:BRL", false);
+    expectOutcome("BRL", false);
   }
 
   it.each([
@@ -895,7 +847,7 @@ describe("fetchTbillRate", () => {
       scenario: "ECB transport failure",
       key: "EUR", rate: 1.94, source: "ecb-estr-3m", recordDate: "2026-03-24",
       label: "EUR 3M compounded €STR", fetchedAt: 1774393200, registryAt: 1774393200,
-      failedFeeds: ["data-api.ecb.europa.eu"], failure: "ecb-failed-retained", metric: "eur",
+      failedFeeds: [ECB_HOST], failure: "ecb-failed-retained", metric: "eur",
       otherBenchmarks: { CHF: null },
     },
     {
@@ -908,7 +860,7 @@ describe("fetchTbillRate", () => {
     {
       scenario: "both EFFR feeds fail",
       key: "USD_EFFR", rate: 4.31, source: "fred-dff", recordDate: "2026-03-01", fetchedAt: 1773014400,
-      failedFeeds: ["markets.newyorkfed.org", "id=DFF"], failure: "usd-effr-sources-failed-retained", metric: "usdEffr",
+      failedFeeds: [NY_FED_HOST, "id=DFF"], failure: "usd-effr-sources-failed-retained", metric: "usdEffr",
       otherBenchmarks: { ...EMPTY_NON_USD_BENCHMARKS, MXN: null },
     },
     {
@@ -928,34 +880,32 @@ describe("fetchTbillRate", () => {
   ] as const)("retains $key for $scenario", async (row) => {
     if (row.key === "BRL") {
       const { contentType, body, rate, recordDate, fetchedAt, source, registryAt } = row;
-      mockTbillByUrl({
-        "api.bcb.gov.br": new Response(body, { status: 200, headers: { "Content-Type": contentType } }),
+      mockFeeds({
+        [BCB_HOST]: new Response(body, { status: 200, headers: { "Content-Type": contentType } }),
       });
-      installRegistry({
-        USD: makeBenchmarkCacheEntry({ key: "USD", rate: 3.72, recordDate, fetchedAt, source: "fred-dgs3mo" }),
-        BRL: makeBenchmarkCacheEntry({ key: "BRL", rate, recordDate, fetchedAt, source }),
+      seedRegistry({
+        USD: cacheEntry({ key: "USD", rate: 3.72, recordDate, fetchedAt, source: FRED_USD }),
+        BRL: cacheEntry({ key: "BRL", rate, recordDate, fetchedAt, source }),
       }, registryAt);
-      const { result, metadata } = await runBenchmarksWithMetadata();
-      expect(result.status).toBe("degraded");
+      const metadata = await expectRun("degraded");
       expectBrlRetention(metadata, contentType, body, rate, recordDate, fetchedAt);
       return;
     }
     const { key, rate, source, recordDate, failedFeeds, failure, metric, otherBenchmarks } = row;
     const usd = key === "EUR" || key === "CHF" ? { ...priorUsd, label: "USD 3M T-Bill" } : priorUsd;
-    installRegistry({
-      USD: makeBenchmarkCacheEntry(usd),
+    seedRegistry({
+      USD: cacheEntry(usd),
       ...otherBenchmarks,
-      [key]: makeBenchmarkCacheEntry({
+      [key]: cacheEntry({
         key, rate, source, recordDate,
         label: "label" in row ? row.label : undefined,
         fetchedAt: "fetchedAt" in row ? row.fetchedAt : undefined,
       }),
     }, ("registryAt" in row ? row.registryAt : undefined) ?? 1774479600);
-    const mockFetch = key === "MXN" ? mockNewCurrencyByUrl : mockTbillByUrl;
+    const mockFetch = key === "MXN" ? mockCurrencies : mockFeeds;
     mockFetch(Object.fromEntries(failedFeeds.map((feed) => [feed, null])));
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-    expect(result.status).toBe("degraded");
+    const metadata = await expectRun("degraded");
     expect(metadata[`${metric}Source`]).toBe(source);
     expect(metadata[`${metric}Rate`]).toBe(rate);
     const fallbackMode = `${key.toLowerCase()}:${failure}`;
@@ -968,39 +918,36 @@ describe("fetchTbillRate", () => {
       }]);
     }
     if (key === "USD_EFFR") {
-      expect(writtenBenchmarks().USD_EFFR).toMatchObject({ key, rate, source, isFallback: true, fallbackMode: failure });
+      expectRate("USD_EFFR", { key, rate, source, isFallback: true, fallbackMode: failure });
     }
   });
 
   it.each(["transport", "stale", "future", "html", "error", "zero", "bad-date"])(
     "tries same-instrument SGS1178 sequentially after SGS11 %s failure", async failure => {
-      const calls: string[] = [];
       const primary = failure === "transport" ? null
         : failure === "html" ? new Response(bcbFixtures.html)
         : failure === "error" ? Response.json(bcbFixtures.errorEnvelope)
         : Response.json([{ data: failure === "stale" ? "19/06/2026"
           : failure === "future" ? "26/06/2026" : failure === "bad-date" ? "31/02/2026" : "24/06/2026",
           valor: failure === "zero" ? "0.00" : "0.050747" }]);
-      mockTbillByUrl({
-        "api.bcb.gov.br": url => url.includes("sgs.1178/") ? Response.json(bcbFixtures.annualized) : primary,
-      }, calls);
+      const calls = trackRequests({
+        [BCB_HOST]: url => url.includes("sgs.1178/") ? Response.json(bcbFixtures.annualized) : primary,
+      });
 
-      const result = await runBenchmarks();
-      const metadata = runMetadata(result);
-      expect(result.status).toBe("ok");
-      expect(metadata.brlSource).toBe("bcb-selic-1178");
+      const metadata = await expectRun("ok");
+      expect(metadata.brlSource).toBe(SGS1178);
       expect(metadata.brlRate).toBe(13.65);
       expect(metadata.brlResponseAttempts).toEqual([
         expect.objectContaining({ provider: "bcb-selic", failure: {
           transport: "transport-failed", stale: "stale-record", future: "future-record",
           html: "html-body", error: "upstream-error", zero: "parse-failed", "bad-date": "parse-failed",
         }[failure] }),
-        expect.objectContaining({ provider: "bcb-selic-1178", parsed: true, failure: null, recordDate: "2026-06-24" }),
+        expect.objectContaining({ provider: SGS1178, parsed: true, failure: null, recordDate: "2026-06-24" }),
       ]);
-      expect(calls.filter(url => url.includes("api.bcb.gov.br"))).toEqual([
+      expect(calls.filter(url => url.includes(BCB_HOST))).toEqual([
         expect.stringContaining("sgs.11/"), expect.stringContaining("sgs.1178/"),
       ]);
-      for (const request of vi.mocked(fetchWithRetry).mock.calls.filter(([url]) => String(url).includes("api.bcb.gov.br"))) {
+      for (const request of fetchMock.mock.calls.filter(([url]) => String(url).includes(BCB_HOST))) {
         expect(request[3]).toMatchObject({ maxResponseBytes: 16 * 1024 });
         expect(request[1]?.headers).toEqual({
           "User-Agent": expect.stringMatching(/^Mozilla\/5\.0 \(.+Chrome\/[\d.]+ Safari\/[\d.]+$/),
@@ -1010,13 +957,13 @@ describe("fetchTbillRate", () => {
       }
       expect(vi.mocked(recordOutcome).mock.calls.filter(([, key]) => key === "TREASURY_RATES:BRL"))
         .toEqual([[db, "TREASURY_RATES:BRL", true]]);
-      expect(metadata.usdSource).toBe("fred-dgs3mo");
+      expect(metadata.usdSource).toBe(FRED_USD);
       expect(metadata.eurSource).toBe("ecb-estr-3m");
-      const entry = writtenBenchmarks().BRL!;
+      const entry = savedRates().BRL!;
       expect(entry).toMatchObject({
-        key: "BRL", label: "BRL SELIC over", currency: "BRL", source: "bcb-selic-1178",
+        key: "BRL", label: "BRL SELIC over", currency: "BRL", source: SGS1178,
         rate: 13.65, recordDate: "2026-06-24", isFallback: false, fallbackMode: null,
-        lastMarketRate: 13.65, lastMarketSource: "bcb-selic-1178",
+        lastMarketRate: 13.65, lastMarketSource: SGS1178,
         fetchedAt: FROZEN_SEC, lastMarketFetchedAt: FROZEN_SEC,
       });
     },
@@ -1026,22 +973,20 @@ describe("fetchTbillRate", () => {
     ["19/06/2026", "stale-record"], ["26/06/2026", "future-record"],
   ])("rejects SGS1178 publisher date %s without refreshing prior annualized-source clocks", async (data, failure) => {
     const observedAt = 1782216000;
-    installRegistry({
-      BRL: makeBenchmarkCacheEntry({
-        key: "BRL", source: "bcb-selic-1178", rate: 13.65, recordDate: "2026-06-23", fetchedAt: observedAt,
+    seedRegistry({
+      BRL: cacheEntry({
+        key: "BRL", source: SGS1178, rate: 13.65, recordDate: "2026-06-23", fetchedAt: observedAt,
       }),
     }, observedAt);
-    mockTbillByUrl({
-      "api.bcb.gov.br": url => url.includes("sgs.1178/") ? Response.json([{ data, valor: "13.65" }]) : null,
+    mockFeeds({
+      [BCB_HOST]: url => url.includes("sgs.1178/") ? Response.json([{ data, valor: "13.65" }]) : null,
     });
-    const { metadata } = await runBenchmarksWithMetadata();
+    const { metadata } = await runWithMeta();
     expect((metadata.brlResponseAttempts as unknown[])[1]).toMatchObject({ parsed: true, failure });
-    expect(writtenBenchmarks().BRL).toMatchObject({
-      source: "bcb-selic-1178", recordDate: "2026-06-23", fetchedAt: observedAt,
-      lastMarketSource: "bcb-selic-1178", lastMarketRecordDate: "2026-06-23", lastMarketFetchedAt: observedAt,
-      isFallback: true, fallbackMode: "bcb-selic-failed-retained",
-    });
-    expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:BRL", false);
+    expectRate("BRL", { source: SGS1178, recordDate: "2026-06-23", fetchedAt: observedAt,
+      lastMarketSource: SGS1178, lastMarketRecordDate: "2026-06-23", lastMarketFetchedAt: observedAt,
+      isFallback: true, fallbackMode: "bcb-selic-failed-retained" });
+    expectOutcome("BRL", false);
   });
 
   it("gates BRL evidence on one inclusive five-day bound with the shared five-minute skew, skipping SGS1178", async () => {
@@ -1050,15 +995,14 @@ describe("fetchTbillRate", () => {
       ["2026-06-26", "2026-06-25T23:54:59Z"]].map(([date, now]) => classifyBcbSelicObservation(date, at(now))))
       .toEqual([null, "stale-record", null, "future-record"]);
     vi.setSystemTime(new Date("2026-06-25T00:00:00Z"));
-    const calls: string[] = [];
-    mockTbillByUrl({ "api.bcb.gov.br": Response.json([{ data: "20/06/2026", valor: "0.050747" }]) }, calls);
-    expect(runMetadata(await runBenchmarks()).brlSource).toBe("bcb-selic");
-    expect(calls.some(url => url.includes("sgs.1178/"))).toBe(false);
+    const calls = trackRequests({ [BCB_HOST]: Response.json([{ data: "20/06/2026", valor: "0.050747" }]) });
+    expect(runMetadata(await runDaily()).brlSource).toBe("bcb-selic");
+    expectRequested(calls, "sgs.1178/", false);
   });
 
   const nowSec = FROZEN_SEC, relayAt = nowSec - 7200;
   const relayRow = (overrides = {}) => ({
-    schemaVersion: 1, rate: 13.65, recordDate: "2026-06-24", upstreamSeries: "bcb-selic-1178",
+    schemaVersion: 1, rate: 13.65, recordDate: "2026-06-24", upstreamSeries: SGS1178,
     upstreamUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1178/dados/ultimos/1?formato=json",
     fetchedAtSec: relayAt, relayOrigin: "github-actions-bcb-selic-relay", workflowRunId: "42", ...overrides,
   });
@@ -1070,22 +1014,22 @@ describe("fetchTbillRate", () => {
     [relayRow({ upstreamSeries: "bcb-selic" }), "parse-failed"], [relayRow({ x: 1 }), "parse-failed"], ["<", "parse-failed"],
   ])("admits only a valid, fresh SGS relay row; bounds direct MIME (%#)", async (row, failure) => {
     const mime = `text/${"x".repeat(200)}`;
-    mockTbillByUrl({ "api.bcb.gov.br": new Response(bcbFixtures.html, { headers: { "Content-Type": `${mime}; charset=utf-8` } }) });
-    installRates({
-      risk_free_rates: makeRiskFreeRatesCacheRow({ BRL: makeBenchmarkCacheEntry({ key: "BRL", rate: 14.9, source: "bcb-selic" }) }, 1782216000),
+    mockFeeds({ [BCB_HOST]: new Response(bcbFixtures.html, { headers: { "Content-Type": `${mime}; charset=utf-8` } }) });
+    seedCache({
+      risk_free_rates: makeRiskFreeRatesCacheRow({ BRL: cacheEntry({ key: "BRL", rate: 14.9, source: "bcb-selic" }) }, 1782216000),
       "risk_free_rate_relay:bcb_selic": makeCacheRow(row, relayAt),
     });
-    const { result, metadata } = await runBenchmarksWithMetadata();
+    const { result, metadata } = await runWithMeta();
     const attempts = metadata.brlResponseAttempts as Array<Record<string, unknown>>;
     expect(attempts.map(attempt => [attempt.failure, attempt.contentType])).toEqual([...Array(2).fill(["html-body", mime.slice(0, 100)]), [failure, null]]);
     expect([result.status, attempts[2].provider, result.metadata?.includes("<html>")]).toEqual([failure ? "degraded" : "ok", "bcb-selic-relay", false]);
     const rawFetched = typeof row === "object" ? row.fetchedAtSec : relayAt;
     const clampedFetched = Math.min(rawFetched, nowSec);
-    expect(writtenBenchmarks().BRL).toMatchObject(failure ? { rate: 14.9, fallbackMode: "bcb-selic-failed-retained" }
+    expectRate("BRL", failure ? { rate: 14.9, fallbackMode: "bcb-selic-failed-retained" }
       : { rate: 13.65, fetchedAt: clampedFetched, lastMarketFetchedAt: clampedFetched, fallbackMode: null });
     if (failure) return;
-    expect(attempts[2]).toMatchObject({ upstreamSeries: "bcb-selic-1178", relayFetchedAt: rawFetched, relayWorkflowRunId: "42" });
-    installRates({ risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), clampedFetched) });
+    expect(attempts[2]).toMatchObject({ upstreamSeries: SGS1178, relayFetchedAt: rawFetched, relayWorkflowRunId: "42" });
+    seedCache({ risk_free_rates: makeCacheRow(readCache("risk_free_rates"), clampedFetched) });
     const brl = (await loadRiskFreeRateRegistryWithState(db)).registry.BRL!;
     expect([brl.source, brl.ageSeconds, classifyYieldBenchmarkFreshness(brl, { recordDate: brl.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL })]).toEqual(["bcb-selic-1178-relay", nowSec - clampedFetched, "healthy"]);
   });
@@ -1094,7 +1038,7 @@ describe("fetchTbillRate", () => {
     const run = (recordDate: string) => runBcbSelicRelay(["--workflow-run-id", "42"], {
       client: { query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[] },
       stdout: { write: () => true }, nowSec: () => relayAt,
-      fetchers: [["bcb-selic", async () => null], ["bcb-selic-1178", async () => ({ rate: 13.65, recordDate })]],
+      fetchers: [["bcb-selic", async () => null], [SGS1178, async () => ({ rate: 13.65, recordDate })]],
     });
     await expect(run("2026-06-10")).rejects.toThrow("bcb-selic-relay-no-admissible-observation");
     await run("2026-06-24");
@@ -1104,29 +1048,25 @@ describe("fetchTbillRate", () => {
 
   it("does not start SGS1178 or publish when the inherited deadline aborts SGS11", async () => {
     const controller = new AbortController();
-    const calls: string[] = [];
-    mockTbillByUrl({
-      "api.bcb.gov.br": () => { controller.abort(new Error("slot deadline")); return null; },
-    }, calls);
+    const calls = trackRequests({
+      [BCB_HOST]: () => { controller.abort(new Error("slot deadline")); return null; },
+    });
     await expect(fetchTbillRate(db, controller.signal, BANXICO_TEST_ENV)).rejects.toThrow("slot deadline");
-    expect(calls.filter(url => url.includes("api.bcb.gov.br"))).toHaveLength(1);
+    expectRequestCount(calls, BCB_HOST, 1);
     expect(vi.mocked(recordOutcome).mock.calls.some(([, key]) => key === "TREASURY_RATES:BRL")).toBe(false);
     expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
   });
 
   it.each([false, true])("records all failed sources through compaction (retained=%s)", async retained => {
     if (retained) {
-      mockTbillByUrl();
-      await runBenchmarks();
-      installWrittenBenchmarkCache();
+      mockFeeds();
+      await runDaily();
+      reuseCache();
     }
-    mockUnavailableTbillByUrl();
+    mockOutage();
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
-    const reasons = "usd:all-sources-failed,usd_effr:usd-effr-sources-failed,eur:ecb-failed,chf:six-saron-failed,gbp:gbp-sonia-compounded-index-failed,jpy:jpy-call-rate-failed,mxn:banxico-cetes-failed,brl:bcb-selic-failed,aud:aud-cash-rate-failed,cad:boc-corra-failed,rub:cbr-key-rate-failed,try:cbrt-tlref-failed";
-    expect(metadata.fallbackMode).toBe(reasons.split(",").map(reason => reason + (retained ? "-retained" : "")).join(","));
+    const metadata = await expectRun("degraded");
+    expect(metadata.fallbackMode).toBe(failureModes(retained));
     const diagnostic = { status: 503, failure: "http-status" as const,
       contentType: "x".repeat(100), bodyBytes: 1000000, parsed: false, recordDate: null };
     const bounded = buildFailedBenchmarkResponseDiagnostics(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => ({
@@ -1134,7 +1074,7 @@ describe("fetchTbillRate", () => {
       responseDiagnostics: Array(4).fill({ ...diagnostic, provider: BENCHMARK_RESOLUTION_POLICIES[key].orderedProviders[0].source }),
     })));
     const legacy = Object.fromEntries(([
-      ["gbpResponseAttempts", 3, "alfred-sonia-compounded-index"], ["brlResponseAttempts", 3, "bcb-selic-relay"],
+      ["gbpResponseAttempts", 3, ALFRED_SONIA], ["brlResponseAttempts", 3, "bcb-selic-relay"],
     ] as const).map(([key, count, provider]) => [key, Array(count).fill({ ...diagnostic, provider })]));
     const valid = { ...metadata, ...legacy, schedulerAttemptKey: "x".repeat(200) };
     expect(new TextEncoder().encode(JSON.stringify(valid)).length).toBeLessThanOrEqual(8192);
@@ -1151,17 +1091,14 @@ describe("fetchTbillRate", () => {
       .filter(key => key !== "SGD").map(key => expect.objectContaining({ key,
         attempts: expect.arrayContaining([expect.objectContaining({ failure: "transport-failed" })]),
       }))));
-    expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:USD", false);
-    expect(latestCachePayload()).toMatchObject({
-      rate: retained ? 3.72 : RISK_FREE_RATE_FALLBACK,
-      source: retained ? "fred-dgs3mo" : "hardcoded-fallback",
-      fallbackMode: retained ? "all-sources-failed-retained" : "all-sources-failed",
-      isFallback: true,
-    });
+    expectOutcome("USD", false);
+    expectUsd({ rate: retained ? 3.72 : RISK_FREE_RATE_FALLBACK,
+      source: retained ? FRED_USD : "hardcoded-fallback",
+      fallbackMode: retained ? "all-sources-failed-retained" : "all-sources-failed", isFallback: true });
   });
 
   it("rethrows abort errors instead of writing fallback benchmarks", async () => {
-    vi.mocked(fetchWithRetry).mockRejectedValue(new DOMException("aborted", "AbortError"));
+    fetchMock.mockRejectedValue(new DOMException("aborted", "AbortError"));
 
     await expect(fetchTbillRate(db, new AbortController().signal, BANXICO_TEST_ENV)).rejects.toMatchObject({
       name: "AbortError",
@@ -1172,60 +1109,51 @@ describe("fetchTbillRate", () => {
   });
 
   it.each([false, true])("retains USD market evidence across fallback days: %s", async (consecutive) => {
-    mockUnavailableTbillByUrl();
-    installRates({
+    mockOutage();
+    seedCache({
       risk_free_rate: makeCacheRow({ rate: 3.91, recordDate: "2026-03-07", fetchedAt: 1773100800,
-        source: "fred-dgs3mo", isFallback: consecutive, fallbackMode: consecutive ? "all-sources-failed-retained" : null,
+        source: FRED_USD, isFallback: consecutive, fallbackMode: consecutive ? "all-sources-failed-retained" : null,
         ...(consecutive ? { lastMarketRate: 3.91, lastMarketRecordDate: "2026-03-07",
-          lastMarketFetchedAt: 1773100800, lastMarketSource: "fred-dgs3mo" } : {}),
+          lastMarketFetchedAt: 1773100800, lastMarketSource: FRED_USD } : {}),
       }, consecutive ? 1773104400 : 1773100800),
     });
 
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
+    const metadata = await expectRun("degraded");
     expect(metadata.fallbackMode).toBe(
-      "usd:all-sources-failed-retained,usd_effr:usd-effr-sources-failed,eur:ecb-failed,chf:six-saron-failed,gbp:gbp-sonia-compounded-index-failed,jpy:jpy-call-rate-failed,mxn:banxico-cetes-failed,brl:bcb-selic-failed,aud:aud-cash-rate-failed,cad:boc-corra-failed,rub:cbr-key-rate-failed,try:cbrt-tlref-failed",
+      failureModes(false, true),
     );
-    expect(latestCachePayload()).toMatchObject({
+    expectUsd({
       rate: 3.91,
-      source: "fred-dgs3mo",
+      source: FRED_USD,
       fallbackMode: "all-sources-failed-retained",
       isFallback: true,
       recordDate: "2026-03-07",
-      ...(consecutive ? { lastMarketRate: 3.91, lastMarketSource: "fred-dgs3mo" } : {}),
+      ...(consecutive ? { lastMarketRate: 3.91, lastMarketSource: FRED_USD } : {}),
     });
   });
 
   it("keeps a level shift pending on same-date retry and confirms it on a later effective fixing", async () => {
     mockUsdRate("2.4");
-    installBaselineUsdCache();
+    seedUsd();
 
-    const first = await runBenchmarks();
+    const first = await runDaily();
     expect(first.status).toBe("degraded");
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72,
-      fallbackMode: "usd-rate-out-of-band-retained",
-      isFallback: true,
-      lastRejectedMarketRate: 2.4,
-      lastRejectedMarketRecordDate: FRESH_FRED_OBSERVATION_DATE,
-    });
+    expectUsd({ rate: 3.72, fallbackMode: "usd-rate-out-of-band-retained", isFallback: true,
+      lastRejectedMarketRate: 2.4, lastRejectedMarketRecordDate: FRED_DATE });
 
-    installWrittenBenchmarkCache();
+    reuseCache();
     vi.setSystemTime(FROZEN_NOW.getTime() + 3600_000);
-    const repeated = await runBenchmarks();
+    const repeated = await runDaily();
     expect(repeated.status).toBe("degraded");
     expect(runMetadata(repeated).benchmarkRateConfirmations).toBeUndefined();
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72, lastRejectedMarketRate: 2.4, lastRejectedMarketRecordDate: FRESH_FRED_OBSERVATION_DATE,
-      lastRejectedMarketFetchedAt: FROZEN_SEC,
-    });
+    expectUsd({ rate: 3.72, lastRejectedMarketRate: 2.4, lastRejectedMarketRecordDate: FRED_DATE,
+      lastRejectedMarketFetchedAt: FROZEN_SEC });
 
-    installWrittenBenchmarkCache();
+    reuseCache();
     const laterFixingDate = "2026-06-25";
     mockUsdRate("2.4", laterFixingDate);
     vi.setSystemTime(FROZEN_NOW.getTime() + 7200_000);
-    const confirmed = await runBenchmarks();
+    const confirmed = await runDaily();
     const metadata = runMetadata(confirmed);
     expect(confirmed.status).toBe("ok");
     expect(metadata.benchmarkRateConfirmations).toEqual([
@@ -1235,69 +1163,54 @@ describe("fetchTbillRate", () => {
         recordDate: laterFixingDate,
         previousMarketRate: 3.72,
         previousRejectedMarketRate: 2.4,
-        previousRejectedMarketRecordDate: FRESH_FRED_OBSERVATION_DATE,
+        previousRejectedMarketRecordDate: FRED_DATE,
       }),
     ]);
     expect(metadata.quality).toEqual({
       reason: "benchmark-rate-level-shift-confirmed",
       confirmedKeys: ["USD"],
     });
-    expect(latestCachePayload()).toMatchObject({
-      rate: 2.4,
-      source: "fred-dgs3mo",
-      isFallback: false,
-      lastRejectedMarketRate: null,
-    });
+    expectUsd({ rate: 2.4, source: FRED_USD, isFallback: false, lastRejectedMarketRate: null });
   });
 
   it("rejects a one-off level spike and recovers on the next inside-band observation", async () => {
     mockUsdRate("2.4");
-    installBaselineUsdCache();
+    seedUsd();
 
-    const spike = await runBenchmarks();
+    const spike = await runDaily();
     expect(spike.status).toBe("degraded");
-    expect(latestCachePayload().lastRejectedMarketRate).toBe(2.4);
+    expect(usdCache().lastRejectedMarketRate).toBe(2.4);
 
-    installWrittenBenchmarkCache();
-    mockTbillByUrl({});
-    const recovered = await runBenchmarks();
+    reuseCache();
+    mockFeeds({});
+    const recovered = await runDaily();
     const metadata = runMetadata(recovered);
     expect(recovered.status).toBe("ok");
     expect(metadata.benchmarkRateConfirmations).toBeUndefined();
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72,
-      isFallback: false,
-      lastRejectedMarketRate: null,
-    });
+    expectUsd({ rate: 3.72, isFallback: false, lastRejectedMarketRate: null });
   });
 
   it("keeps a persistent 100x unit drift rejected instead of confirming it", async () => {
     mockUsdRate("0.43");
-    installBaselineUsdCache();
+    seedUsd();
 
-    const first = await runBenchmarks();
+    const first = await runDaily();
     expect(first.status).toBe("degraded");
     expect(String(runMetadata(first).fallbackMode)).toContain("usd:usd-rate-out-of-band-retained");
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72, source: "fred-dgs3mo", fallbackMode: "usd-rate-out-of-band-retained",
-      isFallback: true, lastRejectedMarketRate: 0.43,
-    });
+    expectUsd({ rate: 3.72, source: FRED_USD, fallbackMode: "usd-rate-out-of-band-retained",
+      isFallback: true, lastRejectedMarketRate: 0.43 });
     expect(logCronEvent).toHaveBeenCalledWith(db, expect.objectContaining({
       eventType: "benchmark-rate-out-of-band",
       metadata: expect.objectContaining({ key: "USD", rate: 0.43, previousMarketRate: 3.72 }),
     }));
 
-    installWrittenBenchmarkCache();
-    const second = await runBenchmarks();
+    reuseCache();
+    const second = await runDaily();
     const metadata = runMetadata(second);
     expect(second.status).toBe("degraded");
     expect(metadata.benchmarkRateConfirmations).toBeUndefined();
     expect(String(metadata.fallbackMode)).toContain("usd:usd-rate-out-of-band-retained");
-    expect(latestCachePayload()).toMatchObject({
-      rate: 3.72,
-      isFallback: true,
-      lastRejectedMarketRate: 0.43,
-    });
+    expectUsd({ rate: 3.72, isFallback: true, lastRejectedMarketRate: 0.43 });
   });
 
 
@@ -1305,21 +1218,20 @@ describe("fetchTbillRate", () => {
 
 
 describe("fetchTbillRate — new currency fetchers", () => {
-  installBenchmarkFixtureDb();
+  useRatesDb();
 
   beforeEach(() => {
     resetBenchmarkFetchMocks();
   });
 
   it("skips Banxico when BANXICO_TOKEN is missing", async () => {
-    const calls: string[] = [];
-    mockNewCurrencyByUrl({}, calls);
+    const calls = trackRequests({}, mockCurrencies);
 
     const result = await fetchTbillRate(db, undefined, { BANXICO_TOKEN: undefined });
     const metadata = runMetadata(result);
 
-    expect(calls.some((u) => u.includes("banxico.org.mx"))).toBe(false);
-    expect(calls.some((u) => u.includes("app.etherfuse.com/bonds/cetes"))).toBe(false);
+    expectRequested(calls, "banxico.org.mx", false);
+    expectRequested(calls, "app.etherfuse.com/bonds/cetes", false);
     expect(metadata.mxnSource).toBeNull();
     expect(metadata.mxnRate).toBeNull();
     expect(metadata.mxnRecordDate).toBeNull();
@@ -1365,89 +1277,41 @@ describe("resolveBenchmarkForStablecoin", () => {
     };
   }
 
-  function buildRegistry(
-    overrides: Partial<Record<Exclude<YieldBenchmarkKey, "USD" | "SGD">, boolean>> = {},
-  ) {
+  function buildRegistry(available?: "MXN" | "TRY" | "USD_EFFR") {
     return {
       USD: buildHardcodedUsdBenchmark("test"),
-      USD_EFFR: overrides.USD_EFFR ? buildMeta("USD_EFFR") : null,
-      EUR: overrides.EUR ? buildMeta("EUR") : null,
-      CHF: overrides.CHF ? buildMeta("CHF") : null,
-      GBP: overrides.GBP ? buildMeta("GBP") : null,
-      JPY: overrides.JPY ? buildMeta("JPY") : null,
-      MXN: overrides.MXN ? buildMeta("MXN") : null,
-      BRL: overrides.BRL ? buildMeta("BRL") : null,
-      AUD: overrides.AUD ? buildMeta("AUD") : null,
-      CAD: overrides.CAD ? buildMeta("CAD") : null,
-      RUB: overrides.RUB ? buildMeta("RUB") : null,
-      TRY: overrides.TRY ? buildMeta("TRY") : null,
+      USD_EFFR: available === "USD_EFFR" ? buildMeta("USD_EFFR") : null,
+      EUR: null, CHF: null, GBP: null, JPY: null,
+      MXN: available === "MXN" ? buildMeta("MXN") : null,
+      BRL: null, AUD: null, CAD: null, RUB: null,
+      TRY: available === "TRY" ? buildMeta("TRY") : null,
       SGD: null,
     };
   }
 
-  it("falls back to USD for non-USD pegs whose native benchmark is unavailable", () => {
-    const benchmarks = buildRegistry({}); // all non-USD missing
-    const result = resolveBenchmarkForStablecoin({
-      stablecoinId: "cetes-etherfuse",
-      benchmarks,
-    });
-    expect(result.key).toBe("USD");
-    expect(result.selectionMode).toBe("fallback-usd");
-  });
-
-  it("routes the MXN-pegged CETES asset to MXN when the native benchmark is available", () => {
-    // NOTE: CETES (Etherfuse) is itself a tokenized 28-day CETES bond. With the MXN
-    // benchmark = CETES 28d, the spread becomes ~0%, under-rewarding the asset.
-    // This is wired here; a future "tokenized-treasury-uses-overnight-rate" rule
-    // can override per-source if/when introduced.
-    const benchmarks = buildRegistry({ MXN: true });
-    const result = resolveBenchmarkForStablecoin({
-      stablecoinId: "cetes-etherfuse",
-      benchmarks,
-    });
-    expect(result.key).toBe("MXN");
-    expect(result.selectionMode).toBe("native");
-  });
-
-  it("uses USD EFFR when a rate-derived config requests it explicitly", () => {
-    const benchmarks = buildRegistry({ USD_EFFR: true });
-    const result = resolveBenchmarkForStablecoin({
-      stablecoinId: "effr-linked-product",
-      benchmarks,
-      benchmarkCurrency: "USD_EFFR",
-    });
-
-    expect(result.key).toBe("USD_EFFR");
-    expect(result.selectionMode).toBe("manual-override");
-    expect(result.meta.source).toBe("usd_effr-test");
-  });
-
-  it("routes the TRY-pegged wiTRY asset to TRY when the native benchmark is available", () => {
-    const benchmarks = buildRegistry({ TRY: true });
-    const result = resolveBenchmarkForStablecoin({
-      stablecoinId: "witry-brix",
-      benchmarks,
-    });
-    expect(result.key).toBe("TRY");
-    expect(result.selectionMode).toBe("native");
-  });
-
-  it("falls back to USD when an explicitly requested EFFR benchmark is unavailable", () => {
-    const benchmarks = buildRegistry();
-    const result = resolveBenchmarkForStablecoin({
-      stablecoinId: "effr-linked-product",
-      benchmarks,
-      benchmarkCurrency: "USD_EFFR",
-    });
-
-    expect(result.key).toBe("USD");
-    expect(result.selectionMode).toBe("fallback-usd");
+  it.each([
+    ["falls back to USD for non-USD pegs whose native benchmark is unavailable",
+      { stablecoinId: "cetes-etherfuse" }, undefined, "USD", "fallback-usd"],
+    // CETES is itself a tokenized 28-day CETES bond, so this native benchmark gives a near-zero spread.
+    ["routes the MXN-pegged CETES asset to MXN when the native benchmark is available",
+      { stablecoinId: "cetes-etherfuse" }, "MXN", "MXN", "native"],
+    ["uses USD EFFR when a rate-derived config requests it explicitly",
+      { stablecoinId: "effr-linked-product", benchmarkCurrency: "USD_EFFR" }, "USD_EFFR", "USD_EFFR", "manual-override"],
+    ["routes the TRY-pegged wiTRY asset to TRY when the native benchmark is available",
+      { stablecoinId: "witry-brix" }, "TRY", "TRY", "native"],
+    ["falls back to USD when an explicitly requested EFFR benchmark is unavailable",
+      { stablecoinId: "effr-linked-product", benchmarkCurrency: "USD_EFFR" }, undefined, "USD", "fallback-usd"],
+  ] as const)("%s", (_, asset, available, key, mode) => {
+    const result = resolveBenchmarkForStablecoin({ ...asset, benchmarks: buildRegistry(available) });
+    expect(result.key).toBe(key);
+    expect(result.selectionMode).toBe(mode);
+    if (available === "USD_EFFR") expect(result.meta.source).toBe("usd_effr-test");
   });
 });
 
 describe("classifyYieldBenchmarkFreshness", () => {
   // recordDate age is measured against the clock unless nowSec is passed.
-  installFrozenBenchmarkClock();
+  freezeClock();
 
   const FRESH_FETCH = { ageSeconds: 3600, isFallback: false, fallbackMode: null };
 
@@ -1473,34 +1337,39 @@ describe("classifyYieldBenchmarkFreshness", () => {
 });
 
 describe("fetchTbillRate — benchmark observation guard and registry integrity", () => {
-  installBenchmarkFixtureDb();
+  useRatesDb();
 
   const RETRY_BOUND_SEC = 24 * 3600;
+  const runHourlyRetry = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV, { minRegistryAgeSec: RETRY_BOUND_SEC });
+
+  function mockDatedFred(date: string) {
+    mockFeeds({
+      "id=DGS3MO": new Response("DATE,DGS3MO\n" + date + ",3.72\n", { status: 200 }),
+      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET, { status: 200 }),
+    });
+  }
+
+  async function expectUnreadableRegistry() {
+    const { metadata } = await runWithMeta();
+    expect(metadata.registryCacheState).toBe("invalid");
+    expect(metadata.registryCacheWrite).toBe("skipped-unreadable-cache");
+    expect(cacheKeysWritten()).not.toContain("risk_free_rates");
+    expect(cacheKeysWritten()).not.toContain("risk_free_rate");
+  }
 
   function cacheKeysWritten(): string[] {
     return sqlite.prepare("SELECT key FROM cache ORDER BY key").all().map((row) => String(row.key));
   }
 
-  beforeEach(() => {
-    resetBenchmarkFetchMocks();
-    vi.mocked(logCronEvent).mockClear();
-  });
+  beforeEach(resetFetch);
 
   it("falls back to Treasury.gov when the FRED DGS3MO CSV is months old", async () => {
-    mockTbillByUrl({
-      "id=DGS3MO": new Response("DATE,DGS3MO\n2026-03-02,3.72\n", { status: 200 }),
-      "home.treasury.gov": new Response(TREASURY_XML_SNIPPET, { status: 200 }),
-    });
+    mockDatedFred("2026-03-02");
 
-    const result = await runBenchmarks();
+    const result = await runDaily();
 
     expect(runMetadata(result).usdSource).toBe("treasury-yield-xml");
-    expect(writtenBenchmarks().USD).toMatchObject({
-      rate: 3.72,
-      source: "treasury-yield-xml",
-      isFallback: false,
-      recordDate: "2026-06-24",
-    });
+    expectRate("USD", { rate: 3.72, source: "treasury-yield-xml", isFallback: false, recordDate: "2026-06-24" });
   });
 
   it.each(["oversized", "stalled", "legacy-bcb", "legacy-bcb-exhausted"])("preserves terminal 403 transport: %s", async (kind) => {
@@ -1538,40 +1407,37 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   });
 
   it("refuses stale Treasury and ECB fixings even after a successful HTTP read", async () => {
-    mockTbillByUrl({
+    mockFeeds({
       "id=DGS3MO": null,
-      "home.treasury.gov": new Response(TREASURY_XML_SNIPPET.replaceAll("2026", "2025")),
-      "data-api.ecb.europa.eu": new Response(ECB_ESTR_3M_CSV_SNIPPET),
+      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET.replaceAll("2026", "2025")),
+      [ECB_HOST]: new Response(ECB_ESTR_3M_CSV_SNIPPET),
     });
-    await runBenchmarks();
-    expect(writtenBenchmarks().USD?.isFallback).toBe(true);
-    expect(writtenBenchmarks().EUR).toBeNull();
+    await runDaily();
+    expect(savedRates().USD?.isFallback).toBe(true);
+    expect(savedRates().EUR).toBeNull();
     for (const key of ["USD", "EUR"]) expect(recordOutcome).toHaveBeenCalledWith(db, `TREASURY_RATES:${key}`, false);
   });
 
   it("rejects a future-dated DGS3MO row instead of publishing it as market data", async () => {
-    mockTbillByUrl({
-      "id=DGS3MO": new Response("DATE,DGS3MO\n2099-01-01,3.72\n", { status: 200 }),
-      "home.treasury.gov": new Response(TREASURY_XML_SNIPPET, { status: 200 }),
-    });
+    mockDatedFred("2099-01-01");
 
-    const result = await runBenchmarks();
+    const result = await runDaily();
 
     expect(runMetadata(result).usdSource).toBe("treasury-yield-xml");
-    expect(writtenBenchmarks().USD?.recordDate).toBe("2026-06-24");
+    expect(savedRates().USD?.recordDate).toBe("2026-06-24");
   });
 
   it("retains the previous USD_EFFR instead of publishing a months-old DFF row", async () => {
     const retainedEpochSec = FROZEN_SEC - 48 * 3600;
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({
+    seedRegistry({
+      USD: cacheEntry({
         key: "USD",
         rate: 3.72,
-        recordDate: FRESH_FRED_OBSERVATION_DATE,
+        recordDate: FRED_DATE,
         fetchedAt: retainedEpochSec,
-        source: "fred-dgs3mo",
+        source: FRED_USD,
       }),
-      USD_EFFR: makeBenchmarkCacheEntry({
+      USD_EFFR: cacheEntry({
         key: "USD_EFFR",
         rate: 4.31,
         recordDate: "2026-03-01",
@@ -1581,38 +1447,33 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       ...EMPTY_NON_USD_BENCHMARKS,
       MXN: null,
     }, retainedEpochSec);
-    mockTbillByUrl({
-      "markets.newyorkfed.org": Response.json({
+    mockFeeds({
+      [NY_FED_HOST]: Response.json({
         refRates: [{ type: "EFFR", effectiveDate: "2026-03-01", percentRate: 9.99 }],
       }),
       "id=DFF": new Response("DATE,DFF\n2026-03-01,9.99\n", { status: 200 }),
     });
 
-    const { metadata } = await runBenchmarksWithMetadata();
+    const { metadata } = await runWithMeta();
 
     expect(metadata.usdEffrRate).toBe(4.31);
     expect(String(metadata.fallbackMode)).toContain("usd_effr:usd-effr-sources-failed-retained");
-    expect(writtenBenchmarks().USD_EFFR).toMatchObject({
-      rate: 4.31,
-      isFallback: true,
-      fallbackMode: "usd-effr-sources-failed-retained",
-      recordDate: "2026-03-01",
-      lastMarketFetchedAt: retainedEpochSec,
-    });
+    expectRate("USD_EFFR", { rate: 4.31, isFallback: true, fallbackMode: "usd-effr-sources-failed-retained",
+      recordDate: "2026-03-01", lastMarketFetchedAt: retainedEpochSec });
   });
 
   it("marks an unparseable USD member invalid, preserves readable keys, and skips replacement", async () => {
-    installRegistry({
+    seedRegistry({
       USD: { key: "USD", rate: "not-a-number" },
-      EUR: makeBenchmarkCacheEntry({
+      EUR: cacheEntry({
         key: "EUR",
         rate: 1.94,
         recordDate: "2026-03-24",
         source: "ecb-estr-3m",
       }),
     }, 1774479600);
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockUnavailableTbillByUrl();
+    circuitMock.mockResolvedValue(false);
+    mockOutage();
 
     const loaded = await loadRiskFreeRateRegistryWithState(db, 1774479600);
     expect(loaded.cacheState).toBe("invalid");
@@ -1621,42 +1482,30 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       source: "ecb-estr-3m",
     });
 
-    const { metadata } = await runBenchmarksWithMetadata();
-
-    expect(metadata.registryCacheState).toBe("invalid");
-    expect(metadata.registryCacheWrite).toBe("skipped-unreadable-cache");
-    expect(cacheKeysWritten()).not.toContain("risk_free_rates");
-    expect(cacheKeysWritten()).not.toContain("risk_free_rate");
+    await expectUnreadableRegistry();
   });
 
   it("leaves an unreadable registry untouched when the run resolved no benchmark", async () => {
-    installRates({
+    seedCache({
       risk_free_rates: makeCacheRow("not-json-at-all", 1774479600),
       risk_free_rate: null,
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockUnavailableTbillByUrl();
+    circuitMock.mockResolvedValue(false);
+    mockOutage();
 
-    const { metadata } = await runBenchmarksWithMetadata();
-
-    expect(metadata.registryCacheState).toBe("invalid");
-    expect(metadata.registryCacheWrite).toBe("skipped-unreadable-cache");
-    expect(cacheKeysWritten()).not.toContain("risk_free_rates");
-    expect(cacheKeysWritten()).not.toContain("risk_free_rate");
+    await expectUnreadableRegistry();
   });
 
   it.each([null, "CAD"] as const)("skips hourly refresh with recent USD and unused %s policy evidence", async (key) => {
     const fetchedAt = FROZEN_SEC;
-    const USD = makeBenchmarkCacheEntry({ key: "USD", rate: 3.91, recordDate: FRESH_FRED_OBSERVATION_DATE,
-      fetchedAt: fetchedAt - 3600, source: "fred-dgs3mo" });
-    installRegistry({
+    const USD = usdEntry(fetchedAt - 3600);
+    seedRegistry({
       ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...USD, key }])),
-      ...(key ? { [key]: makeBenchmarkCacheEntry({ key, rate: 2.25, recordDate: "2025-01-01",
+      ...(key ? { [key]: cacheEntry({ key, rate: 2.25, recordDate: "2025-01-01",
         fetchedAt: fetchedAt - 3600, source: "boc-valet-v122530" }) } : {}),
     }, fetchedAt - 3600);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
-    const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, { minRegistryAgeSec: RETRY_BOUND_SEC });
+    const calls = trackRequests();
+    const result = await runHourlyRetry();
     expect(result.status).toBe("skipped_neutral");
     expect(result.itemCount).toBe(0);
     expect(runMetadata(result)).toMatchObject({ skipped: true, skipReason: "risk-free-registry-fresh", minRegistryAgeSec: RETRY_BOUND_SEC });
@@ -1666,33 +1515,30 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
 
   it.each([false, true])("retries EUR while carrying AUD proxy and expired CAD (recovery=%s)", async (recovery) => {
     const now = FROZEN_SEC;
-    const USD = makeBenchmarkCacheEntry({ key: "USD", rate: 3.91, recordDate: FRESH_FRED_OBSERVATION_DATE,
-      fetchedAt: now - 3600, source: "fred-dgs3mo" });
+    const USD = usdEntry(now - 3600);
     const row = makeRiskFreeRatesCacheRow({
       ...Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => [key, { ...USD, key }])), USD,
-      EUR: { ...makeBenchmarkCacheEntry({ key: "EUR", rate: 1.94, recordDate: FRESH_FRED_OBSERVATION_DATE,
-        fetchedAt: now - 7200, source: "ecb-estr-3m" }), isFallback: true, fallbackMode: "ecb-failed-retained" },
-      AUD: makeBenchmarkCacheEntry({ key: "AUD", rate: 4.36, recordDate: FRESH_FRED_OBSERVATION_DATE,
+      EUR: { ...euroEntry(now - 7200), isFallback: true, fallbackMode: "ecb-failed-retained" },
+      AUD: cacheEntry({ key: "AUD", rate: 4.36, recordDate: FRED_DATE,
         fetchedAt: now - 3600, source: "rba-interbank-overnight", isProxy: true,
         isFallback: true, fallbackMode: "aud-interbank-overnight-proxy" }),
       CAD: { ...USD, key: "CAD", recordDate: "2025-01-01" },
     }, now - 3600);
     const marker = { generationId: "old", consecutiveFreshRuns: 2, lastFreshAt: now - 3600 };
     row.value = JSON.stringify({ ...JSON.parse(row.value), generationId: "old" });
-    installRates({ risk_free_rates: row,
+    seedCache({ risk_free_rates: row,
       [USD_MARKER]: makeCacheRow(marker, now - 3600), [GBP_MARKER]: makeCacheRow(marker, now - 3600),
     });
-    const calls: string[] = [];
-    mockTbillByUrl(recovery ? {} : { "data-api.ecb.europa.eu": null }, calls);
+    const calls = trackRequests(recovery ? {} : { [ECB_HOST]: null });
     const options = { minRegistryAgeSec: RETRY_BOUND_SEC };
     const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, options);
     expect(result.status).toBe(recovery ? "ok" : "degraded");
     expect(runMetadata(result)).toMatchObject({ fallbackMode: recovery ? null : "eur:ecb-failed-retained",
       resolvedBenchmarkKeys: recovery ? ["EUR"] : [] });
-    expect(calls).toEqual([expect.stringContaining("data-api.ecb.europa.eu")]);
-    expect(writtenBenchmarks().USD).toMatchObject(USD);
-    expect(writtenBenchmarks()).toMatchObject({ EUR: { fetchedAt: recovery ? now : now - 7200 },
-      AUD: { rate: 4.36, recordDate: FRESH_FRED_OBSERVATION_DATE, fetchedAt: now - 3600,
+    expect(calls).toEqual([expect.stringContaining(ECB_HOST)]);
+    expectRate("USD", USD);
+    expect(savedRates()).toMatchObject({ EUR: { fetchedAt: recovery ? now : now - 7200 },
+      AUD: { rate: 4.36, recordDate: FRED_DATE, fetchedAt: now - 3600,
         source: "rba-interbank-overnight", fallbackMode: "aud-interbank-overnight-proxy" },
       CAD: { recordDate: "2025-01-01", fetchedAt: now - 3600 } });
     const stored = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key='risk_free_rates'").get()!;
@@ -1700,7 +1546,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       const saved = sqlite.prepare("SELECT value FROM cache WHERE key=?").get(key)!;
       expect(JSON.parse(String(saved.value))).toEqual({ ...marker, generationId: JSON.parse(String(stored.value)).generationId });
     }
-    installRates({ risk_free_rates: makeCacheRow(stored.value, Number(stored.updated_at)) });
+    seedCache({ risk_free_rates: makeCacheRow(stored.value, Number(stored.updated_at)) });
     vi.setSystemTime(FROZEN_NOW.getTime() + 3599_000);
     expect((await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, options)).status).toBe("skipped_neutral");
     expect(calls).toHaveLength(1);
@@ -1708,16 +1554,14 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
 
   it("retries unavailable CHF/JPY after EUR recovers until each recovers", async () => {
     const now = FROZEN_SEC;
-    installRegistry({
-      EUR: makeBenchmarkCacheEntry({ key: "EUR", source: "ecb-estr-3m", rate: 1.94,
-        recordDate: FRESH_FRED_OBSERVATION_DATE, fetchedAt: now - 3600 }),
+    seedRegistry({
+      EUR: euroEntry(now - 3600),
     }, now - 3600);
     const failed = { "report-download": null, "stat-search.boj.or.jp": null };
-    mockTbillByUrl({ ...failed, "data-api.ecb.europa.eu": null });
-    expect((await runBenchmarks()).status).toBe("degraded");
-    expect(writtenBenchmarks()).toMatchObject({ CHF: null, JPY: null, EUR: { fallbackMode: "ecb-failed-retained" } });
-    const cache = await vi.importActual<typeof DbCache>("../../lib/db-cache");
-    vi.mocked(getCache).mockImplementation(cache.getCache);
+    mockFeeds({ ...failed, [ECB_HOST]: null });
+    expect((await runDaily()).status).toBe("degraded");
+    expect(savedRates()).toMatchObject({ CHF: null, JPY: null, EUR: { fallbackMode: "ecb-failed-retained" } });
+    await useSqliteCache();
     for (const [hour, overrides, count, reason, resolved] of [
       [1, failed, 3, "chf:six-saron-failed,jpy:jpy-call-rate-failed", ["EUR"]],
       [3, failed, 2, "chf:six-saron-failed,jpy:jpy-call-rate-failed", []],
@@ -1725,54 +1569,49 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       [7, {}, 1, null, ["CHF"]],
     ] as const) {
       vi.setSystemTime((now + hour * 3600) * 1000);
-      const before = writtenBenchmarks();
-      const calls: string[] = [];
-      mockTbillByUrl(overrides, calls);
-      const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, { minRegistryAgeSec: RETRY_BOUND_SEC });
+      const before = savedRates();
+      const calls = trackRequests(overrides);
+      const result = await runHourlyRetry();
       expect(result.status).toBe(reason ? "degraded" : "ok");
       expect(runMetadata(result)).toMatchObject({ fallbackMode: reason, resolvedBenchmarkKeys: resolved, ...(reason ? { reason } : {}) });
       expect(calls).toHaveLength(count);
       for (const key of YIELD_BENCHMARK_KEY_VALUES) {
-        if (resolved.some(id => id === key)) expect(writtenBenchmarks()[key]).toMatchObject({ fetchedAt: now + hour * 3600, isFallback: false });
-        else expect(writtenBenchmarks()[key]).toEqual(before[key]);
+        if (resolved.some(id => id === key)) expectRate(key, { fetchedAt: now + hour * 3600, isFallback: false });
+        else expect(savedRates()[key]).toEqual(before[key]);
       }
     }
   });
 
   it.each(["MXN", "JPY"] as const)("keeps selective %s admission denial unavailable without HTTP", async (key) => {
     const now = FROZEN_SEC;
-    const healthy = makeBenchmarkCacheEntry({ key: "USD", rate: 3.91, recordDate: FRESH_FRED_OBSERVATION_DATE,
-      fetchedAt: now - 3600, source: "fred-dgs3mo" });
+    const healthy = usdEntry(now - 3600);
     const before = Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.map(id => [id,
       id === key || id === "SGD" ? null : { ...healthy, key: id }]));
-    installRegistry(before, now - 3600);
-    if (key === "JPY") vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
+    seedRegistry(before, now - 3600);
+    if (key === "JPY") circuitMock.mockResolvedValue(false);
+    const calls = trackRequests();
     const result = await fetchTbillRate(db, undefined, {}, { minRegistryAgeSec: RETRY_BOUND_SEC });
     const reason = key === "MXN" ? "banxico-token-missing" : "circuit-open";
     expect(result.status).toBe("degraded");
     expect(runMetadata(result)).toMatchObject({ fallbackMode: `${key.toLowerCase()}:${reason}`,
       resolvedBenchmarkKeys: [], failedBenchmarkResponseAttempts: [{ key, failureMode: reason, attempts: [] }] });
     expect(calls).toEqual([]);
-    expect(vi.mocked(shouldAttemptFetch).mock.calls.map(([, source]) => source)).toEqual([`TREASURY_RATES:${key}`]);
-    expect(writtenBenchmarks()).toMatchObject(before);
+    expect(circuitMock.mock.calls.map(([, source]) => source)).toEqual([`TREASURY_RATES:${key}`]);
+    expect(savedRates()).toMatchObject(before);
   });
 
   it.each([false, true])("refreshes expired USD without renewing failed evidence (failure=%s)", async (failure) => {
     const fetchedAt = FROZEN_SEC;
     const oldRecordDate = new Date(FROZEN_NOW.getTime() - 6 * 86400_000).toISOString().slice(0, 10);
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({ key: "USD", rate: 3.91, recordDate: oldRecordDate,
-        fetchedAt: fetchedAt - 3600, source: "fred-dgs3mo" }),
+    seedRegistry({
+      USD: usdEntry(fetchedAt - 3600, oldRecordDate),
     }, fetchedAt - 3600);
-    const calls: string[] = [];
-    mockTbillByUrl(failure ? { "id=DGS3MO": null, "treasury.gov": null } : {}, calls);
-    const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, { minRegistryAgeSec: RETRY_BOUND_SEC });
+    const calls = trackRequests(failure ? { "id=DGS3MO": null, "treasury.gov": null } : {});
+    const result = await runHourlyRetry();
     expect(result.status).toBe(failure ? "degraded" : "ok");
     expect(runMetadata(result).fallbackMode).toBe(failure ? "usd:all-sources-failed-retained" : null);
-    expect(writtenBenchmarks().USD).toMatchObject({ rate: failure ? 3.91 : 3.72,
-      recordDate: failure ? oldRecordDate : FRESH_FRED_OBSERVATION_DATE,
+    expectRate("USD", { rate: failure ? 3.91 : 3.72,
+      recordDate: failure ? oldRecordDate : FRED_DATE,
       fetchedAt: failure ? fetchedAt - 3600 : fetchedAt });
     expect(calls.length).toBeGreaterThan(0);
   });
@@ -1780,89 +1619,32 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   it("refreshes a T+1 series nearing its record bound even while USD is fresh", async () => {
     const fetchedAt = FROZEN_SEC;
     const nearBoundDate = new Date(FROZEN_NOW.getTime() - 4.5 * 86400_000).toISOString().slice(0, 10);
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({ key: "USD", rate: 3.91, recordDate: FRESH_FRED_OBSERVATION_DATE,
-        fetchedAt: fetchedAt - 3600, source: "fred-dgs3mo" }),
-      GBP: makeBenchmarkCacheEntry({ key: "GBP", rate: 4.1, recordDate: nearBoundDate,
-        fetchedAt: fetchedAt - 3600, source: "fred-sonia-compounded-index" }),
+    seedRegistry({
+      USD: usdEntry(fetchedAt - 3600),
+      GBP: cacheEntry({ key: "GBP", rate: 4.1, recordDate: nearBoundDate,
+        fetchedAt: fetchedAt - 3600, source: FRED_SONIA }),
     }, fetchedAt - 3600);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
-    const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, { minRegistryAgeSec: RETRY_BOUND_SEC });
+    const calls = trackRequests();
+    const result = await runHourlyRetry();
     expect(result.status).not.toBe("skipped_neutral");
     expect(calls.length).toBeGreaterThan(0);
   });
 
-  it("refreshes from the hourly retry when the newest market observation exceeds the bound", async () => {
-    const fetchedAt = FROZEN_SEC;
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({
-        key: "USD",
-        rate: 3.91,
-        recordDate: "2026-06-23",
-        fetchedAt: fetchedAt - 25 * 3600,
-        source: "fred-dgs3mo",
-      }),
-    }, fetchedAt - 25 * 3600);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
-
-    const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, {
-      minRegistryAgeSec: RETRY_BOUND_SEC,
-    });
-
-    expect(result.status).toBe("ok");
-    expect(calls.some((url) => url.includes("id=DGS3MO"))).toBe(true);
-    expect(writtenBenchmarks().USD?.source).toBe("fred-dgs3mo");
-  });
-
-  it("refreshes when USD has no recent observation even though another key does", async () => {
-    const fetchedAt = FROZEN_SEC;
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({
-        key: "USD",
-        rate: 3.91,
-        recordDate: "2026-06-18",
-        fetchedAt: fetchedAt - 26 * 3600,
-        source: "fred-dgs3mo",
-      }),
-      EUR: makeBenchmarkCacheEntry({
-        key: "EUR",
-        rate: 1.94,
-        recordDate: "2026-06-24",
-        fetchedAt: fetchedAt - 600,
-        source: "ecb-estr-3m",
-      }),
-    }, fetchedAt - 600);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
-
-    const result = await fetchTbillRate(db, undefined, BANXICO_TEST_ENV, {
-      minRegistryAgeSec: RETRY_BOUND_SEC,
-    });
-
-    expect(result.status).toBe("ok");
-    expect(calls.some((url) => url.includes("id=DGS3MO"))).toBe(true);
-  });
-
-  it("keeps the canonical daily invocation unconditional", async () => {
-    const fetchedAt = FROZEN_SEC;
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({
-        key: "USD",
-        rate: 3.91,
-        recordDate: FRESH_FRED_OBSERVATION_DATE,
-        fetchedAt: fetchedAt - 60,
-        source: "fred-dgs3mo",
-      }),
-    }, fetchedAt - 60);
-    const calls: string[] = [];
-    mockTbillByUrl({}, calls);
-
-    const result = await runBenchmarks();
-
-    expect(result.status).toBe("ok");
-    expect(calls.some((url) => url.includes("id=DGS3MO"))).toBe(true);
+  it.each([
+    ["refreshes from the hourly retry when the newest market observation exceeds the bound",
+      25 * 3600, "2026-06-23", false, runHourlyRetry, true],
+    ["refreshes when USD has no recent observation even though another key does",
+      26 * 3600, "2026-06-18", true, runHourlyRetry, false],
+    ["keeps the canonical daily invocation unconditional", 60, FRED_DATE, false, runDaily, false],
+  ] as const)("%s", async (_, age, date, recentEuro, run, checkSource) => {
+    seedRegistry({
+      USD: usdEntry(FROZEN_SEC - age, date),
+      ...(recentEuro && { EUR: euroEntry(FROZEN_SEC - 600) }),
+    }, FROZEN_SEC - (recentEuro ? 600 : age));
+    const calls = trackRequests();
+    expect((await run()).status).toBe("ok");
+    expectRequested(calls, "id=DGS3MO", true);
+    if (checkSource) expect(savedRates().USD?.source).toBe(FRED_USD);
   });
 });
 
@@ -1876,32 +1658,15 @@ describe("parseEcbCompoundedEstrCsv", () => {
 });
 
 describe("parseNyFedEffrJson", () => {
-  it("extracts the latest NY Fed EFFR observation", () => {
-    const payload = JSON.stringify({
-      refRates: [
-        { effectiveDate: "2026-03-01", type: "EFFR", percentRate: 4.31 },
-        { effectiveDate: "2026-03-02", type: "EFFR", percentRate: 4.33 },
-      ],
-    });
-    expect(parseNyFedEffrJson(payload)).toEqual({
-      rate: 4.33,
-      recordDate: "2026-03-02",
-      source: "nyfed-effr",
-    });
-  });
-
-  it("skips invalid trailing NY Fed rows", () => {
-    const payload = JSON.stringify({
-      refRates: [
-        { effectiveDate: "2026-03-01", type: "EFFR", percentRate: 4.31 },
-        { effectiveDate: "2026-03-02", type: "EFFR", percentRate: "." },
-      ],
-    });
-    expect(parseNyFedEffrJson(payload)).toEqual({
-      rate: 4.31,
-      recordDate: "2026-03-01",
-      source: "nyfed-effr",
-    });
+  it.each([
+    ["extracts the latest NY Fed EFFR observation", 4.33, 4.33, "2026-03-02"],
+    ["skips invalid trailing NY Fed rows", ".", 4.31, "2026-03-01"],
+  ] as const)("%s", (_, percentRate, rate, recordDate) => {
+    const payload = JSON.stringify({ refRates: [
+      { effectiveDate: "2026-03-01", type: "EFFR", percentRate: 4.31 },
+      { effectiveDate: "2026-03-02", type: "EFFR", percentRate },
+    ] });
+    expect(parseNyFedEffrJson(payload)).toEqual({ rate, recordDate, source: "nyfed-effr" });
   });
 
   it("returns null for malformed JSON", () => {
@@ -1910,57 +1675,31 @@ describe("parseNyFedEffrJson", () => {
 });
 
 describe("parseFredLatest", () => {
-  // The St. Louis Fed loaders gate the latest observation against the real
-  // clock, so freeze it: these fixtures are static dates.
-  const FROZEN_NOW = new Date("2026-06-25T12:00:00Z");
-  const DGS3MO_MAX_OBSERVATION_AGE_DAYS = 5;
-
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(FROZEN_NOW);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  freezeClock();
+  const fred = (csv: string) => parseFredLatest(csv, 5);
 
   it("extracts the latest valid DGS3MO observation inside the observation window", () => {
-    expect(parseFredLatest("DATE,DGS3MO\n2026-06-23,3.72\n2026-06-24,3.71\n", DGS3MO_MAX_OBSERVATION_AGE_DAYS))
+    expect(fred("DATE,DGS3MO\n2026-06-23,3.72\n2026-06-24,3.71\n"))
       .toEqual({ recordDate: "2026-06-24", rate: 3.71 });
   });
 
   it("skips missing-value rows but still guards the latest usable observation", () => {
-    expect(parseFredLatest("DATE,DFF\n2026-03-02,4.33\n2026-06-25,.\n", DGS3MO_MAX_OBSERVATION_AGE_DAYS)).toBeNull();
-    expect(parseFredLatest("DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n", DGS3MO_MAX_OBSERVATION_AGE_DAYS))
+    expect(fred("DATE,DFF\n2026-03-02,4.33\n2026-06-25,.\n")).toBeNull();
+    expect(fred("DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n"))
       .toEqual({ recordDate: "2026-06-24", rate: 4.33 });
   });
 });
 
 describe("parseBoeSoniaCompoundedIndexCsv", () => {
-  it("annualizes the trailing 90-day rate from the SONIA Compounded Index", () => {
-    const result = parseBoeSoniaCompoundedIndexCsv(BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET);
-    expect(result?.recordDate).toBe("2026-06-24");
-    expect(result?.rate).toBeCloseTo(4.05556, 5);
-  });
-
-  it("accepts two-digit years from legacy IADB exports", () => {
-    const result = parseBoeSoniaCompoundedIndexCsv("DATE,IUDZOS2\n01 Jan 26,100\n01 Apr 26,101\n");
-    expect(result?.recordDate).toBe("2026-04-01");
-    expect(result?.rate).toBeCloseTo(4.05556, 5);
-  });
-
-  it("selects the latest start on or before the cutoff from unsorted candidates", () => {
-    const result = parseBoeSoniaCompoundedIndexCsv(
-      "DATE,IUDZOS2\n01 Apr 2026,101\n30 Dec 2025,99\n02 Jan 2026,100.5\n01 Jan 2026,100\n",
-    );
-    expect(result?.recordDate).toBe("2026-04-01");
-    expect(result?.rate).toBeCloseTo(4.0555555556, 8);
-  });
-
-  it("annualizes a missing-date gap using 92 elapsed days", () => {
-    const result = parseBoeSoniaCompoundedIndexCsv("DATE,IUDZOS2\n30 Dec 2025,100\n01 Apr 2026,101\n");
-    expect(result?.recordDate).toBe("2026-04-01");
-    expect(result?.rate).toBeCloseTo(3.9673913043, 8);
+  it.each([
+    ["annualizes the trailing 90-day rate from the SONIA Compounded Index", BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET, "2026-06-24", 4.05556, 5],
+    ["accepts two-digit years from legacy IADB exports", "DATE,IUDZOS2\n01 Jan 26,100\n01 Apr 26,101\n", "2026-04-01", 4.05556, 5],
+    ["selects the latest start on or before the cutoff from unsorted candidates", "DATE,IUDZOS2\n01 Apr 2026,101\n30 Dec 2025,99\n02 Jan 2026,100.5\n01 Jan 2026,100\n", "2026-04-01", 4.0555555556, 8],
+    ["annualizes a missing-date gap using 92 elapsed days", "DATE,IUDZOS2\n30 Dec 2025,100\n01 Apr 2026,101\n", "2026-04-01", 3.9673913043, 8],
+  ] as const)("%s", (_, csv, date, rate, precision) => {
+    const result = parseBoeSoniaCompoundedIndexCsv(csv);
+    expect(result?.recordDate).toBe(date);
+    expect(result?.rate).toBeCloseTo(rate, precision);
   });
 
   it("returns null without an observation at least 90 days old", () => {
@@ -1999,30 +1738,12 @@ describe("parseBojCallRateJson", () => {
 });
 
 describe("parseRbaF1MoneyMarketCsv", () => {
-  it("extracts the latest RBA cash-rate target observation", () => {
-    const payload = [
-      "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate",
-      "03-Jun-2026,4.35,,4.35",
-      "04-Jun-2026,4.35,,4.36",
-      "05-Jun-2026,,,,",
-    ].join("\n");
-    expect(parseRbaF1MoneyMarketCsv(payload)).toEqual({
-      rate: 4.35,
-      recordDate: "2026-06-04",
-      source: "rba-cash-rate-target",
-    });
-  });
-
-  it("falls back to the interbank overnight column when the target column is blank", () => {
-    const payload = [
-      "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate",
-      "04-Jun-2026,,,4.36",
-    ].join("\n");
-    expect(parseRbaF1MoneyMarketCsv(payload)).toEqual({
-      rate: 4.36,
-      recordDate: "2026-06-04",
-      source: "rba-interbank-overnight",
-    });
+  it.each([
+    ["extracts the latest RBA cash-rate target observation", "03-Jun-2026,4.35,,4.35\n04-Jun-2026,4.35,,4.36\n05-Jun-2026,,,,", 4.35, "rba-cash-rate-target"],
+    ["falls back to the interbank overnight column when the target column is blank", "04-Jun-2026,,,4.36", 4.36, "rba-interbank-overnight"],
+  ] as const)("%s", (_, rows, rate, source) => {
+    const payload = "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate\n" + rows;
+    expect(parseRbaF1MoneyMarketCsv(payload)).toEqual({ rate, recordDate: "2026-06-04", source });
   });
 
   it("uses the interbank series when the target is invalid and rejects two invalid series", () => {
@@ -2069,14 +1790,14 @@ describe("parseSixSar3mcCsv", () => {
   });
 
   it("fetches delayed SAR3MC directly without guest OAuth or Authorization header", async () => {
-    vi.mocked(fetchWithRetry).mockReset().mockResolvedValueOnce(
+    fetchMock.mockReset().mockResolvedValueOnce(
       new Response(SIX_SAR3MC_CSV_SNIPPET, { status: 200, headers: { "Content-Type": "text/plain; charset=UTF-8" } }),
     );
     const diag: unknown[] = [];
     const res = await trySixSar3mcCsv(undefined, (d) => diag.push(d));
     expect(res).toEqual({ rate: -0.0539, recordDate: "2026-03-25" });
-    expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(1);
-    const [url, init] = vi.mocked(fetchWithRetry).mock.calls[0];
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("/pro/api/report-download");
     expect(new Headers(init?.headers).get("Authorization")).toBeNull();
     expect(diag).toEqual([expect.objectContaining({ status: 200, parsed: true, recordDate: "2026-03-25", failure: null })]);
@@ -2084,36 +1805,12 @@ describe("parseSixSar3mcCsv", () => {
 });
 
 describe("parseBanxicoSeries", () => {
-  it("extracts the most recent CETES observation", () => {
-    const payload = JSON.stringify({
-      bmx: {
-        series: [
-          {
-            datos: [
-              { fecha: "25/03/2026", dato: "10.43" },
-              { fecha: "26/03/2026", dato: "10.45" },
-            ],
-          },
-        ],
-      },
-    });
-    expect(parseBanxicoSeries(payload)).toEqual({ rate: 10.45, recordDate: "2026-03-26" });
-  });
-
-  it("skips invalid trailing rows and returns the latest valid observation", () => {
-    const payload = JSON.stringify({
-      bmx: {
-        series: [
-          {
-            datos: [
-              { fecha: "25/03/2026", dato: "10.43" },
-              { fecha: "26/03/2026", dato: "N/E" },
-            ],
-          },
-        ],
-      },
-    });
-    expect(parseBanxicoSeries(payload)).toEqual({ rate: 10.43, recordDate: "2026-03-25" });
+  it.each([
+    ["extracts the most recent CETES observation", "10.45", 10.45, "2026-03-26"],
+    ["skips invalid trailing rows and returns the latest valid observation", "N/E", 10.43, "2026-03-25"],
+  ] as const)("%s", (_, dato, rate, recordDate) => {
+    const datos = [{ fecha: "25/03/2026", dato: "10.43" }, { fecha: "26/03/2026", dato }];
+    expect(parseBanxicoSeries(JSON.stringify({ bmx: { series: [{ datos }] } }))).toEqual({ rate, recordDate });
   });
 
   it("returns null on malformed JSON", () => {
@@ -2157,24 +1854,12 @@ describe("BCB SELIC parsers", () => {
 });
 
 describe("parseBocValetSeries", () => {
-  it("extracts the most recent V122530 observation", () => {
-    const payload = JSON.stringify({
-      observations: [
-        { d: "2026-03-25", V122530: { v: "4.75" } },
-        { d: "2026-03-26", V122530: { v: "4.74" } },
-      ],
-    });
-    expect(parseBocValetSeries(payload, "V122530")).toEqual({ rate: 4.74, recordDate: "2026-03-26" });
-  });
-
-  it("skips invalid trailing rows and returns the latest valid observation", () => {
-    const payload = JSON.stringify({
-      observations: [
-        { d: "2026-03-25", V122530: { v: "4.75" } },
-        { d: "2026-03-26", V122530: { v: null } },
-      ],
-    });
-    expect(parseBocValetSeries(payload, "V122530")).toEqual({ rate: 4.75, recordDate: "2026-03-25" });
+  it.each([
+    ["extracts the most recent V122530 observation", "4.74", 4.74, "2026-03-26"],
+    ["skips invalid trailing rows and returns the latest valid observation", null, 4.75, "2026-03-25"],
+  ] as const)("%s", (_, v, rate, recordDate) => {
+    const observations = [{ d: "2026-03-25", V122530: { v: "4.75" } }, { d: "2026-03-26", V122530: { v } }];
+    expect(parseBocValetSeries(JSON.stringify({ observations }), "V122530")).toEqual({ rate, recordDate });
   });
 
   it("returns null when the series code is missing", () => {
@@ -2213,36 +1898,14 @@ describe("parseCbrtEvdsSeries", () => {
     });
   });
 
-  it("skips invalid trailing rows and returns the latest valid TLREF observation", () => {
-    const payload = JSON.stringify({
-      items: [
-        { Tarih: "06-05-2026", TP_BISTTLREF_ORAN: "39.99" },
-        { Tarih: "06-08-2026", TP_BISTTLREF_ORAN: "ND" },
-      ],
-    });
-    expect(parseCbrtEvdsSeries(payload)).toEqual({
-      rate: 39.99,
-      recordDate: "2026-06-05",
-    });
-  });
-
-  it("returns null when the TRY observation exceeds the TRY-specific sanity band", () => {
-    const payload = JSON.stringify({
-      items: [{ Tarih: "06-08-2026", TP_BISTTLREF_ORAN: "125.00" }],
-    });
-    expect(parseCbrtEvdsSeries(payload)).toBeNull();
-  });
-
-  it("selects the newest valid TLREF observation regardless of response order", () => {
-    const payload = JSON.stringify({
-      items: [
-        { Tarih: "06-08-2026", TP_BISTTLREF_ORAN: "40.00" },
-        { Tarih: "06-05-2026", TP_BISTTLREF_ORAN: "39.99" },
-      ],
-    });
-    expect(parseCbrtEvdsSeries(payload)).toEqual({
-      rate: 40,
-      recordDate: "2026-06-08",
-    });
+  it.each([
+    ["skips invalid trailing rows and returns the latest valid TLREF observation", [["06-05-2026", "39.99"], ["06-08-2026", "ND"]], { rate: 39.99, recordDate: "2026-06-05" }],
+    ["returns null when the TRY observation exceeds the TRY-specific sanity band", [["06-08-2026", "125.00"]], null],
+    ["selects the newest valid TLREF observation regardless of response order", [["06-08-2026", "40.00"], ["06-05-2026", "39.99"]], { rate: 40, recordDate: "2026-06-08" }],
+  ] as const)("%s", (_, rows, expected) => {
+    const items = rows.map(([Tarih, TP_BISTTLREF_ORAN]) => ({ Tarih, TP_BISTTLREF_ORAN }));
+    const result = parseCbrtEvdsSeries(JSON.stringify({ items }));
+    if (expected === null) expect(result).toBeNull();
+    else expect(result).toEqual(expected);
   });
 });

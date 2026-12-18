@@ -200,14 +200,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require a current dated independent bullion inventory reconciled to token liabilities. Supply multiplied by the one-gram claim cannot establish custody, allocation or gold backing.",
   },
-  "usda-anzens": {
-    sourceUrl: "https://www.anzens.com/landing/terms-and-conditions",
-    sourceQuality: "weak-proof",
-    expectedAdapterFamily: "Anzens product-specific reserve disclosure or assurance reader",
-    freshnessEvidence: "Reviewed 2026-10-07: terms enumerate cash, Treasury bills and MMFs without dated amounts or allocations.",
-    scoreGradePlausible: false,
-    note: "Require current dated product-specific off-chain reserve accounting and matched liabilities. Cardano supply cannot validate custody. Anzens USDA and Anzen USDz are different issuers; anzen-usdz is not a suitable binding.",
-  },
   "audf-forte": {
     sourceUrl: "https://www.forteaud.com/api/documents/view/audf-reserves-report-august-2026",
     sourceQuality: "static-validated",
@@ -223,14 +215,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     freshnessEvidence: "Reviewed 2026-10-07: primary docs are reachable; the October 5 sidecar records a current 16-minter census, newer than the obsolete failed Control Tower retrieval note. Static docs list 12 markets.",
     scoreGradePlausible: false,
     note: "Require complete current authorization/market census and independent productive LP/PT valuation. The unresolved issue is full productive-collateral look-through, not absence of any market census. Historical partial decomposition or only the known frxUSD leg cannot establish complete backing.",
-  },
-  "zaru-blocktower": {
-    sourceUrl: "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf",
-    sourceQuality: "static-validated",
-    expectedAdapterFamily: "AUP static report profile; assurance only after a current favorable engagement",
-    freshnessEvidence: "Reviewed 2026-10-15: latest issuer-linked Moore report has August 31 basis, October 1 signature, ZAR cash 26763587.22 and MMF 35911611.64; historical Solana snapshot only, explicitly ISRS 4400 agreed-upon procedures with no assurance opinion.",
-    scoreGradePlausible: false,
-    note: "Require a current favorable assurance engagement or independently measured complete reserve source. Preserve AUP/static-validated treatment; title, signature or fresh access cannot convert the historical procedures into independent assurance.",
   },
   "cgo-comtech": {
     sourceUrl: "https://comtechgold.com/assets/pdf/ComTech%20FZCO%20-%20Gold%20Stock%20as%20on%2026th%20February%202026.pdf",
@@ -348,7 +332,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     sourceUrl: "https://app.hypurrfi.com/",
     sourceQuality: "weak-proof",
     expectedAdapterFamily: "complete facilitator, borrower collateral/debt and USDT0 PSM reader",
-    freshnessEvidence: "Reviewed 2026-10-07: authored evm-branch-balances config has been suspended since August 27; it measures pool cash, omits gross aToken collateral and USDT0 PSM. Docs expose unavailable content; Last publishes no reserve snapshot. Reviewed 2026-10-26: docs.hypurrfi.com/agents/usdxl confirms separate pooled-debt and USDT0 facilitator paths; suspension continues, next operational review 2026-11-20.",
+    freshnessEvidence: "Reviewed 2026-10-07: authored evm-branch-balances config has been suspended since August 27; it measures pool cash, omits gross aToken collateral and USDT0 PSM. Docs expose unavailable content; Last publishes no reserve snapshot. Reviewed 2026-12-18 at HyperEVM block 54244629. WHYPE pool cash differed from gross receipt supply and the separate GSM reported 56,927.571252 USDt0 available. Suspension continues pending a complete facilitator and borrower census, next review 2027-01-15.",
     scoreGradePlausible: false,
     note: "Require current complete facilitator/borrower collateral, debts and PSM census, then repair or replace the suspended model. The effective registry is unconfigured despite an authored binding; never unsuspend the cash-only 17-branch roster to inflate coverage.",
   },

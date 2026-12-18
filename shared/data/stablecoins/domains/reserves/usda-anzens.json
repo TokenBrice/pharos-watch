@@ -2,19 +2,19 @@
   "id": "usda-anzens",
   "reserves": [
     {
-      "name": "Superstate Short Duration U.S. Government Securities Fund book-entry shares (CUSIP 86851T204)",
-      "pct": 93.77856104,
+      "name": "Invesco Short Duration U.S. Government Securities Fund book-entry shares (CUSIP 86851T204)",
+      "pct": 66.01997998,
       "risk": "low",
       "coinId": "ustb-superstate",
       "depType": "collateral",
       "assetClass": "fund-share",
-      "issuerOrObligor": "Superstate Short Duration U.S. Government Securities Fund, a series of a Delaware statutory trust",
+      "issuerOrObligor": "Invesco Short Duration U.S. Government Securities Fund, a series of Superstate Asset Trust",
       "riskFactors": ["credit", "duration", "liquidity", "custody", "counterparty", "legal", "concentration"],
       "liquidityHorizon": "unknown"
     },
     {
       "name": "U.S. dollars custodied by BitGo Trust for Anzens",
-      "pct": 6.22143896,
+      "pct": 33.98002002,
       "risk": "low",
       "assetClass": "cash",
       "issuerOrObligor": "BitGo Trust Company and undisclosed reserve-bank counterparties",
@@ -23,56 +23,52 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-20",
-    "reviewer": "FD17 bottom-up refinement 2026-10-21",
+    "reviewedAt": "2026-12-18",
+    "reviewer": "Pharos reserve review 2026-12-18",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Anzens issuer publication June 24 2026: May 31 USDA examination signed June 22",
-        "url": "https://www.linkedin.com/posts/anzens-usda_attestation-report-activity-7475533327001821184-awG3"
+        "label": "Anzens monthly USDA attestation archive",
+        "url": "https://www.anzens.com/attestation"
       },
       {
-        "label": "The Network Firm five-page USDA examination and full reserve table",
-        "url": "https://media.licdn.com/dms/document/media/v2/D561FAQHjBb-cNmmw-w/feedshare-document-pdf-analyzed/B56Z723v_nH4AY-/0/1782258271385?e=1793232000&v=beta&t=QtGXfpP88xOgN5eTs5mxNCZOUx10Y7I4PmuXDgIFshw"
+        "label": "The Network Firm LLP USDA examination signed December 15, 2026. SHA-256 dcaf76c1cc97d0c71f51dd8f0b6d5acdfbb2d302ef5bb7a5b5c70bcc4f70d3b8",
+        "url": "https://anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com/proof-of-reserves/2026/The%20Network%20Firm_Anzens_USDA%20Proof%20of%20Reserves_2026-11.pdf"
       },
       {
         "label": "Superstate USTB: exact CUSIP 86851T204 and equivalent tokenized/book-entry share forms",
         "url": "https://superstate.com/assets/ustb"
       },
       {
-        "label": "Superstate book-entry USTB share mechanics",
-        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb"
-      },
-      {
         "label": "Koios USDA policy/asset-name and examined fingerprint match",
         "url": "https://api.koios.rest/api/v1/policy_asset_list?_asset_policy=fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456"
       }
     ],
-    "rationale": "Newly recovered historical primary report, not a current observation: The Network Firm LLP's AICPA examination is as of May 31, 2026 at 23:59 UTC, signed June 22 and published by Anzens June 24. It reconciles 8,481,698 USDA with $8,946,628 reserve fair value, comprising $8,390,019 of direct book-entry Superstate fund shares (CUSIP 86851T204) and $556,609 of U.S. dollars. Percentages are those reported USD fair values divided by the complete reported reserve denominator, rounded to eight decimal places, not inferred present holdings. The report's USDA fingerprint matches the authored Cardano policy and asset name. The USTB link is the exact same CUSIP and legal fund in book-entry form, not an assertion that Anzens held a token contract. The 142-day-old period exceeds both the 120-day named-report composition budget and the 100-day assurance budget at the October 20 review; no current composition, solvency, custody, or financial-assurance credit is claimed. Cash and fund-share realization bounds remain unknown.",
-    "compositionBasis": "May 31 2026 USDA reserve fair-value table examined by The Network Firm LLP; historical only",
-    "compositionAsOf": "2026-05-31",
+    "rationale": "The Network Firm LLP examined management's assertions under AICPA standards at 23:59 UTC on November 30, 2026. The report reconciles 3,929,099 USDA on Cardano (asset16fq594uun90f2jajmecjcdt4jnsnq7r3jdqsw5) against $4,470,274 of reserves. Anzens directly held $2,951,274 in Invesco fund shares and BitGo held $1,519,000 in U.S. dollars for Anzens. Each weight divides the reported fair value by total reserve fair value, rounded to eight decimal places. Page 4 identifies USTB shares under CUSIP 86851T204. The dependency represents the same fund in book-entry form.",
+    "compositionBasis": "November 30, 2026 USDA reserve fair values in The Network Firm LLP examination, page 4",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "Both reserve categories and weights are identified for the historical report period only. Current holdings and weights, named reserve banks, whole-book holder legal protections and current custody allocations remain unestablished. No report or portfolio date is advanced to the retrieval date.",
+    "knownUnknownExposure": "The examination identifies both reserve categories and their weights. Reserve banks, withdrawal terms, holder protections and allocations after the snapshot remain unverified.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
         "reserveName": "U.S. dollars custodied by BitGo Trust for Anzens",
-        "pct": 6.22143896,
+        "pct": 33.98002002,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "The examined holding is fiat USD under BitGo reserve custody, not a tokenized dollar or tracked stablecoin claim; reserve-bank identities and withdrawal terms are not disclosed."
+        "rationale": "BitGo custodies fiat dollars. The report identifies no token claim or underlying reserve bank."
       }
     ]
   },
   "custodyProfile": {
     "providers": [
       {
-        "name": "BitGo Trust Company (fiat-reserve custody as of May 31, 2026; current scope unverified)",
+        "name": "BitGo Trust Company, Inc. (fiat reserves)",
         "role": "custodian",
         "jurisdiction": "United States"
       },
       {
-        "name": "Anzens Inc. (direct holder of Superstate fund book-entry reserve shares as of May 31, 2026)",
+        "name": "Anzens, Inc. (direct holder of Invesco fund book-entry shares)",
         "role": "other",
         "jurisdiction": "United States"
       }
@@ -80,24 +76,20 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-09",
-    "reviewer": "Sol curation campaign 2026-10-09 (Lane27Anzens)",
+    "reviewedAt": "2026-12-18",
+    "reviewer": "Pharos reserve review 2026-12-18",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Anzens USDA homepage",
-        "url": "https://www.anzens.com/"
+        "label": "Anzens monthly USDA attestation archive",
+        "url": "https://www.anzens.com/attestation"
       },
       {
-        "label": "Anzens terms and conditions",
-        "url": "https://www.anzens.com/landing/terms-and-conditions"
-      },
-      {
-        "label": "Anzens May 31 2026 reserve examination: historical BitGo fiat custody and direct fund-share holdings",
-        "url": "https://www.linkedin.com/posts/anzens-usda_attestation-report-activity-7475533327001821184-awG3"
+        "label": "The Network Firm LLP USDA examination signed December 15, 2026. SHA-256 dcaf76c1cc97d0c71f51dd8f0b6d5acdfbb2d302ef5bb7a5b5c70bcc4f70d3b8",
+        "url": "https://anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com/proof-of-reserves/2026/The%20Network%20Firm_Anzens_USDA%20Proof%20of%20Reserves_2026-11.pdf"
       }
     ],
-    "uncertainty": "The October 9 custody review start and unknown safeguards are retained without renewal. Newly recovered on October 20: the May 31, 2026 examination signed June 22 identifies BitGo-held fiat reserves in accounts segregated from BitGo proprietary assets, and Superstate fund book-entry shares held directly by Anzens. This is a historical mixed-layer reserve custody description, not merely customer-token account services, but it does not establish current provider weights or whole-holder legal segregation, bankruptcy remoteness, rehypothecation restrictions or successor arrangements. Current Anzens terms distinguish BitGo customer-account services from the reserve envelope. No current whole-book institutional custody tier or provider share is inferred.",
+    "uncertainty": "The November 30 examination identifies BitGo as fiat custodian and Anzens as the direct fund shareholder. BitGo must keep customer accounts separate from its own assets. Underlying banks and deposit insurance coverage remain unspecified. The absence of liens at the snapshot does not establish whole-book segregation for holders, bankruptcy remoteness or continuing restrictions on reuse.",
     "knownUnknownExposurePct": 100
   }
 }

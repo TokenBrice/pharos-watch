@@ -56,7 +56,10 @@ function normalizeChainFilter(filter: Set<string> | undefined): Set<string> | un
 }
 const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
 
-function resolvePoolChain(pool: { chain?: string; underlyingTokens?: string[] | null }): string {
+export function resolvePoolChain(
+  pool: { chain?: string; underlyingTokens?: string[] | null },
+  availableChains?: { has(chain: string): boolean },
+): string {
   const chain = normalizeChainId(pool.chain) ?? "";
   // DeFiLlama labels HyperEVM pools "Hyperliquid L1" (`hyperliquid`) while emitting
   // 20-byte EVM addresses (native Hyperliquid L1 spot token IDs are 16-byte).
@@ -65,15 +68,16 @@ function resolvePoolChain(pool: { chain?: string; underlyingTokens?: string[] | 
     pool.underlyingTokens?.length &&
     pool.underlyingTokens.every((token) => EVM_ADDRESS_RE.test(token.trim()))
   ) {
+    // Some tracked EVM deployments still use the provider key. Prefer the
+    // canonical set whenever present, even if its addresses do not match.
+    if (availableChains?.has(chain) && !availableChains.has("hyperevm")) return chain;
     return "hyperevm";
   }
   return chain;
 }
 
-function isChainAllowed(filter: Set<string> | undefined, chain: string | undefined): boolean {
-  if (!filter || !chain) return true;
-  const chainId = normalizeChainId(chain);
-  return chainId !== null && filter.has(chainId);
+function isChainAllowed(filter: Set<string> | undefined, pool: VariantDlPoolCandidate): boolean {
+  return !filter || !pool.chain || filter.has(resolvePoolChain(pool, filter));
 }
 
 export type AnnualizedYieldResult = number | {
@@ -313,9 +317,6 @@ export function matchAllDlPools(
   const addresses = options?.contractAddresses;
   const normalizedChainFilter = normalizeChainFilter(options?.chainFilter);
 
-  const isEligibleChain = (poolChain: string | undefined): boolean => {
-    return isChainAllowed(normalizedChainFilter, poolChain);
-  };
   const isReservedForAnotherCoin = (poolId: string): boolean => reservedPoolIds.has(poolId) && poolId !== nativeId;
 
   // Layer 1: Curated native source. An absent pin must not borrow a generic venue's APY.
@@ -365,7 +366,7 @@ export function matchAllDlPools(
           pool.stablecoin &&
           YIELD_TOKENIZATION_PROJECTS[(pool.project ?? "").trim().toLowerCase()] !== true &&
           !isReservedForAnotherCoin(pool.pool) &&
-          isEligibleChain(resolvePoolChain(pool) || pool.chain),
+          isChainAllowed(normalizedChainFilter, pool),
       );
 
       const sameSymbolCounts = new Map<string, number>();
@@ -381,7 +382,7 @@ export function matchAllDlPools(
       const addressCandidates = addresses
         ? baseCandidates.filter((pool) => {
           const chain = resolvePoolChain(pool);
-          return corroboratesUnderlyingSet(pool, Array.isArray(addresses) ? singleChain : addresses.get(chain))
+          return corroboratesUnderlyingSet(pool, Array.isArray(addresses) ? singleChain : addresses.get(resolvePoolChain(pool, addresses)))
             && normalizeDexSymbol(pool.symbol) === sym
             && sameSymbolCounts.get(chain) === 1;
         })
@@ -510,13 +511,13 @@ export function findBestLendingPool(
     !isBlockedYieldOpportunitySource(p) &&
     !reservedPoolIds.has(p.pool) &&
     !options?.isBlockedPool?.(p) &&
-    isChainAllowed(chainFilter, resolvePoolChain(p) || p.chain)
+    isChainAllowed(chainFilter, p)
   );
 
   // Primary match: underlying token address match, gated on the pool holding a
   // single distinct underlying asset (or exactly the coin's own address set).
   const addressCandidates = addresses
-    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, addresses.get(resolvePoolChain(pool))))
+    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, addresses.get(resolvePoolChain(pool, addresses))))
     : [];
   if (addressCandidates.length > 0) {
     const best = addressCandidates.reduce((a, b) => (b.tvlUsd > a.tvlUsd ? b : a));
@@ -536,7 +537,7 @@ export function findBestLendingPool(
     normalizeDexSymbol(pool.symbol) === symbolKey &&
     // Supplied deposit addresses take precedence over a coincident ticker.
     !pool.underlyingTokens?.length &&
-    (options?.allowSymbolMatch?.(pool.chain) ?? true)
+    (options?.allowSymbolMatch?.(resolvePoolChain(pool) || undefined) ?? true)
   );
   if (symbolCandidates.length === 0) return null;
 

@@ -640,6 +640,21 @@ async function fetchLiquityV2MechanismMetrics(
   }
 }
 
+/**
+ * Debt-bound audit (2026-12-18). LUSD uses entire-system debt with a
+ * protocol-priced TCR/MCR status gate. Mezo and USDFC use that gate only
+ * for status: gross native ActivePool debt cannot prove eligible Trove debt.
+ * BOLD additionally requires each TroveManager's redeemability flag here.
+ * None of these checks simulates a holder fill.
+ *
+ * NECT and Quill lack mechanismMetrics in the fingerprinted reserve params.
+ * A clean sunset/shutdown read alone leaves status unknown. A disabled
+ * branch degrades the route even when other debt remains. At Scroll block
+ * 36893168 the registered Quill pools reported ~28431 USDQ across enabled
+ * WETH/wstETH/weETH vs ~89734 USDQ in shut-down, non-redeemable SCR.
+ * Keep SCR in liabilities and require all four bindings before using flags.
+ * https://docs.quill.finance/documentation/contract-addresses.md
+ */
 export function buildLiquityV2RedemptionMetadata(
   snapshot: LiquityV2BranchSnapshot,
   debtDecimals = DEFAULT_DEBT_DECIMALS,
@@ -686,19 +701,19 @@ export function buildLiquityV2RedemptionMetadata(
         .filter((entry) => branchRedeemability.get(entry.entry.branch.name) === false)
         .map((entry) => entry.entry.branch.name)
     : [];
-  const capacityUsd = sumBranchDebtUsd(
-    branchRedeemability
-      ? snapshot.debts.filter((entry) => branchRedeemability.get(entry.entry.branch.name) === true)
-      : snapshot.debts,
-    debtDecimals,
-  );
-
   const shutdownBranches = snapshot.debts
     .filter((entry) => entry.shutDown === true)
     .map((entry) => entry.entry.branch.name);
   const unreadableShutdownBranches = snapshot.debts
     .filter((entry) => entry.shutDown == null)
     .map((entry) => entry.entry.branch.name);
+  // Shutdown vetoes even a positive TroveManager flag. Keep the whole
+  // liability book above, but never turn an unreadable gate into zero debt.
+  const capacityUsd = unreadableShutdownBranches.length > 0 ? null : sumBranchDebtUsd(
+    snapshot.debts.filter(({ entry, shutDown }) =>
+      shutDown === false && (!branchRedeemability || branchRedeemability.get(entry.branch.name) === true)),
+    debtDecimals,
+  );
   const routeObserved = branchRedeemability !== undefined || shutdownBranches.length > 0;
   const routeStatus: NonNullable<LiveReserveRedemptionTelemetryKnownFields["routeStatus"]> = !routeObserved
     ? "unknown"
@@ -729,8 +744,7 @@ export function buildLiquityV2RedemptionMetadata(
   return {
     totalDebtUsd,
     ...buildRedemptionSnapshotMetadata({
-      capacityUsd,
-      capacityKind: "live-direct-bounded",
+      ...(capacityUsd != null ? { capacityUsd, capacityKind: "live-direct-bounded" as const } : {}),
       freshnessKind: "same-run-onchain",
       ...routeStatusEvidence,
       ...(routeStatusReason ? { routeStatusReason } : {}),

@@ -51,6 +51,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "fdusd-first-digital": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: undisclosedReviewedFee(
       "The publisher-branded FDUSD Webflow page advertises zero mint/redemption fees only when the client mints more than they redeem; it does not define the measurement period. The mirrored FD121 Account User Agreement allows changing or separately agreed fees and assigns bank/wallet charges to the client. No universally applicable numeric issuer-fee schedule or all-in cost ceiling was recovered.",
@@ -67,6 +68,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "https://firstdigitallabs.webflow.io/legal/fd121-account-user-agreement",
         ["fees"],
       ),
+      sourceRef("FD121 Account User Agreement on variable processing times and bank delays", "https://www.firstdigitallabs.com/legal/fd121-account-user-agreement", ["settlement"]),
     ],
     notes: [
       "Fee-source recovery used publisher-branded Webflow bodies because canonical First Digital Labs pages returned HTTP 403. Current canonical-body equivalence has not been established; no zero-fee qualification is assumed for the modeled holder/request, and aggregate fee cost remains unresolved.",
@@ -74,6 +76,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "rlusd-ripple": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     reviewedAt: "2026-10-07",
     costModel: fixedFee(0, "Ripple Mint charges no mint or redeem fees; applicable Customer Agreement conditions and standard bank/payment costs remain separate"),
@@ -81,6 +84,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRefRouteCapacity("Ripple USD stablecoin", "https://ripple.com/solutions/stablecoin/"),
       sourceRef("Ripple Mint Features FAQ (reviewed 2026-10-07)", "https://ripple.com/products/stablecoin/features/", ["fees"]),
       sourceRef("Ripple stablecoin terms: Customer Agreement conditions", "https://ripple.com/legal/stablecoin/", ["route", "access", "fees", "settlement"]),
+      sourceRef("Ripple Mint on real-time processing and bank-dependent fiat settlement", "https://docs.ripple.com/products/stablecoin/user-interface/tutorials/redeem-rlusd", ["settlement"]),
     ],
     notes: ["Zero is the disclosed Ripple Mint issuer fee only, not a zero all-in bank/payment-cost guarantee; governing Customer Agreement conditions remain applicable. No access, capacity or completion SLA is inferred from the FAQ."],
   },
@@ -364,6 +368,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "xsgd-straitsx": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee("No platform conversion fee; bank or network fees may apply", "documented-variable"),
     docs: [
@@ -371,6 +376,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "StraitsX XSGD overview",
         "https://support.straitsx.com/support/solutions/articles/157000363433-what-is-xsgd-",
       ),
+      sourceRef("StraitsX terms allow five business days for bank transfers", "https://www.straitsx.com/legal/purchasing-and-redemption", ["route", "access", "settlement"]),
     ],
   },
   "euri-banking-circle": {
@@ -422,6 +428,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
   },
   "ausd-agora": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
       0,
@@ -436,6 +443,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ]),
       sourceRef("Agora Stablecoin API (reviewed 2026-10-03)", "https://www.agora.finance/product/stablecoin-api", ["fees"]),
     ],
+    notes: ["Agora targets redemption within 48 business hours normally or 96 under stress and may delay redemption. Neither target guarantees bank receipt."],
   },
   "usdo-openeden": {
     ...issuerBase,

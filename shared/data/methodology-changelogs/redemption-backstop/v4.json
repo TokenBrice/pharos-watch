@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.66",
+    "title": "Unified eventual issuer entitlement, exact-output route bindings and Liquity V2 / atomic-projection bounds",
+    "date": "2026-12-18",
+    "effectiveAt": 1797615000,
+    "summary": "Codifies a unified eventual issuer-entitlement rule (applied to MXNT, rcUSD, COPM, JLTXX and FRNT at medium confidence with null immediate capacity and score), clarifies JAAA, VBILL and MXNB holder eligibility, corrects nine offchain-issuer settlement labels from same-day to days, tightens frxUSD/nUSD/Indigo on-chain routes, decouples dEURO basket weights from output prices, excludes shutdown debt from Liquity V2 capacity, drops unsupported atomic supply projections on five routes, and retains output-uncertainty notes alongside severe own-asset incidents.",
+    "impact": [
+      "Recognizes documented per-unit issuer redemption rights as eventual-only (`supply-full`, `documented-bound`, `issuer-term-redemption`) for `mxnt-tether`, `rcusd-r25`, `copm-minteo`, `jltxx-jpmorgan` and `frnt-wyoming`, clarifies `jaaa-janus-henderson-anemoy` and `vbill-vaneck` as `whitelisted-primary` and `mxnb-juno` as `verified-customer`, and corrects nine offchain-issuer settlement labels to `days` where processing or bank-transfer timing does not establish same-day receipt (`fidd-fidelity` remains eventual-only). Executable-capacity, settlement and all-in-cost gaps stay open with no increase in strong coverage.",
+      "Requires exact `usdc-circle` output on `frxusd-frax` (rejecting untargeted Frax balance-sheet inventory and unverified freshness), configures `nusd-nexus`'s Ethereum-only atomic Synapse `NexusPool` USDC exit (`unquantified`, bridged nUSD outside scope), reclassifies `usdu-usdu-finance` from `hard-reject` to `defer` (`capacity-unpublished` after both vaults returned zero `maxWithdraw`), refreshes `iusd-indigo-protocol` to its two enabled pools (`usdc-circle`, `usdrf-realfi`) at `50 bps` (heuristic ratio retained), renews `usdxl-last`'s review to `2027-01-15`, and preserves explicit missing-gas diagnostics on `usdfr-forest-road` and `apyusd-apyx` (`svzchf-frankencoin` exit-execution enrollment is deferred until the runtime adds `peggedCHF` FX valuation).",
+      "Decouples `dEURO` `basketWeights` from missing output prices and FX in `collateral-positions-api.ts` (preserving all nine identities including `EURR` while keeping funded unpriced exposures visible), excludes shutdown-branch debt and withholds capacity on unreadable shutdown gates in `liquity-v2-branches.ts`, prevents `deriveSupplyModelExitRouteObservation` from projecting eventual supply-only `atomic` defaults on `xdai-gnosis`, `weusd-picwe`, `fusd-freedom-dollar`, `hchf-hedera-swiss-franc` and `usbd-bima` into immediate Exit fills, and retains output-uncertainty disclosure notes alongside severe own-asset incidents. Weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 17:30:00 UTC (1797615000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.65",
     "title": "Hold systemic-failure runs and keep output impairment over live-open overrides",
     "date": "2026-12-18",

@@ -271,7 +271,10 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
       staticEvidence: { routeStatus: "unknown", routeStatusSource: "static-config" },
       liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" },
       severeMarketImplied: variant, allowSevereMarketOpenException: true,
-    })).toMatchObject({ impaired: true, routeStatus: "degraded" });
+    })).toMatchObject({
+      impaired: true, routeStatus: "degraded", capsApplied: ["market-implied-depeg-impairment"],
+      notes: [expect.stringMatching(/-4200 bps.*Output asset uncertainty: parent USDS/)],
+    });
   });
 
   it("does not impair routes for severe upside depegs", async () => {
@@ -331,6 +334,30 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     expect(honey?.outputImpairedDependencyId).toBe("usde-ethena");
     expect(honey).not.toHaveProperty("outputImpairedShare");
     expect(honey?.routeStatusReason).toContain("share is unquantified");
+  });
+
+  it.each(["zero", "positive", "stale", "incomplete", "malformed", "rejected"])("admits unpriced dEURO inventory (%s)", async (state) => {
+    const id = "deuro-deuro", dependency = "eurr-stablr", now = 1_780_000_000;
+    const db = mockD1Strict([activeDepegQuery([{ stablecoin_id: dependency, direction: "below", started_at: now - 3600 }])]);
+    const weight = state === "positive" ? 0.25 : 0;
+    const basketWeights = getRedemptionBackstopConfig(id)!.unresolvedOutputAssetKeys!.map((assetId) => ({
+      assetId, weight: assetId === dependency ? weight : assetId === "eurc-circle" ? 1 - weight : 0,
+    }));
+    if (state === "incomplete") basketWeights.pop();
+    if (state === "malformed") basketWeights[0]!.weight = 1;
+    const snapshot = liveSnapshot(id, {
+      freshnessMode: "not-applicable",
+      redemption: { capacityUsd: weight ? undefined : 100, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", basketWeights },
+    }, { fetchedAt: state === "stale" ? now - 1801 : now, ...(state === "rejected" ? { admission: {
+      eligible: false, reasons: ["config-mismatch"], freshness: null,
+    } } : {}) });
+    const result = await loadSevereActiveDepegAvailabilityMap(db, REVIEW_DATE, observations([[dependency, -3000]]),
+      { now, metadataById: new Map([[id, snapshot]]) });
+    if (state === "zero") expect(result.has(id)).toBe(false);
+    else {
+      expect(result.get(id)?.outputImpairedDependencyId).toBe(dependency);
+      expect(result.get(id)?.outputImpairedShare).toBe(weight || undefined);
+    }
   });
 
   it.each(["fresh", "stale", "future", "mismatched", "rejected"] as const)(
@@ -609,6 +636,17 @@ describe("wave2 redemption exit-route embeds", () => {
     });
   });
 
+  it.each([[undefined], [["usdc-circle", "dai-makerdao"]]])("rejects unbound Frax inventory (%j)", async (outputAssetKeys) => {
+    const id = "frxusd-frax";
+    const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!, 1e6, 0, now, {
+      reserveSnapshotMetadata: weakProbeSnapshot(id, "frax-balance-sheet", {
+        outputAssetKeys, capacityUsd: 1e6, capacityKind: "live-proxy-validated", freshnessKind: "same-run-onchain",
+        routeStatus: "open", routeStatusSource: "onchain", feeBps: 0,
+      }),
+    });
+    expect(entry).toMatchObject({ immediateCapacityUsd: null, score: null, routeStatus: "unknown", feeBps: null });
+  });
+
   it.each([
     { feeCase: "a measured zero fee", feeBps: 0 },
     { feeCase: "an unquantified formula fee", feeBps: undefined },
@@ -625,6 +663,7 @@ describe("wave2 redemption exit-route embeds", () => {
       now,
       {
         reserveSnapshotMetadata: weakProbeSnapshot("frxusd-frax", "frax-balance-sheet", {
+          outputAssetKeys: ["usdc-circle"],
           capacityUsd: 0.006695,
           capacityKind: "live-direct",
           freshnessKind: "same-run-onchain",
