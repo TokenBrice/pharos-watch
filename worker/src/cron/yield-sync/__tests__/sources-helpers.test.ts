@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
-import { createOptionalSourceBudget, fetchOnChainRates, resolveRpcUrls, runTimedOptionalSource } from "../sources-rpc";
+import { fetchBprotocolLqtyOnlySource, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, LIQUITY_V2_SP_CONFIG } from "../sources-optional-onchain";
+import { createOptionalSourceBudget, fetchCompoundV3SupplyRates, fetchOnChainRates, loadYieldPriceEvidence, resolveRpcUrls, runTimedOptionalSource } from "../sources-rpc";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,27 +77,36 @@ describe("resolveRpcUrls", () => {
 });
 
 vi.mock("../../../lib/yield-config/yield-config-rate-sources", () => ({
-  ON_CHAIN_RATE_CONFIGS: ["slow", "fast", "bad", "retry"].map((id) => ({
-    stablecoinId: id, chain: "ethereum", contract: id, selector: "0x07a2d13a", decimals: 0,
-    inputAmount: id === "bad" ? "invalid" : "1",
-    tvlRead: id === "fast" ? { kind: "erc4626-total-assets", decimals: 0 } : undefined,
+  ON_CHAIN_RATE_CONFIGS: ["slow", "stusds-sky", "bad", "retry", "queued"].map((id) => ({
+    stablecoinId: id, chain: id === "slow" ? "base" : id === "queued" ? "arbitrum" : "ethereum",
+    contract: id === "stusds-sky" ? "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9" : id,
+    selector: "0x07a2d13a", decimals: 0, inputAmount: id === "bad" ? "invalid" : "1",
+    tvlRead: id === "stusds-sky" ? { kind: "erc4626-total-assets", decimals: 18 } : undefined,
   })),
 }));
 
+const chains = makeChainRpcs(["ethereum", "base", "arbitrum"]);
+const prices = (id: string, price = 1.2, priceSource = "coingecko") =>
+  new Map([[id, { price, priceSource, priceObservedAt: Math.floor(Date.now() / 1000), priceObservedAtMode: "upstream" as const, priceUpdatedAt: null }]]);
+const word = (value: bigint, id = 1) => ({ id, jsonrpc: "2.0", result: "0x" + value.toString(16).padStart(64, "0") });
+const unit = 10n ** 18n;
+
 describe("fetchOnChainRates", () => {
-  const chains = makeChainRpcs(["ethereum"]);
-  it("holds two slots through body reads and isolates bad configs in registry order", async () => {
+  it("holds two slots through body reads, keeping registry order and isolating batch failures", async () => {
     vi.useFakeTimers();
     let active = 0, peak = 0;
     const finished: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
-      const id = init?.body ? JSON.parse(String(init.body)).params[0].to : "explorer";
+      const body = init?.body && JSON.parse(String(init.body));
+      const batch = Array.isArray(body);
+      const id = batch ? "batch" : !body ? "explorer" : body.params[0].data === "0x01e1d114" ? "tvl" : body.params[0].to;
       peak = Math.max(peak, ++active);
       return new Response(new ReadableStream({
         start(controller) {
           setTimeout(() => {
-            const result = id === "retry" ? "0x00" : "0x01";
-            controller.enqueue(new TextEncoder().encode(JSON.stringify({ jsonrpc: "2.0", id: 1, result })));
+            const result = batch ? [{ id: 2, jsonrpc: "2.0", error: { code: -32000, message: "failed" } }, word(1n)]
+              : word(id === "tvl" ? 2n * unit : 1n);
+            controller.enqueue(new TextEncoder().encode(JSON.stringify(result)));
             controller.close();
             finished.push(id);
             active--;
@@ -104,16 +114,29 @@ describe("fetchOnChainRates", () => {
         },
       }));
     });
-    const pending = fetchOnChainRates(undefined, chains, "key");
+    const pending = fetchOnChainRates(undefined, chains, "key", { prices: prices("usds-sky") });
     await vi.advanceTimersByTimeAsync(25);
     const result = await pending;
     expect([peak, active]).toEqual([2, 0]);
-    expect(finished).toEqual(["fast", "fast", "retry", "explorer", "slow"]);
-    expect([...result.rates.keys()]).toEqual(["slow", "fast", "retry"]);
-    expect(result.rates.get("fast")?.sourceTvlUsd).toBe(1);
+    expect(finished).toEqual(["batch", "explorer", "queued", "slow", "tvl"]);
+    expect([...result.rates.keys()]).toEqual(["slow", "stusds-sky", "retry", "queued"]);
+    expect(result.rates.get("stusds-sky")?.sourceTvlUsd).toBe(2.4);
     expect(result).toMatchObject({
-      failureBreakdown: { rejected: 1 }, attemptedCount: 4, explorerAttemptedCount: 1, explorerResolvedCount: 1,
+      failureBreakdown: { rejected: 1 }, attemptedCount: 5, explorerAttemptedCount: 1, explorerResolvedCount: 1,
     });
+  });
+
+  it("bounds stalled requests and skips queued rates without explorer retries", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((_, init) =>
+      new Promise((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason))));
+    const pending = fetchOnChainRates(undefined, chains, "key", { deadlineMs: Date.now() + 10 });
+    await vi.advanceTimersByTimeAsync(10);
+    const result = await pending;
+    expect(result.rates.size).toBe(0);
+    expect(result.failureBreakdown).toEqual({ rejected: 1, "deadline-exceeded": 3, "skipped-due-to-deadline": 1 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("stops scheduling on parent cancellation", async () => {
@@ -124,6 +147,41 @@ describe("fetchOnChainRates", () => {
     await expect(pending).rejects.toBe(parent.signal.reason);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
+});
+
+it("requires a fresh cache clock independently of the quote", async () => {
+  const startSec = Math.floor(Date.now() / 1000);
+  const value = JSON.stringify({ peggedAssets: [{ id: "test", symbol: "T", ...prices("test").get("test") }] });
+  for (const updatedAt of [startSec, startSec + 1, 1]) {
+    const map = await loadYieldPriceEvidence({ startSec, db: {} as D1Database }, { value, updatedAt });
+    expect(map.has("test")).toBe(updatedAt === startSec);
+  }
+});
+
+it("values configured Compound decimals without symbol inference and rejects nominal quotes", async () => {
+  const targets = [{ stablecoinId: "usdc-circle", chain: "base", symbol: "alias", comet: "comet" }];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(word(2_000_000n)));
+  const read = (source: string) => fetchCompoundV3SupplyRates(targets, undefined, chains, prices("usdc-circle", 0.9, source));
+  expect((await read("coingecko")).results[0].yield.sourceTvlUsd).toBe(1.8);
+  expect((await read("protocol-par")).telemetry.missingReasonCounts).toEqual({ "usd-price-unavailable": 1 });
+});
+
+it("uses USD reward denominators, simple BOLD interest and crvUSD underlying value", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    if (!init?.body) return Response.json({ liquity: { usd: 2 } });
+    const body = JSON.parse(String(init.body));
+    if (Array.isArray(body)) return Response.json([3n, ...Array(3).fill([unit ** 2n, 0n, 10n * unit]).flat()]
+      .map((value, i) => word(value, i + 1)));
+    return Response.json(word(body.params[0].data === "0xb140384b" ? 31_999_999n * unit : 10n * unit));
+  });
+  const lusd = await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, prices("lusd-liquity"));
+  expect(lusd?.apyReward).toBeCloseTo(2 * (1 - 0.5 ** (1 / 365)) * 36500 / 12);
+  expect(await fetchBprotocolLqtyOnlySource(now, undefined, chains)).toBeNull();
+  const bold = await fetchLiquityV2StabilityPoolSource(now, LIQUITY_V2_SP_CONFIG, undefined, chains, prices("bold-liquity"));
+  expect(bold).toMatchObject({ currentApy: expect.closeTo(7.5), sourceTvlUsd: 36, yieldSource: expect.stringContaining("APR") });
+  expect((await fetchCurveScrvusdCurrentRateSource(now, undefined, chains, prices("crvusd-curve")))?.sourceTvlUsd).toBe(12);
+  expect((await fetchCurveScrvusdCurrentRateSource(now, undefined, chains, prices("scrvusd-curve")))?.sourceTvlUsd).toBeNull();
 });
 
 describe("createOptionalSourceBudget", () => {

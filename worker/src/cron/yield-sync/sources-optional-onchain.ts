@@ -9,7 +9,7 @@ import { fetchEvmRpcBatch, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
-import { resolveRpcUrls } from "./sources-rpc";
+import { resolveRpcUrls, yieldTokenTvlUsd, type YieldPriceMap } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
 import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
@@ -143,6 +143,7 @@ export async function fetchBprotocolLqtyOnlySource(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   coingeckoApiKey?: string | null,
+  prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
   if (!chainRpcs) {
     logWorkerEvent({
@@ -198,9 +199,9 @@ export async function fetchBprotocolLqtyOnlySource(
 
   if (totalLusdDepositsRaw == null || totalLqtyIssuedRaw == null) return null;
 
-  const totalLusdDeposits = Number(totalLusdDepositsRaw) / 1e18;
+  const sourceTvlUsd = yieldTokenTvlUsd(totalLusdDepositsRaw, 18, prices?.get(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId));
   const totalLqtyIssued = Number(totalLqtyIssuedRaw) / 1e18;
-  if (!Number.isFinite(totalLusdDeposits) || totalLusdDeposits <= 0) return null;
+  if (sourceTvlUsd == null) return null;
   if (!Number.isFinite(totalLqtyIssued) || totalLqtyIssued < 0) return null;
 
   const remainingLqtyRewards = Math.max(
@@ -211,7 +212,7 @@ export async function fetchBprotocolLqtyOnlySource(
 
   const apr =
     (remainingLqtyRewards * LIQUITY_DAILY_LQTY_ISSUANCE_FACTOR * lqtyPriceUsd * 365 * 100)
-    / totalLusdDeposits;
+    / sourceTvlUsd;
   if (!Number.isFinite(apr) || apr <= 0) return null;
 
   return {
@@ -219,7 +220,7 @@ export async function fetchBprotocolLqtyOnlySource(
     apyBase: null,
     apyReward: apr,
     sourcePool: null,
-    sourceTvlUsd: totalLusdDeposits,
+    sourceTvlUsd,
     dataSource: "onchain",
     exchangeRate: null,
     sourceKey: buildOnChainSourceKey(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId),
@@ -237,6 +238,7 @@ export async function fetchLiquityV2StabilityPoolSource(
   config: LiquityV2SpSourceConfig,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
   if (!chainRpcs) {
     logWorkerEvent({
@@ -321,8 +323,8 @@ export async function fetchLiquityV2StabilityPoolSource(
   const apr =
     Number(LIQUITY_V2_SP_YIELD_SPLIT_PERCENT * totalAggWeightedDebtSumRaw)
     / Number(totalDepositsRaw * 10n ** 18n);
-  const totalDeposits = Number(totalDepositsRaw) / 1e18;
-  if (!Number.isFinite(totalDeposits) || totalDeposits <= 0) return null;
+  // Both interest and principal are BOLD. The documented conservative return
+  // assumes no reinvestment, so the one-year yield equals the simple APR.
   if (!Number.isFinite(apr) || apr <= 0) return null;
 
   return {
@@ -330,11 +332,11 @@ export async function fetchLiquityV2StabilityPoolSource(
     apyBase: apr,
     apyReward: null,
     sourcePool: null,
-    sourceTvlUsd: totalDeposits,
+    sourceTvlUsd: yieldTokenTvlUsd(totalDepositsRaw, 18, prices?.get(config.stablecoinId)),
     dataSource: "onchain",
     exchangeRate: null,
     sourceKey: buildOnChainSourceKey(config.stablecoinId),
-    yieldSource: config.sourceLabel,
+    yieldSource: `${config.sourceLabel} - APR`,
     yieldType: OPTIONAL_YIELD_SOURCES.bold.yieldType,
     // B11 — see fetchBprotocolLqtyOnlySource: the missing stamp made
     // lusd-liquity, bold-liquity and bd-basedollar permanently unscored.
@@ -347,6 +349,7 @@ export async function fetchCurveScrvusdCurrentRateSource(
   startSec: number,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
   if (!chainRpcs) {
     logWorkerEvent({
@@ -412,9 +415,9 @@ export async function fetchCurveScrvusdCurrentRateSource(
       continue;
     }
 
-    const sourceTvlUsd = Number(totalAssetsRaw) / 1e18;
+    const sourceTvlUsd = yieldTokenTvlUsd(totalAssetsRaw, 18, prices?.get("crvusd-curve"));
     const totalSupply = Number(totalSupplyRaw) / 1e18;
-    if (!Number.isFinite(sourceTvlUsd) || sourceTvlUsd <= 0) return null;
+    if (totalAssetsRaw <= 0n) return null;
     if (!Number.isFinite(totalSupply) || totalSupply <= 0) return null;
 
     const fullProfitUnlockDate = Number(fullProfitUnlockDateRaw);
