@@ -216,6 +216,8 @@ describe("exact-request execution certificate admission", () => {
   const stalePolicy = { state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" };
 
   it.each(([
+    ["CHF live admission expires at close",
+      "2026-11-20T22:00:00Z", "2026-11-20T21:59:50Z", "2026-11-20T21:59:00Z", stalePolicy, "coingecko+fx-admission:peggedCHF"],
     ["weekday no-op",
       "2026-11-24T12:16:00Z", "2026-11-24T08:14:00Z", "2026-11-24T07:04:00Z", stalePolicy],
     ["weekend production 08:14/07:04 at 12:16",

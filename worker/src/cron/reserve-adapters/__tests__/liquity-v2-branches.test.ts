@@ -353,6 +353,34 @@ describe("reviewed plain-token branches", () => {
   });
 });
 
+it("counts Quill SCR as a liability but excludes it from redemption", async () => {
+  const id = "usdq-quill";
+  const { config } = resolveAdapterCoin("liquity-v2-branches", id);
+  const { branches, mechanismMetrics } = parseLiveReserveAdapterParams("liquity-v2-branches", config.params);
+  const scr = mechanismMetrics!.branches.find((b) => b.name === "SCR")!;
+  const holder = branches.find((b) => b.name === "SCR")!.holder;
+  const { result } = await runAdapter("liquity-v2-branches", id, {
+    nowSec: NOW, network: {
+      block: BLOCK,
+      rpc: {
+        "balanceOf(address)": WAD, "asset()": null, "totalSupply()": 12n * WAD,
+        [DEBT_SELECTOR]: (call) => (call.contract === holder ? 9n : 1n) * WAD,
+        [SHUTDOWN_SELECTOR]: (call) => call.contract === holder,
+        [MECHANISM_PRICE_SELECTOR]: (call) => encodeMechanismPrice(WAD, call.contract !== scr.troveManagerAddress),
+        [STABILITY_POOL_DEPOSITS_SELECTOR]: WAD, [REDEMPTION_RATE_SELECTOR]: 0n,
+      },
+      json: { [llamaUrl(branches.map((b) => b.token))]: {
+        coins: Object.fromEntries(branches.map(({ token }) => [defillamaAssetKey(token.chain, token.address), { price: 1, timestamp: NOW }])),
+      } },
+    },
+  });
+  expect(result.metadata).toMatchObject({
+    totalDebtUsd: 12, collateralizationRatio: 1 / 3, redemption: { capacityUsd: 3, routeStatus: "degraded" },
+    details: { nonRedeemableBranches: ["SCR"] },
+  });
+  expectWarningEffect(result, "liquity-v2-undercollateralized", "degraded");
+});
+
 describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
   it("binds every configured reserve branch to a TroveManager and Stability Pool", () => {
     expect(bold.config.adapter).toBe("liquity-v2-branches");
