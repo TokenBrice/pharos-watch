@@ -808,23 +808,8 @@ afterEach(() => {
 });
 
 describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
-  it("leaves a retryable X ledger entry when the circuit holds a new edition", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
-      const creds = { apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" };
-      const outcome = await publishDigestEdition({
-        db, kind: "weekly", generatedAt: GENERATED_AT, digestDate: "2024-03-09", editionNumber: null,
-        copy: { title: "Yields hold steady", text: "Digest body.", extended: "Digest body.", meta: null },
-        inputData: {}, safetyContext: null, qualityGateStatus: null, degradedReasons: [], safetyMap: null,
-        twitter: { creds, markerKey: "held" }, telegram: null,
-      });
-      expect(outcome.tweetStatus).toBe("skipped: circuit-open");
-      expect(await readTwitterDigestDeliveryStatus(db, "held")).toBeNull();
-    } finally { sqlite.close(); }
-  });
-
-  it("reports the durably stored edition on the confirmed output clock", async () => {
+  it.each([false, true])("confirms publication with X circuit hold=%s", async (held) => {
+    if (held) vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
     vi.useFakeTimers();
     const { sqlite, db: sqliteDb } = createLatestSchemaSqlite();
     try {
@@ -847,10 +832,8 @@ describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
         qualityGateStatus: null,
         degradedReasons: [],
         safetyMap: null,
-        // Optional channels without credentials are a terminal-unsent delivery
-        // outcome, not a persistence failure; neither touches D1.
         twitter: {
-          creds: null,
+          creds: held ? { apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" } : null,
           markerKey: "digest:2024-03-09",
           required: true,
           missingCredentialNames: [],
@@ -872,9 +855,10 @@ describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
           .all(),
       ).toEqual([{ generated_at: GENERATED_AT, digest_title: "Treasury yields hold steady" }]);
 
-      // The row is stored and served by the public digest endpoints, so this
-      // run published its output; a later attempt must not inherit an older
-      // confirmed-output clock.
+      if (held) {
+        expect(outcome.tweetStatus).toBe("skipped: circuit-open");
+        expect(await readTwitterDigestDeliveryStatus(sqliteDb, "digest:2024-03-09")).toBeNull();
+      }
       expect(outcome.outputPublishedAt).toBe(GENERATED_AT);
     } finally {
       sqlite.close();
