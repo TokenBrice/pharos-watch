@@ -511,12 +511,14 @@ function guardFields<const Key extends string>(key: Key, proxy: string, eid: num
 function bridgeGuard(
   values: Record<string, unknown>, key: string, flag: boolean,
 ) {
-  const config = values[`${key}:config`];
-  const usage = values[`${key}:usage`];
-  const supply = values[`${key}:supply`];
-  if (!Array.isArray(config) || !Array.isArray(usage) ||
-      !Array.isArray(supply) || supply.some((x) => typeof x !== "bigint")) return null;
-  const [from, to, initial] = supply as bigint[];
+  const rawConfig = values[`${key}:config`];
+  const rawUsage = values[`${key}:usage`];
+  const rawSupply = values[`${key}:supply`];
+  if (!Array.isArray(rawConfig) || !Array.isArray(rawUsage) ||
+      !Array.isArray(rawSupply) || rawSupply.length < 3 || rawSupply.some((x) => typeof x !== "bigint")) return null;
+  const config: readonly unknown[] = rawConfig;
+  const usage: readonly unknown[] = rawUsage;
+  const [from, to, initial] = rawSupply as readonly bigint[];
   return {
     version: values[`${key}:version`],
     peer: values[`${key}:peer`],
