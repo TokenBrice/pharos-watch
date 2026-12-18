@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
   useHydrated: vi.fn(),
   usePegSummary: vi.fn(),
   useReportCardsV9: vi.fn(),
-  useSort: vi.fn(),
   useStablecoins: vi.fn(),
   useStressSignals: vi.fn(),
   useCoinStates: vi.fn(),
@@ -71,10 +70,6 @@ vi.mock("@/hooks/use-url-filters", () => ({
   useUrlFilters: mocks.useUrlFilters,
 }));
 
-vi.mock("@/hooks/use-sort", () => ({
-  useSort: mocks.useSort,
-}));
-
 vi.mock("@/hooks/use-hydrated", () => ({
   useHydrated: mocks.useHydrated,
 }));
@@ -99,6 +94,13 @@ const setUrlFilters = (queryString?: string) => mocks.useUrlFilters.mockReturnVa
   searchParams: new URLSearchParams(queryString), replaceParams: vi.fn(),
 });
 
+function applyUrl() {
+  const { searchParams, replaceParams } = mocks.useUrlFilters();
+  replaceParams.mock.lastCall[0](searchParams);
+  setUrlFilters(searchParams.toString());
+  return searchParams.toString();
+}
+
 const mockStablecoinList = (updatedAt?: number) =>
   mocks.useStablecoins.mockReturnValue(queryResult({ peggedAssets: [makeStablecoin()] }, updatedAt));
 
@@ -106,12 +108,6 @@ function setDefaultMocks() {
   mocks.useHydrated.mockReturnValue(true);
   mocks.useCoinStates.mockReturnValue({ byId: new Map(), liveReady: false });
   setUrlFilters();
-  mocks.useSort.mockReturnValue({
-    sortKey: "safetyScore",
-    sortDirection: "desc",
-    toggleSort: vi.fn(),
-    getAriaSortValue: vi.fn(() => "none"),
-  });
   mocks.useStablecoins.mockReturnValue(queryResult(undefined, 0));
   mocks.usePegSummary.mockReturnValue(queryResult({
     coins: [{ id: "usdc-circle", currentDeviationBps: 0, worstDeviationBps: 0 }],
@@ -155,14 +151,18 @@ describe("ScreenerClient freshness notices", () => {
     expect(pickerLink.getAttribute("aria-current")).toBeNull();
   });
 
-  it("filters rows by client-side ticker/name search and passes batch selection handlers to ScreenerTable", () => {
+  it("persists search and sort alongside batch actions", () => {
     mocks.useStablecoins.mockReturnValue(queryResult({ peggedAssets: [makeStablecoin({ id: "usdc-circle" }), makeStablecoin({ id: "usdt-tether", name: "Tether", symbol: "USDT" })] }));
     const view = render(<ScreenerClient />);
     fireEvent.change(view.getByLabelText(/Search stablecoins by name or ticker/i), {
       target: { value: "usdc-circle" },
     });
+    expect(applyUrl()).toBe("q=usdc-circle");
+    view.rerender(<ScreenerClient />);
     const table = tableProps();
     expect(table.rows.map((entry) => entry.id)).toEqual(["usdc-circle"]);
+    table.sort.toggleSort("supply");
+    expect(applyUrl()).toBe("q=usdc-circle&sort=supply");
     expect(table.selectedIds).toEqual([]);
     expect(typeof table.onToggleSelect).toBe("function");
   });
@@ -548,29 +548,19 @@ describe("ScreenerClient freshness notices", () => {
         ],
       })));
 
-    const replaceParams = vi.fn();
-    mocks.useUrlFilters.mockReturnValue({
-      searchParams: new URLSearchParams(),
-      replaceParams,
-    });
-
     const view = render(<ScreenerClient />);
     const defaultRows = tableProps().rows;
     expect(defaultRows.some((row) => row.id === "usdc-circle")).toBe(true);
     expect(defaultRows.some((row) => row.id === "buidl-blackrock")).toBe(false);
 
-    // Searching for a hidden fund surfaces hiddenFundMatchCount and an include callback.
-    fireEvent.change(view.getByLabelText(/Search stablecoins by name or ticker/i), {
-      target: { value: "buidl" },
-    });
+    setUrlFilters("q=buidl");
+    view.rerender(<ScreenerClient />);
     const emptyCall = tableProps();
     expect(emptyCall.rows).toHaveLength(0);
     expect(emptyCall.hiddenFundMatchCount).toBe(1);
     expect(typeof emptyCall.onIncludeFunds).toBe("function");
     emptyCall.onIncludeFunds?.();
-    expect(replaceParams).toHaveBeenCalled();
-
-    setUrlFilters("includeFunds=true");
+    expect(applyUrl()).toContain("includeFunds=true");
     view.rerender(<ScreenerClient />);
     const withFundsRows = tableProps().rows;
     const buidl = withFundsRows.find((row) => row.id === "buidl-blackrock");

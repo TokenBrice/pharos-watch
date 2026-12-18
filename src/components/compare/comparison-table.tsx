@@ -1,8 +1,9 @@
 "use client";
 
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import Link from "next/link";
 import { formatComparisonPrice, hasObservedDisplayPrice, resolveCurrentDeviation, resolveCurrentPeg } from "@/lib/current-peg";
-import { memo, useId, useMemo, useState, type ReactNode } from "react";
+import { memo, useId, useMemo, type ReactNode } from "react";
 import {
   BACKING_LABELS_SHORT,
   COLLATERAL_QUALITY_LABELS,
@@ -663,7 +664,9 @@ function rowHasDifference(metric: ComparisonMetric, coins: readonly ComparisonCo
 }
 
 export const ComparisonTable = memo(function ComparisonTable({ coins, logos, detailErrors }: ComparisonTableProps) {
-  const [differencesOnly, setDifferencesOnly] = useState(false);
+  const { getParam, setParam } = useUrlFilters();
+  const differencesOnly = getParam("differencesOnly") === "1";
+  const setDifferencesOnly = (value: boolean) => setParam("differencesOnly", value ? "1" : "");
 
   const visibleSections = useMemo(() => {
     if (!differencesOnly || coins.length < 2) return sections;
@@ -701,7 +704,7 @@ export const ComparisonTable = memo(function ComparisonTable({ coins, logos, det
               <button
                 type="button"
                 aria-pressed={differencesOnly}
-                onClick={() => setDifferencesOnly((prev) => !prev)}
+                onClick={() => setDifferencesOnly(!differencesOnly)}
                 className={cn(
                   "pharos-focus-ring pharos-control-pill min-h-11 px-3 py-1.5 text-xs font-medium sm:min-h-8",
                   differencesOnly && "pharos-control-pill-active",

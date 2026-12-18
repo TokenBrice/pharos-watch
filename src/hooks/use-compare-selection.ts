@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
-import { URL_FILTER_HISTORY_CHANGE_EVENT } from "@/hooks/use-url-filters";
+import { URL_FILTER_HISTORY_CHANGE_EVENT, useUrlFilters } from "@/hooks/use-url-filters";
 import { useUrlState } from "@/hooks/use-url-state";
 import { trackEvent } from "@/lib/analytics";
 import { parseComparePrefillHash } from "@/lib/compare-links";
@@ -39,7 +39,10 @@ export function useCompareSelection() {
     normalize: "coins",
   });
   const { coins: selectedIds, range } = state;
-  const [flowHours, setFlowHours] = useState<24 | 168 | 720>(24);
+  const { getParam, setParam } = useUrlFilters();
+  const hours = Number(getParam("flowHours"));
+  const flowHours: 24 | 168 | 720 = hours === 168 || hours === 720 ? hours : 24;
+  const setFlowHours = (value: 24 | 168 | 720) => setParam("flowHours", value === 24 ? "" : String(value));
 
   // Static links prefill through `#coins=` (see buildComparePrefillUrl). Once
   // the real query is readable, adopt the fragment into `?coins=` (the URL
