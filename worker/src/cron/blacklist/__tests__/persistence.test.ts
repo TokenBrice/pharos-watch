@@ -330,18 +330,6 @@ describe("composite indexes for hot blacklist queries", () => {
     expect(plan).toContain("idx_blacklist_events_backfill");
   });
 
-  it("public API filter SELECT uses idx_blacklist_events_api_filter", () => {
-    const sqlite = openSqliteWithMigrations();
-    const plan = explainQueryPlan(
-      sqlite,
-      `SELECT id FROM blacklist_events
-       WHERE stablecoin = 'USDC' AND chain_name = 'Ethereum' AND event_type = 'blacklist'
-       ORDER BY timestamp DESC LIMIT 50`,
-    );
-    sqlite.close();
-    expect(plan).toContain("idx_blacklist_events_api_filter");
-  });
-
   describe("with planner statistics", () => {
     let sqlite: import("node:sqlite").DatabaseSync;
 

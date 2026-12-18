@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { URL as NodeURL } from "node:url";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { type MockD1Database } from "@shared/test-utils/mock-d1";
@@ -15,12 +13,8 @@ import { SOURCE_RECONCILIATION_LOOKBACK_SEC } from "../types";
 import { handleEvents } from "../../../api/events";
 import { buildTapeEventId } from "../../tape-event-helpers";
 
-const CHAIN_MIGRATION = readFileSync(
-  new NodeURL("../../../../migrations/0266_tape_freeze_chain_identity.sql", import.meta.url),
-  { encoding: "utf8" },
-);
-const MIGRATED_CHAIN_NAMES = [...CHAIN_MIGRATION.match(/AND chain IN \(([\s\S]*?)\)/)![1]!
-  .matchAll(/'([^']+)'/g)].map((match) => match[1]!);
+// Display names lowercased by absorbed migration 0266 (now in the baseline).
+const MIGRATED_CHAIN_NAMES = ["Ethereum", "Arbitrum", "Base", "Optimism", "Polygon", "Avalanche", "BSC", "Gnosis", "Tron"];
 
 function insertOldFreezeTapeRow(
   sqlite: DatabaseSync,
@@ -174,7 +168,7 @@ describe("freeze projector", () => {
     ]);
   });
 
-  it("persists canonical freeze chains and idempotently repairs archived rows for canonical and alias API filters", async () => {
+  it("persists canonical freeze chains for canonical and alias API filters", async () => {
     const { db, sqlite } = fixtures.open();
     const cases = [
       { chainId: "ethereum", chainName: "Ethereum", symbol: "USDT", eventType: "blacklist", project: projectFreezeBlocked },
@@ -196,13 +190,7 @@ describe("freeze projector", () => {
       const row = original.find((row) => row.source_row_id === item.chainId)!;
       expect(JSON.parse(String(row.payload_json))).toMatchObject({ chainName: item.chainName });
       expect(row.title).toContain(item.chainName);
-      sqlite.prepare("UPDATE tape_events SET chain = ? WHERE source_row_id = ?").run(item.chainName, item.chainId);
     }
-    sqlite.exec(CHAIN_MIGRATION);
-    expect(select.all()).toEqual(original);
-    sqlite.exec(CHAIN_MIGRATION);
-    expect(sqlite.prepare("SELECT changes() AS count").get()).toEqual({ count: 0 });
-    expect(select.all()).toEqual(original);
 
     const unfilteredResponse = await handleEvents(db, new URL("https://example.com/api/events"));
     const unfiltered = await unfilteredResponse.json() as { events: { id: string; chain: string }[] };
@@ -226,8 +214,6 @@ describe("freeze projector", () => {
   ])("repairs post-migration old-writer $type rows without replacing identities or replaying alerts", async ({ eventType, type, project }) => {
     const { db, sqlite } = fixtures.open();
     const log = vi.spyOn(console, "info").mockImplementation(() => {});
-    sqlite.exec(CHAIN_MIGRATION);
-    expect(MIGRATED_CHAIN_NAMES).toHaveLength(9);
     expect([...new Set(CONTRACT_CONFIGS.map(({ chain }) => chain.chainName))].sort())
       .toEqual([...MIGRATED_CHAIN_NAMES].sort());
     for (const name of MIGRATED_CHAIN_NAMES) {

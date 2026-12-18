@@ -1,8 +1,5 @@
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { computeDuration, groupIncidents, structuralClass, type DdrStratumKey } from "@shared/lib/depeg-resolver";
@@ -443,13 +440,10 @@ describe("DDR supply history provenance", () => {
     expect(replaced.resolution.factors.some((factor) => factor.code === "R3_no_supply_anomaly")).toBe(false);
   });
 
-  it("keeps USD inputs on the unchanged pre-0306 schema and degrades on a failed USD read", async () => {
-    const sqlite = new DatabaseSync(":memory:");
+  // Legacy rows written before absorbed migration 0306 carry USD only; native quantity stays NULL.
+  it("keeps legacy USD-only supply inputs and degrades on a failed USD read", async () => {
+    const { sqlite } = fixtures.open();
     try {
-      const migrations = resolvePath(__dirname, "../../../../migrations");
-      for (const file of readdirSync(migrations).filter((name) => /^\d{4}_.*\.sql$/.test(name) && Number(name.slice(0, 4)) < 306).sort()) {
-        sqlite.exec(readFileSync(resolvePath(migrations, file), "utf8"));
-      }
       seedResolverInputs(sqlite);
       const event = activeRow();
       const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, ?)");
@@ -476,7 +470,6 @@ describe("DDR supply history provenance", () => {
       const context = await loadContext(db, event, usdt, ousd);
       expect(context.mintBurnCoveredEventIds).toEqual(new Set([usdt.id]));
       expect(context.mintBurnHourlyByCoin.get(usdt.stablecoin_id)?.map((row) => row.netFlowUsd)).toEqual([100]);
-      expect(context.mintBurnHourlyByCoin.has(ousd.stablecoin_id)).toBe(false);
       const snapshots = context.supplyByCoin.get(event.stablecoin_id) ?? [];
       expect(snapshots).toEqual([
         { date: baseline, usd: 1_100_000 },

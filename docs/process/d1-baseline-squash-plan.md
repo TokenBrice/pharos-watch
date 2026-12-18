@@ -4,7 +4,7 @@ Use this procedure to consolidate the post-baseline tail in `worker/migrations/`
 
 ## Scheduling Gate
 
-The latest squash (`0000_baseline.sql`, S-03 / P4-01) landed on 2026-07-30 and consolidated migrations 0001–0227. Review another squash when either condition is met:
+The latest squash (`0000_baseline.sql`, #2408) consolidated migrations 0001–0328 in its isolated Sunday release window (earliest 2026-12-20); the previous squash (S-03 / P4-01) landed on 2026-07-30 and consolidated 0001–0227. Review another squash when either condition is met:
 
 - about 12 months have passed since the previous baseline; or
 - more than 80 active migrations have accumulated after the baseline.
@@ -17,8 +17,8 @@ Run `npm run check:migrations` for the current active/retired inventory. Crossin
 - Announce a soft migration freeze. Incident fixes may proceed only with an explicit announcement and a new rehearsal after the fix lands.
 - Record the current D1 Time Travel bookmark and deployed Worker version.
 - Use named scratch D1 databases and the remote-target flag for rehearsal. Do not validate a production squash only against the local emulator.
-- Use the latest squash commit `5ea2d360f` as the implementation reference, then re-check current Wrangler behavior before executing.
-- For every existing target (including preview databases and Time Travel restores), read `SELECT name FROM d1_migrations WHERE name = '0000_baseline.sql';` and run `wrangler d1 migrations list <database> --remote` against the proposed tree before any apply. Require the exact replacement-baseline filename in the ledger and no pending baseline. Absorbed migration names do not satisfy this prerequisite. If either check fails, stop for a separately reviewed baseline-adoption plan; do not insert a ledger row or replay the baseline as an improvised fix.
+- Use the latest squash commit (#2408; the previous one is `5ea2d360f`) as the implementation reference, then re-check current Wrangler behavior before executing.
+- For every existing target (including preview databases and Time Travel restores), run a two-part preflight before switching trees or applying migrations: (1) against the frozen pre-squash inventory through 0328, verify zero pending migrations (every absorbed migration 0228–0328 already applied; stop for reconciliation on any gap, because a target missing absorbed tail migrations would silently pass the squashed tree's pending list with zero pending); and (2) read `SELECT name FROM d1_migrations WHERE name = '0000_baseline.sql';` and run `wrangler d1 migrations list <database> --remote` against the proposed tree, requiring the exact replacement-baseline filename in the ledger and no pending baseline. Absorbed migration names do not satisfy the baseline prerequisite. If either check fails, stop for a separately reviewed baseline-adoption plan; do not insert a ledger row or replay the baseline as an improvised fix.
 - The deploy workflow runs `npm run check:remote-d1-baseline-ledger` immediately before the shared-D1 apply; [CI Deploy Sequence](../deployment-process.md#ci-deploy-sequence) owns the enforcement details.
 
 ## Procedure

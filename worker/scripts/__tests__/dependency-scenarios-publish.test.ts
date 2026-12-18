@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
+import { baselineCreateStatement } from "@shared/test-utils/latest-schema-sqlite";
 import { createHash } from "node:crypto";
 import { makeReportCardsV9Response } from "../../src/test-helpers/report-cards-v9";
 import { DEPENDENCY_SCENARIOS_CACHE_PREFIX, DependencyScenarioArtifactSchema } from "@shared/types/dependency-scenarios";
@@ -131,7 +132,7 @@ function setup(payloadSize?: number, directory = makeTempDirectory()) {
   const databasePath = resolve(directory, "cache.sqlite");
   const db = new DatabaseSync(databasePath);
   db.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-  db.exec(readFileSync(resolve("worker/migrations/0264_dependency_scenario_chunks.sql"), "utf8"));
+  db.exec(baselineCreateStatement("dependency_scenario_payload_chunks") + baselineCreateStatement("idx_dependency_scenario_chunks_retention"));
   for (let index = 0; index < 40; index++) {
     db.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(`${artifactPrefix}old-${String(index).padStart(2, "0")}`, `old-payload-${index}`, 1000 + index);
   }

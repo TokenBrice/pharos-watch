@@ -4,16 +4,22 @@
 
 ## Baseline (0000)
 
-`0000_baseline.sql` consolidates migrations 0001–0227 into a single idempotent schema creation script.
+`0000_baseline.sql` consolidates migrations 0001–0328 into a single idempotent schema creation script (sequence 0250 was never assigned).
 
 - **Intended only for fresh databases.** Existing databases must already record the exact filename `0000_baseline.sql` before using the squashed tree.
-- D1's migration runner selects unapplied migrations by exact filename membership in its ledger. Applied 0001–0227 filenames do not make it skip `0000_baseline.sql`. Before any apply to an existing target, verify that exact ledger row and no pending baseline with the [baseline preflight](../../docs/process/d1-baseline-squash-plan.md#preconditions); otherwise stop for a separately reviewed adoption plan.
-- Fresh databases apply the baseline then any individual migrations from 0228 onward.
-- Fresh replay restores migration 0025's unique index on `stability_index(computed_at)`. This correction leaves existing databases unchanged. Repeat the [parity rehearsal](../../docs/process/d1-baseline-squash-plan.md#procedure) with the corrected baseline before the next squash.
+- D1's migration runner selects unapplied migrations by exact filename membership in its ledger. Applied 0001–0328 filenames do not make it skip `0000_baseline.sql`, and once the squashed tree removes 0228–0328 a target that never applied the tail would silently pass the proposed-tree pending check with zero pending migrations. Before switching any existing target (`production`, preview, or Time Travel restore) to the squashed tree, prove BOTH: (1) against the frozen pre-squash inventory through 0328, every absorbed migration 0228–0328 is already recorded in `d1_migrations` with zero pending migrations (stop for reconciliation on any gap); and (2) against the proposed squashed tree, `0000_baseline.sql` is recorded and `wrangler d1 migrations list <database> --remote` shows zero pending migrations ([baseline preflight](../../docs/process/d1-baseline-squash-plan.md#preconditions)). Otherwise stop for a separately reviewed adoption plan.
+- Fresh databases apply the baseline then any individual migrations from 0329 onward.
+- The baseline omits every object recorded under [Completed Destructive Cleanup Operations](#completed-destructive-cleanup-operations) through 2026-12-07: 36 tables (27 retired Telegram tables and 9 class (i) tables) with their 68 dependent indexes and 6 triggers, 32 standalone indexes, the two retired `status_discrepancy_state` alert columns, and the `telegram_transport_circuit` seed row that belonged to a dropped table. Every other replayed table, index, trigger, view, constraint and seed row is unchanged, including migration 0025's unique `stability_index(computed_at)` index and the `dex_measured_execution_{targets,quotes}` tables still gated by #2569.
 
-**Squash date:** 2026-07-30 (S-03 / P4-01); previous squash 2026-03-25 (S-014) consolidated 0001–0071. On 2026-08-26, the accepted baseline cleanup removed DDL and seed rows for the objects already dropped from production on 2026-07-29 and 2026-08-10; the active 0228+ tail remains unsquashed.
+**Squash date:** the isolated #2408 Sunday release window (03:00–05:00 UTC, earliest 2026-12-20) absorbed 0228–0328. Earlier squashes: 2026-07-30 (S-03 / P4-01) consolidated 0001–0227 and 2026-03-25 (S-014) consolidated 0001–0071. On 2026-08-26, the accepted baseline cleanup removed DDL and seed rows for the objects already dropped from production on 2026-07-29 and 2026-08-10.
 
 ## Individual Migrations (current active files)
+
+None. The #2408 squash absorbed 0228–0328 into `0000_baseline.sql`; the next migration starts at sequence 0329.
+
+## Squashed Individual Migrations (absorbed into the 0000 baseline by #2408)
+
+These filenames remain recorded in the production migration ledger and must never be reused. The absorbed DDL now lives in `0000_baseline.sql`, less the completed destructive cleanups listed in [Baseline (0000)](#baseline-0000). Sequence 0250 was never assigned. Rollout notes below are historical.
 
 | Sequence | Filename                                                     | Description                                                                                                  |
 | -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -120,7 +126,7 @@
 
 Apply 0275 before the measurement-v2 Worker reader, then deploy the admin Pages UI. Keep the pre-window Time Travel bookmark, ledger and public/heavy version identities. Old named-column source/key inserts remain valid; no backfill, dual write, index removal or writer activation occurs in this PR. Code rollback leaves both tables and the defaulted marker installed. After sampled writers activate separately, the measurement-aware reader/UI is the rollback floor; never restore an exact-only reader over retained samples. Restore D1 only for unexpected schema/data mutation using the verified bookmark.
 
-## Squashed Individual Migrations (absorbed into the 0000 baseline on 2026-07-30)
+### Absorbed into the 0000 baseline on 2026-07-30
 
 These filenames remain recorded in the production migration ledger and must never be reused. The absorbed DDL now lives in `0000_baseline.sql`.
 
@@ -290,7 +296,7 @@ These filenames remain recorded in the production migration ledger and must neve
 
 ## Completed Destructive Cleanup Operations
 
-These were operated against production D1 outside the normal migration path, except the explicitly prepared 2026-11-08 handoff row: its literal placeholders mean no operation has been recorded. Historical lineage remains in this manifest. The 2026-08-26 accepted baseline cleanup removed the listed dropped objects from fresh-schema DDL without adding a destructive migration.
+These were operated against production D1 outside the normal migration path, except the explicitly prepared 2026-11-08 handoff row: its literal placeholders mean no operation has been recorded. Historical lineage remains in this manifest. The 2026-08-26 accepted baseline cleanup removed the listed dropped objects from fresh-schema DDL without adding a destructive migration. The #2408 squash likewise removed every object dropped from 2026-10-21 through 2026-12-07 from `0000_baseline.sql` and `EXPECTED_SCHEMA.txt`; rows below that defer baseline removal to a later squash are historical.
 
 | Date       | Objects removed                                                                                                            | Evidence                                                                                                                                            | Rollback note                                                                                   |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -405,6 +411,15 @@ The machine-checked registry is `shared/lib/retention-policy.ts`; the table belo
 Destructive DML is not permitted under the rollout-safety header alone. A new migration containing `DELETE FROM`, `UPDATE` (including qualified and `OR REPLACE` spellings), `INSERT OR REPLACE` or its `REPLACE INTO` alias, or `INSERT ... ON CONFLICT ... DO UPDATE` must also declare `-- data-migration: reviewed`, have a row below, and pass the seeded pre-migration fixture replay. Migration 0236 predates this annotation and is grandfathered only through its explicit review row.
 
 Statement and target detection share a quote-aware SQL comment pass: `--` and `/* ... */` inside strings or quoted identifiers do not hide later executable DML, doubled quote escapes stay literal, and real comments retain token boundaries. Comments alone do not require data-migration review.
+
+| Sequence | Filename | Predicate | Old-Worker compatibility | Rollback / bookmark | Expected row bounds |
+| --- | --- | --- | --- | --- | --- |
+
+No active reviewed data migrations remain. The rows reviewed before the #2408 squash are archived below.
+
+## Archived Reviewed Data Migrations (absorbed by #2408)
+
+Historical review evidence only; the checker no longer parses these rows because their files were absorbed into `0000_baseline.sql`. Fresh databases never replay their DML.
 
 | Sequence | Filename | Predicate | Old-Worker compatibility | Rollback / bookmark | Expected row bounds |
 | --- | --- | --- | --- | --- | --- |

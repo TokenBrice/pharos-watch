@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { baselineCreateStatement, createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
 import {
@@ -27,7 +27,6 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, BLACKLIST_RECENT_WINDOW_SEC, getBlacklistGapStatus } from "@shared/lib/status-thresholds";
 import { makeBlacklistReconciliationStatusRow } from "../../test-helpers/__shared/fixtures";
 import { loadBlacklistReconciliationStatus } from "../blacklist-reconciliation-status";
-import { readFileSync } from "node:fs";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { blacklistCanonicalEventCountSql, blacklistCanonicalEventFilterSql, blacklistEventIdentitySql } from "@shared/lib/blacklist-event-order";
 import { insertBlacklistRows } from "../../cron/blacklist/persistence";
@@ -819,8 +818,6 @@ describe("loadBlacklistReconciliationStatus", () => {
 
 });
 
-const migrationSql = readFileSync("worker/migrations/0267_block_timestamp_cache_hash.sql", "utf8")
-  .match(/CREATE INDEX IF NOT EXISTS idx_blacklist_semantic_identity[\s\S]*?;/)![0];
 const INDEX = "idx_blacklist_semantic_identity";
 
 describe("indexed canonical blacklist exclusion", () => {
@@ -845,8 +842,8 @@ describe("indexed canonical blacklist exclusion", () => {
     }
     const countPlan = sqlite.prepare(`EXPLAIN QUERY PLAN ${blacklistCanonicalEventCountSql()}`).all() as Array<{ detail: string }>;
     expect(countPlan.map((row) => row.detail)).toEqual(["CO-ROUTINE (subquery-1)", `SCAN blacklist_events USING INDEX ${INDEX}`, "SCAN (subquery-1)"]);
-    // The production migration is idempotent, not just an equivalent test-only index.
-    sqlite.exec(migrationSql);
+    // The production baseline DDL is idempotent, not just an equivalent test-only index.
+    sqlite.exec(baselineCreateStatement(INDEX));
   });
 
   it("uses the same full-ledger index for the actual insertion guard, including suppressed identities", async () => {
@@ -915,7 +912,7 @@ describe("indexed canonical blacklist exclusion", () => {
 
     sqlite.exec(`DROP INDEX ${INDEX}`);
     expect(select(blacklistCanonicalEventFilterSql())).toEqual(reference);
-    sqlite.exec(migrationSql);
+    sqlite.exec(baselineCreateStatement(INDEX));
     expect(select(blacklistCanonicalEventFilterSql())).toEqual(reference);
 
     // Suppression changes still filter peers after seeking their full-ledger identity.

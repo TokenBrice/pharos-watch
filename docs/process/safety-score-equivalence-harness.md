@@ -200,10 +200,10 @@ writeFileSync('agents/v9-captures/historical/local-index.sql',
   `INSERT OR REPLACE INTO safety_score_capture_archive (${columns.join(',')}) VALUES (${values.join(',')});\n`);
 NODE
 
-# Apply 0263 once to the LOCAL database if this table is not already present.
-# These --file writes are ONLY local fixture setup, never a remote inspection.
-(cd worker && npx wrangler d1 execute stablecoin-db --local \
-  --file migrations/0263_safety_score_capture_archive.sql)
+# Create safety_score_capture_archive (migration 0263, now in the baseline) in the
+# LOCAL database if it is not already present.
+# These local writes are ONLY fixture setup, never a remote inspection.
+(cd worker && npx wrangler d1 migrations apply stablecoin-db --local)
 (cd worker && npx wrangler d1 execute stablecoin-db --local \
   --file ../agents/v9-captures/historical/local-index.sql)
 generation="$(jq -r .generation_id agents/v9-captures/historical/index.json)"

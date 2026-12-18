@@ -170,25 +170,18 @@ describe("latest-schema fixture equivalence", () => {
     const indexes = sqlite.prepare("PRAGMA index_list(dex_liquidity_history)").all();
     expect(indexes).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: "idx_dex_hist_snapshot_date", unique: 0 }),
-      expect.objectContaining({ name: "idx_dex_hist_coin_date", unique: 0 }),
       expect.objectContaining({ name: "idx_dex_hist_coin_date_unique", unique: 1 }),
     ]));
     expect(() => insert.run("coin-0", 86400)).toThrow(/UNIQUE/);
     const expectedObjects = readFileSync(path.join(MIGRATIONS_DIR, "EXPECTED_SCHEMA.txt"), "utf8").split("\n");
-    for (const name of ["idx_dex_hist_snapshot_date", "idx_dex_hist_coin_date", "idx_dex_hist_coin_date_unique", "idx_blacklist_events_chain_block"]) {
+    for (const name of ["idx_dex_hist_snapshot_date", "idx_dex_hist_coin_date_unique", "idx_blacklist_events_chain_block"]) {
       expect(expectedObjects).toContain(`index\t${name}`);
       expect(sqlite.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND name = ?").get(name)).toEqual({ name });
     }
   });
 
-  it.each([false, true])("retains unique access paths for the four queued duplicate indexes (ANALYZE=%s)", (analyze) => {
+  it.each([false, true])("serves dropped duplicate-index lookups from retained unique access paths (ANALYZE=%s)", (analyze) => {
     const { sqlite } = fixtures.open();
-    sqlite.exec(`
-      INSERT INTO telegram_alert_source_events (
-        source_event_id, status, detected_at, expires_at,
-        event_payload, baseline_payload, target_plan_state, target_plan_generation
-      ) VALUES ('event', 'planned', 1, 3, '{}', '{}', 'capturing', 1)
-    `);
     const cases = [
       {
         table: "dex_liquidity_history", candidate: "idx_dex_hist_coin_date", origin: "c",
@@ -203,12 +196,6 @@ describe("latest-schema fixture equivalence", () => {
         seed: "INSERT INTO dex_liquidity_scoring_stages (generation_id, schema_version, state, source_slot_started_at, sync_started_at, created_at) VALUES ('gen', 1, 'ready', 2, 2, 2)",
       },
       {
-        table: "telegram_alert_planning_subscribers", candidate: "idx_taps_scan", origin: "pk",
-        columns: ["source_event_id", "plan_generation", "chat_id"], value: "chat_id", expected: "b",
-        predicate: "WHERE source_event_id = 'event' AND plan_generation = 1 AND chat_id > 'a' ORDER BY chat_id",
-        seed: "INSERT INTO telegram_alert_planning_subscribers (source_event_id, plan_generation, chat_id, preference_generation, last_active_at, captured_at) VALUES ('event', 1, 'b', 1, 2, 2)",
-      },
-      {
         table: "yield_source_decisions", candidate: "idx_yield_source_decisions_generation", origin: "pk",
         columns: ["generation_id", "stablecoin_id"], value: "stablecoin_id", expected: "coin",
         predicate: "WHERE generation_id = 'gen' ORDER BY stablecoin_id",
@@ -219,8 +206,8 @@ describe("latest-schema fixture equivalence", () => {
       sqlite.exec(seed);
       if (analyze) sqlite.exec("ANALYZE");
       const indexes = sqlite.prepare(`PRAGMA index_list("${table}")`).all();
-      // Queue admission must not silently contract today's fresh schema.
-      expect(indexes).toContainEqual(expect.objectContaining({ name: candidate, unique: 0 }));
+      // The 2026-11-08 operated drop removed the duplicate; the squashed baseline must not restore it.
+      expect(indexes).not.toContainEqual(expect.objectContaining({ name: candidate }));
       const survivor = indexes.find((index) => index.unique === 1 && index.origin === origin
         && sqlite.prepare(`PRAGMA index_info("${index.name}")`).all().map((column) => String(column.name)).join(",") === columns.join(","));
       expect(survivor).toBeDefined();
