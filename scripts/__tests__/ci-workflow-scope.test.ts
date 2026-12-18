@@ -549,7 +549,9 @@ describe("CI workflow scope", () => {
     for (const pid of ["migrations", "package", "queue_main", "queue_dlq", "v9_queue_main", "v9_queue_dlq", "baseline"]) expect(steps[packageStep].run).toContain(`:\${${pid}_pid}:`);
     expect(steps[packageStep].run!.split("\n").map((line) => line.trim())).toEqual(expect.arrayContaining(['wait "${pid}" || status=$?', "failed=1"]));
     expect(migrations).toHaveLength(1);
-    expect(migrations[0]).toBeGreaterThan(packageStep);
+    const upload = steps.findIndex((step) => step.run?.includes("generate-worker-stablecoin-catalog.ts --upload"));
+    expect(upload).toBeGreaterThan(packageStep);
+    expect(migrations[0]).toBeGreaterThan(upload);
     expect(heavyDeploy).toBeGreaterThan(migrations[0]);
     expect(heavyVerify).toBeGreaterThan(heavyDeploy);
     expect(publicDeploy).toBeGreaterThan(heavyVerify);
@@ -1160,7 +1162,7 @@ describe("Cloudflare deployment credential scope", () => {
   };
 
   it.each([
-    ["deploy-worker", "deploy-cloudflare.yml", ["Run read-only Worker preflights before D1 mutation", "Apply production D1 migrations", "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker", "Verify active public Worker deployment", "Record verified Worker activation markers"]],
+    ["deploy-worker", "deploy-cloudflare.yml", ["Run read-only Worker preflights before D1 mutation", "Upload and verify pinned Heavy catalog before activation", "Apply production D1 migrations", "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker", "Verify active public Worker deployment", "Record verified Worker activation markers"]],
     ["pages-release", "pages-release.yml", ["Publish immutable preview objects before Pages activation", "Deploy Pages", "Resolve active Pages deployment"]],
     ["monitor", "post-deploy-first-execution.yml", ["Read Cloudflare deployments and cron evidence"]],
   ])("%s exposes credentials only to named consumer steps", (jobName, path, consumers) => {
