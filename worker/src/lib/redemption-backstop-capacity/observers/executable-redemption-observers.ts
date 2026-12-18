@@ -134,7 +134,7 @@ export async function observeExecutableRedemptionRoute(
     extraRpcUrls: options.extraRpcUrls ?? options.rpcOptions?.extraRpcUrls,
     signal,
     timeoutMs: 3_000,
-    deadlineMs: Date.now() + RPC_DEADLINE_MS,
+    deadlineMs: Math.min(options.rpcOptions?.deadlineMs ?? Infinity, Date.now() + RPC_DEADLINE_MS),
     maxRetries: 0,
   };
   const blockNumber = await runAdapterIo(

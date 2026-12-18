@@ -124,17 +124,24 @@ function resolveRouteOpenness(
   };
 }
 
+type ProjectableCapacity = RedemptionCapacityTelemetry & {
+  capacityState?: ExecutableRedemptionObservation["capacityState"];
+};
+
 export function buildExecutableRedemptionCapacityTelemetry(
   observation: ExecutableRedemptionObservation,
   supplyAssetsRaw: bigint,
-): RedemptionCapacityTelemetry | null {
+): ProjectableCapacity | null {
+  const quantified = observation.capacityState !== "unquantified";
   const capacityRaw =
     observation.capacityRaw > supplyAssetsRaw ? supplyAssetsRaw : observation.capacityRaw;
-  const capacityUsd = decimalNumberFromBigInt(capacityRaw, observation.underlyingDecimals);
-  if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
-  const capacityRatioOfSupply = ratioFromRaw(capacityRaw, supplyAssetsRaw);
+  const capacityUsd = quantified ? decimalNumberFromBigInt(capacityRaw, observation.underlyingDecimals) : null;
+  if (capacityUsd != null && (!Number.isFinite(capacityUsd) || capacityUsd < 0)) return null;
+  const capacityRatioOfSupply = quantified ? ratioFromRaw(capacityRaw, supplyAssetsRaw) : null;
   return {
-    capacityUsd,
+    capacityState: observation.capacityState,
+    ...(capacityUsd != null ? { capacityUsd } : {}),
+    // Required internally, but a diagnostic placeholder is never projected as capacity.
     capacityRaw: capacityRaw.toString(),
     capacitySource: observation.capacitySource,
     ...(observation.settlementBoundUnproven ? { settlementBoundUnproven: true } : {}),
@@ -283,10 +290,10 @@ export function finalizeErc4626RedemptionCapacity(input: {
 }
 
 export function projectErc4626RedemptionMetadata(
-  telemetry: RedemptionCapacityTelemetry,
+  telemetry: ProjectableCapacity,
 ): Record<string, unknown> {
   return {
-    redemptionCapacityRaw: telemetry.capacityRaw,
+    ...(telemetry.capacityState !== "unquantified" ? { redemptionCapacityRaw: telemetry.capacityRaw } : {}),
     redemptionCapacitySource: telemetry.capacitySource,
     ...(telemetry.idleUnderlyingBalanceRaw != null ? { idleUnderlyingBalanceRaw: telemetry.idleUnderlyingBalanceRaw } : {}),
     underlyingDecimals: telemetry.underlyingDecimals,
@@ -307,9 +314,10 @@ function projectPresentCapacityFields<Key extends keyof RedemptionCapacityTeleme
 }
 
 /** Nested public fields, without raw source diagnostics or adapter-owned route overrides. */
-export function projectErc4626RedemptionTelemetry(telemetry: RedemptionCapacityTelemetry) {
+export function projectErc4626RedemptionTelemetry(telemetry: ProjectableCapacity) {
   return {
-    ...projectPresentCapacityFields(telemetry, ["capacityUsd", "capacityRatioOfSupply"]),
+    ...(telemetry.capacityState != null ? { capacityState: telemetry.capacityState } : {}),
+    ...projectPresentCapacityFields(telemetry, ["capacityUsd", "capacityRatioOfSupply", "outputAssetKeys"]),
     capacityKind: telemetry.capacityKind ?? "live-direct" as const,
     ...projectPresentCapacityFields(telemetry, [
       "settlementBoundUnproven", "settlementDelaySec", "blockNumber", "sourceTimestamp",

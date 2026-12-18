@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { getPublishedLegacyPegReference } from "@shared/lib/current-peg-observations";
 import type { ExitExecutionCanonicalAttempt, ExitExecutionCertificate, ExitExecutionModelReview, ExitExecutionRouteFailure, ExitRouteObservation } from "@shared/types/exit-route";
 import { ExitRouteObservationSchema } from "@shared/types/exit-route";
@@ -19,6 +20,23 @@ import { EUR_VAULT_PAYOUT_REFERENCE_PREFIX, hasCurrentPegAdmission } from "../sa
 type ExitExecutionRuntimeFailure = ExitExecutionRouteFailure & {
   canonicalAttempt?: ExitExecutionCanonicalAttempt;
 };
+
+// Reviews run inside concurrent route resolvers. Count overlapping intervals
+// once so the nested wall time stays comparable to the resolution stage.
+const reviewTiming = new AsyncLocalStorage<() => () => void>();
+
+export async function withExitExecutionTiming<T>(run: () => Promise<T>) {
+  let active = 0;
+  let startedAt = 0;
+  let elapsedMs = 0;
+  const value = await reviewTiming.run(() => {
+    if (active++ === 0) startedAt = Date.now();
+    return () => {
+      if (--active === 0) elapsedMs += Date.now() - startedAt;
+    };
+  }, run);
+  return { value, elapsedMs };
+}
 
 export async function observeReviewedExitExecutionRoutes(args: {
   assetId: string;
@@ -62,6 +80,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
   let fxRateState = args.fxRateState;
   for (const review of reviews) {
     if (args.signal?.aborted) throw args.signal.reason;
+    const finishTiming = reviewTiming.getStore()?.();
     try {
       const policy = envelope.policy.semantic.exit.executionModels[review.modelId];
       if (!policy || policy.admission !== "enabled") { failures.push({ modelId: review.modelId, reason: "execution-model-unreviewed", responsibility: "method-unsupported" }); continue; }
@@ -286,6 +305,8 @@ export async function observeReviewedExitExecutionRoutes(args: {
       if (args.signal?.aborted) throw error;
       failures.push({ modelId: review.modelId, reason: error instanceof Error && error.message ? error.message : "execution-producer-failed", responsibility: "producer-failed",
         ...(error instanceof Erc4626CanonicalAttemptError ? { canonicalAttempt: error.canonicalAttempt } : {}) });
+    } finally {
+      finishTiming?.();
     }
   }
   return { observations, failures };
