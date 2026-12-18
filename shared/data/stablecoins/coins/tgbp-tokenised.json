@@ -121,9 +121,9 @@
     "semantics": "single-asset",
     "breakerScope": "tgbp-tokenised",
     "suspended": {
-      "reason": "api.tgbp.io returned HTTP 403 to Cloudflare Workers egress from 2026-09-10 and HTTP 503 at the 2026-10-26 review, when the newest transparency report was still August 31; curated reserve evidence remains authoritative until the issuer allows the feed",
+      "reason": "api.tgbp.io returned HTTP 403 to Cloudflare Workers from 2026-09-10 and HTTP 503 at the 2026-10-26 review. On 2026-12-18, local requests to the public data API and www.tokenisedgbp.com both returned Cloudflare HTTP 403. Keep curated reserves until Worker access and adapter output are verified.",
       "since": "2026-09-11",
-      "reviewBy": "2026-11-20"
+      "reviewBy": "2027-01-15"
     },
     "display": {
       "url": "https://www.tokenisedgbp.com/",
