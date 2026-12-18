@@ -275,7 +275,7 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
       .all<DepegRow>()
       .then((res) => ({ ok: true as const, rows: res.results ?? [] }))
       .catch(() => ({ ok: false as const, rows: [] as DepegRow[] })),
-    prepareActiveIncidentProjections(db, resolvedIds.length === 1 ? resolvedIds[0] : null)
+    prepareActiveIncidentProjections(db, resolvedIds)
       .all()
       .then((res) => ({ ok: true as const, res }))
       .catch(() => ({ ok: false as const })),

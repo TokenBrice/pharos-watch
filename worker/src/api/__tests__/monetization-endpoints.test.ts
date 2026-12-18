@@ -440,6 +440,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     const nowSec = freezeNow();
     const { db, executedSqls } = buildRiskCheckMockDb(nowSec);
     const res = await handleRiskCheck(db, riskUrl(`ids=usdc-circle,unknown-coin&contracts=ethereum:${USDT_ETH}`));
+    expect(executedSqls.find((sql) => sql.includes("active-incidents"))).toContain("incidents.stablecoin_id IN (?,?)");
     expect([res.status, res.headers.get("X-Safety-Score-Status"), res.headers.get("X-Safety-Score-Generation")]).toEqual([200, "current", "v9:test-gen-1"]);
     expect(res.headers.get("Cache-Control")).toContain("s-maxage=");
     expect(res.headers.get("Cache-Control")).not.toBe("no-store");
