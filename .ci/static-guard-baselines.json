@@ -209,7 +209,7 @@
     "g4-unvalidated-json-generics": {},
     "g4-json-parse-assertions": {
       "worker/src/lib/full-stablecoin-catalog.ts": {
-        "concrete-json-parse-assertion": 2
+        "concrete-json-parse-assertion": 1
       }
     },
     "inline-escape-comments": {

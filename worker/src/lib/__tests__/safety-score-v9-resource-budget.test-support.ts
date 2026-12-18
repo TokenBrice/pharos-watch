@@ -1,3 +1,4 @@
+import { workerCatalogProbePlugin } from "../../../../scripts/lib/worker-catalog-probe.mts";
 import { createHash, randomUUID } from "node:crypto";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -47,15 +48,7 @@ export function readHeavyProbeBuildSettings(root: string) {
     configSha256: createHash("sha256").update(source).digest("hex"),
     minify: booleanSetting("minify"), keepNames: booleanSetting("keep_names"),
     alias: { "#pharos-full-catalog": resolve(dirname(path), aliasValue) },
-    // Mirror Wrangler's narrow Text rule; other JSON stays parsed by esbuild.
-    plugins: [{
-      name: "packed-catalog-text",
-      setup(build) {
-        build.onLoad({ filter: /[/\\]coins\.worker-full\.generated\.json$/ }, ({ path }) => ({
-          contents: readFileSync(path, "utf8"), loader: "text",
-        }));
-      },
-    } satisfies Plugin],
+    plugins: [workerCatalogProbePlugin],
     platform: "browser" as const, conditions: ["workerd", "worker", "browser"], target: "es2024",
     mainFields: ["browser", "module", "main"],
   };
