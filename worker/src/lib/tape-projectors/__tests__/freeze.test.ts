@@ -106,7 +106,7 @@ describe("freeze projector", () => {
     expect((await project(db, { dryRun: true, until: oldTime })).projected).toBe(1);
     const sql = prepare.mock.calls.map(([query]) => query).find((query) => query.includes("b.suppression_reason IS NOT NULL OR"))!;
     const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql.replaceAll("?", "0")}`).all().map((row) => row.detail).join("\n");
-    for (const access of ["MATERIALIZE changed", "idx_be_timestamp", "idx_blacklist_events_attempted_type", "INTEGER PRIMARY KEY", "idx_tape_source_key"])
+    for (const access of ["MATERIALIZE changed", "SEARCH blacklist_events USING COVERING INDEX idx_blacklist_events_type_timestamp", "idx_blacklist_events_attempted_type", "INTEGER PRIMARY KEY", "idx_tape_source_key"])
       expect(plan).toContain(access);
     expect(select.get()).toEqual(original);
     await project(db);
@@ -433,12 +433,12 @@ describe("freeze projector", () => {
       null, "outage-manifest", "outage-run", "historical-reconciliation");
 
     expect(await project(db, { since: SEC - 1 })).toEqual({ projected: 0, advanced: null });
-    expect(await project(db, { dryRun: true })).toEqual({ projected: 4, advanced: null });
+    expect((await project(db, { dryRun: true })).projected).toBe(3);
+    expect(await project(db, { dryRun: true, fullSweep: true })).toEqual({ projected: 4, advanced: null });
     expect(sqlite.prepare("SELECT id, event_id, source_row_id, ts FROM tape_events ORDER BY id").all()).toEqual(existing);
-    expect(await project(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
-    expect(await project(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
-    expect(await project(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
-    expect(await project(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
+    for (let i = 0; i < 4; i++) {
+      expect(await project(db, { maxRows: 1, fullSweep: true })).toEqual({ projected: 1, advanced: SEC });
+    }
     expect(await project(db)).toEqual({ projected: 0, advanced: null });
     expect(await project(db, { since: 0, dryRun: true })).toEqual({ projected: 1, advanced: null });
     expect(await project(db, { since: 0 })).toEqual({ projected: 1, advanced: oldTime });

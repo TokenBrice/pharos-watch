@@ -1,3 +1,4 @@
+import type { RejectedSevereQuote } from "./enrich-prices-shared";
 import type { PriceObservationEffectiveness } from "./price-corroboration-observations";
 import type { OpenDepegContinuitySummary } from "../../lib/open-confirmed-depegs";
 import type {
@@ -466,6 +467,7 @@ function sizeGuardMetadataForRung(
       rung.coverageDetailCount,
     ),
     priceSourceAttemptLedger: sizeGuardLedgerForRung(guard.priceSourceAttemptLedger, rung),
+    rejectedSevereQuotes: guard.metadata.rejectedSevereQuotes,
     nativeMarket: guard.metadata.nativeMarket,
     metadataCompactedBySizeGuard: true,
     originalMetadataBytes: guard.originalMetadataBytes,
@@ -563,6 +565,7 @@ export function buildStablecoinsSyncResult(input: {
   rawAssetCount: number;
   droppedMalformedAssets: number;
   canonicalDeduplication: Pick<CanonicalDeduplicationResult, "duplicateRows" | "affectedIds">;
+  rejectedSevereQuotes?: RejectedSevereQuote[];
   enrichStats: unknown;
   priceValidationStats: unknown;
   providerDiagnostics?: PricingProviderAttemptDiagnostic[];
@@ -677,6 +680,7 @@ export function buildStablecoinsSyncResult(input: {
       input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
     ),
     gtProbe: compactDiagnosticValue(input.gtProbe.stats),
+    rejectedSevereQuotes: input.rejectedSevereQuotes,
     priceValidation: compactDiagnosticValue(input.priceValidationStats),
     providerDiagnostics: compactDiagnosticValue((input.providerDiagnostics ?? []).map(withoutAssetAttempts)),
     nativeMarket: input.providerDiagnostics?.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
@@ -809,6 +813,7 @@ export function buildStablecoinsSyncResult(input: {
 
 export function buildFallbackStablecoinsSyncResult(input: {
   assets: PeggedAsset[];
+  rejectedSevereQuotes?: RejectedSevereQuote[];
   enrichStats: unknown;
   providerDiagnostics: PricingProviderAttemptDiagnostic[];
   authoritativeOverrideCount: number;
@@ -877,6 +882,7 @@ export function buildFallbackStablecoinsSyncResult(input: {
       rowsDropped: 0,
       sourceCoverage: { defillama: false, coingeckoFallbackAssets },
       ...(trackedCoverage ? { trackedCoverage } : {}),
+      rejectedSevereQuotes: input.rejectedSevereQuotes,
       fallbackMode: "coingecko-supply-fallback",
       validationFailures: 0,
       enrichment: enrichmentWithoutAssetAttempts(input.enrichStats),

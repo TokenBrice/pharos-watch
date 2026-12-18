@@ -1,3 +1,4 @@
+import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { logWorkerEventArgs } from "../structured-log";
 import { buildInClause } from "../db";
 import { DEX_LIQUIDITY_SERVED_GENERATION_SQL, readDexLiquidityFreshnessAge } from "../dex-liquidity";
@@ -29,7 +30,7 @@ import {
   DewsPublicationPointerReadError,
   readDewsFreshnessAge,
 } from "../dews-publication-pointer";
-import { CONFIRMED_CRON_OUTPUT_AT_SQL } from "../cron-output";
+import { CONFIRMED_CRON_OUTPUT_AT_SQL, MAX_CRON_ATTEMPT_SPAN_SEC } from "../cron-output";
 import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "../api-freshness-age";
 
 export interface CacheStatusFailure {
@@ -138,6 +139,7 @@ function buildSentinelValidationWarning(
  */
 async function readProducerCronHistory(
   db: D1Database,
+  now: number,
   sentinelBackedCacheKeys: readonly FreshnessSentinelBackedCacheKey[],
 ): Promise<ProducerCronHistoryRead> {
   const producerJobs = [...new Set(sentinelBackedCacheKeys.map((key) => getFreshnessSentinelProducerJob(key)))];
@@ -146,19 +148,33 @@ async function readProducerCronHistory(
   }
 
   try {
-    const inClause = buildInClause(producerJobs);
-    const rows = await db
-      .prepare(
-        // Materialized once: the aggregate references this row set four times,
-        // and an inlined CTE re-parsed each run's metadata on every reference.
-        `WITH producer_runs AS MATERIALIZED (
-           SELECT job, started_at, status, degraded_reason, ${CONFIRMED_CRON_OUTPUT_AT_SQL} AS output_at,
+    // Include a full invocation of overlap for jobs publishing across the boundary.
+    // If no clean publication anchors the streak, recover all earlier evidence.
+    const overlap = MAX_CRON_ATTEMPT_SPAN_SEC + 1;
+    const bounds = producerJobs.flatMap(job => [
+      job, now - overlap - 3 * Math.max(CRON_INTERVALS[job], ...sentinelBackedCacheKeys
+        .filter(key => getFreshnessSentinelProducerJob(key) === job)
+        .map(key => CACHE_FRESHNESS_THRESHOLDS[key])),
+    ]);
+    const projection = `SELECT job, started_at, status, degraded_reason, ${CONFIRMED_CRON_OUTPUT_AT_SQL} AS output_at,
                   CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.persistence.generationId') END AS generation_id,
                   CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.quality.degraded') ELSE 0 END AS quality_degraded,
                   CASE WHEN json_valid(metadata) THEN
                     COALESCE(json_extract(metadata, '$.quality.reasons[0]'), json_extract(metadata, '$.quality.reason'))
-                  END AS quality_reason
-           FROM cron_runs WHERE job IN (${inClause.sql})
+                  END AS quality_reason`;
+    const rows = await db
+      .prepare(
+        `WITH bounds(producer, cutoff) AS (VALUES ${producerJobs.map(() => "(?, ?)").join(", ")}),
+         recent_runs AS MATERIALIZED (
+           ${projection}
+           FROM bounds CROSS JOIN cron_runs WHERE job = producer AND started_at >= cutoff
+         ), producer_runs AS MATERIALIZED (
+           SELECT * FROM recent_runs
+           UNION ALL
+           ${projection}
+           FROM bounds CROSS JOIN cron_runs WHERE job = producer AND started_at < cutoff
+             AND NOT EXISTS (SELECT 1 FROM recent_runs r WHERE r.job = bounds.producer
+               AND r.status = 'ok' AND COALESCE(r.quality_degraded, 0) != 1 AND r.output_at > bounds.cutoff + ?)
          )
          SELECT job,
                 MAX(output_at) as started_at,
@@ -185,7 +201,7 @@ async function readProducerCronHistory(
          FROM producer_runs
          GROUP BY job`,
       )
-      .bind(...inClause.binds)
+      .bind(...bounds, overlap)
       .all<{ job: string; started_at: number | null; generation_id: string | null; degraded_runs_since_ok: number | null; latest_reason: string | null }>();
     const keyByJob = new Map(
       sentinelBackedCacheKeys.map((key) => [getFreshnessSentinelProducerJob(key), key]),
@@ -466,7 +482,7 @@ export async function buildCacheStatuses(
   const fxState = cacheOnlyKeys.includes("fx-rates")
     ? hydrateFxRateStateFromCacheRows(cacheRowsByKey)
     : null;
-  const cronHistory = await readProducerCronHistory(db, sentinelBackedCacheKeys);
+  const cronHistory = await readProducerCronHistory(db, now, sentinelBackedCacheKeys);
 
   for (const [key, maxAge] of Object.entries(CACHE_FRESHNESS_THRESHOLDS)) {
     if (!includeKey(key)) continue;

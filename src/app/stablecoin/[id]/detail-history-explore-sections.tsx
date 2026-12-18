@@ -1,5 +1,6 @@
 "use client";
 
+import { useDetailRail } from "@/hooks/use-is-mobile";
 import type { ReactNode, Ref } from "react";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { Hourglass, Sparkles } from "lucide-react";
@@ -53,6 +54,7 @@ export function DetailHistoryExploreSections({
   safetyCurrent,
   viewModel,
 }: DetailHistoryExploreSectionsProps) {
+  const rail = useDetailRail();
   // A retained card cannot date a streak or contradict a daily close as a live grade.
   const currentlyRated = viewModel.coin.status === "frozen" ? false
     : viewModel.reportCard ? safetyCurrent && viewModel.reportCard.ratingStatus === "rated" : null;
@@ -63,11 +65,11 @@ export function DetailHistoryExploreSections({
       <div ref={historyGateRef} className="[&>:not(:empty)~:not(:empty)]:mt-6">
         <SectionBanner id="history" label="History" icon={Hourglass} active={activeBannerId === "history"} />
         {frozenNote}
-        <section id="coin-timeline" aria-label="Coin event timeline" className="xl:hidden">
+        {!rail && <section id="coin-timeline" aria-label="Coin event timeline" className="xl:hidden">
           <LazySection minHeight={180}>
             <TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} />
           </LazySection>
-        </section>
+        </section>}
         <HistoryTabs
           stablecoinId={viewModel.id}
           isNavToken={viewModel.isNavToken}
@@ -104,10 +106,10 @@ export function DetailHistoryExploreSections({
           then the contract tiles. Side by side, the short links card left a
           blank column beside the tall contracts card. They own `#attestation`
           and `#contracts` here; the xl rail copies are their twins. */}
-      <div className="grid gap-4 xl:hidden">
+      {!rail && <div className="grid gap-4 xl:hidden">
         <KeyLinksCard meta={viewModel.coin} anchors />
         <ContractDeployments coinId={viewModel.coin.id} contracts={viewModel.coin.contracts ?? []} />
-      </div>
+      </div>}
 
       {/* Prerendered, not viewport-gated: its links are crawlable without JS
           and need no live data. */}

@@ -9,7 +9,7 @@ import { rowPriceCoverage } from "../lib/depeg-helpers";
 import { throwIfAborted } from "../lib/abort";
 import type { NativePegQuoteSession } from "../lib/native-peg-quotes";
 import { decideDepegAsset, emitDepegDiagnostics } from "./depeg-detection/decision-engine";
-import { hydrateDepegDetection } from "./depeg-detection/hydration";
+import { hydrateDepegDetection, loadOpenEventPages } from "./depeg-detection/hydration";
 import { hasIncompatibleParityPrice, sourceObservationClock } from "./depeg-detection/reference-policy";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
 import { persistDepegCommands } from "./depeg-detection/persistence";
@@ -118,9 +118,6 @@ export async function detectDepegEvents(
     coingeckoApiKey,
     nativePegSession, detectionFxState,
   );
-  if (hydrated.openRowsLimitReached) {
-    return { status: "held", reason: "depeg-open-event-limit-reached", census: null };
-  }
 
   const duplicateRepair = buildDuplicateOpenEventRepair(hydrated.openRows);
   if (duplicateRepair.commands.length > 0) {
@@ -184,7 +181,10 @@ export async function detectDepegEvents(
       commands.push({ type: "record-price-coverage", id: existing.id, coverage: decision.priceCoverage,
         referenceHold: decision.referenceHold, admittedCoverage: decision.admittedCoverage });
     }
-    commands.push(...decision.commands);
+    for (const command of decision.commands) {
+      if (hydrated.openRowsLimitReached && command.type === "upsert-pending") continue;
+      commands.push(command);
+    }
   }
 
   const census = buildObservationCensus(observations, nominalReferenceIds, nonParityProtocolRedeemIds, hydrated.now);
@@ -216,15 +216,9 @@ export async function detectDepegEvents(
   // processed during this run (e.g., coin removed from tracked list,
   // or skipped by detection logic due to missing price/low supply).
   throwIfAborted(signal);
-  const orphanResult = await db
-    .prepare("SELECT id, stablecoin_id, started_at FROM depeg_events WHERE ended_at IS NULL LIMIT ?")
-    .bind(MAX_OPEN_DEPEG_EVENTS)
-    .all<OrphanDepegRow>();
-  const orphanRows = orphanResult.results ?? [];
-  if (orphanRows.length >= MAX_OPEN_DEPEG_EVENTS) {
-    logOpenDepegEventLimitReached("orphan-cleanup");
-    return { status: "held", reason: "depeg-open-event-limit-reached", census };
-  }
+  const orphanRows = await loadOpenEventPages<OrphanDepegRow>(db.prepare(
+    "SELECT id, stablecoin_id, started_at FROM depeg_events WHERE ended_at IS NULL AND id > ? ORDER BY id LIMIT ?",
+  ), signal);
 
   const orphanRepair = buildOrphanCloseRepair({
     rows: orphanRows,
@@ -238,6 +232,10 @@ export async function detectDepegEvents(
     throwIfAborted(signal);
     const operationCount = await persistDepegCommands(db, orphanRepair.commands);
     logWorkerEventArgs("handler", "info", `[depeg] Closed ${operationCount} orphaned depeg events`);
+  }
+  if (hydrated.openRowsLimitReached || orphanRows.length >= MAX_OPEN_DEPEG_EVENTS) {
+    if (!hydrated.openRowsLimitReached) logOpenDepegEventLimitReached("orphan-cleanup");
+    return { status: "held", reason: "depeg-open-event-limit-reached", census };
   }
   return { status: "completed", census };
 }

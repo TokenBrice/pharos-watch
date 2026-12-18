@@ -586,3 +586,13 @@ export function buildMintAuthorityDetailViewModel(
     unresolvedQuestions: candidate.unresolvedQuestions ?? [],
   };
 }
+
+/**
+ * Whether the module has anything to render: a review, or published issuance
+ * diagnostics for an unreviewed coin. When false, `MintAuthoritySection`
+ * renders nothing and the page shows its own "Not reviewed" state.
+ */
+export function hasMintAuthorityModuleData(profile: MintAuthorityDetailViewModel | null | undefined): boolean {
+  if (!profile) return false;
+  return profile.status === "reviewed" || profile.processDiagnostics.length > 0 || profile.processMetrics.length > 0;
+}

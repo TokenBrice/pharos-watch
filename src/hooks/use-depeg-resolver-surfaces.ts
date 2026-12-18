@@ -8,9 +8,9 @@ import { isDepegResolverEnabled, isDepegResolverReviewerEnabled } from "@/lib/fe
  * objects directly — the hook deliberately does not re-flatten them into a
  * per-field bag.
  */
-export function useDepegResolverSurfaces() {
+export function useDepegResolverSurfaces({ review = true } = {}) {
   const resolverEnabled = isDepegResolverEnabled();
-  const resolverReviewerEnabled = resolverEnabled && isDepegResolverReviewerEnabled();
+  const resolverReviewerEnabled = review && resolverEnabled && isDepegResolverReviewerEnabled();
 
   return {
     resolverEnabled,

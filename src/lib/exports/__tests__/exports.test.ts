@@ -203,6 +203,7 @@ describe("ExportPreamble formatters", () => {
 
   it("renders an optional source assessment clock only when known", () => {
     const withClock = { ...PREAMBLE, sourceAssessedISO: "2026-05-16T12:00:05.000Z" };
+    expect(JSON.parse(formatPreambleNdjson(withClock))._meta.sourceAssessedISO).toBe(withClock.sourceAssessedISO);
     expect(formatPreambleCsv(withClock)).toContain(
       "As of: 2026-05-16T12:00:00.000Z | Source assessed: 2026-05-16T12:00:05.000Z | URL:",
     );

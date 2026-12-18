@@ -159,21 +159,6 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     expiresAt: Date.UTC(2026, 11, 31, 22, 35) / 1000,
   },
   {
-    stablecoinId: "stusd-stoneyield",
-    owner: "ops",
-    reason:
-      "Reviewed 2026-12-16 22:35 UTC. Keyed CoinGecko stoneyield-usd is frozen at 2026-12-04T07:53Z with zero tickers (past the 7-day fallback budget), and the largest observed pool holds $1,041 with zero volume. Finalized BSC block 139762063 confirms 2,894,754.27 stUSD tokens, while ERC-4626 pricing calls revert on both the token and wrapper (0xb4d3c1bb59be7b419af4e10e9b240f425782b22a). Never substitute par; this review does not alter supply carry expiry (2026-12-18T07:46Z) or the separate lifecycle decision. Ops rechecks by expiry.",
-    sources: [
-      "https://api.coingecko.com/api/v3/coins/stoneyield-usd/tickers",
-      "https://api.coingecko.com/api/v3/simple/price?ids=stoneyield-usd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
-      "https://bscscan.com/token/0x806dd21af6de051fb811760a5768d04a99160eb9",
-      "https://bscscan.com/block/139762063",
-      "https://sourcify.dev/server/v2/contract/56/0xb4d3c1bb59be7b419af4e10e9b240f425782b22a?fields=abi",
-    ],
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 31, 22, 35) / 1000,
-  },
-  {
     stablecoinId: "tryb-bilira",
     owner: "ops",
     reason:

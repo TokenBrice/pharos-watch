@@ -12,6 +12,7 @@ import {
   buildPublicSnapshotArchiveManifest,
   publicSnapshotArchiveObjectKey,
 } from "@shared/lib/public-snapshot-archive";
+import { scopeResponseEtag } from "../../lib/api-response";
 import { handleSnapshotCoin, handleSnapshotDay, handleSnapshotsIndex } from "../snapshot";
 
 const ISO_DATE = "2026-05-16";
@@ -334,6 +335,20 @@ describe("handleSnapshotDay", () => {
     expect(res.status).toBe(404);
   });
 
+  it.each([false, true])("revalidates scoped tags before inflation (coin=%s)", async (coin) => {
+    const row = await buildSnapshotRow();
+    const representationUrl = "https://x/api/snapshot/example";
+    const read = (request: Request, payload_gz = row.payload_gz) => {
+      const db = snapshotRowDb({ ...row, payload_gz }), ctx = { request, representationUrl };
+      return coin ? handleSnapshotCoin(db, ISO_DATE, "usdc-circle", ctx) : handleSnapshotDay(db, ISO_DATE, ctx);
+    };
+    const first = scopeResponseEtag(await read(new Request(representationUrl)), representationUrl, true);
+    const tag = first.headers.get("ETag")!;
+    const request = new Request(representationUrl, { headers: { "If-None-Match": `"other", ${tag.slice(2)}` } });
+    const response = await read(request, row.payload_gz.slice(0, 2));
+    expect([response.status, response.headers.get("ETag"), response.body]).toEqual([304, tag, null]);
+  });
+
   it("returns the decompressed JSON envelope with the immutable cache header", async () => {
     const row = await buildSnapshotRow();
     const db = snapshotRowDb(row);
@@ -587,13 +602,14 @@ function archiveBucket(objectKey: string, bytes: Buffer) {
 describe("public snapshot archive reader", () => {
   it("serves verified archive bytes and falls back to verified inline copy", async () => {
     const { inline, archive, gz, objectKey } = await archiveFixture();
-    const day = await handleSnapshotDay(archiveDb(archive), ISO_DATE, archiveBucket(objectKey, gz));
+    const day = await handleSnapshotDay(archiveDb(archive), ISO_DATE, undefined, archiveBucket(objectKey, gz));
     expect([day.status, day.headers.get("etag"), await day.text()])
       .toEqual([200, `"${inline.content_hash}"`, JSON.stringify(SAMPLE_ENVELOPE)]);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fallback = await handleSnapshotDay(
       archiveDb(archive, inline),
       ISO_DATE,
+      undefined,
       { get: async () => null } as unknown as R2Bucket,
     );
     expect([fallback.status, fallback.headers.get("etag")]).toEqual([200, `"${inline.content_hash}"`]);
@@ -611,6 +627,7 @@ describe("public snapshot archive reader", () => {
     const corrupt = await handleSnapshotDay(
       archiveDb(archive),
       ISO_DATE,
+      undefined,
       archiveBucket(objectKey, Buffer.alloc(gz.length)),
     );
     expect([
@@ -621,6 +638,7 @@ describe("public snapshot archive reader", () => {
     const transient = await handleSnapshotDay(
       archiveDb(archive),
       ISO_DATE,
+      undefined,
       { get: async () => { throw new Error("R2 unavailable"); } } as unknown as R2Bucket,
     );
     expect([transient.status, ((await transient.json()) as { reason: string }).reason])
@@ -643,7 +661,7 @@ describe("public snapshot archive reader", () => {
     } as unknown as R2Bucket;
     vi.useFakeTimers();
     try {
-      const pending = handleSnapshotDay(archiveDb(archive), ISO_DATE, hanging);
+      const pending = handleSnapshotDay(archiveDb(archive), ISO_DATE, undefined, hanging);
       await vi.advanceTimersByTimeAsync(0);
       await vi.advanceTimersByTimeAsync(PUBLIC_SNAPSHOT_ARCHIVE_GET_TIMEOUT_MS);
       const response = await pending;

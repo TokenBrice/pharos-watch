@@ -588,7 +588,7 @@ async function readTronConstantContract<T>(
           signal,
           10_000,
           ctx,
-          { headers },
+          { headers, redirect: "manual" },
         );
       const json = TronTriggerConstantContractResponseSchema.parse(rawJson);
 

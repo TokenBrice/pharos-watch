@@ -425,8 +425,8 @@ describe("usdai-proof-of-reserves adapter", () => {
     });
   });
 
-  it("ignores amount-only rows when share-bearing rows already disclose the full mix", () => {
-    const result = adaptUsdAiProofOfReserves(MIXED_WEIGHT_PAYLOAD);
+  it.each([undefined, "0"])("reports positive amounts with missing or zero share (%s)", (share) => {
+    const result = adaptUsdAiProofOfReserves(MIXED_WEIGHT_PAYLOAD.map((row) => row.share == null ? { ...row, share } : row));
 
     expectPyusdAndGpuLoanSlices(result);
     expect(result.warnings).toContainEqual({

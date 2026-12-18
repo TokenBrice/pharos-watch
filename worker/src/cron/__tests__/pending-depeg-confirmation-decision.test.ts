@@ -117,7 +117,7 @@ async function settle(
   evidence: CollectedConfirmationEvidence,
   now = NOW_SEC,
 ): Promise<void> {
-  const statements = evaluatePromotionDecision({ db, plan, evidence, now });
+  const statements = evaluatePromotionDecision({ db, plan, evidence, now }).statements;
   if (statements.length > 0) await db.batch(statements);
 }
 
@@ -880,7 +880,7 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
     });
     expect(plan.kind).toBe("ready");
     if (plan.kind !== "ready") throw new Error("Expected an active candidate");
-    expect(evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now })).toEqual([]);
+    expect(evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now }).statements).toEqual([]);
   });
 
   it.each([

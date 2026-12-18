@@ -158,11 +158,11 @@ describe("redemption backstop schema", () => {
     ["paxg-paxos", 1, 430, 0, 0],
     ["kau-kinesis", 1 / 31.1034768, 100, 45, 100],
     ["kag-kinesis", 1, 200, 45, 100],
-    ["ggbr-goldfish-gold", 0.001, 1000, 300, 0],
+    ["ggbr-goldfish-gold", 0.001, 8287, 300, 0],
     ["pgold-pleasing", 1, 32.15, 50, 0],
     ["xaum-matrixdock", 1, 32.148, 25, 0],
     ["dgld-gold-token-sa", 1, 1 / 31.1034768, 0, 0],
-    ["xagm-matrixdock", 0.998463014, 2100, 50, 0],
+    ["xagm-matrixdock", 0.997739727, 2100, 50, 0],
     ["cgo-comtech", 1 / 31.1034768, 1000, 0, 0],
     ["gldt-gold-dao", 0.01 / 31.1034768, 100, 0, 0],
   ] as const)("values %s only above its cited lot, with published fees and the unbounded tier", (id, ounces, minimum, bps, flatUsd) => {

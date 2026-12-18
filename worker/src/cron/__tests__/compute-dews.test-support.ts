@@ -213,7 +213,7 @@ export function makeDb(sqlSeen: string[], opts: MakeDbOptions = {}): D1Database 
   const flowStart = proofEnd - 30 * 86400;
   const historyCaptureSec = nowSec - 7 * 86400;
   const proofRows = [...(opts.mintBurn24hRows ?? []), ...(opts.mintBurn30dRows ?? [])];
-  if (proofRows.length > 0 && opts.mintBurnProofAvailable !== false) {
+  if (opts.mintBurnProofAvailable !== false) {
     const complete = { complete: true, unavailableReason: null } as const;
     vi.spyOn(publishedMintBurn, "readPublishedMintBurnGauge").mockResolvedValue({ kind: "ok", gauge: {
       score: null, partialValuationInputs: 0, partialValuationMcapUsd: 0, scoredMcapUsd: 0, chains: [],

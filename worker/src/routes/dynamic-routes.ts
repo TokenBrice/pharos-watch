@@ -133,6 +133,7 @@ const DYNAMIC_ROUTE_DEFINITIONS = [
     return handleSnapshotDay(
       routeCtx.db,
       match[1],
+      routeCtx,
       routeCtx.publicSnapshotArchiveBucket,
       routeCtx.request.signal,
     );
@@ -150,6 +151,7 @@ const DYNAMIC_ROUTE_DEFINITIONS = [
       routeCtx.db,
       match[1],
       resolved.canonicalId,
+      routeCtx,
       routeCtx.publicSnapshotArchiveBucket,
       routeCtx.request.signal,
     );

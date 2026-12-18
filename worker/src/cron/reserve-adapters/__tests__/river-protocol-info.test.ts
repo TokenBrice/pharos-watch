@@ -587,51 +587,22 @@ describe("adaptBtcfi", () => {
     expectWarningEffect(result, "unknown-handler", "degraded");
   });
 
-  it("attributes the registry-lagged JPYC handler to its reviewed pin", () => {
-    // Mirrors the live September 2026 payloads: the market endpoint reports
-    // handler 5 (Bifrost's Unified JPYC collateral) while
-    // getAvailableBtcfiHandlers still stops at id 4.
-    const result = adaptBtcfi(
-      [
-        { token_handler_id: 0, deposit_value: "80" },
-        { token_handler_id: 2, deposit_value: "0", borrow_value: "70" },
-        { token_handler_id: 5, deposit_value: "20" },
-      ],
-      [
-        { id: 0, symbol: "WBTC", isStable: false },
-        { id: 2, symbol: "BtcUSD", isStable: true },
-      ],
-    );
-
+  it.each([false, true])("classifies bridged JPYC with registry handler present=%s", (published) => {
+    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true }];
+    if (published) handlers.push({ id: 5, symbol: "JPYC", isStable: false });
+    const result = adaptBtcfi([
+      { token_handler_id: 0, deposit_value: "80" },
+      { token_handler_id: 2, deposit_value: "0", borrow_value: "70" },
+      { token_handler_id: 5, deposit_value: "20" },
+    ], handlers);
     expect(result.slices).toEqual([
       { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 80, risk: "medium" },
-      { sourceKey: "btcfi:jpyc", name: "JPYC", pct: 20, risk: "medium" },
+      { sourceKey: "btcfi:jpyc", name: "Unified JPYC (Bifrost JPYC representation)", pct: 20,
+        risk: "high", coinId: "jpyc-jpyc", depType: "collateral", assetClass: "stablecoin" },
     ]);
-    expect(result.metadata).toMatchObject({
-      handlerCount: 2,
-      details: { pinnedHandlerIds: [5] },
-    });
+    expect(result.metadata?.handlerCount).toBe(handlers.length);
+    expect(result.metadata?.details?.pinnedHandlerIds).toEqual(published ? undefined : [5]);
     expect(result.metadata).not.toHaveProperty("unknownExposurePct");
-    expect(result.warnings).toBeUndefined();
-  });
-
-  it("prefers the published registry identity over the reviewed pin", () => {
-    const result = adaptBtcfi(
-      [
-        { token_handler_id: 0, deposit_value: "60" },
-        { token_handler_id: 5, deposit_value: "40" },
-      ],
-      [
-        { id: 0, symbol: "WBTC", isStable: false },
-        { id: 5, symbol: "JPYC", isStable: false },
-      ],
-    );
-
-    expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 60, risk: "medium" },
-      { sourceKey: "btcfi:jpyc", name: "JPYC", pct: 40, risk: "medium" },
-    ]);
-    expect(result.metadata?.details).not.toHaveProperty("pinnedHandlerIds");
     expect(result.warnings).toBeUndefined();
   });
 

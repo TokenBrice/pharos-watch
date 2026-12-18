@@ -1,6 +1,7 @@
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import {
   findBareFetchCalls,
   scanProviderResilience,
@@ -287,7 +288,7 @@ describe("DEX census provider drift input admission", () => {
   });
 
   it("preserves attribution and orphan exclusion across raw and nested Wrangler inputs", () => {
-    const populated = { ...censusRow, provider_set_json: '["curve"]' };
+    const populated = { ...censusRow, provider_set_json: JSON.stringify(getDexDiscoveryProviders("ethereum", censusRow.contract_address)) };
     const orphan = { ...censusRow, stablecoin_id: "orphan" };
     const tracked = new Set([`usdc-circle|ethereum:${censusRow.contract_address}`]);
     const rows = [censusRow, populated, orphan];

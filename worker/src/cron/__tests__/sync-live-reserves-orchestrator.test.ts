@@ -114,6 +114,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     ["hive-hbd-protocol: nodes disagree", "corroboration-mismatch", undefined],
     ["Accountable dashboard returned an invalid response", "schema-shape", undefined],
     ["HTTP 503 unavailable", "upstream-http", false],
+    ["run-budget-exhausted", "run-budget-exhausted", undefined],
   ] as const)("classifies %s without penalizing unrelated source health", async (message, category, breakerOutcome) => {
     const { syncReserveCoin } = await import("../sync-live-reserves-core");
     const { classifyFailure } = await import("../sync-live-reserves-shared");
@@ -126,7 +127,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       adapter: { ...LIVE_RESERVE_ADAPTER_DEFINITIONS[coin.liveReservesConfig!.adapter], key: coin.liveReservesConfig!.adapter, fetch: async () => { throw new Error(message); } },
       runAdapter: async () => { nowMs += 13; throw new Error(message); },
       breakerCanFetch: new Map(), previousState: null, d1FinalizeTimeoutMs: 1000,
-      deadlineMs: nowMs + 5000, stageTimings: stages,
+      deadlineMs: nowMs + (category === "run-budget-exhausted" ? 30 : 5000), stageTimings: stages,
       onAttemptStarted: async () => { nowMs += 7; },
     });
     expect(result).toMatchObject({ status: "failed", adapterDurationMs: 13 });

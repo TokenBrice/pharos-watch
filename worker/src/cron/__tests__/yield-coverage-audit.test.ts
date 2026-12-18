@@ -1021,6 +1021,12 @@ describe("identifyDeadCuratedPins variant liveness", () => {
   const stablecoinId = "thusd-theo";
   const wrapperAddress = YIELD_VARIANT_MAP[stablecoinId]!.variantAddress!;
 
+  it("withholds a dead variant when its published pool was rejected", () => {
+    const pins = identifyDeadCuratedPins([], { unavailablePoolIds: new Set(["rejected"]),
+      publishedVenueRows: [{ stablecoinId, sourceKey: "rejected", venueProtocol: null, sourceTvlUsd: null }] });
+    expect(pins.some((pin) => pin.registry === "variant-pool" && pin.stablecoinId === stablecoinId)).toBe(false);
+  });
+
   it.each([
     {
       name: "contradictory underlying address evidence",

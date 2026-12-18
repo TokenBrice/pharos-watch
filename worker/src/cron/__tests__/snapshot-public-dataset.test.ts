@@ -624,14 +624,17 @@ describe("snapshotPublicDataset", () => {
     expect(getInsertBinds(db)).toBeUndefined();
   });
 
-  it("does not seal the dataset when the published DEWS generation is missing", async () => {
+  it.each(["missing", "unverified"])("does not seal a %s DEWS generation", async (kind) => {
+    const pointer = publishedDewsPointer();
+    const row = pointer.rows[0];
+    row.value = JSON.stringify({ updatedAt: row.updated_at, source: "compute-dews", publishStatus: "published" });
     const db = mockD1([
-      publishedDewsPointer(),
+      pointer,
       snapshotCacheRows([
         ...BASE_CACHE_ROWS,
       ]),
       { match: "FROM stability_index", rows: [], first: PSI_ROW },
-      { match: "FROM stress_signal_publication_rows", rows: [] },
+      { match: "FROM stress_signal_publication_rows", rows: kind === "missing" ? [] : STRESS_ROWS },
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: [] },
       { match: "INSERT OR IGNORE INTO public_snapshots", rows: [] },
     ]);
@@ -641,6 +644,7 @@ describe("snapshotPublicDataset", () => {
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
+      ...(kind === "unverified" && { failedSections: [{ error: "dews-coverage-unverified" }] }),
     });
     expect(getInsertBinds(db)).toBeUndefined();
   });

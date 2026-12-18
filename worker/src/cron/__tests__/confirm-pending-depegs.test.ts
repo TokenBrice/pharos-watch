@@ -102,6 +102,20 @@ describe("confirmPendingDepegs", () => {
     expect(result.events).toHaveLength(outcome === "promoted" ? 1 : 0);
   });
 
+  it("leaves the second confirmed candidate pending at capacity", async () => {
+    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    const { sqlite, db } = openFixture();
+    for (let i = 1; i < MAX_OPEN_DEPEG_EVENTS; i++) insertOpenEvent(sqlite, `open-${i}`, `O${i}`);
+    const assets = ["ust-terra", "iron-iron-finance"].map((id, i) => {
+      insertPending(sqlite, makePendingRow({ id: i + 1, stablecoin_id: id, first_seen_at: NOW_SEC - 1800, last_seen_at: NOW_SEC }));
+      return makeAsset({ id, price: 0.98, circulating: { peggedUSD: 10e6 }, priceConfidence: "high",
+        priceSource: "pyth+binance", agreeSources: ["pyth", "binance"], priceObservedAt: NOW_SEC, priceObservedAtMode: "upstream" });
+    });
+    expect((await confirmPendingDepegs(db, assets)).status).toBe("held");
+    expect(countOf(sqlite, "depeg_events")).toEqual({ count: MAX_OPEN_DEPEG_EVENTS });
+    expect(countOf(sqlite, "depeg_pending")).toEqual({ count: 1 });
+  });
+
   it("returns early when there are no pending rows", async () => {
     const { sqlite, db } = openFixture();
     await expect(confirmPendingDepegs(db, [])).resolves.toEqual({ status: "completed", providerDiagnostics: [] });

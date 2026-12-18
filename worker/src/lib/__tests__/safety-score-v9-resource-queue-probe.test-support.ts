@@ -108,6 +108,7 @@ async function seedInputsOnDisk(targetDbPath: string): Promise<number> {
   } finally {
     seedSqlite.close();
   }
+  Date.now = () => input.clockSec * 1_000;
   return input.clockSec;
 }
 

@@ -8,6 +8,7 @@ import {
   runDigestChannelDelivery,
 } from "../platform";
 import { requestDigestCopy, resolveDigestLlmConfig } from "../llm-request";
+import { readTwitterDigestDeliveryStatus } from "../../../lib/twitter-digest-ledger";
 import { publishDigestEdition } from "../publish";
 import { mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -807,57 +808,40 @@ afterEach(() => {
 });
 
 describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
-  it("reports the durably stored edition on the confirmed output clock", async () => {
+  it.each([
+    ["none", null, null], ["circuit", "skipped: circuit-open", null],
+    ["stale-safety", "skipped: stale-safety-identity", null],
+    ["unknown-existing", "skipped: circuit-open", "skipped: execution-unknown"],
+  ] as const)("confirms publication with X hold=%s", async (mode, wantStatus, wantLedger) => {
+    const held = mode !== "none";
+    if (mode === "circuit" || mode === "unknown-existing") vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
     vi.useFakeTimers();
     const { sqlite, db: sqliteDb } = createLatestSchemaSqlite();
     try {
+      if (mode === "unknown-existing") {
+        sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+          "digest:2024-03-09", JSON.stringify({ schemaVersion: 1, state: "execution_unknown", editionNumber: null, attempts: 1, createdAt: GENERATED_AT, updatedAt: GENERATED_AT }), GENERATED_AT,
+        );
+      }
       const { db, getInsertAttempts } = makeCommitThenTimeoutDb(sqliteDb);
-
       const pending = publishDigestEdition({
-        db,
-        kind: "weekly",
-        generatedAt: GENERATED_AT,
-        digestDate: "2024-03-09",
-        editionNumber: null,
-        copy: {
-          title: "Treasury yields hold steady",
-          text: "Digest body for the week.",
-          extended: "Extended digest body for the week.",
-          meta: JSON.stringify({ type: "weekly" }),
-        },
+        db, kind: "weekly", generatedAt: GENERATED_AT, digestDate: "2024-03-09", editionNumber: null,
+        copy: { title: "Treasury yields hold steady", text: "Digest body for the week.", extended: "Extended digest body for the week.", meta: JSON.stringify({ type: "weekly" }) },
         inputData: { activeDepegCount: 2 },
-        safetyContext: null,
-        qualityGateStatus: null,
-        degradedReasons: [],
-        safetyMap: null,
-        // Optional channels without credentials are a terminal-unsent delivery
-        // outcome, not a persistence failure; neither touches D1.
-        twitter: {
-          creds: null,
-          markerKey: "digest:2024-03-09",
-          required: true,
-          missingCredentialNames: [],
-        },
-        telegram: {
-          creds: null,
-          editionKey: "weekly:2024-03-09",
-          required: true,
-          missingCredentialNames: [],
-        },
+        safetyContext: mode === "stale-safety" ? { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "legacy-unbound" } : null,
+        qualityGateStatus: null, degradedReasons: [], safetyMap: null,
+        twitter: { creds: held ? { apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" } : null, markerKey: "digest:2024-03-09", required: true, missingCredentialNames: [] },
+        telegram: { creds: null, editionKey: "weekly:2024-03-09", required: true, missingCredentialNames: [] },
       });
       await vi.runAllTimersAsync();
       const outcome = await pending;
-
       expect(getInsertAttempts()).toBe(2);
-      expect(
-        sqlite
-          .prepare("SELECT generated_at, digest_title FROM daily_digest")
-          .all(),
-      ).toEqual([{ generated_at: GENERATED_AT, digest_title: "Treasury yields hold steady" }]);
-
-      // The row is stored and served by the public digest endpoints, so this
-      // run published its output; a later attempt must not inherit an older
-      // confirmed-output clock.
+      expect(sqlite.prepare("SELECT generated_at, digest_title FROM daily_digest").all())
+        .toEqual([{ generated_at: GENERATED_AT, digest_title: "Treasury yields hold steady" }]);
+      if (held) {
+        expect(outcome.tweetStatus).toBe(wantStatus);
+        expect(await readTwitterDigestDeliveryStatus(sqliteDb, "digest:2024-03-09")).toBe(wantLedger);
+      }
       expect(outcome.outputPublishedAt).toBe(GENERATED_AT);
     } finally {
       sqlite.close();

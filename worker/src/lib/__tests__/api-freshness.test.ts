@@ -177,12 +177,22 @@ describe("buildCacheStatuses sentinel validation", () => {
 
   it("reads completed yield input quality and its latest cause without changing producer status", async () => withSql(async ({ db, sqlite }) => {
     const now = nowS(), reason = "yield-supplemental:family-degraded:aaveV3:upstream-unavailable";
+    const prepare = vi.spyOn(db, "prepare");
     seedYieldCache(sqlite, "yield-imperfect", now - 60);
     const ins = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata, degraded_reason) VALUES ('sync-yield-data', ?, 1, ?, ?, ?)");
+    const older = now - 6 * 86400;
+    ins.run(older, "degraded", js({ outputPublishedAt: older }), reason);
+    ins.run(now - 60, "degraded", js({ outputPublishedAt: now - 60 }), reason);
+    expect((await buildStatuses(db, now)).caches["yield-data"].streakDegradedRuns).toBe(2);
+    sqlite.prepare("DELETE FROM cron_runs WHERE started_at = ?").run(now - 60);
     ins.run(now - 180, "ok", js({ outputPublishedAt: now - 180, quality: { degraded: false, reasons: [] } }), null);
     ins.run(now - 120, "degraded", js({ reason: "yield-publication-transaction-failed" }), "yield-publication-transaction-failed");
     ins.run(now - 60, "ok", js({ outputPublishedAt: now - 60, quality: { degraded: true, reasons: [reason] } }), null);
     expect((await buildStatuses(db, now)).caches["yield-data"]).toMatchObject({ ageSeconds: 60, degraded: true, degradedReason: reason, streakDegradedRuns: 1, generationId: "yield-imperfect", publishedAt: now - 60 });
+    const sql = prepare.mock.calls.find(([query]) => query.includes("producer_runs AS"))![0];
+    const plan = sqlite.prepare("EXPLAIN QUERY PLAN " + sql).all().map(row => row.detail).join();
+    expect(plan).toContain("SEARCH cron_runs USING INDEX idx_cron_runs_job_started (job=? AND started_at>?)");
+    expect(plan).not.toContain("SCAN cron_runs");
     expect(sqlite.prepare("SELECT status, degraded_reason FROM cron_runs ORDER BY started_at DESC LIMIT 1").get()).toEqual({ status: "ok", degraded_reason: null });
     ins.run(now - 30, "ok", js({ outputPublishedAt: null, quality: { degraded: false, reasons: [], advisoryReasons: ["yield-supplemental:family-degraded:pendle:pendle-rate-limited-backoff"] } }), null);
     expect((await buildStatuses(db, now)).caches["yield-data"]).toMatchObject({ degraded: true, degradedReason: reason, streakDegradedRuns: 1 });

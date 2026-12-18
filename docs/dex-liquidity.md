@@ -20,6 +20,8 @@ The [public changelog](https://pharos.watch/methodology/liquidity-score-changelo
 
 ## DEX Liquidity Score
 
+See also [Quality Multipliers (v2)](#quality-multipliers-v2), [Pool Quality Adjustments](#pool-quality-adjustments), [Data Quality Filters](#data-quality-filters), [Pool Stress Index (0-100)](#pool-stress-index-0-100), [Durability Score (0-100)](#durability-score-0-100), [Permanent liquidity](#permanent-liquidity), [Measured volume availability](#measured-volume-availability).
+
 With no usable swaps, concentration has no denominator and is unavailable. If the remaining swap state is unverified, the score and durability are also unavailable. The effective-depth record carries the reason `swap-availability-unverified`. A fully confirmed pause has zero usable depth.
 
 Monad Curve Lite uses separately verified factory and plain implementation code, on-chain pool registration, type and decimals. A partial Curve REST valuation cannot replace the independently measured inventory total. Source and scoring recheck all independent USD marks. Execution math uses rate-normalized reserve units and the payout receipt reports USD per original token.
@@ -63,7 +65,7 @@ External source construction runs hourly at `:10`. Both `:16` and `:46` use the 
 | **Diversity**       | <!-- GENERATED-START: liquidity-pairDiversity-weight -->10%<!-- GENERATED-END: liquidity-pairDiversity-weight -->    | DeFiLlama Yields           | Pool count, diminishing returns: min(100, poolCount x 5)                                                                                                                                                                                                                                                      |
 
 
-### Quality Multipliers (v2)
+## Quality Multipliers (v2)
 
 | Pool Type                  | Multiplier | Detection                                                   |
 | -------------------------- | ---------- | ----------------------------------------------------------- |
@@ -100,7 +102,7 @@ Direct concentrated-liquidity fetchers (PancakeSwap V3 and Aerodrome Slipstream)
 
 Since v7.64, direct Aero basic stable pools (`aero-stable`) with positive decimal-adjusted reserves on both sides derive an unpriced leg from one independently priced side using the exact Solidly `x^3y + xy^3 = k` marginal spot price `(3x^2y + y^3) / (x^3 + 3xy^2)` (evaluated after max-scaling reserves to avoid overflow), without emitting new DEX price observations or relaxing `stablecoinPriceById` gates; explicit zero-sided stable pools still require both sides independently priced. In the same release, `aero-stable*` and `aero-volatile*` provider slugs normalize to protocol `aero` alongside `aero-slipstream` and `aero-basic`. This starts a new retained-TVL measurement epoch (`v7.64`, scoring-stage payload `v13`), so historical trends do not read newly admitted Aero stable depth as a market move. Since v7.66, direct Aero Slipstream and basic factory enumeration also covers Elysium (chain 99901) over the [reviewed state-only RPC](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#elysium-rpc-admission) alongside Circle's canonical Orbit-bridged USDC deployment, keeping component weights unchanged while starting a new retained-TVL measurement epoch (`v7.66`, scoring-stage payload `v15`) so newly onboarded Elysium Aero depth is not read as a market move.
 
-### Pool Quality Adjustments
+## Pool Quality Adjustments
 
 - **Balance health**: Continuous `Math.pow(balanceRatio, 1.5)` instead of binary threshold. Since v7.2 `balanceRatio` is read from the tracked coin's side (`trackedSideBalanceRatio` in `worker/src/lib/dex-cron-constants.ts`): a pool holding no more than its target share of the coin scores 1, because extra counter-asset is more exit depth; above target it is the rest of the pool's normalised share over the coin's (two equal-weight coins: the other reserve over the coin's). Curve pools resolve each coin by address, then symbol; direct-API pools use target weights; Tezos compares uUSD with its stable quote. A coin that cannot be located keeps the min/max ratio, and the Curve price-observation gate (`balanceRatio >= 0.3`) keeps min/max. `balanceDetails` publishes the raw split. Curve `balanceMeasured` requires readable USD balances for every coin; the ratio, details, quality weighting and measured coverage use that same evidence. A Curve enrichment row alone does not establish measured balance coverage.
 - **Pair quality**: Co-token scored using Pharos governance classification (CeFi->1.0, DeFi->0.9, CeFi-Dep->0.8) + static map for volatile assets (WETH->0.65, WBTC->0.6, unknown->0.3). Known quote aliases such as `USD₮0`, `USDT0`, `aUSDC`, `aUSDT`, `USDbC`, and `.e` bridged variants are normalized to canonical symbols before scoring. Composite Curve LP aliases such as `3Crv` and `FRAXBP` inherit the best score from their underlying stablecoin basket. Multi-asset pools use best co-token score
@@ -111,7 +113,7 @@ Since v7.64, direct Aero basic stable pools (`aero-stable`) with positive decima
 
 For direct APIs, balance health is no longer uniformly neutral. Raydium, Orca, and resolver-backed Fluid pools contribute measured balance ratios when their APIs provide enough token-balance and pricing context. Fluid requires both decoded collateral and debt reserve halves before summing balances; a successfully decoded zero half remains valid. An unavailable half leaves balances null, retains independent ticker TVL/volume and names the failed half in enrichment warnings. The Balancer direct API was retired in v7.62 after its upstream went offline with the BIP-928 winddown; Balancer pools now arrive only through DeFiLlama and staged fallback rows. Missing resolver evidence or unresolved token decimals uses the existing neutral unmeasured balance fallback, not a measured ratio of `1.0`.
 
-### Data Quality Filters
+## Data Quality Filters
 
 - `isBroken === true` Curve pools: skipped
 - Dead/rugged/deprecated protocols: excluded from `dexProjects` set and the explicit runtime blocklist (`isBlockedDexId` in `worker/src/lib/dex-cron-constants.ts`: Retro and Bunni variants and the NAV-custody `near-intents` venue)
@@ -141,15 +143,15 @@ Previous mixes extend the existing generation-row read, with no additional query
 
 Carried candidates continue confirming until recovery unless they are legacy candidates (opened before TVL evidence was recorded) and an operator-reviewed entry in `REVIEWED_SOURCE_FAMILY_DISPOSITIONS` matches both their flag and pool-count baseline; a candidate admitted with evidence is never accepted by a disposition, even at a repeated baseline; legacy candidates without evidence are never re-evaluated against post-loss publications. Accepted entries appear in `sourceCoverage.qualityDriftAccepted` with review date and reason. The reviewed source-family dispositions and their pool-count baselines live in [`REVIEWED_SOURCE_FAMILY_DISPOSITIONS`](https://github.com/TokenBrice/pharos-watch/blob/main/worker/src/cron/dex-liquidity/orchestrator-drift.ts). New candidates undergo normal admission; a future candidate with a different baseline cannot match an old disposition. Only confirmed source-family loss sets `quality.degraded`, which the sentinel-backed cache-quality verdict converts into a public-health floor; its reason precedes other warnings. This quality-flag policy does not change published liquidity scores or their methodology version.
 
-### Pool Stress Index (0-100)
+## Pool Stress Index (0-100)
 
 Per-pool stress metric: `35x(1-balanceRatio) + 25x(1-organicFraction) + 20xImmaturityPenalty + 20x(1-pairQuality)`. TVL-weighted average stored as `avg_pool_stress`.
 
-### Durability Score (0-100)
+## Durability Score (0-100)
 
 Per-stablecoin durability metric combining: TVL stability from 30-day CV (35%), volume consistency from 30-day CV (25%), oldest pool maturity (25%), and organic fee fraction with sqrt curve (15%). Locked liquidity removed — no reliable data source. Reviewed, provable LP locks are published separately and unscored (see [Permanent liquidity](#permanent-liquidity)). Stored as `durability_score`.
 
-#### Pool Quality Formula
+### Pool Quality Formula
 
 Pool Quality measures the venue quality retention ratio: the fraction of total TVL that survives after applying mechanism and balance-health multipliers.
 
@@ -161,7 +163,7 @@ Exact Curve joins, metapools included, use the pool's full Curve TVL for both nu
 
 Missing measured balance/organic TVL weights stay `null` through storage, API and snapshots; a measured zero stays numeric `0`. Aggregate ratios include a member only with both its ratio and measured-TVL weight. Locked-liquidity averages count every measured pool, including `0%`, and are `null` only when none is measured. A partial-measured card without a balance weight reports coverage unavailable, never 0%.
 
-#### Durability Sub-Component Weights
+### Durability Sub-Component Weights
 
 - **35%** TVL stability — `1 - min(1, CV)` over 30-day snapshots (CV = coefficient of variation)
 - **25%** Volume consistency — same CV formula over 30-day daily 24h turnover (volume / TVL). Since v6.9 a recorded day counts when its window is complete (measured volume / retained TVL) or its admitted pools cover at least `DEX_VOLUME_COVERAGE_MIN` of retained TVL (`admittedTvlUsd / retainedTvlUsd`, with a qualifying partial day's turnover taken as `partialGrossUsd / admittedTvlUsd`); below the floor the day is skipped, never estimated. Legacy days without a record keep their stored volume over stored TVL. Fewer than 7 qualifying days in 30 still falls back to the neutral 50 (`durabilityVolumeConsistencyDefault`).
@@ -169,7 +171,7 @@ Missing measured balance/organic TVL weights stay `null` through storage, API an
 - **15%** Organic fraction — `sqrt(organicFraction) × 100` (diminishing returns past 50%; 25% organic → 50 score, 50% → 71 score, 100% → 100 score). A pool's fraction is `apyBase / apy` clamped to 0..1 for any positive total APY (v7.59 removed the former 0.01% total-APY floor; DeFiLlama `apy` is in percent units); without a positive total, a finite `apyBase` resolves to 1 when positive and 0 otherwise.
 - **Basis homogeneity:** each 30-day TVL/turnover series uses one retained-TVL measurement epoch, selected as the latest epoch with at least seven qualifying samples. It never mixes epochs; without seven it falls back to neutral 50. Seven calendar days need not supply seven admitted turnover samples. `liquidityTvlBasisEpoch` compares stored versions numerically (missing means earliest), and the append-only `LIQUIDITY_TVL_BASIS_BREAK_VERSIONS` registry owns breaks. Retained-TVL remeasurement must append a break in the same version-bump change; reweighting, volume admission and discovery-admission changes are not automatically breaks. The [structured changelog](https://pharos.watch/methodology/liquidity-score-changelog/) owns past cutover effects.
 
-### Permanent liquidity
+## Permanent liquidity
 
 Some pool liquidity can never be withdrawn: its LP tokens sit with an address that provably cannot move them. Pharos publishes this as a per-pool fact, `topPools[].extra.permanentLiquidity`, and the stablecoin detail page states it on the liquidity module. It is display-only: it enters no LiquidityScore component, Durability included, and it carries no methodology version.
 
@@ -180,7 +182,7 @@ Some pool liquidity can never be withdrawn: its LP tokens sit with an address th
 - **Review procedure:** candidates come from a holder scan (replay the LP token's `Transfer` logs, then classify every holder above 0.1% of supply by bytecode). Before an entry is added, re-read the holder's balance and code on-chain, confirm that the holder never sent or approved the LP token, and confirm in the pool's own code that only the holder can debit its balance. A third-party "locked liquidity" percentage is not evidence. CoinGecko's field is retained in the registry as `lockedLiquidityPct` and is not rendered.
 - **Current entry:** the Ethereum LUSD/3CRV Curve pool. One transfer on 2021-09-18 ([`0x1990562b…5ba6`](https://etherscan.io/tx/0x1990562bd2031e1582b821aa136356b9835023d1578725c57f9b399428825ba6)) sent 11,036,306.66 LP tokens to the Ebakus token contract `0xBDDab785b306BCD9fB056Da189615Cc8eCE1D823`, verified at block 26,412,233.
 
-### Measured volume availability
+## Measured volume availability
 
 **Rows written before v6.9 remain legacy rows (no availability record, unknown completeness). They are not backfilled or restamped.** Measured volume preserves actual provider values and clocks, separately from decaying inventory TVL.
 

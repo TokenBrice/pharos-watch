@@ -5,7 +5,7 @@ import {
   getDepegThresholdBpsForPegCurrency,
 } from "@shared/lib/depeg-config";
 
-/** Maximum open depeg events materialized by one detection, confirmation, or orphan-cleanup pass. */
+/** Admission ceiling for new events. Recovery must see every existing open row. */
 export const MAX_OPEN_DEPEG_EVENTS = 200;
 
 export {

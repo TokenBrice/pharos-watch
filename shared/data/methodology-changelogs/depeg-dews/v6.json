@@ -1,5 +1,18 @@
 [
   {
+    "version": "6.62",
+    "title": "Keep depeg recovery active at capacity",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Open events can recover while new openings are on hold. Recovery vetoes require independent DEX evidence.",
+    "impact": [
+      "Each successful promotion uses one slot. A promoted outcome records the admitted event onset so the resolver can identify its confirmation.",
+      "Empty liquidity publications and unavailable mint/burn gauges hold the previous DEWS generation. Current public snapshots require verified membership."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.61",
     "title": "Order depeg evidence by observation time",
     "date": "2026-12-11",

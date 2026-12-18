@@ -41,6 +41,9 @@ describe("isolated Heavy compatibility smoke", () => {
   it("creates a copied-runtime local config without production bindings or credentials", () => {
     const config = isolatedSmokeConfig(readFileSync("worker/wrangler.heavy.toml", "utf8"), selectSmokeConfig("worker/wrangler.heavy.toml", "scheduled-heavy"), "/tmp/entry.mjs", "2026-10-08");
     expect(config).toMatchObject({ workers_dev: false, preview_urls: false, compatibility_date: "2026-10-08", version_metadata: { binding: "CF_VERSION_METADATA" } });
+    expect(config.alias["#pharos-full-catalog"]).toMatch(/full-stablecoin-catalog\.ts$/);
+    expect(config.rules).toContainEqual({ type: "Text", globs: ["**/coins.worker-full.generated.json"], fallthrough: true });
+    expect(config.r2_buckets).toEqual([{ binding: "SAFETY_CAPTURE_ARCHIVE", bucket_name: "local-catalog" }]);
     expect(config.d1_databases[0].database_id).toBe("00000000-0000-0000-0000-000000000000");
     expect(config).not.toHaveProperty("vars");
     expect(config).not.toHaveProperty("workflows");

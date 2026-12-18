@@ -2,6 +2,8 @@
 
 > **Agent navigation** — Historical review context only, not scoring input or a second methodology authority. [Dependency rulings](#dependency-rulings) · [Exit rulings](#exit-rulings) · [Supply identity review](#supply-identity-review) · [Publication calibration and cleanup](#publication-calibration-and-cleanup). Current contracts remain in the [implementation appendix](report-cards-appendix.md).
 
+## Reading historical reviews
+
 These records preserve review dates, scope limits and operator observations formerly embedded in the owning appendix or contract. An undated record below means the source paragraph did not record a date; relocation does not establish one. Nothing here renews a review, proves current closure or authorizes a score, supply override or destructive cleanup. Consult current admitted evidence before applying a historical disposition.
 
 The existing wrapper allocation/local-review schemas carry scoped rationale and observations, not a free-standing historical-ruling field. Per-asset measurement summaries are capture manifests, not review-note sidecars. These records therefore stay here rather than adding fields or unrelated history to score-bearing JSON.

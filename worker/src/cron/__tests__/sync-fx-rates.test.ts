@@ -456,9 +456,9 @@ describe("syncFxRates", () => {
     expect(meta.mode).toBe("live");
     expect(meta.sourceCadenceByPeg.peggedEUR).toBe("calendar-daily");
     expect(meta.sourceDateByPeg.peggedEUR).toBe("2025-06-15");
-    for (const k of ["secondary:jsdelivr", "secondary:pages.dev", "secondary:jsdelivr-versioned"]) {
-      expect(meta.sourceLastSuccessAtBySource[k]).toBeGreaterThan(0);
-    }
+    expect(meta.sourceLastSuccessAtBySource["secondary:jsdelivr"]).toBeUndefined();
+    expect(meta.sourceLastSuccessAtBySource["secondary:jsdelivr-versioned"]).toBeUndefined();
+    expect(meta.sourceLastSuccessAtBySource["secondary:pages.dev"]).toBeGreaterThan(0);
   });
 
   it("preserves complete cached FX coverage and degrades when a live fallback is partial", async () => {
@@ -616,6 +616,13 @@ describe("syncFxRates", () => {
     expect((await syncFxRates(db2)).status).toBeUndefined();
     expect(readRates(db2).peggedNZD).toBe(1 / 1.7);
     expect(readMeta(db2).sourceCadenceByPeg.peggedNZD).toBe("calendar-daily");
+  });
+
+  it("does not suppress fresh retries after an empty mirror response", async () => {
+    mockFetch(fxMirrors({ cdn: { body: { date: "2025-06-15", usd: {} } } }));
+    const db = makeFxRatesDb();
+    await syncFxRates(db);
+    expect(readMeta(db).sourceLastSuccessAtBySource["secondary:jsdelivr"]).toBeUndefined();
   });
 
   it("prefers the fresher secondary FX mirror when the CDN payload lags a day behind", async () => {

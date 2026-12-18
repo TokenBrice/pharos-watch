@@ -42,9 +42,13 @@ const GLOBAL_RATE_LIMIT_MIN_CHATS = 2;
 
 /** Terminal outcomes Telegram can return without a successful delivery. */
 const UNKNOWN_ERROR_CLASSES = new Set(["timeout", "network", "unknown"]);
+/** Non-retryable rejections scoped to one chat/payload rather than bot transport or auth. */
+const CHAT_LOCAL_PERMANENT_ERROR_CLASSES = new Set(["bad_request", "formatting_error", "payload_too_large", "chat_migrated"]);
 
 export interface ClaimedTelegramDelivery {
   id: number;
+  priority: number;
+  created_at: number;
   job_id: string;
   kind: TelegramJobKind;
   chat_id: string;
@@ -68,6 +72,8 @@ export interface TelegramDeliveryDrainResult {
   failed: number;
   /** Terminal rows dropped on a non-retryable Telegram error. */
   failedPermanent: number;
+  /** Subset of failedPermanent scoped to a single chat or payload (excludes bot-level auth_error). */
+  failedChatLocalPermanent: number;
   /** Terminal rows dropped at the defensive attempts ceiling inside the TTL. */
   failedMaxAttempts: number;
   blocked: number;
@@ -89,6 +95,7 @@ function emptyTelegramDeliveryDrainResult(): TelegramDeliveryDrainResult {
     retried: 0,
     failed: 0,
     failedPermanent: 0,
+    failedChatLocalPermanent: 0,
     failedMaxAttempts: 0,
     blocked: 0,
     unknown: 0,
@@ -162,9 +169,10 @@ async function claimDueDeliveries(
       )
         AND state IN ('pending', 'retry')
       RETURNING id, job_id, kind, chat_id, seq, audience, method, body, options_json,
-                coin_ids, families, attempts, expires_at`,
+                coin_ids, families, attempts, expires_at, priority, created_at`,
   ).bind(owner, nowSec, jobId ?? null, limit, JSON.stringify(holdKinds)).all<ClaimedTelegramDelivery>();
   return (result.results ?? []).sort((a, b) =>
+    a.priority - b.priority || a.created_at - b.created_at ||
     a.job_id.localeCompare(b.job_id) || a.chat_id.localeCompare(b.chat_id) || a.seq - b.seq);
 }
 
@@ -637,7 +645,12 @@ export async function drainTelegramDeliveries(
                 } else if (settlement.state === "failed") {
                   result.failed += 1;
                   if (settlement.reason === "max_attempts") result.failedMaxAttempts += 1;
-                  else result.failedPermanent += 1;
+                  else {
+                    result.failedPermanent += 1;
+                    if (settlement.errorClass && CHAT_LOCAL_PERMANENT_ERROR_CLASSES.has(settlement.errorClass)) {
+                      result.failedChatLocalPermanent += 1;
+                    }
+                  }
                 } else if (settlement.state === "unknown") {
                   result.unknown += 1;
                 } else if (settlement.state === "cancelled") {

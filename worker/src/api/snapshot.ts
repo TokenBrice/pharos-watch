@@ -27,7 +27,7 @@ import {
   SNAPSHOT_DATE_PATTERN,
 } from "@shared/lib/api-endpoints";
 import { SNAPSHOT_INDEX_LIMIT_QUERY } from "@shared/lib/api-endpoints/queries";
-import { errorResponse, jsonResponse } from "../lib/api-response";
+import { conditionalGetResponse, errorResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { tryParseJson } from "../lib/json-parse";
 import {
@@ -562,11 +562,14 @@ async function verifyInlineFallback(
 async function loadInlineSnapshotData(
   row: PublicSnapshotStoredRow,
   date: string,
+  checkNotModified?: (contentHash: string) => Response | null,
 ): Promise<LoadedSnapshot | Response> {
   const bytes = toUint8Array(row.payload_gz);
   if (!bytes) {
     return errorResponse(500, "Snapshot payload unreadable");
   }
+  const unchanged = checkNotModified?.(row.content_hash);
+  if (unchanged) return unchanged;
   let payload: string;
   try {
     payload = await gunzipToString(bytes);
@@ -591,6 +594,7 @@ async function loadSnapshotData(
   date: string,
   archiveBucket?: R2Bucket,
   signal?: AbortSignal,
+  checkNotModified?: (contentHash: string) => Response | null,
 ): Promise<LoadedSnapshot | Response> {
   if (!SNAPSHOT_DATE_PATTERN.test(date)) {
     return errorResponse(400, "Invalid snapshot date — expected YYYY-MM-DD");
@@ -602,7 +606,7 @@ async function loadSnapshotData(
   }
 
   if (!isArchiveSnapshotRow(row)) {
-    return loadInlineSnapshotData(row, date);
+    return loadInlineSnapshotData(row, date, checkNotModified);
   }
 
   const archiveRow = row as PublicSnapshotArchiveRow & PublicSnapshotStoredRow;
@@ -737,21 +741,44 @@ export const handleSnapshotsIndex = async (
   }, { headers: { "Cache-Control": CACHE_PROFILES.archive } });
 };
 
+interface SnapshotCondition {
+  request: Request;
+  representationUrl?: string;
+}
+
+function snapshotNotModified(condition: SnapshotCondition | undefined, etag: string, coin = false): Response | null {
+  if (!condition?.representationUrl) return null;
+  const tags = condition.request.headers.get("If-None-Match");
+  // A wildcard alone cannot establish that the coin exists in this archive.
+  if (!tags || (coin && tags.includes("*"))) return null;
+  const probe = new Response(null, { headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": IMMUTABLE_CACHE_CONTROL, ETag: etag,
+  } });
+  const response = conditionalGetResponse(condition.request, scopeResponseEtag(probe, condition.representationUrl, true));
+  return response.status === 304 ? response : null;
+}
+
 export const handleSnapshotDay = async (
   db: D1Database,
   date: string,
+  condition?: SnapshotCondition,
   archiveBucket?: R2Bucket,
   signal?: AbortSignal,
 ): Promise<Response> => {
-  const loaded = await loadSnapshotData(db, date, archiveBucket, signal);
+  const checkNotModified = (contentHash: string) => snapshotNotModified(condition, `"${contentHash}"`);
+  const loaded = await loadSnapshotData(db, date, archiveBucket, signal, checkNotModified);
   if (loaded instanceof Response) return loaded;
+  const etag = `"${loaded.row.content_hash}"`;
+  const unchanged = snapshotNotModified(condition, etag);
+  if (unchanged) return unchanged;
 
   return new Response(loaded.payload, {
     status: 200,
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": IMMUTABLE_CACHE_CONTROL,
-      ETag: `"${loaded.row.content_hash}"`,
+      ETag: etag,
     },
   });
 };
@@ -760,11 +787,16 @@ export const handleSnapshotCoin = async (
   db: D1Database,
   date: string,
   stablecoinId: string,
+  condition?: SnapshotCondition,
   archiveBucket?: R2Bucket,
   signal?: AbortSignal,
 ): Promise<Response> => {
-  const loaded = await loadSnapshotData(db, date, archiveBucket, signal);
+  const checkNotModified = (contentHash: string) => snapshotNotModified(condition, `"${contentHash}-${stablecoinId}"`, true);
+  const loaded = await loadSnapshotData(db, date, archiveBucket, signal, checkNotModified);
   if (loaded instanceof Response) return loaded;
+  const etag = `"${loaded.row.content_hash}-${stablecoinId}"`;
+  const unchanged = snapshotNotModified(condition, etag, true);
+  if (unchanged) return unchanged;
 
   const { envelope, identity: safetyScoreIdentity } = loaded;
 
@@ -804,7 +836,7 @@ export const handleSnapshotCoin = async (
   return jsonResponse(projected, {
     headers: {
       "Cache-Control": IMMUTABLE_CACHE_CONTROL,
-      ETag: `"${loaded.row.content_hash}-${stablecoinId}"`,
+      ETag: etag,
     },
   });
 };

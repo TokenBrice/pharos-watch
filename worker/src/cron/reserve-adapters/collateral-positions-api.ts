@@ -626,7 +626,7 @@ async function fetchBridgeImmediateRedeemableUsd(
   prices: PriceMappingPayload,
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<number | null> {
+): Promise<{ usd: number; timestamp?: number } | null> {
   const onchainInput: LiveReserveInput = {
     kind: "onchain-evm",
     chain: bridge.chain,
@@ -644,14 +644,18 @@ async function fetchBridgeImmediateRedeemableUsd(
   );
 
   if (balance == null) return null;
-  if (balance <= 0n) return 0;
+  if (balance === 0n) return { usd: 0 };
 
   const priceInfo = prices[(bridge.priceAddress ?? bridge.tokenAddress).toLowerCase()];
   const usdPrice = priceInfo?.price?.usd;
   if (typeof usdPrice !== "number" || usdPrice <= 0) return null;
 
+  const { sourceTimestamp } = summarizeSourceTimestampsRequiringCoverage([priceInfo?.timestamp]);
+  const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+  if (sourceTimestamp == null || now - sourceTimestamp > LIVE_RESERVE_FRESHNESS_SEC
+    || sourceTimestamp > now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) return null;
   const usdValue = valueUsdFromBigIntPrice(balance, bridge.tokenDecimals, usdPrice);
-  return Number.isFinite(usdValue) && usdValue >= 0 ? usdValue : null;
+  return Number.isFinite(usdValue) && usdValue > 0 ? { usd: usdValue, timestamp: sourceTimestamp } : null;
 }
 
 export async function fetchCollateralPositionsApiReserves(
@@ -683,7 +687,7 @@ export async function fetchCollateralPositionsApiReserves(
   const bridgeBasketProbe = params.redemptionBridgeBasket
     ? await fetchBridgeBasketImmediateRedeemableUsd(params.redemptionBridgeBasket, prices.data, signal, ctx)
     : null;
-  const redemptionCapacityUsd = bridgeBasketProbe?.capacityUsd ?? immediateRedeemableUsd;
+  const redemptionCapacityUsd = bridgeBasketProbe?.capacityUsd ?? immediateRedeemableUsd?.usd;
 
   return adaptCollateralPositions(
     details.data,
@@ -711,7 +715,12 @@ export async function fetchCollateralPositionsApiReserves(
           },
         }
       : params.redemptionBridge
-      ? { sourceUrls: [input.url, params.pricesUrl] }
+      ? {
+          sourceUrls: [input.url, params.pricesUrl],
+          telemetryDetails: immediateRedeemableUsd?.timestamp != null
+            ? { freshnessKind: "verified-source-timestamp", sourceTimestamp: immediateRedeemableUsd.timestamp }
+            : {},
+        }
       : {},
     ctx?.nowSec,
   );

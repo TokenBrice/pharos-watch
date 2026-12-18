@@ -108,3 +108,33 @@ export const StablecoinDepegResolverCard = dynamic(
   () => import("@/components/stablecoin-detail/depeg-resolver-card").then((mod) => mod.StablecoinDepegResolverCard),
   { loading: () => <Skeleton className="h-[420px] w-full rounded-xl" /> },
 );
+
+export const BackingMetricsCard = dynamic(
+  () => import("@/components/stablecoin-detail/backing-metrics-card").then((mod) => mod.BackingMetricsCard),
+  { loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
+);
+
+export const BridgingDeploymentsModule = dynamic(
+  () => import("@/components/stablecoin-detail/bridging-card").then((mod) => mod.BridgingDeploymentsModule),
+  { loading: () => <Skeleton className="h-56 w-full rounded-xl" /> },
+);
+
+export const FailureScenarioModule = dynamic(
+  () => import("@/components/stablecoin-detail/failure-scenario/failure-scenario-module").then((mod) => mod.FailureScenarioModule),
+  { loading: () => <Skeleton className="h-80 w-full rounded-xl" /> },
+);
+
+export const FreezeSeizureModule = dynamic(
+  () => import("@/components/stablecoin-detail/freeze-seizure-card").then((mod) => mod.FreezeSeizureModule),
+  { loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
+);
+
+export const MintAuthoritySection = dynamic(
+  () => import("@/components/stablecoin-detail/mint-authority-section").then((mod) => mod.MintAuthoritySection),
+  { loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
+);
+
+export const OracleLiquidationSection = dynamic(
+  () => import("@/components/stablecoin-detail/oracle-liquidation-section").then((mod) => mod.OracleLiquidationSection),
+  { loading: () => <Skeleton className="h-56 w-full rounded-xl" /> },
+);

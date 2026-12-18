@@ -36,6 +36,8 @@ describe("physical-to-USD modelled capacity", () => {
     const clockSec = Date.UTC(2026, 9, 1, 12) / 1000;
     const physicalConfig = structuredClone(getRedemptionBackstopConfig("paxg-paxos")!);
     const terms = physicalConfig.physicalToUsd!;
+    terms.reviewedAt = "2026-09-01";
+    terms.reviewExpiresAt = "2027-01-01";
     terms.fees = { issuerFeeBps: 0, issuerFixedUsd: 0, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: 0, conversionBps: 0 };
     terms.settlementLegs = [{ leg: "issuer-release", maximumBusinessDays: 1 }];
     delete terms.throughput;

@@ -111,7 +111,7 @@ describe("EVM quote-plan executor", () => {
     expect(outcomes).toEqual(["a", "b-refused", "a"]);
     expect(seen).toEqual([
       [hashA, ["0:target", "2:target"]], [hashA, ["0:target"]], [hashA, ["2:target"]],
-      [hashB, ["1:target"]], [hashB, ["1:target"]],
+      [hashB, ["1:target"]],
     ]);
   });
 

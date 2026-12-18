@@ -409,6 +409,14 @@ describe("api key helpers", () => {
     const usageTable = (usage: number) => [{ match: "api_key_monthly_usage", rows: [], first: { request_count: usage } }];
     const usageReads = (db: ReturnType<typeof mockD1>) => db.getHistory().filter((entry) => entry.sql.includes("api_key_monthly_usage"));
 
+    it("isolates pending reads at UTC month rollover", async () => {
+      const feb = Date.UTC(2027, 1, 1) / 1000;
+      const jan = checkApiKeyMonthlyRequestQuota(mockD1(usageTable(500_000)), quotaKey, feb - 1);
+      expect(await checkApiKeyMonthlyRequestQuota(mockD1(usageTable(0)), quotaKey, feb)).toBeNull();
+      expect((await jan)?.status).toBe(429);
+      expect(checkCachedApiKeyMonthlyRequestQuota(quotaKey, feb + 299)).toBeNull();
+    });
+
     it("performs no usage read before the effective date and treats site keys as unlimited", async () => {
       const db = mockD1(usageTable(10_000_000));
       expect(await checkApiKeyMonthlyRequestQuota(db, quotaKey, API_KEY_MONTHLY_QUOTA_EFFECTIVE_SEC - 1)).toBeNull();

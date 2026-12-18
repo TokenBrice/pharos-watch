@@ -117,7 +117,9 @@ export async function runStablecoinsPricingStage(
       },
     },
   });
+  const { rejectedSevereQuotes = [], ...validationStats } = priceValidationStats;
   applyConsensusResults({
+    rejectedSevereQuotes,
     assets: options.assets,
     primaryPriceResults,
     previousTrustedPrices,
@@ -129,6 +131,7 @@ export async function runStablecoinsPricingStage(
     rejectedCgReasons,
   });
   prevalidatePrices({
+    rejectedSevereQuotes,
     assets: options.assets,
     primaryPriceResults,
     previousTrustedPrices,
@@ -233,7 +236,8 @@ export async function runStablecoinsPricingStage(
       ...metadata,
       openDepegContinuity,
       enrichStats: null,
-      priceValidationStats,
+      priceValidationStats: validationStats,
+      rejectedSevereQuotes,
       gtProbe,
     },
     priceCacheEntries,

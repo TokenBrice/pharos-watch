@@ -38,7 +38,6 @@ const VALID_TOKEN_TYPES = new Set<string>(MICA_TOKEN_TYPE_VALUES);
 
 let complianceIndexPromise: Promise<{
   byId: ReadonlyMap<string, RawComplianceRecord>;
-  reviewTimestampsSec: readonly number[];
 }> | null = null;
 
 function parseIsoDateSec(isoDate: string | undefined): number | null {
@@ -49,21 +48,13 @@ function parseIsoDateSec(isoDate: string | undefined): number | null {
 
 export async function loadComplianceIndex(): Promise<{
   byId: ReadonlyMap<string, RawComplianceRecord>;
-  reviewTimestampsSec: readonly number[];
 }> {
   if (!complianceIndexPromise) {
     complianceIndexPromise = import("@shared/data/stablecoins/coins.compliance.generated.json").then((mod) => {
       const records = mod.default as RawComplianceRecord[];
       const byId = new Map<string, RawComplianceRecord>();
-      const reviewTimestampsSec: number[] = [];
-      const regimeReview = parseIsoDateSec(GENIUS_REGIME_STATE.reviewedAt);
-      if (regimeReview != null) reviewTimestampsSec.push(regimeReview);
-      for (const record of records) {
-        byId.set(record.id, record);
-        const reviewedAtSec = parseIsoDateSec(record.genius?.reviewedAt);
-        if (reviewedAtSec != null) reviewTimestampsSec.push(reviewedAtSec);
-      }
-      return { byId, reviewTimestampsSec };
+      for (const record of records) byId.set(record.id, record);
+      return { byId };
     }).catch((error: unknown) => {
       // A failed import must not pin the rejection for the isolate's lifetime.
       complianceIndexPromise = null;
@@ -73,13 +64,17 @@ export async function loadComplianceIndex(): Promise<{
   return complianceIndexPromise;
 }
 
-export function resolveComplianceUpdatedAtSec(reviewTimestampsSec: readonly number[], nowSec: number): number {
-  let latest = 0;
-  for (const ts of reviewTimestampsSec) {
-    if (ts <= nowSec && ts > latest) latest = ts;
+type ReviewClocks = { mica?: { reviewedAt?: string } | null; genius?: { reviewedAt: string } | null };
+
+export function resolveComplianceUpdatedAtSec(rows: readonly (ReviewClocks | undefined)[], nowSec: number): number | null {
+  let latest: number | null = null;
+  for (const row of rows) {
+    for (const date of [row?.mica?.reviewedAt, row?.genius?.reviewedAt]) {
+      const ts = parseIsoDateSec(date);
+      if (ts != null && ts <= nowSec && (latest == null || ts > latest)) latest = ts;
+    }
   }
-  if (latest > 0) return latest;
-  return parseIsoDateSec(GENIUS_REGIME_STATE.reviewedAt) ?? nowSec;
+  return latest;
 }
 
 /** GENIUS effectiveness is the curated release phase (one authority with the compliance page), never wall-clock. */
@@ -106,6 +101,7 @@ function buildRegimesEnvelope() {
 function normalizeMica(mica: MicaProfile | undefined): z.output<typeof ComplianceApiMicaSchema> | null {
   if (!mica) return null;
   return {
+    ...(mica.reviewedAt ? { reviewedAt: mica.reviewedAt } : {}),
     status: mica.status,
     tokenType: mica.tokenType ?? null,
     authorizationType: mica.authorizationType ?? null,
@@ -170,18 +166,32 @@ function buildComplianceRow(
   };
 }
 
-function buildComplianceFreshness(reviewTimestampsSec: readonly number[], nowSec: number) {
-  const updatedAt = resolveComplianceUpdatedAtSec(reviewTimestampsSec, nowSec);
-  const meta = buildFreshnessMeta(updatedAt, COMPLIANCE_REVIEW_BUDGET_SEC, "compliance", {
+function buildComplianceFreshness(rows: readonly ReviewClocks[], nowSec: number) {
+  const updatedAt = resolveComplianceUpdatedAtSec(rows, nowSec);
+  const assessment = {
     assessedAt: nowSec,
     freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
     degradedBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC * 2,
-  });
+  };
+  if (updatedAt == null) {
+    const reason = "missing-review-date";
+    return {
+      meta: { updatedAt: null, ageSeconds: null, status: "unknown" as const, reason, ...assessment },
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Data-Updated-At": "unknown",
+        "X-Data-Freshness": "unknown",
+        "X-Data-Freshness-Reason": reason,
+        "X-Data-Freshness-Budget": String(COMPLIANCE_REVIEW_BUDGET_SEC),
+      },
+    };
+  }
+  const meta = buildFreshnessMeta(updatedAt, COMPLIANCE_REVIEW_BUDGET_SEC, "compliance", assessment);
   const headers = addFreshnessHeaders(
     { "Cache-Control": CACHE_PROFILES.slow },
     updatedAt,
     COMPLIANCE_REVIEW_BUDGET_SEC,
-    { assessedAt: nowSec, freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC },
+    assessment,
   );
   return { meta, headers };
 }
@@ -215,9 +225,8 @@ export async function handleCompliance(url: URL): Promise<Response> {
   }
   const includePreLaunch = rawIncludePreLaunch === "true";
 
-  const { byId, reviewTimestampsSec } = await loadComplianceIndex();
+  const { byId } = await loadComplianceIndex();
   const nowSec = Math.floor(Date.now() / 1000);
-  const { meta, headers } = buildComplianceFreshness(reviewTimestampsSec, nowSec);
 
   const universe: readonly WorkerRuntimeStablecoinMeta[] = includePreLaunch
     ? [...WORKER_ACTIVE_STABLECOINS, ...WORKER_PRE_LAUNCH_STABLECOINS]
@@ -245,6 +254,7 @@ export async function handleCompliance(url: URL): Promise<Response> {
     coins.push(row);
   }
 
+  const { meta, headers } = buildComplianceFreshness(coins, nowSec);
   const body: ComplianceListResponse = {
     schemaVersion: 1,
     regimes: buildRegimesEnvelope(),
@@ -266,14 +276,15 @@ export async function handleComplianceCoin(canonicalId: string): Promise<Respons
   if (!coinMeta) {
     return errorResponse(404, `Unknown stablecoin: ${canonicalId}`);
   }
-  const { byId, reviewTimestampsSec } = await loadComplianceIndex();
+  const { byId } = await loadComplianceIndex();
   const nowSec = Math.floor(Date.now() / 1000);
-  const { meta, headers } = buildComplianceFreshness(reviewTimestampsSec, nowSec);
 
+  const coin = buildComplianceRow(coinMeta, byId.get(canonicalId));
+  const { meta, headers } = buildComplianceFreshness([coin], nowSec);
   const body: ComplianceCoinResponse = {
     schemaVersion: 1,
     regimes: buildRegimesEnvelope(),
-    coin: buildComplianceRow(coinMeta, byId.get(canonicalId)),
+    coin,
     _meta: meta,
   };
   return jsonResponse(body, { headers });

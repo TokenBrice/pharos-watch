@@ -394,11 +394,12 @@ export async function snapshotPublicDataset(
   let stressRows: StressSignalRow[] = [];
   const publishedDews = await loadPublishedStressSignalGeneration(db, nowSec);
   throwIfAborted(signal);
-  if (publishedDews.status === "ok") {
+  if (publishedDews.status === "ok" && publishedDews.exactCoverageVerified) {
     stressRows = publishedDews.rows;
   } else {
-    recordCronFailure("snapshot-public-dataset", publishedDews.reason, { metadata: { stage: "read-dews" } });
-    sectionReadFailures.push({ section: "dews", error: publishedDews.reason.slice(0, 200) });
+    const reason = publishedDews.status === "ok" ? "dews-coverage-unverified" : publishedDews.reason;
+    recordCronFailure("snapshot-public-dataset", reason, { metadata: { stage: "read-dews" } });
+    sectionReadFailures.push({ section: "dews", error: reason.slice(0, 200) });
   }
 
   // --- 5. DEX liquidity (latest per coin) ---
@@ -440,7 +441,7 @@ export async function snapshotPublicDataset(
   // quarter-hourly catch-up can never repair.
   const sectionFindings: SnapshotSectionFinding[] = [];
   const publishedDewsComputedAt = publishedDews.status === "ok" ? publishedDews.computedAt : null;
-  if (publishedDews.status === "ok") {
+  if (publishedDews.status === "ok" && publishedDews.exactCoverageVerified) {
     const dewsAgeSec = nowSec - publishedDews.computedAt;
     if (dewsAgeSec > DEWS_GENERATION_CONSUMER_MAX_AGE_SEC) {
       sectionFindings.push({
