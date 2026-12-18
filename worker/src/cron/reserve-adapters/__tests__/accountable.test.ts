@@ -9,6 +9,7 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
+import itry from "@shared/data/stablecoins/coins/itry-brix.json";
 import apxusd from "@shared/data/stablecoins/coins/apxusd-apyx.json";
 import usdu from "@shared/data/stablecoins/coins/usdu-unitas.json";
 import xgld from "@shared/data/stablecoins/coins/xgld-unitas.json";
@@ -102,7 +103,47 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function brixBook(ts = 1797615960337, nav_time = "2026-12-18T07:30:00Z") {
+  const reserves = {
+    interval: "live", currency: "TRY", verifiability: "100",
+    total_reserves: { value: 99163000.87, fx: 0.01945059 }, total_supply: { value: 99160135.41, fx: 1 },
+    tokens_split: { iTry: 99160135.4078969 },
+    reserves_split: [bucket("Regulated Investment Bank", 99160134.12), bucket("Ethereum", 2866.75)],
+  };
+  return { reserves, ts, nav_time, collateralization: 1.000029, dlf_nav_check: { complete: true, date: nav_time.slice(0, 10) } };
+}
+
 describe("adaptAccountableDashboard", () => {
+  it("keeps Brix custody values in TRY and ages the book from its older NAV", async () => {
+    const cfg = itry.liveReservesConfig as LiveReservesConfig;
+    const data = brixBook();
+    const { reserves } = data;
+    const result = await runAccountablePayload(cfg, data);
+    expectMapped(result, "reserves_split", 2, 2);
+    expectNoAssetLinks(result);
+    expect(result.slices.every((row) => row.name.includes("custody location"))).toBe(true);
+    expect(result.metadata).toMatchObject({
+      totalReserveQuantity: 99163000.87, supplyTokens: 99160135.41, collateralizationRatio: 99163000.87 / 99160135.41,
+      nativeQuantityBasis: { reserveUnit: { unit: "TRY" }, supplyToken: "iTRY", nominalValuePerToken: 1 },
+      sourceTimestamp: 1797579000, newestSourceTimestamp: 1797615960,
+    });
+    expect(JSON.stringify(result.metadata)).not.toMatch(/usd/i);
+    expect(hasAccountableBookEvidence(result.metadata!, false, 1797616223)).toBe(true);
+    const validate = (now: number) => validateAdapterOutput(result, {
+      adapter: getReserveAdapter("accountable")!, maxSourceAgeSec: cfg.scoring?.maxSourceAgeSec, now,
+    });
+    const limit = 1797579000 + DASHBOARD_SOURCE_MAX_AGE_SEC;
+    expect(validate(limit).warnings).toEqual([]);
+    hasWarning(validate(limit + 1), "stale-source-data", "degraded");
+    await expect(runAccountablePayload(config, data)).rejects.toThrow(/currency/);
+    await expect(runAccountablePayload(cfg, { ...data, ts: data.ts + 86400000, nav_time: undefined })).rejects.toThrow(/iTRY/);
+    for (const change of [{ currency: undefined }, { currency: "USD" }, { total_supply: { value: 1 } },
+      { total_supply: { ...reserves.total_supply, currency: "USD" } }, { verifiability: "99" }, { interval: "daily" },
+      { reserves_split: reserves.reserves_split.slice(0, 1) }]) {
+      await expect(runAccountablePayload(cfg, { ...data, reserves: { ...reserves, ...change } })).rejects.toThrow(/iTRY|currency/);
+    }
+  });
+
   it("requires a reconciled book despite reported 1x coverage and retains the original split on failure", async () => {
     const { db, sync, patch } = openAccountableStore();
     const now = 1_787_848_065;
@@ -122,6 +163,9 @@ describe("adaptAccountableDashboard", () => {
       expect((await sync(id, complete)).status, id).toBe("synced");
     }
     expect((await sync(apxusd.id, { ...makeApyxGuardPayload().data, ts: now })).status).toBe("synced");
+    const brix = brixBook(now, new Date(now * 1000).toISOString());
+    expect((await sync(itry.id, brix)).status).toBe("synced");
+    expect((await sync(itry.id, { ...brix, collateralization: 2 })).status).toBe("failed");
     expect(await ids()).toEqual(feeds);
 
     clock.mockReturnValue((now + 1) * 1000);
