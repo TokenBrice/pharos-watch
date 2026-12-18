@@ -648,6 +648,13 @@ describe("adaptZephyrScanner", () => {
   const yieldReserve = { zsd_yield_reserve: 200, zys_circ: 100 };
   const yieldPrice = 2_000_000_000_000;
 
+  it.each(["1", " TRUE "])("rejects x-stale %s before dating the snapshot", async (value) => {
+    const url = zsd.liveReservesConfig.inputs.primary.url;
+    await expect(runAdapter("zephyr-scanner", zsd.id, {
+      network: { json: { [url]: { json: ZEPHYR_CAPTURE, headers: { "x-stale": value } } } },
+    })).rejects.toThrow("x-stale");
+  });
+
   it("bounds reserve freshness by the used price, not a newer capture", () => {
     const result = adaptZephyrScanner({ results: [{
       ...snapshot,

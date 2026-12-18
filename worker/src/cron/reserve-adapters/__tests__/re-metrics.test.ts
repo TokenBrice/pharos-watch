@@ -1021,6 +1021,14 @@ describe("adaptSgForgeCoinvertible", () => {
     expect(() => adaptSgForgeCoinvertible(malformedAmountHtml, "eur")).toThrow("parse-failed");
   });
 
+  it("requires complete localized SG Forge amounts", () => {
+    const parse = (amount: string) => adaptSgForgeCoinvertible(
+      SGFORGE_SAMPLE_HTML.replace(/173 644 800,93\s+\u20ac/, amount), "eur",
+    ).metadata?.cashAmount;
+    for (const amount of ["1 234,56 EUR", "1,234.56"]) expect(parse(amount)).toBe(1234.56);
+    for (const amount of ["100bad\u20ac", "100\u20acbad", "1,2,3"]) expect(() => parse(amount)).toThrow("parse-failed");
+  });
+
   it("degrades when cash coverage falls below circulation", () => {
     const undercoveredHtml = SGFORGE_SAMPLE_HTML.replace(/173 644 800,93\s+€/, "138 000 000,00 €");
     const result = adaptSgForgeCoinvertible(undercoveredHtml, "eur");

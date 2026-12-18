@@ -781,13 +781,13 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
     const second = await runSyrupWith({ source: "morpho-vault-v1", chainId: 1 }, { requestCache, db });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
-    expect(nonInfoWarnings(second.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v1-rate-limited", effect: "degraded" })]);
+    expect(nonInfoWarnings(second.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v1-cooldown-skipped", effect: "degraded" })]);
     expect(second.metadata).not.toHaveProperty("redemptionCapacityRaw");
 
     // Distinct requestCache simulating scheduled continuation still respects the shared Retry-After D1 cooldown.
     const resumed = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: new Map(), db, nowSec: saved.recordedAtSec + 1800 });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
-    expect(nonInfoWarnings(resumed.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-rate-limited", effect: "degraded" })]);
+    expect(nonInfoWarnings(resumed.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-cooldown-skipped", effect: "degraded" })]);
 
     // Upstream directory outage is negatively cached, while a local attempt deadline never poisons peers.
     const errCache = new Map<string, Promise<unknown>>();
@@ -1425,6 +1425,10 @@ describe("sUSDx registered active-share USDx reader", () => {
 
   it("withholds the snapshot for an asset identity mismatch", async () => {
     await expect(run({ [`${VAULT}:0x38d52e0f`]: "0x1111111111111111111111111111111111111111" })).rejects.toThrow();
+  });
+
+  it.each(["0x01e1d114", "0x18160ddd", CONVERT_SUPPLY])("rejects oversized ABI results for %s", async (key) => {
+    await expect(run({ [VAULT + ":" + key]: TOTAL_ASSETS + "00" })).rejects.toThrow("malformed uint256");
   });
 
   it("withholds unreadable active-share assets instead of importing the full cash balance", async () => {

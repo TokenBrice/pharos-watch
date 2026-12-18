@@ -6,12 +6,14 @@ import type { AdapterContext, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
   decimalFromDigitString,
-  fetchJsonAdapterInput,
+  requireJsonInputFromConfig,
   freshnessMetadataFromTimestamp,
   parseFiniteNumber,
   parsePositiveNumericLike,
   summarizeSourceTimestampsRequiringCoverage,
 } from "./helpers";
+import { parseJson } from "../../lib/json-parse";
+import { fetchTextResponseWithRetry } from "./request";
 
 const ZEPHYR_ATOM_DECIMALS = 12;
 const ZEPHYR_PRICE_DECIMALS = 12;
@@ -412,9 +414,16 @@ export async function fetchZephyrScannerReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const parsed = ZephyrSnapshotPayloadSchema.safeParse(
-    await fetchJsonAdapterInput<unknown>(config, "zephyr-scanner", signal, 12_000, ctx),
-  );
+  // Cache headers with the body so ZSD and ZYS share the same stale verdict.
+  const { url } = requireJsonInputFromConfig(config, "zephyr-scanner");
+  const { body, headers } = await fetchTextResponseWithRetry(url, signal, 12_000, ctx, {
+    headers: { Accept: "application/json" },
+  });
+  const stale = headers.get("x-stale")?.trim().toLowerCase();
+  if (stale === "1" || stale === "true") throw new Error("zephyr-scanner upstream reported x-stale");
+  const payload = parseJson(body);
+  if (!payload.ok) throw new Error("zephyr-scanner JSON parse failed");
+  const parsed = ZephyrSnapshotPayloadSchema.safeParse(payload.value);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new Error(`zephyr-scanner payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
