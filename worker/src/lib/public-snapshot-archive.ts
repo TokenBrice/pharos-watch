@@ -195,9 +195,9 @@ export async function readPublicSnapshotArchiveObject(
     }
     let compressed: Uint8Array | null = null;
     try {
-      if (object.body) {
+      if (bodyRef.stream) {
         compressed = await readBoundedStream(
-          object.body,
+          bodyRef.stream,
           PUBLIC_SNAPSHOT_ARCHIVE_MAX_COMPRESSED_BYTES,
           isAborted,
           activeReader,

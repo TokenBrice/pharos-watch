@@ -1,5 +1,6 @@
 import { bytesToBase64 } from "./base64";
 import { API_ORIGIN } from "./runtime-origins";
+import { isRecord } from "./type-guards";
 
 const CSP_NONCE_BYTES = 16;
 
@@ -76,19 +77,30 @@ export async function htmlDigest(html: string): Promise<string> {
 // so duplicate digest keys cannot silently override an earlier offset list.
 export function parseCspInventory(source: string): CspInventory {
   if (source.length > CSP_INVENTORY_MAX_BYTES || !source.startsWith("{")) throw new Error("Invalid CSP inventory");
-  const data = JSON.parse(source);
-  if (JSON.stringify(data) !== source || !Object.keys(data).length) {
+  const data: unknown = JSON.parse(source);
+  if (!isRecord(data) || JSON.stringify(data) !== source) {
     throw new Error("Invalid CSP inventory");
   }
-  for (const [digest, offsets] of Object.entries(data)) {
-    if (!/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/.test(digest) || !Array.isArray(offsets)) {
+  const entries = Object.entries(data);
+  if (!entries.length) {
+    throw new Error("Invalid CSP inventory");
+  }
+  const inventory: Record<string, readonly number[]> = {};
+  for (const [digest, rawOffsets] of entries) {
+    if (!/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/.test(digest) || !Array.isArray(rawOffsets)) {
       throw new Error("Invalid CSP inventory entry");
     }
-    if (!offsets.every((pos, i) => Number.isSafeInteger(pos) && pos >= 7 && (i === 0 || pos > offsets[i - 1] + 7))) {
-      throw new Error("Invalid script offsets");
+    const offsets: number[] = [];
+    for (let i = 0; i < rawOffsets.length; i++) {
+      const pos: unknown = rawOffsets[i];
+      if (typeof pos !== "number" || !Number.isSafeInteger(pos) || pos < 7 || (i > 0 && pos <= offsets[i - 1]! + 7)) {
+        throw new Error("Invalid script offsets");
+      }
+      offsets.push(pos);
     }
+    inventory[digest] = offsets;
   }
-  return data;
+  return inventory;
 }
 
 export function isScriptInsertionPoint(html: string, pos: number): boolean {
