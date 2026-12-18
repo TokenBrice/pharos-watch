@@ -3,6 +3,7 @@ import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { FetchRequestNotStartedError, sleepWithSignal, throwIfAborted } from "./abort";
 import {
   cancelResponseBodyQuietly,
+  isResponseBodyTooLargeError,
   readResponseBytesWithinLimitWithSignal,
   readResponseJsonWithinLimitWithSignal,
   readResponseTextWithinLimitWithSignal,
@@ -353,6 +354,10 @@ async function fetchWithRetryInternal<TResult>(
         throw err instanceof Error ? err : new Error(String(err));
       }
       logWorkerEvent({ scope: "lib", level: "warn", event: "fetch_retry_attempt_failed", message: "Fetch attempt failed", error: err, metadata: { url: logUrl, attempt: i + 1, maxAttempts: maxRetries + 1, ...fetchErrorMetadata(err) } });
+      if (isResponseBodyTooLargeError(err)) {
+        if (options?.throwOnFinalNetworkError) throw err;
+        return null;
+      }
       if (
         options?.throwOnFinalNetworkError
         && (i >= maxRetries || (responseReceived && options.retryMode === "network-only"))
