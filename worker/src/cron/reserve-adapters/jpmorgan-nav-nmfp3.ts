@@ -258,9 +258,11 @@ export async function fetchJltxxPortfolio(
       }
       throw error;
     }
-    const header = raw.slice(0, 8192).replace(/<!--[\s\S]*?-->/g, "");
-    const hints = [...header.matchAll(/<seriesId>(S\d{9})<\/seriesId>/g), ...header.matchAll(/<[A-Za-z0-9_.-]+:seriesId>(S\d{9})<\/[A-Za-z0-9_.-]+:seriesId>/g)];
-    if (hints.length > 0 && !hints.some((h) => h[1] === SERIES)) continue;
+    const header = raw.slice(0, 8192);
+    if (!header.includes("<!")) {
+      const hints = [...header.matchAll(/<seriesId>(S\d{9})<\/seriesId>/g), ...header.matchAll(/<[A-Za-z0-9_.-]+:seriesId>(S\d{9})<\/[A-Za-z0-9_.-]+:seriesId>/g)];
+      if (hints.length > 0 && !hints.some((h) => h[1] === SERIES)) continue;
+    }
     if (filing.form === "N-MFP3" && unreadableAmendmentDates.has(filing.reportDate)) {
       throw new PortfolioError("sec-read");
     }
