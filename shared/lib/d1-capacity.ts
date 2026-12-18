@@ -260,7 +260,10 @@ export function assessD1Capacity(
   const growthWindows = GROWTH_WINDOWS.map((definition) => (
     assessGrowthWindow(normalized, current.observedAt, definition)
   ));
-  const conservativeWindow = growthWindows.find((window) => window.valid) ?? null;
+  const conservativeWindow = growthWindows.reduce<D1CapacityGrowthWindow | null>((best, window) => {
+    if (!window.valid || window.growthBytesPerDay == null) return best;
+    return window.growthBytesPerDay > (best?.growthBytesPerDay ?? -Infinity) ? window : best;
+  }, null);
   const rawGrowth = conservativeWindow?.growthBytesPerDay ?? null;
   const forecastBasis = rawGrowth == null
     ? "insufficient-history"
