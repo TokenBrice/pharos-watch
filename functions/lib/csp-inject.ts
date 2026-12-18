@@ -1,9 +1,10 @@
-/**
- * Shared HTML CSP injection for Cloudflare Pages Function handlers.
- * Used by both the site middleware and the ops asset host gate so the
- * nonce-rewrite + cache/encoding header sequence stays in one place.
- */
+import { bufferReadableStream } from "@shared/lib/bounded-stream";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
+  CSP_INVENTORY_FILE,
+  CSP_INVENTORY_MAX_BYTES,
+  type CspInventory,
+  parseCspInventory,
   addNonceToInlineScripts,
   buildContentSecurityPolicy,
   createCspNonce,
@@ -12,7 +13,33 @@ import { cloneResponse } from "@shared/lib/http-response";
 import { NOINDEX_HEADER_VALUE } from "./noindex";
 import { isHtmlResponse } from "./proxy-utils";
 
+type Assets = { fetch: typeof fetch };
+
+// Cache only validated data, never a request-owned stream or pending fetch.
+const inventories = new WeakMap<Assets, CspInventory>();
+
+async function loadInventory(assets?: Assets): Promise<CspInventory | undefined> {
+  if (!assets) return;
+  const cached = inventories.get(assets);
+  if (cached) return cached;
+  try {
+    const response = await assets.fetch(new Request(new URL(`/${CSP_INVENTORY_FILE}`, SITE_ORIGIN)));
+    if (response.status !== 200 || !response.body) {
+      await response.body?.cancel();
+      return;
+    }
+    const { bytes } = await bufferReadableStream(response.body, { maxBytes: CSP_INVENTORY_MAX_BYTES });
+    const inventory = parseCspInventory(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    inventories.set(assets, inventory);
+    return inventory;
+  } catch {
+    // An unavailable or invalid deployment asset must never authorize scripts.
+    return;
+  }
+}
+
 export interface InjectHtmlCspOptions {
+  assets?: Assets;
   method: string;
   cspOptions?: { telegramMiniApp?: boolean; operatorHost?: boolean };
   /** Apply handler-specific header mutations (e.g. Vary) before the body is rewritten. */
@@ -29,35 +56,25 @@ export async function injectHtmlCsp(response: Response, options: InjectHtmlCspOp
   if (!isHtmlResponse(response) || response.status === 304) return response;
 
   const nonce = createCspNonce();
-  const mutateHeaders = (headers: Headers): void => {
-    headers.set("Content-Security-Policy", buildContentSecurityPolicy(nonce, options.cspOptions));
-    headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-    headers.set("CDN-Cache-Control", "no-store");
-    headers.delete("Content-Length");
-    if (options.cspOptions?.telegramMiniApp) {
-      headers.delete("X-Frame-Options");
-      headers.set("X-Robots-Tag", NOINDEX_HEADER_VALUE);
-    }
-    options.mutateHeaders?.(headers);
-  };
+  const head = options.method === "HEAD";
+  const original = head ? null : await response.text();
+  const html = original === null ? null : await addNonceToInlineScripts(original, nonce, await loadInventory(options.assets));
+  const policy = buildContentSecurityPolicy(head || html !== original ? nonce : undefined, options.cspOptions);
 
-  if (options.method === "HEAD") {
-    return cloneResponse(response, {
-      method: options.method,
-      mutateHeaders,
-    });
-  }
-
-  const html = addNonceToInlineScripts(await response.text(), nonce);
-
-  // `response.text()` yields the decoded body, so any inherited upstream
-  // Content-Encoding is now stale. Return decoded HTML and let Cloudflare's edge
-  // compression handle the final transport encoding for Pages Functions.
   return cloneResponse(response, {
     body: html,
-    mutateHeaders: (headers) => {
-      mutateHeaders(headers);
-      headers.delete("Content-Encoding");
+    mutateHeaders(headers) {
+      headers.set("Content-Security-Policy", policy);
+      headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+      headers.set("CDN-Cache-Control", "no-store");
+      headers.delete("Content-Length");
+      // response.text() is decoded. Let the edge negotiate compression again.
+      if (!head) headers.delete("Content-Encoding");
+      if (options.cspOptions?.telegramMiniApp) {
+        headers.delete("X-Frame-Options");
+        headers.set("X-Robots-Tag", NOINDEX_HEADER_VALUE);
+      }
+      options.mutateHeaders?.(headers);
     },
   });
 }

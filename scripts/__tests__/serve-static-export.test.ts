@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { inlineScriptOffsets, markExportScripts } from "../maintenance/mark-export-scripts";
 import { createStaticExportServer } from "../maintenance/serve-static-export";
 
 const roots: string[] = [];
@@ -87,10 +88,22 @@ describe("serve-static-export", () => {
     expect(response.headers.get("Location")).toBe(location);
   });
 
+  it("excludes inert scripts and rejects ambiguous markup", () => {
+    const script = "<script></script>";
+    for (const tag of ["template", "textarea", "noscript"]) {
+      expect(inlineScriptOffsets(`<${tag}>${script}</${tag}>`)).toEqual([]);
+    }
+    expect(inlineScriptOffsets(`<!--${script}--><script SRC = 'x'></script>`)).toEqual([]);
+    for (const html of ["<script>", "<script NONCE></script>", "<script src=a src=b></script>"]) {
+      expect(() => inlineScriptOffsets(html)).toThrow();
+    }
+  });
+
   it("serves Mini App HTML with Telegram-specific CSP", async () => {
     const root = await makeRoot();
     await mkdir(path.join(root, "pharoswatchbot", "app"), { recursive: true });
-    await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html><script>1</script></html>");
+    await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html>🌊é<script>1</script></html>");
+    await markExportScripts(root);
 
     const baseUrl = await startExport(root);
 
@@ -101,15 +114,13 @@ describe("serve-static-export", () => {
     expect(csp).toContain("https://telegram.org");
     expect(csp).toContain("frame-ancestors https://telegram.org https://*.telegram.org");
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-    const nonce = (await response.text()).match(/<script nonce="([^"]+)">1<\/script>/)?.[1];
-    expect(nonce).toBeTruthy();
-    expect(directive(csp, "script-src").split(/\s+/)).toContain(`'nonce-${nonce}'`);
-    const second = await fetch(`${baseUrl}/pharoswatchbot/app/`);
-    const secondNonce = (await second.text()).match(/<script nonce="([^"]+)">1<\/script>/)?.[1];
-    expect(secondNonce).toBeTruthy();
-    expect(secondNonce).not.toBe(nonce);
-    expect(directive(second.headers.get("Content-Security-Policy") ?? "", "script-src").split(/\s+/))
-      .toContain(`'nonce-${secondNonce}'`);
+    async function readNonce(res: Response) {
+      const nonce = (await res.text()).match(/🌊é<script nonce="([^"]+)">1<\/script>/)?.[1];
+      expect(nonce).toBeTruthy();
+      expect(directive(res.headers.get("Content-Security-Policy") ?? "", "script-src").split(" ")).toContain(`'nonce-${nonce}'`);
+      return nonce;
+    }
+    expect(await readNonce(response)).not.toBe(await readNonce(await fetch(response.url)));
   });
 
   it("allows analytics image beacons in local static-export CSP", async () => {
@@ -123,6 +134,7 @@ describe("serve-static-export", () => {
     const imgSrc = directive(csp, "img-src");
 
     expect(response.status).toBe(200);
+    expect(await response.text()).not.toContain("nonce=");
     expect(imgSrc).toContain("https://www.googletagmanager.com");
     expect(imgSrc).toContain("https://*.googletagmanager.com");
   });

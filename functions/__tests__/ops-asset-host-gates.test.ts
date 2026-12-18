@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { htmlDigest } from "@shared/lib/site-csp";
+import { onRequest } from "../_middleware";
 import { onRequest as serveAdmin } from "../admin/[[path]].ts";
 import { onRequest as serveAdminApi } from "../admin-api/[[path]].ts";
 
@@ -40,28 +42,17 @@ describe("ops asset host gates", () => {
 
     it(`${surface.label} nonce-authorizes inline HTML and strips stale body headers`, async () => {
       const html = `<html><body><script>${surface.marker}</script></body></html>`;
-      const assetsFetch = vi.fn(async () =>
-        new Response(html, {
-          status: 200,
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Content-Length": String(html.length),
-            "Content-Encoding": "gzip",
-          },
-        }),
-      );
-      const response = await surface.onRequest({
-        request: new Request(`https://ops.pharos.watch${surface.path}`),
-        env: {
-          ASSETS: { fetch: assetsFetch as typeof fetch },
-          OPS_UI_ORIGIN: "https://ops.pharos.watch",
-        },
-      });
-
-      const scriptSrc = (response.headers.get("Content-Security-Policy") ?? "")
-        .split(";")
-        .map((directive) => directive.trim())
-        .find((directive) => directive.startsWith("script-src")) ?? "";
+      const request = new Request(`https://ops.pharos.watch${surface.path}`);
+      const headers = { "Content-Type": "text/html", "Content-Length": String(html.length), "Content-Encoding": "gzip" };
+      const manifest = JSON.stringify({ [await htmlDigest(html)]: [19] });
+      const assetsFetch = vi.fn(async (input: Request) => input.url === request.url
+        ? new Response(html, { headers }) : new Response(manifest));
+      const env = { ASSETS: { fetch: assetsFetch as typeof fetch } };
+      const next = () => surface.onRequest({ request, env });
+      const response = await onRequest({ request, env, next });
+      const scriptSrc = response.headers.get("Content-Security-Policy") ?? "";
+      expect(scriptSrc).not.toContain("google");
+      expect(assetsFetch).toHaveBeenCalledTimes(2);
       expect(scriptSrc).toContain("script-src 'self' 'nonce-");
       expect(scriptSrc).toContain("https://challenges.cloudflare.com");
       expect(response.headers.get("Content-Security-Policy")).toContain("frame-src https://challenges.cloudflare.com;");
