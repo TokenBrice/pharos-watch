@@ -19,6 +19,9 @@ export function buildRouteContext<const Deps extends readonly EndpointDependency
     execCtx: config.execCtx,
     request: config.request,
     trustedAdmin: config.trustedAdmin,
+    ...(config.env.PUBLIC_SNAPSHOT_ARCHIVE
+      ? { publicSnapshotArchiveBucket: config.env.PUBLIC_SNAPSHOT_ARCHIVE }
+      : {}),
     ...(config.requestLane !== undefined ? { requestLane: config.requestLane } : {}),
     ...(config.apiKey !== undefined ? { apiKey: config.apiKey } : {}),
   };

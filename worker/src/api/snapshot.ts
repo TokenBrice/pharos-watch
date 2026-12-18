@@ -1,4 +1,14 @@
-import { logWorkerEventArgs } from "../lib/structured-log";
+import { logWorkerEvent, logWorkerEventArgs } from "../lib/structured-log";
+import {
+  PUBLIC_SNAPSHOT_ARCHIVE_MAX_INFLATED_BYTES,
+  isValidPublicSnapshotArchiveRow,
+} from "@shared/lib/public-snapshot-archive";
+import {
+  inflateGzipBounded,
+  readPublicSnapshotArchiveObject,
+  type PublicSnapshotArchiveRow,
+} from "../lib/public-snapshot-archive";
+import { sha256Hex } from "../lib/hash";
 /**
  * Public snapshot API handlers (ideas 12.6 + 11.14).
  *
@@ -56,6 +66,22 @@ interface PublicSnapshotRow {
   byte_size: number;
   created_at: number;
 }
+
+interface PublicSnapshotStoredRow extends PublicSnapshotRow {
+  source?: "inline" | "archive";
+  snapshot_date?: string;
+  compressed_sha256?: string | null;
+  compressed_byte_size?: number | null;
+  object_key?: string | null;
+  manifest_sha256?: string | null;
+}
+
+type LoadedSnapshot = {
+  row: PublicSnapshotStoredRow;
+  payload: string;
+  envelope: PublicSnapshotEnvelope;
+  identity: SafetyScorePublicationIdentity | null;
+};
 
 function toUint8Array(value: ArrayBuffer | Uint8Array | number[] | unknown): Uint8Array | null {
   if (value instanceof Uint8Array) return value;
@@ -431,42 +457,138 @@ function validateStoredSafetyPublication(
   return { kind: "identified", identity: envelopeIdentity };
 }
 
-async function parseStoredSnapshot(
+type ParsedSnapshotPayload =
+  | { ok: true; payload: string; envelope: PublicSnapshotEnvelope; identity: SafetyScorePublicationIdentity | null }
+  | { ok: false; kind: "payload" | "safety"; reason: string };
+
+function parseSnapshotPayload(
   row: PublicSnapshotRow,
+  payload: string,
   date: string,
-): Promise<{ payload: string; envelope: PublicSnapshotEnvelope; identity: SafetyScorePublicationIdentity | null } | Response> {
-  let payload: string;
+): ParsedSnapshotPayload {
   let envelope: PublicSnapshotEnvelope;
   try {
-    payload = await gunzipToString(toUint8Array(row.payload_gz)!);
     const parsed = tryParseJson(payload, { onFailure: () => undefined });
     envelope = PublicSnapshotEnvelopeSchema.parse(parsed);
-  } catch (err) {
-    logWorkerEventArgs("api", "error", `[snapshot] decompress/parse failed for ${date}:`, err);
-    return errorResponse(500, "Snapshot payload corrupted");
+  } catch {
+    return { ok: false, kind: "payload", reason: "snapshot-envelope-invalid" };
   }
 
   const safetyValidation = validateStoredSafetyPublication(row, envelope, date);
   if (safetyValidation.kind === "error") {
-    logWorkerEventArgs("api", "error", `[snapshot] safety identity validation failed for ${date}: ${safetyValidation.reason}`);
-    return errorResponse(500, "Snapshot safety identity corrupted");
+    return { ok: false, kind: "safety", reason: safetyValidation.reason };
   }
-  return { payload, envelope, identity: safetyValidation.identity };
+  return { ok: true, payload, envelope, identity: safetyValidation.identity };
 }
 
-async function loadSnapshotRow(db: D1Database, date: string): Promise<PublicSnapshotRow | null> {
+function isArchiveSnapshotRow(row: PublicSnapshotStoredRow): row is PublicSnapshotArchiveRow & PublicSnapshotStoredRow {
+  return row.source === "archive" || (row.source == null && typeof row.object_key === "string");
+}
+
+function snapshotArchiveUnavailableResponse(reason: string): Response {
+  return jsonResponse(
+    { error: "Snapshot archive unavailable", reason },
+    { status: 503, noStore: true, headers: { "X-Snapshot-Archive-Reason": reason } },
+  );
+}
+
+async function loadSnapshotRow(db: D1Database, date: string): Promise<PublicSnapshotStoredRow | null> {
   return db
     .prepare(
-      "SELECT payload_gz, methodology_versions, content_hash, byte_size, created_at FROM public_snapshots WHERE snapshot_date = ?",
+      `SELECT /* pharos:snapshot:read-row */
+              source, snapshot_date, payload_gz, methodology_versions, content_hash, byte_size, created_at,
+              compressed_sha256, compressed_byte_size, object_key, manifest_sha256
+         FROM (
+           SELECT 'inline' AS source, 1 AS source_priority,
+                  snapshot_date, payload_gz, methodology_versions, content_hash, byte_size, created_at,
+                  NULL AS compressed_sha256, NULL AS compressed_byte_size, NULL AS object_key,
+                  NULL AS manifest_sha256
+             FROM public_snapshots
+            WHERE snapshot_date = ?
+           UNION ALL
+           SELECT 'archive' AS source, 0 AS source_priority,
+                  snapshot_date, NULL AS payload_gz, methodology_versions, content_hash, byte_size, created_at,
+                  compressed_sha256, compressed_byte_size, object_key, manifest_sha256
+             FROM public_snapshot_archive
+            WHERE snapshot_date = ?
+         )
+        ORDER BY source_priority
+        LIMIT 1`,
     )
-    .bind(date)
-    .first<PublicSnapshotRow>();
+    .bind(date, date)
+    .first<PublicSnapshotStoredRow>();
 }
 
-async function loadSnapshotBytes(
+async function loadInlineSnapshotRow(db: D1Database, date: string): Promise<PublicSnapshotStoredRow | null> {
+  return db
+    .prepare(
+      `SELECT /* pharos:snapshot:read-inline-fallback */
+              'inline' AS source, snapshot_date, payload_gz, methodology_versions, content_hash, byte_size, created_at
+         FROM public_snapshots
+        WHERE snapshot_date = ?`,
+    )
+    .bind(date)
+    .first<PublicSnapshotStoredRow>();
+}
+
+async function verifyInlineFallback(
+  archiveRow: PublicSnapshotArchiveRow & PublicSnapshotStoredRow,
+  inlineRow: PublicSnapshotStoredRow,
+  date: string,
+): Promise<LoadedSnapshot | null> {
+  if (
+    inlineRow.snapshot_date !== date
+    || archiveRow.snapshot_date !== date
+    || inlineRow.methodology_versions !== archiveRow.methodology_versions
+    || inlineRow.content_hash !== archiveRow.content_hash
+    || inlineRow.byte_size !== archiveRow.byte_size
+    || inlineRow.created_at !== archiveRow.created_at
+  ) {
+    return null;
+  }
+  const bytes = toUint8Array(inlineRow.payload_gz);
+  if (!bytes) return null;
+  const inflated = await inflateGzipBounded(bytes, PUBLIC_SNAPSHOT_ARCHIVE_MAX_INFLATED_BYTES);
+  if (!inflated || inflated.byteLength !== inlineRow.byte_size) return null;
+  if (await sha256Hex(inflated) !== inlineRow.content_hash) return null;
+  const parsed = parseSnapshotPayload(inlineRow, new TextDecoder().decode(inflated), date);
+  if (!parsed.ok) return null;
+  return { row: inlineRow, ...parsed };
+}
+
+async function loadInlineSnapshotData(
+  row: PublicSnapshotStoredRow,
+  date: string,
+): Promise<LoadedSnapshot | Response> {
+  const bytes = toUint8Array(row.payload_gz);
+  if (!bytes) {
+    return errorResponse(500, "Snapshot payload unreadable");
+  }
+  let payload: string;
+  try {
+    payload = await gunzipToString(bytes);
+  } catch (err) {
+    logWorkerEventArgs("api", "error", `[snapshot] decompress/parse failed for ${date}:`, err);
+    return errorResponse(500, "Snapshot payload corrupted");
+  }
+  const parsed = parseSnapshotPayload(row, payload, date);
+  if (!parsed.ok) {
+    if (parsed.kind === "payload") {
+      logWorkerEventArgs("api", "error", `[snapshot] decompress/parse failed for ${date}: ${parsed.reason}`);
+      return errorResponse(500, "Snapshot payload corrupted");
+    }
+    logWorkerEventArgs("api", "error", `[snapshot] safety identity validation failed for ${date}: ${parsed.reason}`);
+    return errorResponse(500, "Snapshot safety identity corrupted");
+  }
+  return { row, ...parsed };
+}
+
+async function loadSnapshotData(
   db: D1Database,
   date: string,
-): Promise<{ row: PublicSnapshotRow; bytes: Uint8Array } | Response> {
+  archiveBucket?: R2Bucket,
+  signal?: AbortSignal,
+): Promise<LoadedSnapshot | Response> {
   if (!SNAPSHOT_DATE_PATTERN.test(date)) {
     return errorResponse(400, "Invalid snapshot date — expected YYYY-MM-DD");
   }
@@ -476,12 +598,60 @@ async function loadSnapshotBytes(
     return errorResponse(404, "No snapshot for this date");
   }
 
-  const bytes = toUint8Array(row.payload_gz);
-  if (!bytes) {
-    return errorResponse(500, "Snapshot payload unreadable");
+  if (!isArchiveSnapshotRow(row)) {
+    return loadInlineSnapshotData(row, date);
   }
 
-  return { row, bytes };
+  const archiveRow = row as PublicSnapshotArchiveRow & PublicSnapshotStoredRow;
+  let failureReason: "snapshot-archive-missing" | "snapshot-archive-timeout" | "snapshot-archive-integrity";
+  if (!archiveBucket) {
+    failureReason = "snapshot-archive-missing";
+  } else if (!isValidPublicSnapshotArchiveRow(archiveRow)) {
+    failureReason = "snapshot-archive-integrity";
+  } else {
+    const result = await readPublicSnapshotArchiveObject(archiveBucket, archiveRow, signal);
+    if (result.ok) {
+      const parsed = parseSnapshotPayload(
+        row,
+        new TextDecoder().decode(result.inflated),
+        date,
+      );
+      if (parsed.ok) {
+        return { row, ...parsed };
+      }
+      failureReason = "snapshot-archive-integrity";
+    } else {
+      failureReason = result.reason;
+    }
+  }
+
+  // Overlap soak: fall back only to an inline row that independently verifies
+  // against the same immutable metadata and content hash.
+  const inlineRow = await loadInlineSnapshotRow(db, date);
+  if (inlineRow) {
+    const fallback = await verifyInlineFallback(archiveRow, inlineRow, date);
+    if (fallback) {
+      logWorkerEvent({
+        scope: "api",
+        level: "warn",
+        event: "public_snapshot_archive_fallback",
+        route: "snapshots",
+        message: "Public snapshot archive read failed; serving verified inline copy",
+        metadata: { snapshotDate: date, reason: failureReason, fallback: "inline" },
+      });
+      return fallback;
+    }
+  }
+
+  logWorkerEvent({
+    scope: "api",
+    level: "error",
+    event: "public_snapshot_archive_unavailable",
+    route: "snapshots",
+    message: "Public snapshot archive and verified inline copy unavailable",
+    metadata: { snapshotDate: date, reason: failureReason, inlinePresent: inlineRow != null },
+  });
+  return snapshotArchiveUnavailableResponse(failureReason);
 }
 
 export const handleSnapshotsIndex = async (
@@ -500,10 +670,46 @@ export const handleSnapshotsIndex = async (
 
   const statement = cursor == null
     ? db.prepare(
-        "SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at FROM public_snapshots ORDER BY snapshot_date DESC LIMIT ?",
+        `WITH bounds(page_limit) AS (SELECT ?)
+         SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+           FROM (
+             SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+               FROM public_snapshots
+              ORDER BY snapshot_date DESC
+              LIMIT (SELECT page_limit FROM bounds)
+           )
+         UNION
+         SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+           FROM (
+             SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+               FROM public_snapshot_archive
+              ORDER BY snapshot_date DESC
+              LIMIT (SELECT page_limit FROM bounds)
+           )
+          ORDER BY snapshot_date DESC
+          LIMIT (SELECT page_limit FROM bounds)`,
       ).bind(limit + 1)
     : db.prepare(
-        "SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at FROM public_snapshots WHERE snapshot_date < ? ORDER BY snapshot_date DESC LIMIT ?",
+        `WITH bounds(cursor, page_limit) AS (SELECT ?, ?)
+         SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+           FROM (
+             SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+               FROM public_snapshots
+              WHERE snapshot_date < (SELECT cursor FROM bounds)
+              ORDER BY snapshot_date DESC
+              LIMIT (SELECT page_limit FROM bounds)
+           )
+         UNION
+         SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+           FROM (
+             SELECT snapshot_date, methodology_versions, content_hash, byte_size, created_at
+               FROM public_snapshot_archive
+              WHERE snapshot_date < (SELECT cursor FROM bounds)
+              ORDER BY snapshot_date DESC
+              LIMIT (SELECT page_limit FROM bounds)
+           )
+          ORDER BY snapshot_date DESC
+          LIMIT (SELECT page_limit FROM bounds)`,
       ).bind(cursor, limit + 1);
   const result = await statement.all<PublicSnapshotIndexRow>();
   const rows = result.results ?? [];
@@ -531,14 +737,13 @@ export const handleSnapshotsIndex = async (
 export const handleSnapshotDay = async (
   db: D1Database,
   date: string,
+  archiveBucket?: R2Bucket,
+  signal?: AbortSignal,
 ): Promise<Response> => {
-  const loaded = await loadSnapshotBytes(db, date);
+  const loaded = await loadSnapshotData(db, date, archiveBucket, signal);
   if (loaded instanceof Response) return loaded;
 
-  const parsed = await parseStoredSnapshot(loaded.row, date);
-  if (parsed instanceof Response) return parsed;
-
-  return new Response(parsed.payload, {
+  return new Response(loaded.payload, {
     status: 200,
     headers: {
       "Content-Type": "application/json",
@@ -552,13 +757,13 @@ export const handleSnapshotCoin = async (
   db: D1Database,
   date: string,
   stablecoinId: string,
+  archiveBucket?: R2Bucket,
+  signal?: AbortSignal,
 ): Promise<Response> => {
-  const loaded = await loadSnapshotBytes(db, date);
+  const loaded = await loadSnapshotData(db, date, archiveBucket, signal);
   if (loaded instanceof Response) return loaded;
 
-  const parsed = await parseStoredSnapshot(loaded.row, date);
-  if (parsed instanceof Response) return parsed;
-  const { envelope, identity: safetyScoreIdentity } = parsed;
+  const { envelope, identity: safetyScoreIdentity } = loaded;
 
   const stablecoin = (envelope.stablecoins ?? []).find((coin) => coin.id === stablecoinId);
   if (!stablecoin) {

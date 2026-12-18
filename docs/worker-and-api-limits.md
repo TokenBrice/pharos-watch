@@ -116,6 +116,8 @@ Worker response readers use one bounded byte-stream transport for bytes, UTF-8 t
 
 The response-body suite covers null bodies, streamed bytes and parent cancellation in local workerd under production compatibility settings; its temporary Wrangler config resolves the Worker tsconfig from its own directory, not the repository working directory.
 
+Public snapshot archive reads use one bounded R2 GET per dated request with a 10-second timeout/abort budget, reject compressed objects above `2,000,000` bytes, stream-inflate with a `16 * 1024 * 1024` byte ceiling, and verify both compressed and raw SHA-256 values before parsing. Missing bindings/objects, timeouts and integrity failures fail closed as non-cacheable `503` (`snapshot-archive-missing`, `snapshot-archive-timeout`, `snapshot-archive-integrity`); inline fallback during overlap is independently verified under the same ceilings. The snapshot writer remains D1-only (`maxConnections: 0`).
+
 ---
 
 ### Native Hive provider phase
