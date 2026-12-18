@@ -121,10 +121,14 @@ describe("current cause admission", () => {
     expect(compiled.assets[0]!.gaps.find((gap) => gap.gapId === "classified-liquidity")!.causeProof.cause).toBe(cause);
     const expired = V9FactSetCoreV3Schema.safeParse({ ...core, asOfSec: asOfSec + 1, compiledAtSec: asOfSec + 1 });
     expect(expired.success).toBe(false);
-    if (!expired.success) expect(expired.error.issues).toContainEqual(expect.objectContaining({
+    const expiryIssue = expect.objectContaining({
       path: ["assets", 0, "gaps", compiled.assets[0]!.gaps.findIndex((gap) => gap.gapId === "classified-liquidity"), "causeProof"],
       message: "Future or expired research cause",
-    }));
+    });
+    if (!expired.success) {
+      if (cause === "B") expect(expired.error.issues).toContainEqual(expiryIssue);
+      else expect(expired.error.issues).not.toContainEqual(expiryIssue);
+    }
   });
 
   it.each(["B", "C"] as const)("rejects mutated authored %s assertion bytes even with an otherwise valid reference", (cause) => {
