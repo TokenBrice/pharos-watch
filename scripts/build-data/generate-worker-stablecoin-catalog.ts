@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,6 +8,8 @@ import { gzipSync } from "fflate";
 import { WorkerCatalogField, WorkerCatalogHeader, workerCatalogKey, type WorkerCatalogSpan } from "../../shared/types/worker-catalog";
 import { parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
+import { createR2MeasurementsClient } from "../lib/r2-measurements-client";
+import { R2ObjectExistsError, type R2ObjectClient } from "../lib/r2-object-client";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SOURCE_PATH = resolve(REPO_ROOT, "shared/data/stablecoins/coins.generated.json");
@@ -71,28 +72,46 @@ export function renderWorkerStablecoinCatalog<T extends CatalogSource>(coins: re
   return `${JSON.stringify(buildWorkerStablecoinCatalog(coins))}\n`;
 }
 
-function upload(key: string, blob: Buffer) {
-  const object = `pharos-measurements/${key}`;
-  const args = ["--no-install", "wrangler", "r2", "object"];
-  // Repeated deploys put identical bytes under the same digest. Verify the
-  // remote bytes before allowing activation, including on a retry.
-  execFileSync("npx", [...args, "put", object, "--remote", "--pipe", "--content-type", "application/gzip"],
-    { cwd: REPO_ROOT, input: blob, stdio: ["pipe", "inherit", "inherit"] });
-  const stored = execFileSync("npx", [...args, "get", object, "--remote", "--pipe"],
-    { cwd: REPO_ROOT, maxBuffer: blob.length + 1 });
-  if (!stored.equals(blob)) throw new Error(`Catalog upload verification failed: ${object}`);
-  console.log(`Verified ${object} (${blob.length} bytes)`);
+export async function uploadWorkerCatalogBlob(
+  client: Pick<R2ObjectClient, "put" | "get">,
+  key: string,
+  blob: Buffer,
+): Promise<void> {
+  try {
+    await client.put(key, blob, { contentType: "application/gzip", ifNoneMatch: "*" });
+  } catch (error) {
+    if (!(error instanceof R2ObjectExistsError)) throw error;
+  }
+  // A concurrent publisher or a retry may have created the same immutable key.
+  const stored = await client.get(key);
+  if (!stored || stored.length !== blob.length || !stored.equals(blob)) {
+    throw new Error(`Catalog upload verification failed: ${key}`);
+  }
 }
 
-export function runCli(argv = process.argv.slice(2)): void {
-  const { values } = parseStrictCliArgs(argv, { options: { check: { type: "boolean" }, upload: { type: "boolean" } }, conflicts: [["check", "upload"]] });
+export async function runCli(argv = process.argv.slice(2)): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: { check: { type: "boolean" }, upload: { type: "boolean" } },
+    conflicts: [["check", "upload"]],
+  });
   if (values.help) {
     console.log("Usage: generate-worker-stablecoin-catalog.ts [--check | --upload]");
     return;
   }
+  if (values.upload) {
+    const { extensions } = WorkerCatalogHeader.parse(JSON.parse(readFileSync(OUTPUT_PATH, "utf8")));
+    const blob = readFileSync(BLOB_PATH);
+    const digest = createHash("sha256").update(blob).digest("hex");
+    if (blob.length !== extensions.gzipBytes || digest !== extensions.gzipSha256 || extensions.key !== workerCatalogKey(digest)) {
+      throw new Error("Worker catalog blob does not match the generated manifest");
+    }
+    await uploadWorkerCatalogBlob(createR2MeasurementsClient(), extensions.key, blob);
+    console.log(`Verified ${extensions.key} (${blob.length} bytes)`);
+    return;
+  }
   const coins = JSON.parse(readFileSync(SOURCE_PATH, "utf8")) as CatalogSource[];
   const { catalog, blob } = buildWorkerCatalogArtifacts(coins);
-  const check = values.check === true || values.upload === true;
+  const check = values.check === true;
   if (check && !readFileSync(BLOB_PATH).equals(blob)) throw new Error("Stale Worker catalog blob. Regenerate the catalog.");
   syncGeneratedArtifacts({
     artifacts: [{ path: OUTPUT_PATH, contents: `${JSON.stringify(catalog)}\n` }],
@@ -102,7 +121,6 @@ export function runCli(argv = process.argv.slice(2)): void {
     writtenMessage: `Generated lossless Worker catalog with lazy review evidence for ${coins.length} coins`,
   });
   if (!check) writeFileResolved(BLOB_PATH, blob);
-  if (values.upload) upload(catalog.extensions.key, blob);
 }
 
 runDirectCli(import.meta.url, () => runCli());

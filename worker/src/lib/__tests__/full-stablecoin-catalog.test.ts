@@ -19,10 +19,21 @@ beforeAll(() => loadWorkerCatalogExtensions(archive(readFileSync("worker/.genera
 
 afterEach(() => {
   vi.doUnmock("#pharos-full-catalog");
+  vi.doUnmock("../full-stablecoin-catalog");
   vi.resetModules();
 });
 
 describe("Worker full stablecoin catalog", () => {
+  it("keeps the private fetch path independent of the catalog", async () => {
+    vi.resetModules();
+    const fail = () => { throw new Error("unexpected catalog import"); };
+    vi.doMock("#pharos-full-catalog", fail);
+    vi.doMock("../full-stablecoin-catalog", fail);
+    const { default: worker } = await import("../../index.heavy");
+    const response = await worker.fetch(new Request("https://local/"), {} as Parameters<typeof worker.fetch>[1]);
+    expect(response.status).toBe(401);
+  });
+
   it("preserves every complete source record, its order, and its evidence hash", () => {
     expect(decodedAsset.map((coin) => coin.id)).toEqual(sourceAsset.map((coin) => coin.id));
     // Per-record digests include key order, so they subsume the deep equality.

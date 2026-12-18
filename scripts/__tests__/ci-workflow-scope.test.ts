@@ -48,6 +48,7 @@ const stepById = (steps: WorkflowStep[] | undefined, id: string) => steps?.find(
 const actionStep = <T extends WorkflowStep>(steps: T[] | undefined, prefix: string) => steps?.find((step) => step.uses?.startsWith(prefix));
 const actionIndex = (steps: WorkflowStep[], prefix: string) => steps.findIndex((step) => step.uses?.startsWith(prefix));
 const workflowNames = () => readdirSync(resolve(process.cwd(), ".github/workflows")).filter((file) => file.endsWith(".yml"));
+const measurementsKeys = ["CLOUDFLARE_ACCOUNT_ID", "R2_MEASUREMENTS_ACCESS_KEY_ID", "R2_MEASUREMENTS_SECRET_ACCESS_KEY"];
 const secretRef = (name: string) => `\${{ secrets.${name} }}`;
 
 describe("CI workflow scope", () => {
@@ -536,6 +537,7 @@ describe("CI workflow scope", () => {
     const publicVerify = steps.findIndex((s) => s.id === "verify-worker-deployment");
     expect(workerBootstrap).toBeGreaterThanOrEqual(0);
     expect(steps[workerBootstrap].run).toContain("assertBootstrapTrackedOutputsUnchanged");
+    expect(steps[workerBootstrap].run).toContain("generate-worker-stablecoin-catalog.ts --check");
     expect(packageStep).toBeGreaterThan(workerBootstrap);
     for (const cmd of [
       "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npm run check:migrations",
@@ -661,7 +663,7 @@ describe("CI workflow scope", () => {
 
   it("rolls the validation archive with a retry slot, dry-run dispatch and step-scoped secrets", () => {
     const workflow = readWorkflow("validation-archive-roll.yml"), job = workflow.jobs.archive as WorkflowJob;
-    const steps = job.steps!, r2 = "CLOUDFLARE_ACCOUNT_ID,R2_MEASUREMENTS_ACCESS_KEY_ID,R2_MEASUREMENTS_SECRET_ACCESS_KEY";
+    const steps = job.steps!, r2 = measurementsKeys.join();
     expect([workflow.on.schedule, workflow.on.workflow_dispatch.inputs.dry_run.default, steps[0].with, job.env]).toEqual([
       [{ cron: "30 0 * * *" }, { cron: "30 2 * * *" }], true, { "fetch-depth": 0, "persist-credentials": false }, undefined]);
     const secretKeys = (step: WorkflowStep) => Object.keys(step.env ?? {}).filter((key) => step.env![key].includes("secrets.")).join();
@@ -1056,9 +1058,7 @@ it("scopes protocol archive read credentials to trusted capture and strict repla
     "Capture protocol API mechanism evidence", "Replay all protocol API evidence",
   ]);
   for (const step of archiveSteps) {
-    expect(step.env?.CLOUDFLARE_ACCOUNT_ID).toBe(secretRef("CLOUDFLARE_ACCOUNT_ID"));
-    expect(step.env?.R2_MEASUREMENTS_ACCESS_KEY_ID).toBe(secretRef("R2_MEASUREMENTS_ACCESS_KEY_ID"));
-    expect(step.env?.R2_MEASUREMENTS_SECRET_ACCESS_KEY).toBe(secretRef("R2_MEASUREMENTS_SECRET_ACCESS_KEY"));
+    for (const key of measurementsKeys) expect(step.env?.[key]).toBe(secretRef(key));
     expect(step.env?.GH_TOKEN).toBeUndefined();
   }
 });
@@ -1143,7 +1143,8 @@ describe("external scheduler delivery monitor", () => {
 });
 
 describe("Cloudflare deployment credential scope", () => {
-  const credentialKeys = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"] as const;
+  const credentialKeys = ["CLOUDFLARE_API_TOKEN", ...measurementsKeys];
+  const upload = "Upload and verify pinned Heavy catalog before activation";
   const consumerSteps = (workflowName: string, jobName: string) => {
     const workflow = readWorkflow(workflowName);
     const job = workflow.jobs[jobName] as WorkflowJob & { steps: WorkflowStep[] };
@@ -1162,7 +1163,11 @@ describe("Cloudflare deployment credential scope", () => {
   };
 
   it.each([
-    ["deploy-worker", "deploy-cloudflare.yml", ["Run read-only Worker preflights before D1 mutation", "Upload and verify pinned Heavy catalog before activation", "Apply production D1 migrations", "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker", "Verify active public Worker deployment", "Record verified Worker activation markers"]],
+    ["deploy-worker", "deploy-cloudflare.yml", [
+      "Run read-only Worker preflights before D1 mutation", upload, "Apply production D1 migrations",
+      "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker",
+      "Verify active public Worker deployment", "Record verified Worker activation markers",
+    ]],
     ["pages-release", "pages-release.yml", ["Publish immutable preview objects before Pages activation", "Deploy Pages", "Resolve active Pages deployment"]],
     ["monitor", "post-deploy-first-execution.yml", ["Read Cloudflare deployments and cron evidence"]],
   ])("%s exposes credentials only to named consumer steps", (jobName, path, consumers) => {
@@ -1171,6 +1176,11 @@ describe("Cloudflare deployment credential scope", () => {
     expect(holders).toEqual(consumers);
     for (const { env, step } of effective) {
       if (!consumers.includes(step.name ?? "")) continue;
+      if (step.name === upload) {
+        expect(step.run).toContain("generate-worker-stablecoin-catalog.ts --upload");
+        expect(env).toEqual(Object.fromEntries(measurementsKeys.map((key) => [key, secretRef(key)])));
+        continue;
+      }
       const token = jobName === "monitor" ? "CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN" : "CLOUDFLARE_API_TOKEN";
       expect([env.CLOUDFLARE_API_TOKEN, env.CLOUDFLARE_ACCOUNT_ID]).toEqual([`\${{ secrets.${token} }}`, secretRef("CLOUDFLARE_ACCOUNT_ID")]);
     }
