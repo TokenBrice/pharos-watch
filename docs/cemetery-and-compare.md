@@ -187,7 +187,7 @@ Each pair page ends with a "Related comparisons" section: "More {A} comparisons"
 
 - Maximum selection: `MAX_COMPARE_COINS = 5`.
 - Selectable coins are active plus frozen archive profiles (`src/lib/compare-config.ts`); the scope hero labels that count **Active + frozen**, never the active-only count.
-- URL is the source of truth for selection state.
+- URLs retain `normalized=1`, `differencesOnly=1` and `flowHours` (168 or 720). Defaults omit these keys and show 24 hours.
 - Query param `coins` accepts canonical ticker-issuer IDs only (for example `usdt-tether`). Unknown IDs, legacy DefiLlama/historical IDs, and raw ticker symbols are dropped rather than guessed.
 - Query param `range` stores the market-cap chart window. Accepted values are `7d`, `30d`, `90d`, `1y`, and `all`; `all` is the default and is cleared from the URL instead of persisted.
 - Static comparison landing pages are generated from `STATIC_COMPARISON_PAGES` in `src/lib/compare-pages.ts` and live at `/compare/<left-id>-vs-<right-id>/`.

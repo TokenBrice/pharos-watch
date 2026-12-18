@@ -66,39 +66,27 @@ export type ParsedVerb =
  *   5. Name startsWith (first word).
  * Only the prefix tiers skip suppressed coins.
  */
-function resolveCoinIdFromToken(token: string): string | null {
+export function paletteCoinCandidates(token: string): string[] {
   const t = token.trim().toLowerCase();
-  if (!t) return null;
-
-  const exactSymbolIds = new Set<string>();
-  let exactId: string | null = null;
-  let prefixSymbol: string | null = null;
-  let prefixId: string | null = null;
-  let prefixName: string | null = null;
-
-  for (const coin of COMMAND_PALETTE_STABLECOINS) {
-    const [id, name, symbol, status] = coin;
-    const idLc = id.toLowerCase();
-    const symbolLc = symbol.toLowerCase();
-
-    if (idLc === t) exactId = id;
-    if (symbolLc === t) exactSymbolIds.add(id);
-
+  if (!t) return [];
+  const exact: string[] = [];
+  const symbols: string[] = [];
+  const ids: string[] = [];
+  const names: string[] = [];
+  for (const [id, name, symbol, status] of COMMAND_PALETTE_STABLECOINS) {
+    if (id.toLowerCase() === t) return [id];
+    if (symbol.toLowerCase() === t) exact.push(id);
     if (status === "quarantined" || status === "delisted" || status === "frozen") continue;
-    const nameLc = name.toLowerCase();
-
-    if (!prefixSymbol && symbolLc.startsWith(t)) prefixSymbol = id;
-    if (!prefixId && idLc.startsWith(t)) prefixId = id;
-    if (!prefixName) {
-      const firstWord = nameLc.split(/\s+/)[0] ?? "";
-      if (firstWord.startsWith(t) || nameLc.startsWith(t)) prefixName = id;
-    }
+    if (symbol.toLowerCase().startsWith(t)) symbols.push(id);
+    if (id.toLowerCase().startsWith(t)) ids.push(id);
+    if (name.toLowerCase().startsWith(t)) names.push(id);
   }
+  return [exact, symbols, ids, names].find((matches) => matches.length > 0) ?? [];
+}
 
-  if (exactId) return exactId;
-  if (exactSymbolIds.size > 1) return null;
-  const [exactSymbol] = exactSymbolIds;
-  return exactSymbol ?? prefixSymbol ?? prefixId ?? prefixName;
+function resolveCoinIdFromToken(token: string): string | null {
+  const matches = paletteCoinCandidates(token);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 const COMPARE_SEPARATOR_TOKENS = new Set(["vs", "versus", "vs."]);
@@ -149,7 +137,8 @@ function buildCompareVerb(tokens: string[]): Extract<ParsedVerb, { kind: "compar
   const unresolved: string[] = [];
   const seen = new Set<string>();
   for (const token of limited) {
-    const id = resolveCoinIdFromToken(token);
+    const candidate = resolveCoinIdFromToken(token);
+    const id = candidate && STABLECOIN_META_BY_ID.get(candidate)?.status !== "pre-launch" ? candidate : null;
     if (id && !seen.has(id)) {
       resolved.push(id);
       seen.add(id);
@@ -166,8 +155,8 @@ function buildCompareVerb(tokens: string[]): Extract<ParsedVerb, { kind: "compar
   };
 }
 
-const STABLECOIN_META_BY_ID = new Map<string, { name: string; symbol: string }>(
-  COMMAND_PALETTE_STABLECOINS.map(([id, name, symbol]) => [id, { name, symbol }]),
+const STABLECOIN_META_BY_ID = new Map<string, { name: string; symbol: string; status?: string }>(
+  COMMAND_PALETTE_STABLECOINS.map(([id, name, symbol, status]) => [id, { name, symbol, status }]),
 );
 
 interface SectionIntentSpec {
@@ -461,7 +450,17 @@ function parseScreenTokens(rest: string): ScreenTokens {
 
     const op: "gte" | "lte" | "eq" =
       rawOp === ">=" || rawOp === ">" ? "gte" : rawOp === "<=" || rawOp === "<" ? "lte" : "eq";
-    const pairs = mapping.resolve(op, rawValue.trim());
+    // Published DEWS scores are integers. URL ranges use inclusive bounds.
+    let value = rawValue.trim();
+    if (key === "dews" && (rawOp === "<" || rawOp === ">")) {
+      const bound = Number(value);
+      if (!Number.isFinite(bound)) {
+        error = "DEWS requires a numeric bound.";
+        continue;
+      }
+      value = String(rawOp === "<" ? Math.ceil(bound) - 1 : Math.floor(bound) + 1);
+    }
+    const pairs = mapping.resolve(op, value);
     for (const [k, v] of pairs) setOrAppend(k, v);
   }
 

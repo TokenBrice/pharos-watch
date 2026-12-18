@@ -223,7 +223,7 @@ const PALETTE_COMPARISONS: readonly PaletteComparison[] = STATIC_COMPARE_PAIRS.m
 
 const VERB_HINTS: ReadonlyArray<{ id: string; label: string; prefill: string }> = [
   { id: "verb-hint-compare", label: "compare USDT USDC USDe", prefill: "compare USDT USDC USDe" },
-  { id: "verb-hint-portfolio", label: "portfolio USDC USDS DAI", prefill: "portfolio USDC USDS DAI" },
+  { id: "verb-hint-portfolio", label: "portfolio USDC usds-sky DAI", prefill: "portfolio USDC usds-sky DAI" },
   { id: "verb-hint-reserves", label: "USDC reserves", prefill: "USDC reserves" },
   { id: "verb-hint-screen", label: "screen safety>=80 dews<20", prefill: "screen safety>=80 dews<20" },
 ];
