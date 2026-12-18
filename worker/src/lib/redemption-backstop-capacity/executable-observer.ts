@@ -1,3 +1,4 @@
+import { matchesRedemptionOutputs } from "../redemption-backstop/live-metadata";
 import type { RedemptionCapacityModel } from "@shared/lib/redemption-backstops";
 import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backstop-providers";
 import { SAME_NOTIONAL_EXIT_REQUEST_POLICY } from "@shared/lib/redemption-backstop-scoring";
@@ -32,11 +33,8 @@ export function resolveExecutableObserverCapacity(
   };
   if (!descriptor || descriptor.coinId !== context.stablecoinId || descriptor.sourceLane !== "direct" || !observation) return missing;
   const required = model.requiredOutputAssetKeys;
-  const outputBound = required.length === descriptor.outputAssetKeys.length &&
-    required.every((key) => descriptor.outputAssetKeys.includes(key)) &&
-    Array.isArray(observation.outputAssetKeys) &&
-    required.length === observation.outputAssetKeys.length &&
-    required.every((key) => observation.outputAssetKeys.includes(key));
+  const outputBound = matchesRedemptionOutputs(required, descriptor.outputAssetKeys) &&
+    matchesRedemptionOutputs(required, observation.outputAssetKeys);
   if (!outputBound) return { ...missing, capacityRejectionReason: "route-output-identity-unobserved", notes: ["route-output-identity-unobserved"] };
   if (!Number.isSafeInteger(observation.blockNumber) || observation.blockNumber <= 0) return { ...missing, capacityRejectionReason: "missing-block-number" };
   if (!Number.isSafeInteger(observation.sourceTimestamp) || observation.sourceTimestamp <= 0) return { ...missing, capacityRejectionReason: "missing-source-timestamp" };

@@ -1,3 +1,4 @@
+import type { AcceptedReserveGeneration } from "@shared/types/accepted-reserve-generation";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { getLiveReserveAdapterDefinition, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
@@ -154,6 +155,7 @@ function getAllowedSnapshotCapacityWarningReason(
   stablecoinId: string,
   warning: LiveReserveWarning,
   snapshot: ReserveSnapshotMetadataRecord | null | undefined,
+  telemetry: LiveReserveRedemptionTelemetry,
 ): string | null {
   if (warning.effect === "degraded" &&
       (warning.code === "escrow-balance-zero" || warning.code === "reserve-undercollateralized")) {
@@ -161,8 +163,7 @@ function getAllowedSnapshotCapacityWarningReason(
     if (config?.adapter === "escrow-balance" && snapshot?.source === "escrow-balance" &&
         snapshot.metadata.escrowBalanceUsd === 0 &&
         (warning.code === "escrow-balance-zero" || config.params?.compareToCoinSupply === true)) {
-      const decoded = decodeLiveReserveRedemptionTelemetry(snapshot.metadata);
-      if (decoded.status === "valid" && decoded.telemetry.capacityUsd === 0) {
+      if (telemetry.capacityUsd === 0) {
         return "Retaining measured zero escrow capacity without excusing reserve backing degradation";
       }
     }
@@ -179,46 +180,26 @@ function getAllowedSnapshotCapacityWarningReason(
 
 const COMPOSITION_CLASSIFICATION_WARNING_CODES = new Set(["unknown-position", "material-unknown-exposure"]);
 
-function hasBlockingRedemptionWarnings(
+function evaluateWarningPolicy(
   stablecoinId: string,
-  warnings: LiveReserveWarning[],
-  warningCount: number,
   snapshot: ReserveSnapshotMetadataRecord | null | undefined,
-): boolean {
-  if (warningCount <= 0) return false;
-  if (warnings.length === 0) return true;
-  return warnings.some(
-    (warning) => warning.effect !== "info" && !getAllowedSnapshotCapacityWarningReason(stablecoinId, warning, snapshot),
-  );
-}
-
-function canUseCapacityDespiteDegradedSync(
-  stablecoinId: string,
-  snapshotMetadata: ReserveSnapshotMetadataRecord | null | undefined,
-): boolean {
-  if (!snapshotMetadata || snapshotMetadata.syncStatus !== "degraded" || snapshotMetadata.warningCount <= 0)
-    return false;
-  if (snapshotMetadata.warnings.length === 0) return false;
-  let foundAllowedBlockingWarning = false;
-  for (const warning of snapshotMetadata.warnings) {
-    if (warning.effect === "info") continue;
-    if (!getAllowedSnapshotCapacityWarningReason(stablecoinId, warning, snapshotMetadata)) return false;
-    foundAllowedBlockingWarning = true;
-  }
-  return foundAllowedBlockingWarning;
-}
-
-function resolveCapacityNotes(
-  stablecoinId: string,
-  snapshotMetadata: ReserveSnapshotMetadataRecord | null | undefined,
-): string[] {
-  if (!canUseCapacityDespiteDegradedSync(stablecoinId, snapshotMetadata)) return [];
+  telemetry: LiveReserveRedemptionTelemetry,
+) {
   const notes = new Set<string>();
-  for (const warning of snapshotMetadata?.warnings ?? []) {
-    const note = getAllowedSnapshotCapacityWarningReason(stablecoinId, warning, snapshotMetadata);
-    if (note) notes.add(note);
+  let allowedDegradation = false;
+  let hasBlockingWarnings = false;
+  if (snapshot && snapshot.warningCount > 0) {
+    hasBlockingWarnings = snapshot.warnings.length === 0;
+    for (const warning of snapshot.warnings) {
+      const note = getAllowedSnapshotCapacityWarningReason(stablecoinId, warning, snapshot, telemetry);
+      if (note) notes.add(note);
+      if (warning.effect === "info") continue;
+      if (!note) hasBlockingWarnings = true;
+      else allowedDegradation = true;
+    }
   }
-  return [...notes];
+  const canUseDegradedSyncCapacity = snapshot?.syncStatus === "degraded" && allowedDegradation && !hasBlockingWarnings;
+  return { hasBlockingWarnings, canUseDegradedSyncCapacity, capacityNotes: canUseDegradedSyncCapacity ? [...notes] : [] };
 }
 
 /** Capacity scope cannot repair composition, authority, or immutable generation. */
@@ -226,6 +207,15 @@ export function evaluateRedemptionCapacityEvidenceAdmission(
   stablecoinId: string,
   snapshot: ReserveSnapshotMetadataRecord | null | undefined,
   now: number,
+) {
+  return evaluateCapacityAdmission(stablecoinId, snapshot, now, decodeLiveReserveRedemptionTelemetry(snapshot?.metadata ?? {}));
+}
+
+function evaluateCapacityAdmission(
+  stablecoinId: string,
+  snapshot: ReserveSnapshotMetadataRecord | null | undefined,
+  now: number,
+  parsed: ReturnType<typeof decodeLiveReserveRedemptionTelemetry>,
 ): {
   eligible: boolean;
   rejectionReason: RedemptionCapacityRejectionReason | null;
@@ -245,7 +235,6 @@ export function evaluateRedemptionCapacityEvidenceAdmission(
     return reject("invalid-freshness");
   }
   if (now - snapshot.fetchedAt > LIVE_RESERVE_FRESHNESS_SEC) return reject("stale");
-  const parsed = decodeLiveReserveRedemptionTelemetry(snapshot.metadata);
   if (parsed.status === "invalid") return reject("malformed-telemetry");
   const telemetry = parsed.status === "valid" ? parsed.telemetry : {};
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
@@ -447,13 +436,82 @@ export function maskUnboundRouteOutput(metadata: RedemptionBackstopLiveMetadata)
   };
 }
 
+export function matchesRedemptionOutputs(required: readonly string[], observed: readonly string[] | null | undefined): boolean {
+  return Array.isArray(observed) && observed.length === required.length && required.every((key) => observed.includes(key));
+}
+
+export type RedemptionReserveEvidence = ReturnType<typeof readRedemptionReserveEvidence>;
+
+/** Scope a decoded observation to one retained member and one assessment clock.
+ * Composition admission is never promoted by a nested redemption verdict. */
+export function readRedemptionReserveEvidence(
+  stablecoinId: string,
+  snapshot: ReserveSnapshotMetadataRecord | null | undefined,
+  now: number,
+) {
+  const parsed = decodeLiveReserveRedemptionTelemetry(snapshot?.metadata ?? {});
+  const admission = evaluateCapacityAdmission(stablecoinId, snapshot, now, parsed);
+  const live = projectRedemptionMetadata(stablecoinId, snapshot, now, parsed, admission);
+  return {
+    stablecoinId, snapshot, assessedAt: now, admission, live,
+    telemetry: parsed.status === "valid" ? parsed.telemetry : null,
+  } as const;
+}
+
+/** Index only this accepted generation. Decode lazily so an unused or bad
+ * member cannot fail the whole run outside the route's quarantine boundary. */
+export function createRedemptionEvidenceIndex(
+  generation: Pick<AcceptedReserveGeneration, "members">,
+  records: ReadonlyMap<string, ReserveSnapshotMetadataRecord>,
+  now: number,
+) {
+  const members = new Map(generation.members.map((member) => [member.stablecoinId, member.snapshot]));
+  const evidence = new Map<string, RedemptionReserveEvidence>();
+  return (id: string) => {
+    const snapshot = members.get(id);
+    const record = records.get(id);
+    if (!record) return null;
+    const freshness = record.admission?.freshness;
+    if (!snapshot || snapshot.metadata !== record.metadata || record.stablecoinId !== id ||
+        snapshot.fetchedAt !== record.fetchedAt || freshness?.assessedAt !== now ||
+        snapshot.attemptId !== freshness.attemptId) {
+      throw new Error("selected reserve input has no admission identity");
+    }
+    let observation = evidence.get(id);
+    if (!observation) {
+      observation = readRedemptionReserveEvidence(id, record, now);
+      evidence.set(id, observation);
+    }
+    return { snapshot, observation, record, freshness };
+  };
+}
+
+export function resolveRedemptionReserveEvidence(
+  stablecoinId: string,
+  snapshot: ReserveSnapshotMetadataRecord | null | undefined,
+  now: number,
+  supplied?: RedemptionReserveEvidence,
+): RedemptionReserveEvidence {
+  return supplied && supplied.stablecoinId === stablecoinId && supplied.snapshot === snapshot && supplied.assessedAt === now
+    ? supplied : readRedemptionReserveEvidence(stablecoinId, snapshot, now);
+}
+
 export function readRedemptionBackstopLiveMetadata(
   stablecoinId: string,
   snapshotMetadata: ReserveSnapshotMetadataRecord | null | undefined,
   now = Math.floor(Date.now() / 1000),
 ): RedemptionBackstopLiveMetadata {
+  return readRedemptionReserveEvidence(stablecoinId, snapshotMetadata, now).live;
+}
+
+function projectRedemptionMetadata(
+  stablecoinId: string,
+  snapshotMetadata: ReserveSnapshotMetadataRecord | null | undefined,
+  now: number,
+  parsedRedemptionTelemetry: ReturnType<typeof decodeLiveReserveRedemptionTelemetry>,
+  admission: ReturnType<typeof evaluateCapacityAdmission>,
+): RedemptionBackstopLiveMetadata {
   const metadata = snapshotMetadata?.metadata ?? {};
-  const parsedRedemptionTelemetry = decodeLiveReserveRedemptionTelemetry(metadata);
   const redemptionTelemetry: LiveReserveRedemptionTelemetry = parsedRedemptionTelemetry.status === "valid" ? parsedRedemptionTelemetry.telemetry : {};
   const redemptionTelemetryMalformed = parsedRedemptionTelemetry.status === "invalid";
   const updatedAt = snapshotMetadata?.fetchedAt ?? null;
@@ -463,14 +521,8 @@ export function readRedemptionBackstopLiveMetadata(
   const isFresh = updatedAt != null && Number.isSafeInteger(updatedAt) && updatedAt > 0 && updatedAt <= now &&
     now - updatedAt <= LIVE_RESERVE_FRESHNESS_SEC;
   const hasScoringEligibleFreshness = hasScoringEligibleLiveReserveFreshness(metadata, now);
-  const canUseDegradedSyncCapacity = canUseCapacityDespiteDegradedSync(stablecoinId, snapshotMetadata);
-  const hasBlockingWarnings = hasBlockingRedemptionWarnings(
-    stablecoinId,
-    snapshotMetadata?.warnings ?? [],
-    snapshotMetadata?.warningCount ?? 0,
-    snapshotMetadata,
-  );
-  const capacityNotes = resolveCapacityNotes(stablecoinId, snapshotMetadata);
+  const { canUseDegradedSyncCapacity, hasBlockingWarnings, capacityNotes } =
+    evaluateWarningPolicy(stablecoinId, snapshotMetadata, redemptionTelemetry);
   const telemetryCapacity = adapterDefinition?.redemptionTelemetry.capacity ?? "none";
   const telemetryFee = adapterDefinition?.redemptionTelemetry.fee ?? "none";
   const nestedCapacityUsd = redemptionTelemetry.capacityUsd ?? null;
@@ -483,14 +535,12 @@ export function readRedemptionBackstopLiveMetadata(
   const buyFeeBpsMin = parseTelemetryNumber(metadata, "buyFeeBpsMin", "Live buy-fee minimum bps", { min: 0, max: 10_000 });
   const buyFeeBpsMax = parseTelemetryNumber(metadata, "buyFeeBpsMax", "Live buy-fee maximum bps", { min: 0, max: 10_000 });
   const outputValuation = redemptionTelemetry.outputValuation;
-  const configuredOutputKeys = new Set([
-    ...(getRedemptionBackstopConfig(stablecoinId)?.outputAssets ?? []),
-    ...(getRedemptionBackstopConfig(stablecoinId)?.unresolvedOutputAssetKeys ?? []),
-  ]);
+  const config = getRedemptionBackstopConfig(stablecoinId);
   const outputValuationUnknownAsset =
     outputValuation != null &&
     outputValuation.basketWeights.some(
-      (weight) => !WORKER_TRACKED_META_BY_ID.has(weight.assetId) && !configuredOutputKeys.has(weight.assetId),
+      (weight) => !WORKER_TRACKED_META_BY_ID.has(weight.assetId) && !config?.outputAssets?.includes(weight.assetId) &&
+        !config?.unresolvedOutputAssetKeys?.includes(weight.assetId),
     );
   const outputValuationFuture =
     outputValuation != null &&
@@ -542,8 +592,7 @@ export function readRedemptionBackstopLiveMetadata(
   const fallbackCapacityTelemetryAvailable =
     !capacityTelemetryInvalid && (nestedCapacityUsd != null || nestedCapacityRatio != null);
   const fallbackFeeTelemetryAvailable = !feeTelemetryInvalid && nestedFeeBps != null;
-  const admission = evaluateRedemptionCapacityEvidenceAdmission(stablecoinId, snapshotMetadata, now);
-  const model = getRedemptionBackstopConfig(stablecoinId)?.capacityModel;
+  const model = config?.capacityModel;
   const requiredOutputs = model?.kind === "reserve-sync-metadata" || model?.kind === "executable-observer"
     ? model.requiredOutputAssetKeys : undefined;
   const outputIdentityMissing = !!requiredOutputs?.length &&

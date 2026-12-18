@@ -20,7 +20,6 @@ import {
   logWorkerEvent,
 } from "../../lib/structured-log";
 import {
-  isYieldRelevantDlPool,
   filterValidDlPools,
   parseDlStablecoinPoolsCache,
 } from "./cache";
@@ -30,6 +29,22 @@ import {
 import type {
   DlPool,
 } from "./types";
+import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
+import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
+import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
+
+const PINNED_POOL_IDS: ReadonlySet<string> = new Set([
+  ...Object.values(YIELD_POOL_MAP),
+  ...Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat().map(({ poolId }) => poolId),
+]);
+const VARIANT_SYMBOLS: ReadonlySet<string> = new Set(
+  Object.values(YIELD_VARIANT_MAP).map(({ variantSymbol }) => variantSymbol.toLowerCase()),
+);
+
+function isYieldRelevantDlPool(pool: DlPool): boolean {
+  return pool.exposure === "single" && (pool.stablecoin || PINNED_POOL_IDS.has(pool.pool) ||
+    (typeof pool.symbol === "string" && VARIANT_SYMBOLS.has(pool.symbol.toLowerCase())));
+}
 
 const DL_YIELDS_URL = "https://yields.llama.fi/pools";
 /** Rows stay opaque here; `filterValidDlPools` validates each one and reports rejects. */

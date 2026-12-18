@@ -1,7 +1,7 @@
+import { observerFields, guardedPreviewCapacity } from "./executable-redemption-observer-helpers";
 import { parseAbi } from "viem/utils";
 import type { EvmRpcOptions } from "../../evm-rpc";
 import type { ReserveObservationContext } from "../../reserve-observation/types";
-import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionObservation, type ExecutableRedemptionReadClient } from "./executable-redemption-read-client";
 
 const VAULT = "0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a";
@@ -30,9 +30,7 @@ const ABI = parseAbi([
   "function feeCurve() view returns ((uint256,uint256,uint48,uint48,uint256))",
   "function previewWithdraw(uint256) view returns (uint256)", "function previewRedeem(uint256) view returns (uint256)",
 ]);
-function field(label: string, contract: string, functionName: string, args?: readonly unknown[]) {
-  return abiObservation({ label, contract, abi: ABI, functionName, args });
-}
+const field = observerFields(ABI);
 
 /** New receipts are funded during withdrawal; already escrowed receipt assets are not counted again. */
 export async function observeApyusdUnlockReceipt(
@@ -92,10 +90,8 @@ export async function observeApyusdUnlockReceipt(
   const receiptFeeRaw = (escrowBound * minFee + WAD - 1n) / WAD;
   const payout = escrowBound - receiptFeeRaw;
   return {
-    capacityRaw: adverse ? 0n : payout, capacityState: adverse ? "closed" : "measured",
-    capacitySource: "apyusd-newly-funded-unlock-receipts", underlyingDecimals: 18, capacityKind: "live-direct-bounded",
-    freshnessKind: "same-run-onchain", routeStatusSource: "onchain", routeStatus: adverse ? "paused" : "open",
-    routeStatusReason: adverse ?? "Funded owner-claimable receipts at the measured current fee schedule; not an atomic exit",
+    capacitySource: "apyusd-newly-funded-unlock-receipts", underlyingDecimals: 18,
+    ...guardedPreviewCapacity(adverse, payout, "Funded owner-claimable receipts at the measured current fee schedule; not an atomic exit"),
     settlementDelaySec: maxDuration, feeBps: Number(((upfrontFee + minFee) * 10_000n + WAD - 1n) / WAD),
     allInFeeBps: null, holderEligibility: "any-holder", outputAssetKeys: ["apxusd-apyx"], blockNumber, sourceTimestamp: blockTimestamp,
     sourceUrls: ["https://docs.apyx.fi/product-overview/apyusd-overview", "https://eth.blockscout.com/api/v2/smart-contracts/0xfd616567ecc1607f61073951a1e822f7315bb112", "https://eth.blockscout.com/api/v2/smart-contracts/0x54f1c7ffe10bc392f08ae9432a7e21a6e86bb982"],

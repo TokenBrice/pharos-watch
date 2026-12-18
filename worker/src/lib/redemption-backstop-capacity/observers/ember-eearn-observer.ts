@@ -4,7 +4,7 @@ import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type Exec
 import { parseAbi } from "viem/utils";
 import { erc20Abi, erc4626Abi } from "./executable-redemption-abis";
 import { abiObservation } from "../../reserve-observation/evm-observation-plan";
-import { type ProxyIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress } from "./executable-redemption-observer-helpers";
+import { queueCapacity, type ProxyIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress } from "./executable-redemption-observer-helpers";
 
 export const EARN_VAULT_ABI = parseAbi([
   "function vaultValidator() view returns (address)",
@@ -182,22 +182,10 @@ export async function observeEarn(
     !pauseStatus[2] &&
     protocolPaused === false;
   return {
-    // The zero below is not a measured capacity: requests open an
-    // operator-processed queue, but no contract view or bounded SLA proves
-    // completion inside the shared 300-second same-notional horizon. Downstream
-    // therefore classifies an OPEN queue as an unproven-settlement-bound
-    // evidence gap. A paused queue is measured adverse — the pause is the
-    // fact — so the marker is withheld and the zero stays a measured zero.
-    capacityRaw: 0n,
+    ...queueCapacity(queueOpen, "closed"),
     capacitySource: "eearn-operator-batched-no-immediate-capacity",
-    capacityState: queueOpen ? "unquantified" : "closed",
     outputAssetKeys: ["usdc-circle"],
-    ...(queueOpen ? { settlementBoundUnproven: true as const } : {}),
     underlyingDecimals: EARN.assetDecimals,
-    capacityKind: "live-direct-bounded",
-    freshnessKind: "same-run-onchain",
-    routeStatusSource: "onchain",
-    routeStatus: queueOpen ? "open" : "paused",
     routeStatusReason: queueOpen
       ? "Ember withdrawal requests are open onchain and redeem to USDC at the vault's NAV share price, but settlement is operator-batched with no proven <=300-second completion bound"
       : "Ember withdrawal requests or privileged processing are paused onchain",

@@ -4,7 +4,7 @@ import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type Exec
 import { parseAbi } from "viem/utils";
 import { erc20Abi, erc4626Abi } from "./executable-redemption-abis";
 import { normalizeEvmAddress } from "../../reserve-observation/evm";
-import { type ProxyIdentity, type DirectIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
+import { boundedVaultCapacity, type ProxyIdentity, type DirectIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
 
 export const DSTAKE_TOKEN_ABI = parseAbi([
   "function router() view returns (address)",
@@ -207,27 +207,16 @@ export async function observeDStake(
     fail(DSTAKE.coinId, "invalid dSTAKE asset or shortfall state");
   }
 
-  const cappedBound = dlendMaxWithdrawRaw > totalAssetsRaw ? totalAssetsRaw : dlendMaxWithdrawRaw;
-  const routeOpen =
-    paused === false &&
-    shortfallRaw === 0n &&
-    dlendHealthy === true &&
-    cappedBound > 0n;
+  const capacity = boundedVaultCapacity({
+    available: dlendMaxWithdrawRaw, totalAssets: totalAssetsRaw, paused,
+    healthy: shortfallRaw === 0n && dlendHealthy === true, emptyState: "closed",
+  });
   return {
-    capacityRaw: routeOpen ? cappedBound : 0n,
+    ...capacity,
     capacitySource: "dtrinity-dlend-max-withdraw",
-    capacityState: routeOpen ? "measured" : "closed",
     outputAssetKeys: ["dusd-dtrinity"],
     underlyingDecimals: DSTAKE.assetDecimals,
-    capacityKind: "live-direct-bounded",
-    freshnessKind: "same-run-onchain",
-    routeStatusSource: "onchain",
-    routeStatus: routeOpen
-      ? "open"
-      : paused === true
-        ? "paused"
-        : "degraded",
-    routeStatusReason: routeOpen
+    routeStatusReason: capacity.routeStatus === "open"
       ? "dTRINITY sdUSD withdrawals are unpaused with zero shortfall and bounded by the live dLEND strategy maxWithdraw"
       : "dTRINITY sdUSD withdrawal state is paused, unhealthy, short, or has zero executable liquidity",
     feeBps,

@@ -10,10 +10,19 @@ import {
   buildPhysicalToUsdExitObservation,
   deriveSupplyModelExitRouteObservation,
   usesPrimaryRedemptionReviewTerms,
+  UNPROVEN_ATOMIC_SUPPLY_ROUTES,
 } from "../redemption-exit-route-observations";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
+
+it("limits unproven atomic exceptions to full-supply atomic routes", () => {
+  for (const id of UNPROVEN_ATOMIC_SUPPLY_ROUTES) {
+    const route = getRedemptionBackstopConfig(id);
+    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind: "supply-full" } });
+    expect(route?.v9RouteReviewTerms?.settlementModel ?? route?.settlementModel, id).toBe("atomic");
+  }
+});
 
 function trackedOutput(trackedAssetIds: string[]) {
   return { kind: "tracked-stablecoin" as const, trackedAssetIds };
