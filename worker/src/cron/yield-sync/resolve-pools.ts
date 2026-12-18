@@ -10,7 +10,7 @@ import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, ResolvedYieldEntry, SafetyScoreSnapshot } from "./types";
 import { resolveYieldSourceLabel, resolveYieldTypeLabel } from "./source-risk";
 import { MIN_LENDING_POOL_APY, MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY, MIN_LENDING_POOL_TVL_USD, MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
-import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource } from "../yield-helpers";
+import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource, resolvePoolChain } from "../yield-helpers";
 import { type StablecoinSupplyMapState } from "./state";
 import { AUTO_LENDING_POOL_MAP, AUTO_LENDING_SAFETY_BYPASS_IDS, isAutoLendingCollisionBlockedForStablecoin, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yield-config/yield-config-lending-protocols";
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP, type ExplicitYieldPoolConfig } from "../../lib/yield-config/yield-config-explicit-pools";
@@ -230,7 +230,7 @@ export function explainDeterministicAutoLendingEligibility(params: {
 }): AutoLendingEligibilityVerdict {
   const requiredMinTvlUsd = getRequiredLendingOpportunityTvlUsd({
     stablecoinId: params.stablecoinId,
-    poolChain: params.pool.chain,
+    poolChain: resolvePoolChain(params.pool),
     stablecoinSupplyById: params.stablecoinSupplyById,
     stablecoinSupplyMapState: params.stablecoinSupplyMapState,
   });
@@ -381,7 +381,7 @@ function matchesExplicitYieldPool(
   if (config.expectedSymbol && pool.symbol.trim().toLowerCase() !== config.expectedSymbol.trim().toLowerCase()) {
     return false;
   }
-  const chain = normalizeYieldPoolChain(pool.chain);
+  const chain = resolvePoolChain(pool);
   if (!chain || (expectedChain && chain !== expectedChain)) return false;
   if (!pool.underlyingTokens?.length) return true;
   if (pool.underlyingTokens.some((token) => !token.trim())) return false;
@@ -390,7 +390,8 @@ function matchesExplicitYieldPool(
   if (meta.id === "paxg-paxos" && chain === "polkadot" && config.expectedProject === "hydration-dex") {
     return !!meta.geckoId && pool.underlyingTokens.every((token) => token === `coingecko:${meta.geckoId}`);
   }
-  const addresses = getTrackedContractAddresses(meta).get(chain) ?? new Set<string>();
+  const byChain = getTrackedContractAddresses(meta);
+  const addresses = byChain.get(resolvePoolChain(pool, byChain)) ?? new Set<string>();
   const variant = YIELD_VARIANT_MAP[meta.id];
   if (variant?.variantAddress && normalizeChainId(variant.variantChain) === chain &&
       variant.variantSymbol.toLowerCase() === config.expectedSymbol?.toLowerCase()) {
@@ -413,7 +414,7 @@ export function explainExplicitYieldPoolEligibility(
     return { reason: "below-apy-floor", requiredMinTvlUsd: null };
   }
   const floor = EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(config.yieldType)
-    ? finalOpportunityTvlFloor(stablecoinId, pool.chain, supply)
+    ? finalOpportunityTvlFloor(stablecoinId, resolvePoolChain(pool), supply)
     : 0;
   if (floor == null) return { reason: "supply-unavailable", requiredMinTvlUsd: null };
   const requiredMinTvlUsd = Math.max(config.minTvlUsd ?? MIN_LENDING_POOL_TVL_USD, floor);
@@ -560,11 +561,17 @@ function appendResolvedYieldCandidates(
   }
 }
 
+// Preserve provider display names except where the pool proves a different chain.
+function resolvedVenueChain(pool: DlPool): string {
+  const chain = resolvePoolChain(pool);
+  return chain !== normalizeYieldPoolChain(pool.chain) ? chain : pool.chain;
+}
+
 function appendResolvedAutoDiscoveredYield(
   resolved: ResolvedYieldEntry[],
   autoDiscoveredIds: Set<string>,
   meta: { id: string; symbol: string },
-  pool: Pick<DlPool, "apy" | "apyBase" | "apyReward" | "pool" | "tvlUsd" | "project" | "symbol"> & { chain?: string | null },
+  pool: DlPool,
 ): void {
   const yieldType = resolveYieldTypeLabel({ id: meta.id, dataSource: "defillama-auto", pool });
   resolved.push({
@@ -587,7 +594,7 @@ function appendResolvedAutoDiscoveredYield(
       sourceKey: pool.pool,
       sourceObservedAt: null,
       project: pool.project,
-      chain: pool.chain ?? null,
+      chain: resolvedVenueChain(pool),
     },
   });
   autoDiscoveredIds.add(meta.id);
@@ -632,7 +639,7 @@ function appendExplicitPoolSources(
           yieldSource: config.yieldSource,
           yieldType: config.yieldType,
           project: pool.project,
-          chain: pool.chain,
+          chain: resolvedVenueChain(pool),
         },
       });
     }
@@ -709,7 +716,7 @@ function appendDynamicAutoLending(params: {
     const sameSymbolCounts = new Map<string, number>();
     for (const candidate of params.dlPools) {
       if (candidate.exposure !== "single" || normalizeDexSymbol(candidate.symbol) !== normalizeDexSymbol(meta.symbol)) continue;
-      const chain = normalizeYieldPoolChain(candidate.chain);
+      const chain = resolvePoolChain(candidate);
       if (chain) sameSymbolCounts.set(chain, (sameSymbolCounts.get(chain) ?? 0) + 1);
     }
     const pool = findBestLendingPool(
@@ -727,7 +734,7 @@ function appendDynamicAutoLending(params: {
         reservedPoolIds: params.reservedPoolIds,
         isBlockedPool: (candidate) => {
           if (isAutoLendingCollisionBlockedForStablecoin(meta.id, candidate)) return true;
-          const chain = normalizeYieldPoolChain(candidate.chain);
+          const chain = resolvePoolChain(candidate);
           if (
             meta.flags.yieldBearing
             && normalizeDexSymbol(candidate.symbol) === normalizeDexSymbol(meta.symbol)
@@ -736,7 +743,7 @@ function appendDynamicAutoLending(params: {
           ) return true;
           return !passesLendingOpportunitySizeGate({
             stablecoinId: meta.id,
-            poolChain: candidate.chain,
+            poolChain: chain,
             sourceTvlUsd: candidate.tvlUsd,
             stablecoinSupplyById: params.stablecoinSupplyById,
             stablecoinSupplyMapState: params.stablecoinSupplyMapState,

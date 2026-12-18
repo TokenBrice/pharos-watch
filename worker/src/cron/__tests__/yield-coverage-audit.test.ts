@@ -1088,7 +1088,8 @@ describe("explicit and linked opportunities", () => {
     })));
     const supply = new Map([[x, 2e9], [p, 1e9]]);
     const audit = () => auditExplicitYieldPools(pools, supply, new Set(
-      ["zchf-frankencoin", "ftusd-flying-tulip"].map(id => EXPLICIT_YIELD_SOURCE_POOL_MAP[id][0].poolId),
+      Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP).flatMap(([id, pins]) =>
+        id === x || id === p ? [] : pins.map(pin => pin.poolId)),
     ));
     expect(audit().failures.map(row => row.requiredMinTvlUsd)).toEqual([2e6, 2e6, 1e6]);
     pools[1].underlyingTokens = ["0x68749665ff8d2d112fa859aa293f07a622782f38"];

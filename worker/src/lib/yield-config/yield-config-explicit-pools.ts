@@ -20,6 +20,36 @@ export interface ExplicitYieldPoolConfig {
 // holder exchange-rate APY diverged at 7d (9.82% vs 4.11%) and 30d (4.86% vs 2.92%).
 // See yield-opportunity-exclusions.ts for the reviewed sBOLD hold.
 export const EXPLICIT_YIELD_SOURCE_POOL_MAP: Record<string, ExplicitYieldPoolConfig[]> = {
+  "usdp-parallel": [
+    {
+      poolId: "ca014c85-aeac-58df-8652-ec90e8bccf00",
+      yieldSource: "Parallel Savings (sUSDp)",
+      yieldType: "lending-opportunity",
+      expectedProject: "parallel-protocol-v3",
+      expectedSymbol: "SUSDP",
+      expectedChain: "ethereum",
+    },
+  ],
+  "invusd-inverse-finance": [
+    {
+      poolId: "991373f8-624f-4490-a8b4-7c772bd4a184",
+      yieldSource: "Monolith Market (sinvUSD)",
+      yieldType: "lending-opportunity",
+      expectedProject: "monolith-market",
+      expectedSymbol: "SINVUSD",
+      expectedChain: "ethereum",
+    },
+  ],
+  "usdm-monetrix": [
+    {
+      poolId: "7bc0e89a-cec0-50e9-b371-e6cb66a80098",
+      yieldSource: "Monetrix staking (sUSDM)",
+      yieldType: "lending-opportunity",
+      expectedProject: "monetrix-usdm",
+      expectedSymbol: "SUSDM",
+      expectedChain: "hyperevm",
+    },
+  ],
   "zchf-frankencoin": [
     {
       poolId: "8b427366-7bfb-4c61-88be-8dc004fdc3da",

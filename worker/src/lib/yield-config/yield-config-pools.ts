@@ -16,6 +16,8 @@ export const YIELD_POOL_RESTRICTED_REWARD_IDS: ReadonlySet<string> = new Set([
 ]);
 
 export const YIELD_POOL_MAP: Record<string, string> = {
+  // Brix reports the Ethereum iTRY deposit asset for the wiTRY receipt.
+  "witry-brix": "da8c4ac9-733d-4a98-85a5-83b76b7e84d1",
   // USD3 - 3Jane senior credit tranche, Ethereum, native NAV appreciation
   "usd3-3jane": "f8cd444e-d99f-4132-b234-fd3482bf8806",
   // VBILL - VanEck Treasury Fund, BSC; distributed holder yield, not NAV appreciation.
