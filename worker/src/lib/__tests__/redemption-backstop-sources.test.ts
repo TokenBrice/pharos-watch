@@ -407,18 +407,18 @@ describe("buildRedemptionBackstopEntry", () => {
     ["reusd-re-protocol", "open", undefined, false],
     ["usdfc-secured-finance", "open", undefined, true],
     ["meusd-mezo", "open", undefined, true],
-  ] as const)("admits only route-specific status and fees for unquantified %s", async (id, routeStatus, outputAssetKeys, allowed) => {
+  ] as const)("admits only route-specific telemetry for unquantified %s", async (id, routeStatus, outputAssetKeys, allowed) => {
     expect(cfg(id).capacityModel).toEqual({ kind: "unquantified" });
     const s = snapNA(id, { routeStatus, routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "any-holder",
       capacityUsd: 9e7, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 64 });
     const live = readLive(id, s, now);
     expect(live).toMatchObject({ routeStatus, canUseFee: true, canUseCapacity: true, liveHolderEligibility: "any-holder" });
-    const baseline = await runCfg(id, 1e8, { reserveSnapshotMetadata: null });
-    expect(baseline).toMatchObject({ ...MISS_CAP, routeStatus: "unknown", routeStatusSource: "static-config", capacityProfile: EMPTY_PROF });
+    const base = await runCfg(id, 1e8, { reserveSnapshotMetadata: null });
+    expect(base).toMatchObject({ ...MISS_CAP, routeStatus: "unknown", routeStatusSource: "static-config", capacityProfile: EMPTY_PROF });
     for (const redemptionLiveMetadata of [undefined, live]) {
       const e = await runCfg(id, 1e8, { reserveSnapshotMetadata: s, redemptionLiveMetadata, reserveInput: reserveInputFor(s) });
       if (allowed) expect(e).toMatchObject({ ...MISS_CAP, feeBps: 64, routeStatus: "open", routeStatusSource: "onchain", capacityProfile: EMPTY_PROF });
-      else expect(e).toEqual(baseline);
+      else expect(e).toEqual(base);
     }
   });
 

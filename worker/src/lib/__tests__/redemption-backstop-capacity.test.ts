@@ -740,15 +740,10 @@ function assertConsumerGaps(row: RedemptionBackstopEntry, clockSec = rd2Now) {
 }
 
 describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
-  it("keeps USDtb eventual-only without counting BUIDL liquidity as a holder buffer", async () => {
+  it("keeps USDtb eventual-only without a BUIDL buffer", async () => {
     const id = "usdtb-ethena";
-    const row = await buildRedemptionBackstopEntry(
-      mockD1Strict([]), id, getRedemptionBackstopConfig(id)!, supplyUsd, null, Date.UTC(2026, 11, 19) / 1_000,
-      { reserveSnapshotMetadata: null, exitExecutionReviews: [] },
-    );
-    expect(row).toMatchObject({
-      resolutionState: "resolved", capacitySemantics: "eventual-only", capacityConfidence: "documented-bound",
-      settlementModel: "days", modelConfidence: "medium", immediateCapacityUsd: null, score: null,
+    expect(await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!, supplyUsd, null, 1797638400, { reserveSnapshotMetadata: null, exitExecutionReviews: [] })).toMatchObject({
+      resolutionState: "resolved", capacitySemantics: "eventual-only", capacityConfidence: "documented-bound", settlementModel: "days", modelConfidence: "medium", immediateCapacityUsd: null, score: null,
       capacityProfile: { eventualUsd: supplyUsd, immediateUsd: null, scoringUsd: null, scoringHorizon: "eventual" },
     });
   });
