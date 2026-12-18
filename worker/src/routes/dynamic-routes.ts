@@ -130,7 +130,7 @@ const DYNAMIC_ROUTE_DEFINITIONS = [
   }),
   defineDynamicRouteFromDescriptor("snapshot-day", async (routeCtx, match) => {
     const { handleSnapshotDay } = await import("../api/snapshot");
-    return handleSnapshotDay(routeCtx.db, match[1]);
+    return handleSnapshotDay(routeCtx.db, match[1], routeCtx);
   }),
   defineDynamicRouteFromDescriptor("snapshot-coin", async (routeCtx, match) => {
     // Resolve alias ids so /api/snapshot/<date>/stablecoin/<alias> 404s
@@ -141,7 +141,7 @@ const DYNAMIC_ROUTE_DEFINITIONS = [
       return resolved;
     }
     const { handleSnapshotCoin } = await import("../api/snapshot");
-    return handleSnapshotCoin(routeCtx.db, match[1], resolved.canonicalId);
+    return handleSnapshotCoin(routeCtx.db, match[1], resolved.canonicalId, routeCtx);
   }),
 ] as const satisfies readonly DynamicRouteDefinition[];
 

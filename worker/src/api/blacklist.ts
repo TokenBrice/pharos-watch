@@ -150,6 +150,7 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
     conditions.push("LOWER(address) = ?");
     filterBindings.push(query.toLowerCase());
   } else if (query) {
+    if (query.length > 128) return errorResponse(400, "q must be at most 128 characters");
     conditions.push("(CASE WHEN address GLOB 'T*' THEN instr(address, ?) ELSE instr(LOWER(address), ?) END) > 0");
     filterBindings.push(query, query.toLowerCase());
   }

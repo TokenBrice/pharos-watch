@@ -58,6 +58,16 @@ function setup() {
   return { db, sqlite, context, admin, rotate, send, redeem, key, code, now, waits };
 }
 
+it("keeps the newer pickup when same-second sends complete in reverse", async () => {
+  const { admin, send, redeem } = setup();
+  send.mockImplementationOnce(async () => {
+    expect((await admin(issue, "second")).status).toBe(201);
+    return { messageId: "first" };
+  });
+  expect((await admin()).status).toBe(201);
+  expect((await redeem()).ok).toBe(true);
+});
+
 it("issues once through a fenced D1 batch with a plain-text email and caps pickup expiry at key expiry", async () => {
   const { db, sqlite, admin, send, code, redeem, now, waits } = setup();
   const request = { ...issue, monthlyRequestQuota: 987_654 };

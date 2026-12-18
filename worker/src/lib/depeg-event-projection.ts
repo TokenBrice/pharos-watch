@@ -11,6 +11,7 @@ import { mergeDepegIntervals } from "@shared/lib/peg-utils";
 import { admittedDepegRecoveryAt } from "./tape-projectors/depeg";
 import { readPendingObservationReceipt, type DepegObservationReceipt } from "./depeg-pending";
 import { isNativeOriginPending, isPairedDepegPeak, readDepegAdmittedCoverage, readDepegPeakQuote, readDepegProvenanceJson, type DepegRow, rowToDepegEvent } from "./depeg-helpers";
+import { buildInClause } from "./d1-primitives";
 import { parseJson } from "./json-parse";
 
 /**
@@ -276,8 +277,7 @@ function normalizeActiveIncidentProjection(row: ActiveIncidentProjectionRow): [n
   ];
 }
 
-function activeIncidentProjectionSql(stablecoinId: string | null): string {
-    const stablecoinFilter = stablecoinId ? " AND incidents.stablecoin_id = ?" : "";
+function activeIncidentProjectionSql(stablecoinFilter: string): string {
     const effectiveCurrentEvent = effectiveCurrentEventSql("incidents");
     return `SELECT
           ${effectiveCurrentEvent} AS current_event_id,
@@ -411,10 +411,12 @@ export function buildPublicDepegEventsPageQuery(
 
 export type PublicDepegRow = DepegRow & { effective_started_at: number; reviewed_dispute?: number };
 
-export function prepareActiveIncidentProjections(db: D1Database, stablecoinId: string | null): D1PreparedStatement {
+export function prepareActiveIncidentProjections(db: D1Database, scope: string | readonly string[] | null): D1PreparedStatement {
+  const ids = typeof scope === "string" ? [scope] : scope;
+  const filter = ids ? ` AND incidents.stablecoin_id IN (${buildInClause(ids).sql})` : "";
   const stmt = db.prepare(`SELECT /* pharos:depeg-event-projection:active-incidents */ *
-    FROM (${activeIncidentProjectionSql(stablecoinId)})`);
-  return stablecoinId ? stmt.bind(stablecoinId) : stmt;
+    FROM (${activeIncidentProjectionSql(filter)})`);
+  return ids ? stmt.bind(...ids) : stmt;
 }
 
 export function decodeActiveIncidentProjections(

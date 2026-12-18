@@ -228,11 +228,13 @@ async function createDelivery(
   const providerMessageId = sent.messageId;
   let superseded = true;
   try {
+    // Insertion order breaks same-second ties even if the older email finishes last.
     await db.batch([
       db.prepare("UPDATE api_key_email_grants SET provider_message_id = ? WHERE id = ?")
         .bind(providerMessageId, id),
       db.prepare(`UPDATE api_key_email_grants SET revoked_at = ?, revoke_reason = 'superseded'
-        WHERE purpose = ? AND ${match} AND id != ? AND ${GRANT_REDEEMABLE}`)
+        WHERE purpose = ? AND ${match} AND rowid < (SELECT rowid FROM api_key_email_grants WHERE id = ?)
+          AND ${GRANT_REDEEMABLE}`)
         .bind(nowSec, purpose, ...matchValues, id, nowSec),
     ]);
   } catch (error) {

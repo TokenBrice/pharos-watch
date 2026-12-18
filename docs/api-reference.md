@@ -278,7 +278,7 @@ Profile strings below come from `API_CACHE_PROFILES` (`shared/lib/api-cache-prof
 
 `POST /api/feedback`, `POST /api/donor-key-claims`, `POST /api/key-pickup/redeem`, `POST /api/mcp`, `POST /api/telegram-webhook`, `POST /api/telegram-mini-app/session`, `POST /api/telegram-mini-app/mutate`, and admin POST endpoints bypass edge caching because they are non-GET request paths. The donor key claim, key pickup, MCP, and Telegram Mini App endpoints explicitly return `no-store` responses so plaintext API keys, tool envelopes, and per-chat alert state are never cacheable.
 
-`/api/og/v2/scorecard/:id` has an at-most-60-second ceiling bounded by observation/publication runway and re-admits the accepted identity and health after rendering. The dated depeg briefing also bounds its PNG lifetime by the remaining observation budget and checks expiry after rendering. These origin bounds do not prove an account-wide browser-cache floor respects them; production acceptance must inspect uncached and cached scorecard headers. Retired `/api/og/*` image families answer `301` with `public, max-age=31536000, immutable`. These Worker policies are distinct from canonical immutable `/og/v2/` assets and retained Pages scorecard reads: retained PNGs are immutable, while retained HTML revalidates using a body-derived ETag ([OG Images](./og-images.md#dated-scorecards)).
+`/api/og/v2/scorecard/:id` has a five-minute ceiling bounded by observation/publication runway and re-admits the accepted identity and health after rendering. The dated depeg briefing also bounds its PNG lifetime by the remaining observation budget and checks expiry after rendering. These origin bounds do not prove an account-wide browser-cache floor respects them; production acceptance must inspect uncached and cached scorecard headers. Retired `/api/og/*` image families answer `301` with `public, max-age=31536000, immutable`. These Worker policies are distinct from canonical immutable `/og/v2/` assets and retained Pages scorecard reads: retained PNGs are immutable, while retained HTML revalidates using a body-derived ETag ([OG Images](./og-images.md#dated-scorecards)).
 
 ---
 
@@ -463,7 +463,7 @@ Use the published `grade` for band-based decisions. A rated asset changes letter
 
 ### Dependency scenarios
 
-[Modeled results](./dependency-map.md). Current response/artifact body `schemaVersion` is 2 and scenario cache generation is v2; the route remains `/api/dependency-scenarios/v1` with operation ID `dependencyScenariosV1`. Published and modeled technical pipeline-gap scores/grades stay null and distinct from NR; deltas involving unavailable numeric values remain null, never zero or a fabricated downgrade. Status and partial metadata survive parent propagation. These generation-bound offline artifacts remain noncanonical modeled scenarios, not forecasts or changes to accepted Safety Scores. Old artifacts require explicit historical version dispatch or refusal, never relabelling a v1 artifact under a v2 cache key.
+[Modeled results](./dependency-map.md). The response uses `no-store` because each request compares the artifact with the active Safety Score generation. Reusing a cached freshness verdict could present a superseded generation as current. Current response/artifact body `schemaVersion` is 2 and scenario cache generation is v2; the route remains `/api/dependency-scenarios/v1` with operation ID `dependencyScenariosV1`. Published and modeled technical pipeline-gap scores/grades stay null and distinct from NR; deltas involving unavailable numeric values remain null, never zero or a fabricated downgrade. Status and partial metadata survive parent propagation. These generation-bound offline artifacts remain noncanonical modeled scenarios, not forecasts or changes to accepted Safety Scores. Old artifacts require explicit historical version dispatch or refusal, never relabelling a v1 artifact under a v2 cache key.
 
 ## DEX liquidity availability
 
@@ -534,7 +534,7 @@ The website-only `GET /api/stablecoin-live-summary/{stablecoinId}` projection an
 
 `GET /api/events?q=...` matches a literal substring of the title, summary, or coin ID; `GET /api/blacklist?q=...` matches a literal address substring. Both trim and lowercase `q` before matching against SQLite-lowercased columns. Percent (`%`), underscore (`_`), and backslash are ordinary characters, not search wildcards. SQLite's existing ASCII case-folding behavior is retained; this is not Unicode case-insensitive search.
 
-Tape keeps its 200-character normalized `q` limit (`400` above it); blacklist intentionally has no handler-level `q` length cap, so a 201-character query is admitted there. Neither search is truncated to work around D1's `LIKE` pattern ceiling.
+Tape accepts up to 200 characters and blacklist accepts up to 128 after trimming `q`. Longer searches return `400`. Neither search is truncated to work around D1's `LIKE` pattern ceiling.
 
 Tape `type=freeze.*` and `class=freeze` select the literal dot-delimited prefix `freeze.` case-insensitively: they include `freeze.blacklisted`, not bare `freeze` or `freezeframe.blacklisted`. Underscores in admitted lowercase slug segments remain literal. Prefix matching does not impose a new length cap or use SQL pattern wildcards.
 

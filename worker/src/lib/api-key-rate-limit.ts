@@ -46,9 +46,13 @@ function apiKeyRateLimitExceededResponse(retryAfterSec: number): Response {
   return errorResponse(429, "Rate limit exceeded", { retryAfterSec, noStore: true });
 }
 
-function apiKeyMonthlyQuotaExceededResponse(nowSec: number): Response {
+function nextMonthStartSec(nowSec: number): number {
   const date = new Date(nowSec * 1000);
-  const retryAfterSec = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 1000 - nowSec;
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) / 1000;
+}
+
+function apiKeyMonthlyQuotaExceededResponse(nowSec: number): Response {
+  const retryAfterSec = nextMonthStartSec(nowSec) - nowSec;
   return jsonResponse(
     { error: "Monthly request quota exceeded", reason: "monthly_quota_exceeded" },
     { status: 429, retryAfterSec, noStore: true },
@@ -74,11 +78,12 @@ function monthlyQuotaVerdict(key: MonthlyQuotaSubject, usage: number, nowSec: nu
     : null;
 }
 
-/** One shared in-flight usage read per key per isolate, so bursts cost one query. */
-const monthlyUsageReadsInFlight = new Map<number, Promise<number>>();
+/** One shared in-flight usage read per key and UTC month per isolate, so bursts cost one query. */
+const monthlyUsageReadsInFlight = new Map<string, Promise<number>>();
 
 function readApiKeyMonthlyUsage(db: ApiKeyDb, apiKeyId: number, monthStartSec: number): Promise<number> {
-  const inFlight = monthlyUsageReadsInFlight.get(apiKeyId);
+  const readKey = `${apiKeyId}:${monthStartSec}`;
+  const inFlight = monthlyUsageReadsInFlight.get(readKey);
   if (inFlight) return inFlight;
   const read = db
     .prepare("SELECT request_count FROM api_key_monthly_usage WHERE api_key_id = ? AND month_start = ?")
@@ -86,9 +91,9 @@ function readApiKeyMonthlyUsage(db: ApiKeyDb, apiKeyId: number, monthStartSec: n
     .first<{ request_count: number }>()
     .then((row) => row?.request_count ?? 0)
     .finally(() => {
-      monthlyUsageReadsInFlight.delete(apiKeyId);
+      monthlyUsageReadsInFlight.delete(readKey);
     });
-  monthlyUsageReadsInFlight.set(apiKeyId, read);
+  monthlyUsageReadsInFlight.set(readKey, read);
   return read;
 }
 
@@ -124,7 +129,7 @@ export async function checkApiKeyMonthlyRequestQuota(
     memoizeApiKeyMonthlyUsage(key.id, monthStartSec, usage, nowSec);
     return monthlyQuotaVerdict(key, usage, nowSec);
   } catch (error) {
-    memoizeApiKeyMonthlyUsageReadFailure(key.id, nowSec + API_KEY_MONTHLY_USAGE_READ_FAILURE_TTL_SEC);
+    memoizeApiKeyMonthlyUsageReadFailure(key.id, Math.min(nextMonthStartSec(nowSec), nowSec + API_KEY_MONTHLY_USAGE_READ_FAILURE_TTL_SEC));
     warnMonthlyQuotaUnavailableOncePerMinute(nowSec, "usage read failed", error);
     return null;
   }

@@ -64,6 +64,13 @@ describe("scanSqlInterpolationSafety", () => {
     expect(queryViolations(`function query(requestValue, kind) {\n${body}\n}`)).toHaveLength(1);
   });
 
+  it.each([
+    "db.prepare(`/* route */ SELECT * FROM -- source\n ${table}`)",
+    "db.prepare(`SELECT ${flag ? `a` : b} FROM records WHERE id = /* value */ ${id}`)",
+  ])("checks SQL across comments and nested templates: %s", (src) => {
+    expect(queryViolations(src)).toHaveLength(1);
+  });
+
   it("accepts a directly guarded value interpolation", () => {
     expect(queryViolations([
       "function query(requestValue) {",
