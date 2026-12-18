@@ -64,9 +64,9 @@
   "custodyModel": "onchain",
   "governanceQuality": "multisig",
   "liveReservesConfig": {
-    "adapter": "single-asset",
-    "version": 2,
-    "semantics": "single-asset",
+    "adapter": "evm-branch-balances",
+    "version": 1,
+    "semantics": "collateral-mix",
     "breakerScope": "pusd-plume",
     "display": {
       "url": "https://plume.org/pusd",
@@ -80,10 +80,61 @@
       }
     },
     "params": {
-      "label": "USDC via Nucleus BoringVault",
-      "risk": "medium",
-      "coinId": "usdc-circle",
-      "depType": "wrapper"
+      "debtContract": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+      "debtSelector": "0x18160ddd",
+      "debtDecimals": 6,
+      "census": {
+        "kind": "reviewed-roster",
+        "reviewedAt": "2026-12-06",
+        "sourceUrls": [
+          "https://docs.plume.org/plume/tokens/plume-usd",
+          "https://docs.plume.org/plume/developers/contract-addresses"
+        ]
+      },
+      "branches": [
+        {
+          "name": "Native USDC on Ethereum",
+          "chain": "ethereum",
+          "holder": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+          "token": {
+            "chain": "ethereum",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "decimals": 6
+          },
+          "priceUsd": 1,
+          "risk": "low",
+          "coinId": "usdc-circle",
+          "depType": "wrapper"
+        },
+        {
+          "name": "Native USDC on Plume",
+          "chain": "plume",
+          "holder": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+          "token": {
+            "chain": "plume",
+            "address": "0x222365ef19f7947e5484218551b56bb3965aa7af",
+            "decimals": 6
+          },
+          "priceUsd": 1,
+          "risk": "low",
+          "coinId": "usdc-circle",
+          "depType": "wrapper"
+        },
+        {
+          "name": "Bridged USDC.e on Plume",
+          "chain": "plume",
+          "holder": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+          "token": {
+            "chain": "plume",
+            "address": "0x78add880a697070c1e765ac44d65323a0dcce913",
+            "decimals": 6
+          },
+          "priceUsd": 1,
+          "risk": "medium",
+          "coinId": "usdc-circle",
+          "depType": "wrapper"
+        }
+      ]
     }
   },
   "launchDate": "2024-12-10",

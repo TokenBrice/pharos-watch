@@ -58,7 +58,7 @@
     "compositionBasis": "Issuer-documented USDC-only composition reconciled from pUSD totalSupply and BoringVault token balances at Ethereum block 26573731 (2026-12-06T21:04:23Z) and Plume block 110583000 (2026-12-06T20:55:13Z)",
     "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
-    "knownUnknownExposure": "The dated reconciled composition maps USDC-only backing through a serial wrapper claim: 53.58394506% native USDC and 46.41605494% legacy Plume USDC.e on the December 6 basis. The legacy slice retains additional bridge risk; verification identifies the representation and its documented USDC lineage, without asserting current escrow solvency. The aggregate live row and synthetic structural wrapper edge cannot express this partial bridge exposure with their single-intermediary field, so their intermediary remains null rather than implying 100% bridged backing. This is a provenance limitation, not unidentified reserve constituents. Current balances are remeasured by the live producer rather than fixed by the dated split.",
+    "knownUnknownExposure": "The dated reconciled composition maps USDC-only backing through a serial wrapper claim: 53.58394506% native USDC and 46.41605494% legacy Plume USDC.e on the December 6 basis. The legacy slice retains additional bridge risk; verification identifies the representation and its documented USDC lineage, without asserting current escrow solvency. The live adapter measures the two vaults separately and attaches the bridge only to the USDC.e balance. The structural wrapper edge represents the combined USDC claim and leaves the intermediary unset because only part of the backing crosses the bridge.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

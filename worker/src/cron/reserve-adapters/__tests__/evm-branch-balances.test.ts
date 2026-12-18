@@ -9,6 +9,7 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import babelFish from "@shared/data/stablecoins/coins/xusd-babelfish.json";
 import usual from "@shared/data/stablecoins/coins/usd0-usual.json";
 import { runAdapter, expectWarnings, installAdapterNetwork, type AdapterNetwork, type AdapterNetworkSpec, type AdapterRpcCall, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import { decomposeCurveLp } from "../curve-lp-helpers";
 import { hasFatalWarnings } from "../validate";
 import { adaptBranchBalanceReserves, readBranchBalanceParams } from "../branch-balances";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -981,6 +982,29 @@ describe("branch multichain and receipt observations", () => {
     return (result.metadata?.details as { branchObservations: Array<Record<string, unknown>> }).branchObservations[0];
   }
 
+  it("reconciles both pUSD supplies and preserves the bridge and measured micro-USDC difference", async () => {
+    const { debtContract, branches } = readBranchBalanceParams(TRACKED_META_BY_ID.get("pusd-plume")!.liveReservesConfig!, "evm-branch-balances");
+    const run = (supply: AdapterRpcValue, age = 600, extra: AdapterNetworkSpec["rpc"] = {}) => runAdapter("evm-branch-balances", "pusd-plume", {
+      nowSec: 1797616243,
+      network: { block: { number: 100, timestamp: 1797616243 - age }, rpc: {
+        [`ethereum:${debtContract}:totalSupply()`]: 15195573933n, [`plume:${debtContract}:totalSupply()`]: supply,
+        [`${debtContract}:decimals()`]: 6n,
+        ...branchRpc({
+          balances: Object.fromEntries(branches.map((b, i) => [b.token.address, [27633670259n, 654806337789n, 630726575930n][i]])),
+          decimals: Object.fromEntries(branches.map((b) => [b.token.address, 6n])),
+        }),
+        ...extra,
+      } },
+    });
+    const { result } = await run(1297971011695n);
+    expect(result.metadata?.details?.nominalReconciliation).toMatchObject({ shortfallRaw: "1650", liabilityRaw: "1313166585628" });
+    expect(result.slices.filter((s) => s.intermediary)).toMatchObject([{ risk: "medium", intermediary: { kind: "bridge", verified: true } }]);
+    await expect(run(1297971011696n)).rejects.toThrow("nominal reconciliation");
+    await expect(run(null)).rejects.toThrow("plume liability");
+    await expect(run(1n, 601)).rejects.toThrow("block clock");
+    await expect(run(1n, 0, { "eth_getBlockByNumber:0x64": () => ({ hash: word(1n) }) })).rejects.toThrow("observation block");
+  });
+
   it("aggregates holdings using each chain's pinned block", async () => {
     const { result, network } = await runOpt([optBranch("USDT"), optBranch("USDC", "base")], {
       rpc: { [`optimism:${token}:${BALANCE_OF_SELECTOR}`]: 75_000_000n, [`base:${token}:${BALANCE_OF_SELECTOR}`]: 25_000_000n, [`${token}:decimals()`]: 6n },
@@ -1190,4 +1214,23 @@ describe("nUSD LP-attributable reserve observation", () => {
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "branch-token-decimals-mismatch", effect: "fatal" })]));
   });
+});
+
+it("splits Curve LP marks by verified pool accounting and rejects malformed observations", () => {
+  const pool = {
+    totalSupply: word(4n), coins: [word(BigInt(ADDR_A)), word(BigInt(ADDR_B))], balances: [word(2n), word(4n)],
+    rates: { kind: "stable-ng", storedRates: uintArrayResult([2n * WAD, WAD]) } as const,
+  };
+  const pair = (changes: Partial<Parameters<typeof decomposeCurveLp>[0]>) =>
+    decomposeCurveLp({ ...pool, ...changes }, [ADDR_A, ADDR_B], 2n);
+  expect(pair({}).constituents.map((row) => [row.amountRaw, row.weight])).toEqual([[1n, 4n * WAD], [2n, 4n * WAD]]);
+  expect(pair({ rates: { kind: "legacy", decimals: [6, 18] } }).totalWeight).toBe(2000000000004n * WAD);
+  expect(pair({ rates: { kind: "crypto", decimals: [18, 18], priceScale: word(2n * WAD) } }).totalWeight).toBe(10n * WAD);
+  expect(decomposeCurveLp({
+    ...pool, coins: [...pool.coins, word(BigInt(ADDR_C))], balances: [...pool.balances, word(1n)],
+    rates: { kind: "tricrypto", precisions: abiWords(1n, 1n, 10n), priceScales: [word(WAD), word(2n * WAD)] },
+  }, [ADDR_A, ADDR_B, ADDR_C], 1n).totalWeight).toBe(26n * WAD);
+  for (const totalSupply of [word(0n), abiWords(4n, 1n), "0x01"]) expect(() => pair({ totalSupply })).toThrow();
+  expect(() => pair({ coins: pool.coins.slice().reverse() })).toThrow();
+  expect(() => pair({ rates: { ...pool.rates, storedRates: uintArrayResult([1n, 0n]) } })).toThrow();
 });
