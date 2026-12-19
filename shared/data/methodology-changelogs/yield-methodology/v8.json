@@ -1,5 +1,20 @@
 [
   {
+    "version": "8.72",
+    "title": "JLTXX multi-day distribution normalization, Enosys Flare RPC, Metal X Hyperion failover and anchor-only TVL bypass",
+    "date": "2026-12-19",
+    "effectiveAt": 1797672600,
+    "summary": "Normalizes multi-day JLTXX weekend and holiday distribution factors against the fund's same-date Daily Yield, configures Enosys Stability Pools with Flare's reviewed keyless latest-state RPC, adds Saltant Hyperion v2 failover and a bounded mid-run block-clock ceiling for Metal X and Hermetica, and preserves non-publishable `anchor-only` history seeds across transient external-opportunity price gaps.",
+    "impact": [
+      "Updates `fetchJpmorganJltxxSource` (`protocol-api:jltxx`) to cross-check `- **Daily Distribution Rate As of MM/DD/YYYY**` against `- **Daily Yield As of MM/DD/YYYY**` on the same dealing date, deriving and verifying integer accrual days (`1..5`, reconciling within `max(0.05%, 0.5%` relative`)` before compounding `(distribution / NAV) / accrualDays` over 365 days; eliminates 3x Friday weekend (`~12.86%` vs `4.12%`) and 4x holiday weekend inflation and fails closed on missing, mismatched or unreconciled yield lines.",
+      "Adds reviewed keyless latest-state `extraRpcUrls` (`SUPPLY_RPC_DEFAULTS.flare.rpcUrl`) to `ENOSYS_SP_CONFIG` without promoting pruned Flare into `PUBLIC_RPC_URLS`, unblocking `onchain:cdp-enosys` (`Enosys Stability Pools`, Flare) under production `buildChainRpcs()`.",
+      "Adds `api-xprnetwork-main.saltant.io` alongside `proton.eosusa.io` (with sticky host pinning and `4.5 s` per-host timeout) and `proton.greymass.com` / `api-xprnetwork-main.saltant.io` `get_info` fallback for `xmd-metal-dollar` (`Metal X`), sends explicit `User-Agent`/`Accept` headers, and bounds `requireFresh` at `min(startSec + 300s, max(startSec, nowSec))` so mid-run irreversible/Stacks blocks never trigger false `native-yield:invalid-clock` rejections.",
+      "Excludes non-publishable `anchor-only` observations from `enforceExternalOpportunityTvlEligibility` so standalone staking wrappers (such as `deuro-deuro`) keep seeding 7-day comparison anchors when live DEX price coverage is transiently missing; publishable rows still pass strict TVL eligibility. PYS weights and freshness budgets are unchanged. Provisional activation is 2026-12-19 09:30:00 UTC (1797672600)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.71",
     "title": "Safety-gated Hermetica sUSDh, venue-aware SomniaLend USDso and Avalanche USAT Aave v4 discovery",
     "date": "2026-12-18",

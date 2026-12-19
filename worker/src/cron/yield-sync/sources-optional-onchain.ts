@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { throwIfAborted } from "../../lib/abort";
@@ -35,6 +36,8 @@ export interface LiquityV2SpSourceConfig {
   yieldType: NonNullable<ResolvedYield["yieldType"]>;
   collateralRegistry: string;
   branches: readonly { activePool: string; stabilityPool: string }[];
+  /** Reviewed keyless latest-state RPCs for chains intentionally kept out of PUBLIC_RPC_URLS. */
+  extraRpcUrls?: readonly string[];
 }
 
 // Liquity V2 mainnet: the three immutable collateral branches (wstETH, WETH,
@@ -65,6 +68,8 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
 
 // Flare 77154141: all four ActivePools returned the tracked CDP, a
 // 75% SP_YIELD_SPLIT and these stabilityPool() addresses.
+// Flare's public endpoint is pruned latest-state only (kept out of PUBLIC_RPC_URLS);
+// this reader issues latest-block eth_call batches only.
 export const ENOSYS_SP_CONFIG: LiquityV2SpSourceConfig = {
   stablecoinId: OPTIONAL_YIELD_SOURCES.enosys.stablecoinId,
   chain: "flare",
@@ -72,6 +77,7 @@ export const ENOSYS_SP_CONFIG: LiquityV2SpSourceConfig = {
   sourceLabel: OPTIONAL_YIELD_SOURCES.enosys.yieldSource,
   yieldType: OPTIONAL_YIELD_SOURCES.enosys.yieldType,
   collateralRegistry: "0x9474206bc035d03d142264fd9913d1d51246d3ac",
+  extraRpcUrls: [SUPPLY_RPC_DEFAULTS.flare.rpcUrl],
   branches: [
     { activePool: "0x65c378bf4a68491436c84d8da020b14fefe03d17", stabilityPool: "0x2c817f7159c08d94f09764086330c96bb3265a2f" },
     { activePool: "0xe4fc0543990128612d8112c90cdecc252165d255", stabilityPool: "0x0dd6daab4cb9a0ba6707cf59dbfbc28cc33ca24a" },
@@ -272,26 +278,29 @@ export async function fetchLiquityV2StabilityPoolSource(
   chainRpcs?: Map<string, ChainRpcConfig>,
   prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
-  if (!chainRpcs) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: `${config.eventPrefix}-rpcs-missing`,
-      message: `No chain RPCs provided for ${config.sourceLabel}`,
-    });
-    return null;
-  }
-  const rpc = getChainRpc(chainRpcs, config.chain);
-  if (!hasRegistryRpc(rpc)) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: `${config.eventPrefix}-${config.chain}-rpc-missing`,
-      message: `No ${config.chain} RPC configured for ${config.sourceLabel}`,
-    });
-    return null;
+  const extraRpcUrls = config.extraRpcUrls?.length ? [...config.extraRpcUrls] : undefined;
+  if (!extraRpcUrls) {
+    if (!chainRpcs) {
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-yield-data",
+        level: "warn",
+        event: `${config.eventPrefix}-rpcs-missing`,
+        message: `No chain RPCs provided for ${config.sourceLabel}`,
+      });
+      return null;
+    }
+    const rpc = getChainRpc(chainRpcs, config.chain);
+    if (!hasRegistryRpc(rpc)) {
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-yield-data",
+        level: "warn",
+        event: `${config.eventPrefix}-${config.chain}-rpc-missing`,
+        message: `No ${config.chain} RPC configured for ${config.sourceLabel}`,
+      });
+      return null;
+    }
   }
 
   // One JSON-RPC batch keeps every read on a single provider snapshot: the
@@ -312,7 +321,11 @@ export async function fetchLiquityV2StabilityPoolSource(
   ];
 
   throwIfAborted(signal);
-  const results = await fetchEvmRpcBatch(config.chain, calls, { chainRpcs, signal });
+  const results = await fetchEvmRpcBatch(config.chain, calls, {
+    chainRpcs,
+    ...(extraRpcUrls ? { extraRpcUrls } : {}),
+    signal,
+  });
   if (!results || results.length !== calls.length) return null;
 
   const values: bigint[] = [];
