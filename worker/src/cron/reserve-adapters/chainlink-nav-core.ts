@@ -4,11 +4,10 @@ import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import {
   DECIMALS_SELECTOR,
-  LATEST_ROUND_DATA_SELECTOR,
   TOTAL_SUPPLY_SELECTOR,
 } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
+import { chainlinkFeedCalls, parseChainlinkFeed } from "./chainlink-feed";
 import {
   decimalStringFromBigInt,
   fetchOnchainMulticall3,
@@ -18,8 +17,8 @@ import {
   reserveInfoWarning,
 } from "./helpers";
 import { buildDocumentedRedemptionTelemetry } from "./redemption";
-import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
+import { multicallResultOrNull } from "./erc4626";
 import { validateDecimals } from "./slice-math";
 import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
 
@@ -49,7 +48,7 @@ function decodeDecimalsResult(raw: bigint | null, source: string): number {
   }
 }
 
-/** Pure transformation from decoded NAV oracle data + params → AdapterResult. Exported for testing. */
+/** Pure transformation from decoded NAV oracle data + params -> AdapterResult. Exported for testing. */
 export function adaptChainlinkNavResponse(data: ChainlinkNavData, params: ChainlinkNavParams): AdapterResult {
   if (data.navPerToken <= 0n) {
     throw new Error("chainlink-nav: oracle reported zero or negative NAV per token");
@@ -117,8 +116,7 @@ export async function fetchChainlinkNavCore(
     calls: [
       { label: "token-decimals", contract: params.tokenAddress, data: DECIMALS_SELECTOR },
       { label: "token-total-supply", contract: params.tokenAddress, data: TOTAL_SUPPLY_SELECTOR },
-      { label: "oracle-decimals", contract: params.oracleAddress, data: DECIMALS_SELECTOR },
-      { label: "oracle-latest-round-data", contract: params.oracleAddress, data: LATEST_ROUND_DATA_SELECTOR },
+      ...chainlinkFeedCalls(params.oracleAddress),
     ],
     chain: input.chain,
     signal,
@@ -126,37 +124,11 @@ export async function fetchChainlinkNavCore(
     rpcUrl: params.rpcUrl,
     fallbackRpcUrl: params.fallbackRpcUrl,
   });
-  const resultData = (label: string) => {
-    const result = feedReads?.find((entry) => entry.label === label);
-    return result?.success ? result.returnData : null;
-  };
-  const rawTokenDecimals = decodeUint256Word(resultData("token-decimals"));
-  const rawTotalSupply = decodeUint256Word(resultData("token-total-supply"));
-  const rawOracleDecimals = decodeUint256Word(resultData("oracle-decimals"));
-  const navDecimals = decodeDecimalsResult(rawOracleDecimals, "oracle");
-
-  const rawRoundData = resultData("oracle-latest-round-data");
-  if (rawRoundData == null) {
-    throw new Error("chainlink-nav: latestRoundData() call failed");
-  }
-  const parsed = requireChainlinkLatestRoundData(rawRoundData, "chainlink-nav");
-  const navPerToken = parsed.answer;
-  const roundId = parsed.roundId;
-  const updatedAt = parsed.updatedAt;
-  const oracleTimestampSource: ChainlinkNavData["oracleTimestampSource"] = "oracle-round";
-
-  if (updatedAt > 0) {
-    const maxOracleAgeSec = chainlinkNavMaxOracleAgeSec(params);
-    const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
-    if (updatedAt > now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
-      throw new Error(`chainlink-nav: oracle data timestamp is in the future (${updatedAt - now}s)`);
-    }
-    const ageSec = now - updatedAt;
-    if (ageSec > maxOracleAgeSec) {
-      throw new Error(`chainlink-nav: oracle data is stale (${ageSec}s > ${maxOracleAgeSec}s)`);
-    }
-  }
-
+  const { decimals: navDecimals, answer: navPerToken, roundId, updatedAt } = parseChainlinkFeed(
+    feedReads, "chainlink-nav", ctx?.nowSec ?? Math.floor(Date.now() / 1000), chainlinkNavMaxOracleAgeSec(params),
+  );
+  const rawTokenDecimals = decodeUint256Word(multicallResultOrNull(feedReads, "token-decimals"));
+  const rawTotalSupply = decodeUint256Word(multicallResultOrNull(feedReads, "token-total-supply"));
   const tokenDecimals = decodeDecimalsResult(rawTokenDecimals, "token");
   if (rawTotalSupply == null) {
     throw new Error("chainlink-nav: token totalSupply() call failed");
@@ -170,7 +142,7 @@ export async function fetchChainlinkNavCore(
       tokenDecimals,
       roundId,
       updatedAt,
-      oracleTimestampSource,
+      oracleTimestampSource: "oracle-round",
       chain: input.chain,
       tokenAddress: params.tokenAddress,
     },

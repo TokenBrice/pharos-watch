@@ -30,7 +30,6 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "attestation-pdf-index": lazyAdapter(() => import("./attestation-pdf-index").then((mod) => mod.fetchAttestationPdfIndexReserves)),
   "audd-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),
   "audx-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),
-  "blast-usdb-yield-manager": lazyAdapter(() => import("./blast-usdb-yield-manager").then((mod) => mod.fetchBlastUsdbYieldManagerReserves)),
   "myrc-independent-assurance": lazyAdapter(() =>
     import("./myrc-independent-assurance").then((mod) => mod.fetchMyrcIndependentAssuranceReserves)),
   "brla-independent-assurance": lazyAdapter(() => import("./brla-independent-assurance").then((mod) => mod.fetchBrlaIndependentAssuranceReserves)),
@@ -100,6 +99,8 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "saturn-pyusdx": lazyAdapter(() => import("./saturn-pyusdx").then((mod) => mod.fetchSaturnPyusdxReserves)),
   "saturn-susdat": lazyAdapter(() => import("./saturn-susdat").then((mod) => mod.fetchSaturnSusdatReserves)),
   "sbc-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),
+  "usda-independent-assurance": lazyAdapter(() =>
+    import("./usda-independent-assurance").then((mod) => mod.fetchUsdaIndependentAssuranceReserves)),
   "reserve-protocol-dtf": lazyAdapter(() => import("./reserve-protocol-dtf").then((mod) => mod.fetchReserveProtocolDtfReserves)),
   reservoir: lazyAdapter(() => import("./reservoir").then((mod) => mod.fetchReservoirReserves)),
   "rlusd-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),

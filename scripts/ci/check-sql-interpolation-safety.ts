@@ -731,30 +731,17 @@ export function scanSqlSafetySource(
   };
   visit(sourceFile);
 
-  // Existing SQL interpolation check
-  if (source.search(SQL_INTERPOLATION_PATTERN) >= 0) {
-    // Source is the module-constant SQL_INTERPOLATION_PATTERN; only the global flag is added.
-    // eslint-disable-next-line security/detect-non-literal-regexp
-    const pattern = new RegExp(
-      SQL_INTERPOLATION_PATTERN.source,
-      SQL_INTERPOLATION_PATTERN.flags.includes("g")
-        ? SQL_INTERPOLATION_PATTERN.flags
-        : `${SQL_INTERPOLATION_PATTERN.flags}g`,
-    );
-    for (const match of source.matchAll(pattern)) {
-      const index = match.index;
-      const lineIndex = source.slice(0, index).split("\n").length - 1;
-      const template = templates.get(index);
-      if (template && (hasSafetyReview(template, sourceFile) || hasGuardedInterpolation(template))) continue;
-
-      violations.push({
-        file: relativePath,
-        line: lineIndex + 1,
-        text: lines[lineIndex]!.trim(),
-        root,
-        rule: "interpolation",
-      });
-    }
+  // Inspect each template independently. Nested JS backticks must not
+  // terminate the outer SQL, and SQL comments may separate its tokens.
+  for (const [index, template] of templates) {
+    const sql = template.head.text + template.templateSpans.map((span) => "${}" + span.literal.text).join("");
+    const normalized = sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+    if (!SQL_INTERPOLATION_PATTERN.test("`" + sql) && !SQL_INTERPOLATION_PATTERN.test("`" + normalized)) continue;
+    if (hasSafetyReview(template, sourceFile) || hasGuardedInterpolation(template)) continue;
+    const lineIndex = sourceFile.getLineAndCharacterOfPosition(index).line;
+    violations.push({
+      file: relativePath, line: lineIndex + 1, text: lines[lineIndex]!.trim(), root, rule: "interpolation",
+    });
   }
 
   return violations;

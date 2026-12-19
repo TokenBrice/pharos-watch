@@ -13,12 +13,13 @@ import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import {
   evaluateAdapterSnapshotAdmission,
+  installAdapterNetwork,
   runAdapter,
   expectValidAdapterOutput,
   expectWarnings,
   runAdapterWithFakeTimers,
 } from "./reserve-adapter.test-support";
-import { adaptFlyingTulipFtUsd } from "../flying-tulip-ftusd";
+import { adaptFlyingTulipFtUsd as adaptDashboard } from "../flying-tulip-ftusd";
 import dashboardCapture from "./fixtures/flying-tulip-ftusd-dashboard-2026-09-30.json";
 import {
   adaptEthenaWhitelabel,
@@ -28,19 +29,23 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { adaptJupUsdData } from "../jupusd";
 
+function expectWarning(result: ReturnType<typeof adaptEthenaCollateral>, code: string, effect: string) {
+  expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect }));
+}
+
 const statusTime = "2026-11-01T20:59:58.000000Z";
 const statusNow = Date.parse(statusTime) / 1000;
 
+function binanceBook(...rows: [asset: string, usdAmount: number][]): EthenaCollateralResponse {
+  return {
+    totalBackingAssetsInUsd: 100,
+    collateral: rows.map(([asset, usdAmount]) => ({ asset, exchange: "Binance", timestamp: 1, usdAmount })),
+  };
+}
+
 describe("adaptEthenaCollateral", () => {
   it("keeps reviewed equity basis collateral separate from crypto and cash", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 100,
-      collateral: [
-        { asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 80 },
-        { asset: "Equity RWA", exchange: "Binance", timestamp: 1, usdAmount: 15 },
-        { asset: "UNKNOWN", exchange: "Binance", timestamp: 1, usdAmount: 5 },
-      ],
-    };
+    const payload = binanceBook(["Liquid Cash", 80], ["Equity RWA", 15], ["UNKNOWN", 5]);
     const result = adaptEthenaCollateral(payload);
     expect(result.slices).toContainEqual({
       sourceKey: "ethena:equity", name: "Equity RWA basis collateral", pct: 15, risk: "high",
@@ -56,16 +61,7 @@ describe("adaptEthenaCollateral", () => {
   });
 
   it("groups Ethena collateral into reserve buckets", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 100,
-      collateral: [
-        { asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 35 },
-        { asset: "BTC", exchange: "Binance", timestamp: 1, usdAmount: 20 },
-        { asset: "ETH", exchange: "Binance", timestamp: 1, usdAmount: 15 },
-        { asset: "WBETH", exchange: "Binance", timestamp: 1, usdAmount: 15 },
-        { asset: "SOL", exchange: "Binance", timestamp: 1, usdAmount: 15 },
-      ],
-    };
+    const payload = binanceBook(["Liquid Cash", 35], ["BTC", 20], ["ETH", 15], ["WBETH", 15], ["SOL", 15]);
 
     const result = adaptEthenaCollateral(payload);
 
@@ -89,17 +85,7 @@ describe("adaptEthenaCollateral", () => {
   });
 
   it("does not warn for known alt-collateral already bucketed into other", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 100,
-      collateral: [
-        { asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 75 },
-        { asset: "SOL", exchange: "Binance", timestamp: 1, usdAmount: 5 },
-        { asset: "XRP", exchange: "Binance", timestamp: 1, usdAmount: 5 },
-        { asset: "BNB", exchange: "Binance", timestamp: 1, usdAmount: 5 },
-        { asset: "HYPE", exchange: "Binance", timestamp: 1, usdAmount: 5 },
-        { asset: "Gold", exchange: "Binance", timestamp: 1, usdAmount: 5 },
-      ],
-    };
+    const payload = binanceBook(["Liquid Cash", 75], ["SOL", 5], ["XRP", 5], ["BNB", 5], ["HYPE", 5], ["Gold", 5]);
 
     expect(listUnexpectedEthenaAssets(payload)).toEqual([]);
   });
@@ -143,7 +129,7 @@ describe("adaptEthenaCollateral", () => {
     });
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
     expect(result.metadata?.lastUpdatedAt).toBe(all ? undefined : 1_000);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }));
+    expectWarning(result, "source-timestamp-coverage", "degraded");
     expect(result.warnings?.some((warning) => warning.code === "source-timestamp-spread")).toBe(false);
   });
 
@@ -164,12 +150,11 @@ describe("adaptEthenaCollateral", () => {
 describe("fetchEthenaReserves backing total reconciliation", () => {
   const POSITIONS_URL = "https://app.ethena.fi/api/positions/current/collateral";
   const STATUS_URL = "https://app.ethena.fi/api/collateralization/status";
-  const payload = {
-    totalBackingAssetsInUsd: 100,
-    collateral: [{ asset: "Liquid Cash", timestamp: statusNow, usdAmount: 100 }],
-  };
+  function cashBook(amount = 100) {
+    return { totalBackingAssetsInUsd: amount, collateral: [{ asset: "Liquid Cash", timestamp: statusNow, usdAmount: amount }] };
+  }
 
-  function runStatus(timestamp: unknown, totalBackingAssetsInUsd = 100, positions: unknown = payload) {
+  function runStatus(timestamp: unknown, totalBackingAssetsInUsd = 100, positions: unknown = cashBook()) {
     return runAdapter("ethena", "usde-ethena", {
       network: { json: { [POSITIONS_URL]: positions, [STATUS_URL]: { timestamp, totalBackingAssetsInUsd } } },
       nowSec: statusNow,
@@ -198,32 +183,27 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
     expect(evaluateAdapterSnapshotAdmission(run, statusNow).eligible).toBe(false);
     expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
     expect(result.metadata?.details?.backingTotalReconciliation).toBe("unavailable");
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "source-total-reconciliation-unavailable", effect: "degraded",
-    }));
+    expectWarning(result, "source-total-reconciliation-unavailable", "degraded");
     if (timestamp == null) {
       expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-fetch-failed" }));
     }
   });
 
   it("degrades and withholds the total when the second issuer surface disagrees", async () => {
-    const { result } = await runStatus(statusTime, 5_275_300_000, {
-      totalBackingAssetsInUsd: 4_794_038_442.46,
-      collateral: [{ asset: "Liquid Cash", timestamp: statusNow, usdAmount: 4_794_038_442.46 }],
-    });
+    const { result } = await runStatus(statusTime, 5_275_300_000, cashBook(4_794_038_442.46));
     expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
     expect(result.metadata).toMatchObject({
       computedTotalBackingAssetsInUsd: 4_794_038_442.46,
       details: { backingTotalReconciliation: "mismatch", issuerStatusTotalBackingAssetsInUsd: 5_275_300_000 },
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-mismatch", effect: "degraded" }));
+    expectWarning(result, "source-total-reconciliation-mismatch", "degraded");
   });
 
   it("retains composition and emits source-timestamp-coverage when a row omits timestamp and exchange", async () => {
-    const { result } = await runStatus(statusTime, 100, { ...payload, collateral: [{ asset: "Liquid Cash", usdAmount: 100 }] });
+    const { result } = await runStatus(statusTime, 100, { ...cashBook(), collateral: [{ asset: "Liquid Cash", usdAmount: 100 }] });
     expect(result.slices.length).toBeGreaterThan(0);
     expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }));
+    expectWarning(result, "source-timestamp-coverage", "degraded");
   });
 });
 
@@ -262,9 +242,13 @@ function mintRedeemReads(overrides: Partial<EthenaMintRedeemReads> = {}): Ethena
   };
 }
 
+function redemption(overrides?: Partial<EthenaMintRedeemReads>) {
+  return buildEthenaRedemptionTelemetry(mintRedeemReads(overrides));
+}
+
 describe("buildEthenaRedemptionTelemetry", () => {
   it("sums the mint/redeem contract's active stablecoin balances as direct capacity", () => {
-    const telemetry = buildEthenaRedemptionTelemetry(mintRedeemReads());
+    const telemetry = redemption();
 
     expect(telemetry).not.toBeNull();
     expect(telemetry?.capacityUsd).toBeCloseTo(52_227_125.240012, 5);
@@ -281,14 +265,11 @@ describe("buildEthenaRedemptionTelemetry", () => {
   });
 
   it("passes adapter output validation with the ethena adapter definition", () => {
-    const result = adaptEthenaCollateral({
-      totalBackingAssetsInUsd: 100,
-      collateral: [{ asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 100 }],
-    });
+    const result = adaptEthenaCollateral(binanceBook(["Liquid Cash", 100]));
     const validation = validateAdapterOutput(
       {
         ...result,
-        metadata: { ...result.metadata, redemption: buildEthenaRedemptionTelemetry(mintRedeemReads())! },
+        metadata: { ...result.metadata, redemption: redemption()! },
       },
       { adapter: getReserveAdapter("ethena") ?? undefined, now: 1 },
     );
@@ -298,38 +279,32 @@ describe("buildEthenaRedemptionTelemetry", () => {
   });
 
   it("emits no telemetry when a single read fails", () => {
-    expect(buildEthenaRedemptionTelemetry(mintRedeemReads({ "balanceOf:USDC": null }))).toBeNull();
-    expect(buildEthenaRedemptionTelemetry(mintRedeemReads({ "tokenConfig:USDT": null }))).toBeNull();
-    expect(buildEthenaRedemptionTelemetry(mintRedeemReads({ globalConfig: null }))).toBeNull();
+    expect(redemption({ "balanceOf:USDC": null })).toBeNull();
+    expect(redemption({ "tokenConfig:USDT": null })).toBeNull();
+    expect(redemption({ globalConfig: null })).toBeNull();
   });
 
   it("emits no telemetry when the contract is not the tracked USDe minter", () => {
     expect(
-      buildEthenaRedemptionTelemetry(
-        mintRedeemReads({ usde: `0x${addressWord("0x1111111111111111111111111111111111111111")}` }),
-      ),
+      redemption({ usde: `0x${addressWord("0x1111111111111111111111111111111111111111")}` }),
     ).toBeNull();
-    expect(buildEthenaRedemptionTelemetry(mintRedeemReads({ usde: null }))).toBeNull();
+    expect(redemption({ usde: null })).toBeNull();
   });
 
   it("emits no telemetry when collateral is not a STABLE token type", () => {
     expect(
-      buildEthenaRedemptionTelemetry(mintRedeemReads({ "tokenConfig:USDC": tokenConfigWords({ tokenType: 1n }) })),
+      redemption({ "tokenConfig:USDC": tokenConfigWords({ tokenType: 1n }) }),
     ).toBeNull();
   });
 
   it("reports zero capacity as a degraded route rather than dropping telemetry", () => {
-    const telemetry = buildEthenaRedemptionTelemetry(
-      mintRedeemReads({ "balanceOf:USDT": `0x${word(0n)}`, "balanceOf:USDC": `0x${word(0n)}` }),
-    );
+    const telemetry = redemption({ "balanceOf:USDT": `0x${word(0n)}`, "balanceOf:USDC": `0x${word(0n)}` });
 
     expect(telemetry).toMatchObject({ capacityUsd: 0, routeStatus: "degraded" });
   });
 
   it("excludes an inactive collateral asset and degrades the route", () => {
-    const telemetry = buildEthenaRedemptionTelemetry(
-      mintRedeemReads({ "tokenConfig:USDT": tokenConfigWords({ isActive: false }) }),
-    );
+    const telemetry = redemption({ "tokenConfig:USDT": tokenConfigWords({ isActive: false }) });
 
     expect(telemetry?.capacityUsd).toBeCloseTo(30_653_831.67358, 5);
     expect(telemetry?.routeStatus).toBe("degraded");
@@ -337,21 +312,26 @@ describe("buildEthenaRedemptionTelemetry", () => {
   });
 
   it("pauses the route when the gatekeeper zeroes the global redeem cap", () => {
-    const telemetry = buildEthenaRedemptionTelemetry(
-      mintRedeemReads({ globalConfig: `0x${word(0n)}${word(0n)}` }),
-    );
+    const telemetry = redemption({ globalConfig: `0x${word(0n)}${word(0n)}` });
 
     expect(telemetry).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
     expect(telemetry?.routeStatusReason).toContain("globalMaxRedeemPerBlock");
   });
 });
 
-type DashboardChain = NonNullable<Parameters<typeof adaptFlyingTulipFtUsd>[0]["chains"]>[number];
+type DashboardChain = NonNullable<Parameters<typeof adaptDashboard>[0]["chains"]>[number];
 type DashboardCollateral = Required<NonNullable<DashboardChain["collaterals"]>[number]>;
 
 const BSC_USDC = "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d";
 const BSC_USDT = "0x55d398326f99059fF775485246999027B3197955";
 const BSC_FDUSD = "0xc5f0f7b66764F6ec8C8Dff7BA683102295E16409";
+
+function strategy(borrow: string, staking: string, leverage: string, health: string, amountUsd: string) {
+  return [{
+    tokens: { deposit: "USDC", borrow: [borrow], staking: [staking] },
+    leverage: { value: leverage }, healthFactor: { value: health }, currentBorrows: { amountUsd },
+  }];
+}
 
 function payload() {
   return {
@@ -367,12 +347,7 @@ function payload() {
           { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", tvlAmountUsd: 2_907_689.4549 },
           { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", tvlAmountUsd: 1_457_656.8216 },
         ],
-        strategies: [{
-          tokens: { deposit: "USDC", borrow: ["WETH"], staking: ["wstETH"] },
-          leverage: { value: "1.042x" },
-          healthFactor: { value: "31.53" },
-          currentBorrows: { amountUsd: "$182,382.74" },
-        }],
+        strategies: strategy("WETH", "wstETH", "1.042x", "31.53", "$182,382.74"),
       },
       {
         chainId: 146,
@@ -383,12 +358,7 @@ function payload() {
           { symbol: "USDC", address: "0x29219dd400f2Bf60E5a23d13Be72B486D4038894", tvlAmountUsd: 313_539.0625 },
           { symbol: "USSD", address: "0x000000000eCcFf26B795F73fb0A70d48da657fEf", tvlAmountUsd: 7_926.5709 },
         ],
-        strategies: [{
-          tokens: { deposit: "USDC", borrow: ["wS"], staking: ["stS"] },
-          leverage: { value: "1.568x" },
-          healthFactor: { value: "4.33" },
-          currentBorrows: { amountUsd: "$178,112.49" },
-        }],
+        strategies: strategy("wS", "stS", "1.568x", "4.33", "$178,112.49"),
       },
       // BNB Smart Chain went live on 2026-09-24, renamed from "Binance Smart
       // Chain" in the same payload change, carrying a ~$94 pilot (production
@@ -403,20 +373,31 @@ function payload() {
           { symbol: "USDT", address: BSC_USDT, tvlAmountUsd: 50.18059780734 },
           { symbol: "FDUSD", address: BSC_FDUSD, tvlAmountUsd: 0 },
         ],
-        strategies: [{
-          tokens: { deposit: "USDC", borrow: ["WBNB"], staking: ["asBNB"] },
-          leverage: { value: "1.082x" },
-          healthFactor: { value: "6.55" },
-          currentBorrows: { amountUsd: "$7.75" },
-        }],
+        strategies: strategy("WBNB", "asBNB", "1.082x", "6.55", "$7.75"),
       },
     ],
   };
 }
 
 describe("adaptFlyingTulipFtUsd", () => {
+  type Chain = ReturnType<typeof payload>["chains"][number];
+
+  function replaceChain(chainId: number, replace: (chain: Chain) => DashboardChain) {
+    const source = payload();
+    return { ...source, chains: source.chains.map((chain) => chain.chainId === chainId ? replace(chain) : chain) };
+  }
+
+  function inactiveChain({ chainId, chainName }: Chain) {
+    return { chainId, chainName, tvlUsd: 0, metrics: { totalSupplyUsd: 0 } };
+  }
+
+  function withPolygon(tvlUsd: number, totalSupplyUsd: number) {
+    const source = payload();
+    return { ...source, chains: [...source.chains, { chainId: 137, chainName: "Polygon", tvlUsd, metrics: { totalSupplyUsd } }] };
+  }
+
   it("aggregates collateral across all three active chains and preserves issuer diagnostics", () => {
-    const result = adaptFlyingTulipFtUsd(payload());
+    const result = adaptDashboard(payload());
     expect(result.warnings).toEqual([]);
     const total = 4_686_906.138325936;
     expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct)
@@ -447,25 +428,14 @@ describe("adaptFlyingTulipFtUsd", () => {
 
   it("maps the FDUSD collateral once BNB Smart Chain carries FDUSD capital", () => {
     const three = payload();
-    three.chains[2] = {
-      chainId: 56,
-      chainName: "BNB Smart Chain",
-      tvlUsd: 100_000,
-      metrics: { totalSupplyUsd: 95_000 },
-      collaterals: [
-        { symbol: "USDC", address: BSC_USDC, tvlAmountUsd: 40_000 },
-        { symbol: "USDT", address: BSC_USDT, tvlAmountUsd: 40_000 },
-        { symbol: "FDUSD", address: BSC_FDUSD, tvlAmountUsd: 20_000 },
-      ],
-      strategies: [{
-        tokens: { deposit: "USDC", borrow: ["WBNB"], staking: ["asBNB"] },
-        leverage: { value: "1.082x" },
-        healthFactor: { value: "6.55" },
-        currentBorrows: { amountUsd: "$7.75" },
-      }],
-    } as (typeof three.chains)[number];
+    const bnb = three.chains[2];
+    bnb.tvlUsd = 100_000;
+    bnb.metrics.totalSupplyUsd = 95_000;
+    bnb.collaterals[0].tvlAmountUsd = 40_000;
+    bnb.collaterals[1].tvlAmountUsd = 40_000;
+    bnb.collaterals[2].tvlAmountUsd = 20_000;
 
-    const result = adaptFlyingTulipFtUsd(three);
+    const result = adaptDashboard(three);
     expect(result.warnings).toEqual([]);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(4_786_811.9099, 4);
     expect(result.metadata?.supplyUsd).toBeCloseTo(4_780_378.1711, 4);
@@ -495,7 +465,7 @@ describe("adaptFlyingTulipFtUsd", () => {
   it.each([1, 146, 56])("fails when reviewed chain %s is missing from the payload", (chainId) => {
     const missing = payload();
     missing.chains = missing.chains.filter((chain) => chain.chainId !== chainId);
-    expect(() => adaptFlyingTulipFtUsd(missing)).toThrow();
+    expect(() => adaptDashboard(missing)).toThrow();
   });
 
   describe.each([1, 146, 56])("reviewed chain %s census", (chainId) => {
@@ -504,15 +474,11 @@ describe("adaptFlyingTulipFtUsd", () => {
     ])("rejects duplicates with inactive states %s / %s in either order", (firstInactive, secondInactive) => {
       const source = payload();
       const reviewed = source.chains.find((chain) => chain.chainId === chainId)!;
-      const first: DashboardChain = firstInactive
-        ? { chainId, chainName: reviewed.chainName, tvlUsd: 0, metrics: { totalSupplyUsd: 0 } }
-        : reviewed;
-      const second: DashboardChain = secondInactive
-        ? { chainId, chainName: reviewed.chainName, tvlUsd: 0, metrics: { totalSupplyUsd: 0 } }
-        : { ...reviewed };
+      const first = firstInactive ? inactiveChain(reviewed) : reviewed;
+      const second = secondInactive ? inactiveChain(reviewed) : { ...reviewed };
       const otherChains = source.chains.filter((chain) => chain.chainId !== chainId);
       for (const duplicates of [[first, second], [second, first]]) {
-        expect(() => adaptFlyingTulipFtUsd({
+        expect(() => adaptDashboard({
           ...source, chains: [...otherChains, ...duplicates],
         })).toThrow(/duplicate chain ID/);
       }
@@ -521,18 +487,11 @@ describe("adaptFlyingTulipFtUsd", () => {
     it.each([false, true])("allows a genuinely zero reviewed placeholder with collateral rows=%s", (withRows) => {
       const source = payload();
       const reviewed = source.chains.find((chain) => chain.chainId === chainId)!;
-      const baseline = adaptFlyingTulipFtUsd(source);
-      const result = adaptFlyingTulipFtUsd({
-        ...source,
-        chains: source.chains.map((chain) => chain.chainId === chainId
-          ? {
-            chainId, chainName: chain.chainName, tvlUsd: 0, metrics: { totalSupplyUsd: 0 },
-            collaterals: withRows
-              ? chain.collaterals.map((collateral) => ({ ...collateral, tvlAmountUsd: 0 }))
-              : [],
-          }
-          : chain),
-      });
+      const baseline = adaptDashboard(source);
+      const result = adaptDashboard(replaceChain(chainId, (chain) => ({
+        ...inactiveChain(chain),
+        collaterals: withRows ? chain.collaterals.map((row) => ({ ...row, tvlAmountUsd: 0 })) : [],
+      })));
       expect(result.warnings).toEqual([]);
       expect(result.metadata?.totalReserveUsd)
         .toBeCloseTo(baseline.metadata!.totalReserveUsd! - reviewed.tvlUsd, 8);
@@ -541,14 +500,9 @@ describe("adaptFlyingTulipFtUsd", () => {
     });
 
     it("rejects positive collateral hidden behind zero headline metrics", () => {
-      const source = payload();
-      const reviewed = source.chains.find((chain) => chain.chainId === chainId)!;
-      expect(() => adaptFlyingTulipFtUsd({
-        ...source,
-        chains: source.chains.map((chain) => chain.chainId === chainId
-          ? { ...reviewed, tvlUsd: 0, metrics: { totalSupplyUsd: 0 } }
-          : chain),
-      })).toThrow();
+      expect(() => adaptDashboard(replaceChain(chainId, (chain) => ({
+        ...chain, tvlUsd: 0, metrics: { totalSupplyUsd: 0 },
+      })))).toThrow();
     });
 
     it.each<DashboardChain>([
@@ -556,36 +510,26 @@ describe("adaptFlyingTulipFtUsd", () => {
       { metrics: { totalSupplyUsd: 0 } },
       { tvlUsd: 0, metrics: { totalSupplyUsd: 0 }, collaterals: [{}] },
     ])("rejects unavailable reviewed placeholder quantities: %j", (placeholder) => {
-      const source = payload();
-      expect(() => adaptFlyingTulipFtUsd({
-        ...source,
-        chains: source.chains.map((chain) => chain.chainId === chainId
-          ? { ...placeholder, chainId, chainName: chain.chainName }
-          : chain),
-      })).toThrow();
+      expect(() => adaptDashboard(replaceChain(chainId, ({ chainName }) => ({
+        ...placeholder, chainId, chainName,
+      })))).toThrow();
     });
   });
 
   it("produces the same measured result regardless of reviewed chain order", () => {
     const source = payload();
-    expect(adaptFlyingTulipFtUsd({ ...source, chains: [...source.chains].reverse() }))
-      .toEqual(adaptFlyingTulipFtUsd(source));
+    expect(adaptDashboard({ ...source, chains: [...source.chains].reverse() }))
+      .toEqual(adaptDashboard(source));
   });
 
   it.each([1, 146, 56])("does not join an undefined identity to reviewed chain %s", (chainId) => {
-    const source = payload();
-    expect(() => adaptFlyingTulipFtUsd({
-      ...source,
-      chains: source.chains.map((chain) => chain.chainId === chainId
-        ? { ...chain, chainId: undefined }
-        : chain),
-    })).toThrow();
+    expect(() => adaptDashboard(replaceChain(chainId, (chain) => ({ ...chain, chainId: undefined })))).toThrow();
   });
 
   it("rejects duplicate unreviewed defined identities before dropping inactive rows", () => {
     const source = payload();
     const placeholder = { chainId: 137, tvlUsd: 0, metrics: { totalSupplyUsd: 0 } };
-    expect(() => adaptFlyingTulipFtUsd({
+    expect(() => adaptDashboard({
       ...source, chains: [...source.chains, placeholder, { ...placeholder }],
     })).toThrow(/duplicate chain ID/);
   });
@@ -593,39 +537,28 @@ describe("adaptFlyingTulipFtUsd", () => {
   it("fails closed when a reviewed collateral address changes", () => {
     const changed = payload();
     changed.chains[1].collaterals[1].address = "0x0000000000000000000000000000000000000001";
-    expect(() => adaptFlyingTulipFtUsd(changed)).toThrow("Sonic USSD address changed or disappeared");
+    expect(() => adaptDashboard(changed)).toThrow("Sonic USSD address changed or disappeared");
   });
 
-  it("fails closed when a live borrow/stake leg disappears", () => {
+  it.each([
+    ["a live borrow/stake", 0, "Ethereum"],
+    ["the BNB Smart Chain carry", 2, "BNB Smart Chain"],
+  ] as const)("fails closed when %s leg disappears", (_label, index, chain) => {
     const changed = payload();
-    changed.chains[0].strategies = [];
-    expect(() => adaptFlyingTulipFtUsd(changed)).toThrow("Ethereum borrow/stake strategy disappeared");
-  });
-
-  it("fails closed when the BNB Smart Chain carry leg disappears", () => {
-    const changed = payload();
-    changed.chains[2].strategies = [];
-    expect(() => adaptFlyingTulipFtUsd(changed)).toThrow("BNB Smart Chain borrow/stake strategy disappeared");
+    changed.chains[index].strategies = [];
+    expect(() => adaptDashboard(changed)).toThrow(`${chain} borrow/stake strategy disappeared`);
   });
 
   it("fails closed when a reviewed collateral publishes a negative amount", () => {
     const changed = payload();
     changed.chains[2].collaterals[2].tvlAmountUsd = -1;
-    expect(() => adaptFlyingTulipFtUsd(changed)).toThrow(/FDUSD tvlAmountUsd/);
+    expect(() => adaptDashboard(changed)).toThrow(/FDUSD tvlAmountUsd/);
   });
 
   it("ignores an inactive zero-TVL, zero-supply chain placeholder outside the reviewed set", () => {
-    const baseline = adaptFlyingTulipFtUsd(payload());
+    const baseline = adaptDashboard(payload());
     expect(baseline.metadata?.totalReserveUsd).toBeCloseTo(4_686_906.1383, 4);
-    const withPlaceholder = payload();
-    withPlaceholder.chains.push({
-      chainId: 137,
-      chainName: "Polygon",
-      tvlUsd: 0,
-      metrics: { totalSupplyUsd: 0 },
-    } as (typeof withPlaceholder.chains)[number]);
-
-    const result = adaptFlyingTulipFtUsd(withPlaceholder);
+    const result = adaptDashboard(withPolygon(0, 0));
     expect(result.warnings).toEqual([]);
     expect(result.metadata).toMatchObject({
       totalReserveUsd: baseline.metadata?.totalReserveUsd,
@@ -634,15 +567,7 @@ describe("adaptFlyingTulipFtUsd", () => {
   });
 
   it("withholds the whole book when an active chain outside the reviewed set appears", () => {
-    const withActiveUnexpectedChain = payload();
-    withActiveUnexpectedChain.chains.push({
-      chainId: 137,
-      chainName: "Polygon",
-      tvlUsd: 900,
-      metrics: { totalSupplyUsd: 900 },
-    } as (typeof withActiveUnexpectedChain.chains)[number]);
-
-    expect(() => adaptFlyingTulipFtUsd(withActiveUnexpectedChain)).toThrow(/unexpected-chain/);
+    expect(() => adaptDashboard(withPolygon(900, 900))).toThrow(/unexpected-chain/);
   });
 
   it.each<DashboardChain>([
@@ -653,7 +578,7 @@ describe("adaptFlyingTulipFtUsd", () => {
     { tvlUsd: 1, metrics: { totalSupplyUsd: 1 } },
   ])("does not call unavailable or contradictory unreviewed quantities inactive: %j", (chain) => {
     const source = payload();
-    expect(() => adaptFlyingTulipFtUsd({ ...source, chains: [...source.chains, chain] }))
+    expect(() => adaptDashboard({ ...source, chains: [...source.chains, chain] }))
       .toThrow(/unexpected-chain/);
   });
 
@@ -663,13 +588,10 @@ describe("adaptFlyingTulipFtUsd", () => {
       ...source.chains[0], tvlUsd: 1_000, metrics: { totalSupplyUsd: 1_000 },
       collaterals: [ { ...source.chains[0].collaterals[0], tvlAmountUsd: 1_000 } ],
     };
-    const inactive = source.chains.slice(1).map((chain) => ({
-      chainId: chain.chainId, chainName: chain.chainName,
-      tvlUsd: 0, metrics: { totalSupplyUsd: 0 },
-    }));
+    const inactive = source.chains.slice(1).map(inactiveChain);
     const reviewed = { ...source, chains: [ethereum, ...inactive] };
-    expect(adaptFlyingTulipFtUsd(reviewed).metadata?.collateralizationRatio).toBe(1);
-    expect(() => adaptFlyingTulipFtUsd({
+    expect(adaptDashboard(reviewed).metadata?.collateralizationRatio).toBe(1);
+    expect(() => adaptDashboard({
       ...reviewed,
       chains: [...reviewed.chains, {
         chainId: 137, chainName: "Polygon", tvlUsd: 0, metrics: { totalSupplyUsd: 900 },
@@ -679,17 +601,17 @@ describe("adaptFlyingTulipFtUsd", () => {
 
   it("preserves the complete book with an explicitly zero unreviewed collateral placeholder", () => {
     const source = payload();
-    expect(adaptFlyingTulipFtUsd({
+    expect(adaptDashboard({
       ...source,
       chains: [...source.chains, {
         chainId: 137, tvlUsd: 0, metrics: { totalSupplyUsd: 0 },
         collaterals: [{ tvlAmountUsd: 0 }],
       }],
-    })).toEqual(adaptFlyingTulipFtUsd(source));
+    })).toEqual(adaptDashboard(source));
   });
 
   it("replays the current dashboard with new reviewed tokens and omitted zero FDUSD", () => {
-    const result = adaptFlyingTulipFtUsd(dashboardCapture);
+    const result = adaptDashboard(dashboardCapture);
     expectValidAdapterOutput("flying-tulip-ftusd", result, {
       now: Date.parse(dashboardCapture.lastUpdated) / 1000,
     });
@@ -717,7 +639,7 @@ describe("adaptFlyingTulipFtUsd", () => {
     changed.chains[0].collaterals.push({
       symbol: "NEW", address: "0x0000000000000000000000000000000000000001", tvlAmountUsd: 0,
     });
-    expect(adaptFlyingTulipFtUsd(changed).slices).toEqual(adaptFlyingTulipFtUsd(payload()).slices);
+    expect(adaptDashboard(changed).slices).toEqual(adaptDashboard(payload()).slices);
   });
 
   it("retains unknown positive collateral in the denominator without a dependency link", () => {
@@ -726,16 +648,14 @@ describe("adaptFlyingTulipFtUsd", () => {
       symbol: "NEW", address: "0x0000000000000000000000000000000000000001", tvlAmountUsd: 1_000,
     });
     changed.chains[0].tvlUsd += 1_000;
-    const result = adaptFlyingTulipFtUsd(changed);
+    const result = adaptDashboard(changed);
     const unknown = result.slices.find((slice) => slice.sourceKey?.includes(":unreviewed:"));
     expect(unknown?.coinId).toBeUndefined();
     expect(unknown?.depType).toBeUndefined();
     expect(unknown?.risk).toBe("high");
     expect(unknown?.pct).toBeCloseTo(1_000 / 4_687_906.138325936 * 100, 10);
     expect(result.metadata?.unknownExposurePct).toBe(unknown?.pct);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "flying-tulip-ftusd-unreviewed-collateral", effect: "info",
-    }));
+    expectWarning(result, "flying-tulip-ftusd-unreviewed-collateral", "info");
   });
 
   it.each([
@@ -746,7 +666,7 @@ describe("adaptFlyingTulipFtUsd", () => {
     const row = changed.chains[0].collaterals.find((collateral) => collateral.symbol === symbol)!;
     row.tvlAmountUsd = 0.000001;
     changed.chains[0].tvlUsd += row.tvlAmountUsd;
-    const result = adaptFlyingTulipFtUsd(changed);
+    const result = adaptDashboard(changed);
     const slice = result.slices.find((candidate) => candidate.coinId === coinId);
     expect(slice).toMatchObject({
       sourceKey: `flying-tulip-ftusd:collateral:${symbol.toLowerCase()}`,
@@ -760,7 +680,7 @@ describe("adaptFlyingTulipFtUsd", () => {
   it("rejects duplicate collateral rows rather than counting the same claim twice", () => {
     const changed = payload();
     changed.chains[0].collaterals.push({ ...changed.chains[0].collaterals[0] });
-    expect(() => adaptFlyingTulipFtUsd(changed)).toThrow("duplicate collateral address");
+    expect(() => adaptDashboard(changed)).toThrow("duplicate collateral address");
   });
 });
 
@@ -829,14 +749,18 @@ const SUPPLY_USD = 13096209.619346;
 
 
 describe("adaptEthenaWhitelabel", () => {
-  it("maps USDe/USDC custodian rows, keeps Coinbase Prime off-chain custody as an unlinked slice, and computes the honest ratio", () => {
-    const result = adaptEthenaWhitelabel(SUIUSDE_PAYLOAD, "suiUSDe");
-
-    expect(result.slices).toEqual([
+  function suiSlices() {
+    return [
       { sourceKey: "ethena-whitelabel:usde", name: "USDe (Ethena synthetic dollar)", pct: expect.closeTo(90.4404463984731, 8), risk: "high", coinId: "usde-ethena", depType: "collateral" },
       { sourceKey: "ethena-whitelabel:usdc", name: "USDC cash-equivalent reserves", pct: expect.closeTo(9.537439068990915, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
       { sourceKey: "ethena-whitelabel:off-chain", name: "Coinbase Prime custody (off-chain)", pct: expect.closeTo(0.02211453253599621, 8), risk: "low" },
-    ]);
+    ];
+  }
+
+  it("maps USDe/USDC custodian rows, keeps Coinbase Prime off-chain custody as an unlinked slice, and computes the honest ratio", () => {
+    const result = adaptEthenaWhitelabel(SUIUSDE_PAYLOAD, "suiUSDe");
+
+    expect(result.slices).toEqual(suiSlices());
 
     // The off-chain Coinbase Prime balance is never described as on-chain verified.
     expect(result.warnings).toEqual([
@@ -877,11 +801,7 @@ describe("adaptEthenaWhitelabel", () => {
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 3);
     // Multiple custodians holding USDC collapse into one slice, and Coinbase 2's
     // two asset rows are each attributed to their own asset.
-    expect(result.slices).toEqual([
-      { sourceKey: "ethena-whitelabel:usde", name: "USDe (Ethena synthetic dollar)", pct: expect.closeTo(90.4404463984731, 8), risk: "high", coinId: "usde-ethena", depType: "collateral" },
-      { sourceKey: "ethena-whitelabel:usdc", name: "USDC cash-equivalent reserves", pct: expect.closeTo(9.537439068990915, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "ethena-whitelabel:off-chain", name: "Coinbase Prime custody (off-chain)", pct: expect.closeTo(0.02211453253599621, 8), risk: "low" },
-    ]);
+    expect(result.slices).toEqual(suiSlices());
   });
 
   it.each(["ethereum", "coinbase_prime"])("degrades-warns and buckets an unmapped %s custodian asset once instead of failing closed", (network) => {
@@ -928,11 +848,19 @@ describe("adaptEthenaWhitelabel", () => {
 });
 
 describe("fetchEthenaWhitelabelReserves", () => {
-  it("fetches the configured endpoint, parses the stablecoin param, and adapts the selected entry", async () => {
-    const { result } = await runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: SUIUSDE_PAYLOAD } },
+  function runWhitelabel(body: unknown) {
+    return runAdapter("ethena-whitelabel", "suiusde-sui", {
+      network: { json: { [ENDPOINT]: structuredClone(body) } },
       nowSec: NOW_SEC,
     });
+  }
+
+  function runSui(patch: Record<string, unknown>) {
+    return runWhitelabel({ data: [{ ...SUIUSDE_ENTRY, ...patch }] });
+  }
+
+  it("fetches the configured endpoint, parses the stablecoin param, and adapts the selected entry", async () => {
+    const { result } = await runWhitelabel(SUIUSDE_PAYLOAD);
 
     expect(result.slices[0]).toMatchObject({ name: "USDe (Ethena synthetic dollar)" });
     expectWarnings(result, ["off-chain-custody"]);
@@ -965,20 +893,11 @@ describe("fetchEthenaWhitelabelReserves", () => {
       { custodians: [{ ...SUIUSDE_ENTRY.custodians[0], [field]: "" }, ...SUIUSDE_ENTRY.custodians.slice(1)] },
     ] as const),
   ] as const)("rejects %s through the fetch boundary", async (_label, patch) => {
-    await expect(runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: { data: [{ ...SUIUSDE_ENTRY, ...patch }] } } },
-      nowSec: NOW_SEC,
-    })).rejects.toThrow();
+    await expect(runSui(patch)).rejects.toThrow();
   });
 
   it.each([0.00000049, -0.00000049, 0.00000051, -0.00000051])("enforces six-decimal wire ratio tolerance at %s", async (delta) => {
-    const request = runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: { data: [{
-        ...SUIUSDE_ENTRY,
-        collateralizationRatio: TOTAL_RESERVE_USD / SUPPLY_USD + delta,
-      }] } } },
-      nowSec: NOW_SEC,
-    });
+    const request = runSui({ collateralizationRatio: TOTAL_RESERVE_USD / SUPPLY_USD + delta });
     if (Math.abs(delta) > 0.0000005) {
       await expect(request).rejects.toThrow();
     } else {
@@ -990,13 +909,9 @@ describe("fetchEthenaWhitelabelReserves", () => {
 
   it.each([0.001, -0.001, 0.009, -0.009])("accepts rounding-only backing delta %s without changing custody values", async (delta) => {
     const totalBacking = TOTAL_RESERVE_USD + delta;
-    const { result } = await runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: { data: [{
-        ...SUIUSDE_ENTRY,
-        totalBacking,
-        collateralizationRatio: Number((totalBacking / SUPPLY_USD).toFixed(6)),
-      }] } } },
-      nowSec: NOW_SEC,
+    const { result } = await runSui({
+      totalBacking,
+      collateralizationRatio: Number((totalBacking / SUPPLY_USD).toFixed(6)),
     });
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 6);
     expect(result.metadata?.details).toMatchObject({ sourceTotalBackingUsd: totalBacking });
@@ -1005,39 +920,57 @@ describe("fetchEthenaWhitelabelReserves", () => {
   });
 
   it.each([0.011, -0.011])("rejects backing delta beyond rounding tolerance %s", async (delta) => {
-    await expect(runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: { data: [{ ...SUIUSDE_ENTRY, totalBacking: TOTAL_RESERVE_USD + delta }] } } },
-      nowSec: NOW_SEC,
-    })).rejects.toThrow();
+    await expect(runSui({ totalBacking: TOTAL_RESERVE_USD + delta })).rejects.toThrow();
   });
 
   it("retains a reconciled undercollateralized mix with a degrading warning and observed zero row", async () => {
-    const { result } = await runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: { data: [{
-        ...SUIUSDE_ENTRY,
-        totalSupply: TOTAL_RESERVE_USD * 2,
-        collateralizationRatio: 0.5,
-        custodians: [...SUIUSDE_ENTRY.custodians, {
-          custodian: "Empty custody", network: "ethereum", address: "0xbbbb", asset: "USDC", amount: 0,
-        }],
-      }] } } },
-      nowSec: NOW_SEC,
+    const { result } = await runSui({
+      totalSupply: TOTAL_RESERVE_USD * 2,
+      collateralizationRatio: 0.5,
+      custodians: [...SUIUSDE_ENTRY.custodians, {
+        custodian: "Empty custody", network: "ethereum", address: "0xbbbb", asset: "USDC", amount: 0,
+      }],
     });
     expect(result.metadata?.collateralizationRatio).toBe(0.5);
     expect(result.slices.find((slice) => slice.coinId === "usde-ethena")?.pct).toBeCloseTo(90.4404463984731, 8);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expectWarning(result, "reserve-undercollateralized", "degraded");
     expectValidAdapterOutput("ethena-whitelabel", result, { now: NOW_SEC });
   });
 
   it("propagates an error when the endpoint request fails", async () => {
-    await expect(runAdapter("ethena-whitelabel", "suiusde-sui", {
-      network: { json: { [ENDPOINT]: { status: 500, json: {} } } },
-      nowSec: NOW_SEC,
-    })).rejects.toThrow();
+    await expect(runWhitelabel({ status: 500, json: {} })).rejects.toThrow();
   });
 });
 
+function expectMissing(value: unknown, ...fields: string[]) {
+  for (const field of fields) expect(value).not.toHaveProperty(field);
+}
+
+function holding(name: string, amount: string | undefined, decimals = 6) {
+  return { name, amount, decimals };
+}
+
+function unscaledUsdc() {
+  return { name: "USDC", amount: "1000000000" };
+}
+
+function jupBook(totalSupply: string, ...holdings: NonNullable<Parameters<typeof adaptJupUsdData>[0]["holdings"]>) {
+  return { totalSupply, holdings };
+}
+
+function singleUsdcBook() {
+  return jupBook("1000000", holding("USDC", "1000000"));
+}
+
 describe("adaptJupUsdData", () => {
+  function adaptHoldings(...args: Parameters<typeof jupBook>) {
+    return adaptJupUsdData(jupBook(...args));
+  }
+
+  function usdcSlice(pct: number) {
+    return { sourceKey: "jupusd:usdc", name: "USDC", pct, risk: "low", coinId: "usdc-circle", depType: "collateral" };
+  }
+
   it.each([
     ["100000000000000", 1, false],
     ["120000000000000", 100 / 120, true],
@@ -1055,7 +988,7 @@ describe("adaptJupUsdData", () => {
 
     expect(result.slices).toEqual([
       { sourceKey: "jupusd:usdtb", name: "USDtb", pct: 90, risk: "low", coinId: "usdtb-ethena", depType: "collateral" },
-      { sourceKey: "jupusd:usdc", name: "USDC", pct: 10, risk: "low", coinId: "usdc-circle", depType: "collateral" },
+      usdcSlice(10),
     ]);
     expect(result.metadata).toMatchObject({
       totalReserveUsd: 100_000_000,
@@ -1068,18 +1001,13 @@ describe("adaptJupUsdData", () => {
         holderEligibility: "whitelisted-primary",
       },
     });
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
-    expect(result.metadata?.redemption).not.toHaveProperty("capacityKind");
+    expectMissing(result.metadata?.redemption, "capacityUsd", "capacityRatioOfSupply", "capacityKind");
     expect(result.warnings?.some((warning) =>
       warning.code === "reserve-undercollateralized" && warning.effect === "degraded") ?? false).toBe(shortfall);
   });
 
   it("marks route paused when the oracle reports ripcord mode", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000",
-      holdings: [{ name: "USDC", amount: "1000000", decimals: 6 }],
-    }, {
+    const result = adaptJupUsdData(singleUsdcBook(), {
       oracle: { ripcord: true, ripcordDetails: "manual stop" },
     });
 
@@ -1091,10 +1019,7 @@ describe("adaptJupUsdData", () => {
 
   it("attributes no live source when the oracle is configured but unread or absent", () => {
     for (const options of [{ oracleUrl: "https://api.jupusd.money/api/oracle", oracle: null }, {}]) {
-      const result = adaptJupUsdData({
-        totalSupply: "1000000",
-        holdings: [{ name: "USDC", amount: "1000000", decimals: 6 }],
-      }, options);
+      const result = adaptJupUsdData(singleUsdcBook(), options);
       expect(result.metadata?.redemption).toMatchObject({
         routeStatus: "unknown",
         routeStatusSource: "static-config",
@@ -1104,16 +1029,10 @@ describe("adaptJupUsdData", () => {
   });
 
   it("keeps unknown holdings explicit instead of defaulting them to medium risk", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "100000000",
-      holdings: [
-        { name: "USDC", amount: "99000000", decimals: 6 },
-        { name: "MYSTERY", amount: "1000000", decimals: 6 },
-      ],
-    });
+    const result = adaptHoldings("100000000", holding("USDC", "99000000"), holding("MYSTERY", "1000000"));
 
     expect(result.slices).toEqual([
-      { sourceKey: "jupusd:usdc", name: "USDC", pct: 99, risk: "low", coinId: "usdc-circle", depType: "collateral" },
+      usdcSlice(99),
       { sourceKey: "jupusd:unknown", name: "Unmapped JupUSD reserve holdings", pct: 1, risk: "high" },
     ]);
     expect(result.warnings?.[0]).toMatchObject({
@@ -1127,13 +1046,7 @@ describe("adaptJupUsdData", () => {
   });
 
   it("degrades material unknown holdings", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "100000000",
-      holdings: [
-        { name: "USDC", amount: "90000000", decimals: 6 },
-        { name: "MYSTERY", amount: "10000000", decimals: 6 },
-      ],
-    });
+    const result = adaptHoldings("100000000", holding("USDC", "90000000"), holding("MYSTERY", "10000000"));
 
     expect(result.warnings?.[0]).toMatchObject({
       code: "unknown-holding",
@@ -1143,21 +1056,12 @@ describe("adaptJupUsdData", () => {
   });
 
   it("converts large raw integer holdings through bounded decimal parsing", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "100000000000000000",
-      holdings: [
-        {
-          name: "USDC",
-          amount: "100000000000000000000000123456",
-          decimals: 18,
-        },
-      ],
-    });
+    const result = adaptHoldings("100000000000000000",
+      holding("USDC", "100000000000000000000000123456", 18),
+    );
 
     expect(result.metadata?.totalReserveUsd).toBe(100_000_000_000);
-    expect(result.slices).toEqual([
-      { sourceKey: "jupusd:usdc", name: "USDC", pct: 100, risk: "low", coinId: "usdc-circle", depType: "collateral" },
-    ]);
+    expect(result.slices).toEqual([usdcSlice(100)]);
   });
 
   it.each([
@@ -1166,33 +1070,21 @@ describe("adaptJupUsdData", () => {
     ["fractional", 1.5],
     ["out of bounds", 1_000_000_000],
   ] as const)("withholds all replacement evidence when a holding decimal scale is %s", (_label, decimals) => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000000",
-      holdings: [
-        { name: "USDtb", amount: "1000000000", decimals: 6 },
-        { name: "USDC", amount: "1000000000", ...(decimals !== undefined ? { decimals } : {}) },
-      ],
-    });
+    const result = adaptHoldings("1000000000",
+      holding("USDtb", "1000000000"),
+      { name: "USDC", amount: "1000000000", ...(decimals !== undefined ? { decimals } : {}) },
+    );
 
-    expect(result.metadata).not.toHaveProperty("totalReserveUsd");
-    expect(result.metadata).not.toHaveProperty("collateralizationRatio");
-    expect(result.metadata).not.toHaveProperty("unknownExposurePct");
-    expect(result.metadata).not.toHaveProperty("supplyUsd");
-    expect(result.metadata).not.toHaveProperty("redemption");
+    expectMissing(result.metadata, "totalReserveUsd", "collateralizationRatio", "unknownExposurePct", "supplyUsd", "redemption");
     expect(result.metadata?.details).toMatchObject({
       measuredHoldingsUsd: 1000, unavailableHoldingNames: ["1:USDC"],
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "holdings-incomplete", effect: "fatal",
-    }));
+    expectWarning(result, "holdings-incomplete", "fatal");
     expect(result.slices).toEqual([]);
   });
 
   it.each([0, 6])("preserves an explicitly supplied %s decimal scale", (decimals) => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000000",
-      holdings: [{ name: "USDC", amount: decimals === 0 ? "1000" : "1000000000", decimals }],
-    });
+    const result = adaptHoldings("1000000000", holding("USDC", decimals === 0 ? "1000" : "1000000000", decimals));
 
     expect(result.metadata).toMatchObject({
       totalReserveUsd: 1000,
@@ -1204,59 +1096,33 @@ describe("adaptJupUsdData", () => {
   });
 
   it("withholds a sole unscaled USDC holding instead of publishing its raw integer as USD", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000000",
-      holdings: [{ name: "USDC", amount: "1000000000" }],
-    });
+    const result = adaptHoldings("1000000000", unscaledUsdc());
     expect(result.slices).toEqual([]);
     expect(result.metadata?.details).toMatchObject({ measuredHoldingsUsd: 0, unavailableHoldingNames: ["0:USDC"] });
   });
 
   it("retains readable unknown holdings only as diagnostics when the whole book is incomplete", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000000",
-      holdings: [
-        { name: "USDC", amount: "1000000000" },
-        { name: "MYSTERY", amount: "1000000000", decimals: 6 },
-      ],
-    });
+    const result = adaptHoldings("1000000000", unscaledUsdc(), holding("MYSTERY", "1000000000"));
 
-    expect(result.metadata).not.toHaveProperty("unknownExposurePct");
-    expect(result.metadata).not.toHaveProperty("totalReserveUsd");
+    expectMissing(result.metadata, "unknownExposurePct", "totalReserveUsd");
     expect(result.slices).toEqual([]);
     expect(result.metadata).not.toHaveProperty("redemption");
     expect(result.metadata?.details).toMatchObject({
       measuredHoldingsUsd: 1000,
       measuredHoldings: [{ name: "Unmapped JupUSD reserve holdings", value: 1000, unknown: true }],
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "holdings-incomplete", effect: "fatal",
-    }));
+    expectWarning(result, "holdings-incomplete", "fatal");
   });
 
   it("distinguishes measured zero holdings from unavailable amounts", () => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000000",
-      holdings: [
-        { name: "USDC", amount: "1000000000", decimals: 6 },
-        { name: "USDtb", amount: "0", decimals: 6 },
-      ],
-    });
+    const result = adaptHoldings("1000000000", holding("USDC", "1000000000"), holding("USDtb", "0"));
     expect(result.metadata?.totalReserveUsd).toBe(1000);
-    expect(result.slices).toEqual([
-      { sourceKey: "jupusd:usdc", name: "USDC", pct: 100, risk: "low", coinId: "usdc-circle", depType: "collateral" },
-    ]);
+    expect(result.slices).toEqual([usdcSlice(100)]);
     expect(result.warnings).toBeUndefined();
   });
 
   it.each([undefined, "-1", "bad"])("withholds unreadable holding amount %s", (amount) => {
-    const result = adaptJupUsdData({
-      totalSupply: "1000000000",
-      holdings: [
-        { name: "USDC", amount: "1000000000", decimals: 6 },
-        { name: "USDtb", amount, decimals: 6 },
-      ],
-    });
+    const result = adaptHoldings("1000000000", holding("USDC", "1000000000"), holding("USDtb", amount));
     expect(result.slices).toEqual([]);
     expect(result.metadata?.details).toMatchObject({ unavailableHoldingNames: ["1:USDtb"], measuredHoldingsUsd: 1000 });
     expect(result.metadata).not.toHaveProperty("redemption");
@@ -1264,7 +1130,7 @@ describe("adaptJupUsdData", () => {
 
   it("distinguishes an unavailable holdings census from an observed empty book", () => {
     const result = adaptJupUsdData({ totalSupply: "1000000000" });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "holdings-incomplete", effect: "fatal" }));
+    expectWarning(result, "holdings-incomplete", "fatal");
     expect(result.metadata?.details).toMatchObject({ unavailableHoldingNames: ["holdings"] });
     expect(() => adaptJupUsdData({ totalSupply: "1000000000", holdings: [] })).toThrow("zero reserve holdings");
   });
@@ -1275,11 +1141,6 @@ describe("fetchJupUsdReserves", () => {
   const baseUrl = "https://api.jupusd.money/api/data";
   const snapshotsUrl = "https://api.jupusd.money/api/snapshots";
   const oracleUrl = "https://api.jupusd.money/api/oracle";
-  const dataPayload = {
-    totalSupply: "1000000",
-    holdings: [{ name: "USDC", amount: "1000000", decimals: 6 }],
-  };
-
   function makeConfig(): LiveReservesConfig {
     return {
       adapter: "jupusd",
@@ -1303,44 +1164,18 @@ describe("fetchJupUsdReserves", () => {
   ) {
     return {
       json: {
-        [baseUrl]: options.data ?? dataPayload,
+        [baseUrl]: options.data ?? singleUsdcBook(),
         [snapshotsUrl]: options.snapshots ?? { snapshots: [{ timestamp: 1776000000 }] },
         [oracleUrl]: options.oracle ?? { ripcord: false },
       },
     };
   }
 
-  it("rejects replacement at the HTTP boundary for an unscaled holding", async () => {
-    const { result, report } = await runAdapter("jupusd", makeCoin(), {
-      network: network({
-        data: {
-          totalSupply: "1000000000",
-          holdings: [
-            { name: "USDC", amount: "1000000000" },
-            { name: "USDtb", amount: "1000000000", decimals: 6 },
-          ],
-        },
-      }),
-      nowSec: 1_776_003_600,
-      validate: false,
-    });
+  function runJup(input: Parameters<typeof network>[0], options: { validate?: false; signal?: AbortSignal } = {}) {
+    return runAdapter("jupusd", makeCoin(), { network: network(input), nowSec: 1_776_003_600, ...options });
+  }
 
-    expect(result.metadata).not.toHaveProperty("totalReserveUsd");
-    expect(result.metadata).not.toHaveProperty("collateralizationRatio");
-    expect(report.valid).toBe(false);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "holdings-incomplete", effect: "fatal",
-    }));
-    expect(result.slices).toEqual([]);
-    expect(result.metadata).not.toHaveProperty("redemption");
-  });
-
-  it("marks route unknown and degrades when the configured oracle probe fails", async () => {
-    const { result } = await runAdapterWithFakeTimers(() => runAdapter("jupusd", makeCoin(), {
-      network: network({ oracle: { status: 502, body: "oracle unavailable" } }),
-      nowSec: 1_776_003_600,
-    }));
-
+  function expectOracleUnavailable(result: ReturnType<typeof adaptJupUsdData>) {
     expect(result.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({
         code: "jupusd-oracle-unavailable",
@@ -1352,6 +1187,25 @@ describe("fetchJupUsdReserves", () => {
       routeStatusSource: "static-config",
     });
     expect(result.metadata?.redemption).not.toHaveProperty("routeObserved");
+  }
+
+  it("rejects replacement at the HTTP boundary for an unscaled holding", async () => {
+    const { result, report } = await runJup({
+      data: jupBook("1000000000", unscaledUsdc(), holding("USDtb", "1000000000")),
+    }, { validate: false });
+
+    expectMissing(result.metadata, "totalReserveUsd", "collateralizationRatio");
+    expect(report.valid).toBe(false);
+    expectWarning(result, "holdings-incomplete", "fatal");
+    expect(result.slices).toEqual([]);
+    expect(result.metadata).not.toHaveProperty("redemption");
+  });
+
+  it("marks route unknown and degrades when the configured oracle probe fails", async () => {
+    const { result } = await runAdapterWithFakeTimers(() =>
+      runJup({ oracle: { status: 502, body: "oracle unavailable" } }),
+    );
+    expectOracleUnavailable(result);
   });
 
   it.each([
@@ -1359,32 +1213,15 @@ describe("fetchJupUsdReserves", () => {
     ["an error object", { error: "maintenance" }],
     ["a null ripcord", { ripcord: null }],
   ])("marks route unknown and degrades for %s oracle response", async (_label, oracle) => {
-    const { result } = await runAdapter("jupusd", makeCoin(), {
-      network: network({ oracle }),
-      nowSec: 1_776_003_600,
-    });
-
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        code: "jupusd-oracle-unavailable",
-        effect: "degraded",
-      }),
-    ]));
-    expect(result.metadata?.redemption).toMatchObject({
-      routeStatus: "unknown",
-      routeStatusSource: "static-config",
-    });
-    expect(result.metadata?.redemption).not.toHaveProperty("routeObserved");
+    const { result } = await runJup({ oracle });
+    expectOracleUnavailable(result);
   });
 
   it.each([
     [false, "open"],
     [true, "paused"],
   ] as const)("publishes route status %s only from a boolean oracle response", async (ripcord, routeStatus) => {
-    const { result } = await runAdapter("jupusd", makeCoin(), {
-      network: network({ oracle: { ripcord } }),
-      nowSec: 1_776_003_600,
-    });
+    const { result } = await runJup({ oracle: { ripcord } });
 
     expect(result.warnings).toBeUndefined();
     expect(result.metadata?.redemption).toMatchObject({
@@ -1396,24 +1233,37 @@ describe("fetchJupUsdReserves", () => {
 
   it.each([
     ["a fresh matching snapshot", {}, null],
+    ["duplicate rows", { holdings: Array(2).fill({ name: "USDC", amount: "500000", decimals: 6 }) }, null],
+    ["a substitution", { holdings: [{ ...singleUsdcBook().holdings[0], name: "USDtb" }] }, "diverges"],
+    ["a different mint", { holdings: [{ ...singleUsdcBook().holdings[0], mint: "other" }] }, "diverges"],
+    ["a rescaled row", { holdings: [{ name: "USDC", amount: "1000", decimals: 3 }] }, "diverges"],
     ["a stale snapshot", { timestamp: 1_775_000_000_000 }, "s old"],
     ["a divergent snapshot", { totalSupply: "1100000" }, "diverges"],
     ["a seconds-scale clock", { timestamp: 1_776_000_000 }, "milliseconds"],
     ["a failed snapshots fetch", { status: 502, body: "down" }, "unavailable"],
   ] as const)("dates the book only from %s", async (_label, patch, reason) => {
-    const snapshots = "status" in patch ? patch : { snapshots: [{ timestamp: 1_776_000_000_000, ...dataPayload, ...patch }] };
-    const { result } = await runAdapterWithFakeTimers(() => runAdapter("jupusd", makeCoin(), { network: network({ snapshots }), nowSec: 1_776_003_600 }));
+    const snapshots = "status" in patch ? patch : { snapshots: [{ timestamp: 1_776_000_000_000, ...singleUsdcBook(), ...patch }] };
+    const { result } = await runAdapterWithFakeTimers(() => runJup({ snapshots }));
     expect(result.metadata).toMatchObject(reason
       ? { freshnessMode: "unverified", details: { freshnessSource: "jupusd-transparency-api", freshnessReason: expect.stringContaining(reason) } }
       : { freshnessMode: "verified", sourceTimestamp: 1_776_000_000, details: { freshnessSource: "jupusd-snapshot-parity" } });
     if (reason) expect(result.metadata).not.toHaveProperty("sourceTimestamp");
   });
 
+  it("settles both auxiliary reads on a core failure", async () => {
+    let cancelled = 0;
+    const stall = ({ signal }: Request) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => { cancelled++; reject(signal.reason); });
+    });
+    installAdapterNetwork(network({ data: { status: 404 }, oracle: stall, snapshots: stall }));
+    await expect(getReserveAdapter("jupusd")!.fetch(makeCoin(), makeConfig(), new AbortController().signal))
+      .rejects.toThrow("transparency data fetch failed");
+    expect(cancelled).toBe(2);
+  });
+
   it("labels core transparency data fetch failures with the failing fetch", async () => {
-    await expect(runAdapterWithFakeTimers(() => runAdapter("jupusd", makeCoin(), {
-      network: network({ data: { status: 500, body: "data unavailable" } }),
-      nowSec: 1_776_003_600,
-    }))).rejects.toThrow(/transparency data fetch failed/);
+    await expect(runAdapterWithFakeTimers(() => runJup({ data: { status: 500, body: "data unavailable" } })))
+      .rejects.toThrow(/transparency data fetch failed/);
   });
 
   it("rethrows the original error untouched when the adapter attempt signal aborted", async () => {
@@ -1421,10 +1271,6 @@ describe("fetchJupUsdReserves", () => {
     const controller = new AbortController();
     controller.abort(abortError);
 
-    await expect(runAdapter("jupusd", makeCoin(), {
-      network: network({ data: () => { throw abortError; } }),
-      signal: controller.signal,
-      nowSec: 1_776_003_600,
-    })).rejects.toBe(abortError);
+    await expect(runJup({ data: () => { throw abortError; } }, { signal: controller.signal })).rejects.toBe(abortError);
   });
 });

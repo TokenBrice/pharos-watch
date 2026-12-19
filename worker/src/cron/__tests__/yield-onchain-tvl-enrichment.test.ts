@@ -276,6 +276,13 @@ describe("fetchOnChainRates optional ERC-4626 tvlRead", () => {
     vi.clearAllMocks();
   });
 
+  const readRates = () => fetchOnChainRates(undefined, makeChainRpcs(), undefined, {
+    prices: new Map([["usds-sky", {
+      price: 0.98, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+      priceObservedAtMode: "upstream", priceUpdatedAt: null,
+    }]]),
+  });
+
   function makeChainRpcs(): Map<string, ChainRpcConfig> {
     return new Map([
       [
@@ -297,7 +304,7 @@ describe("fetchOnChainRates optional ERC-4626 tvlRead", () => {
       return 1_050_000_000_000_000_000n;
     });
 
-    const result = await fetchOnChainRates(undefined, makeChainRpcs());
+    const result = await readRates();
     const stusds = result.rates.get("stusds-sky");
     expect(stusds?.rate).toBeCloseTo(1.05, 6);
     expect(stusds?.sourceTvlUsd ?? null).toBeNull();
@@ -309,9 +316,9 @@ describe("fetchOnChainRates optional ERC-4626 tvlRead", () => {
       return 1_020_000_000_000_000_000n;
     });
 
-    const result = await fetchOnChainRates(undefined, makeChainRpcs());
+    const result = await readRates();
     const stusds = result.rates.get("stusds-sky");
     expect(stusds?.rate).toBeCloseTo(1.02, 6);
-    expect(stusds?.sourceTvlUsd).toBeCloseTo(250_000_000, 0);
+    expect(stusds?.sourceTvlUsd).toBeCloseTo(245_000_000, 0);
   });
 });

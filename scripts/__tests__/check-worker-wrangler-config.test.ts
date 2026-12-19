@@ -13,6 +13,11 @@ import { withTempRepo } from "./helpers/test-state";
 
 const HEAVY_CONFIG = readFileSync("worker/wrangler.heavy.toml", "utf8");
 const evalHeavy = (toml: string) => evalCfg(toml, { workerRole: "heavy" });
+const budgets = {
+  SITE_SESSION_RATE_LIMIT: 90, SITE_SOURCE_RATE_LIMIT: 600, KEY_PICKUP_RATE_LIMIT: 10,
+  DONOR_KEY_CLAIM_RATE_LIMIT: 10, SAFETY_GRADES_RATE_LIMIT: 60, FEEDBACK_PREAUTH_RATE_LIMIT: 20,
+  API_KEY_LOOKUP_RATE_LIMIT: 300, OG_IMAGE_RATE_LIMIT: 120,
+};
 const VALID_CONFIG = `
 name = "stablecoin-api"
 main = "src/index.ts"
@@ -33,6 +38,9 @@ binding = "CF_VERSION_METADATA"
 [[d1_databases]]
 binding = "DB"
 database_id = "8f3f54ca-e035-4cdf-9ec5-a4fbbe48b27a"
+[[r2_buckets]]
+binding = "PUBLIC_SNAPSHOT_ARCHIVE"
+bucket_name = "pharos-public-snapshot-archive"
 [[services]]
 binding = "HEAVY_EXECUTOR"
 service = "stablecoin-heavy"
@@ -60,24 +68,12 @@ ADDRESS_PRICE_PROVIDERS_ENABLED = "coingecko-onchain-address"
 PROJECT_TAPE_PLACED_EXECUTOR = "on"
 WORKER_RESERVE_QUEUE_MODE = "on"
 WORKER_SLOT_CATCH_UP_MODE = "on"
-[[ratelimits]]
-name = "SITE_SESSION_RATE_LIMIT"
-namespace_id = "2026111502"
+${Object.entries(budgets).map(([name, limit], i) => `[[ratelimits]]
+name = "${name}"
+namespace_id = "${2026111502 + i}"
 [ratelimits.simple]
-limit = 90
-period = 60
-[[ratelimits]]
-name = "SITE_SOURCE_RATE_LIMIT"
-namespace_id = "2026111503"
-[ratelimits.simple]
-limit = 600
-period = 60
-[[ratelimits]]
-name = "KEY_PICKUP_RATE_LIMIT"
-namespace_id = "2026120101"
-[ratelimits.simple]
-limit = 10
-period = 60
+limit = ${limit}
+period = 60`).join("\n")}
 [[rules]]
 type = "Data"
 globs = ["**/*.ttf"]
@@ -89,7 +85,7 @@ fallthrough = true
 `;
 
 describe("check-worker-wrangler-config", () => {
-  it.each(["SITE_SESSION_RATE_LIMIT", "SITE_SOURCE_RATE_LIMIT", "KEY_PICKUP_RATE_LIMIT"])("guards %s budgets and namespace isolation", (name) => {
+  it.each(Object.keys(budgets))("guards %s budgets and namespace isolation", (name) => {
     const block = [...VALID_CONFIG.matchAll(/\[\[ratelimits\]\]\nname = "([^"]+)"[\s\S]*?(?=\n\[\[|$)/g)].find((m) => m[1] === name)![0];
     for (const mut of [
       "", `${block}\n${block}`, block.replace(/limit = \d+/, "limit = 1"), block.replace("period = 60", "period = 10"),
@@ -145,6 +141,7 @@ describe("check-worker-wrangler-config", () => {
   it("rejects accepted-capture bucket ownership on public", () => {
     expect(evalCfg(`${VALID_CONFIG}\n[[r2_buckets]]\nbinding = "SAFETY_CAPTURE_ARCHIVE"\nbucket_name = "pharos-measurements"\n`).issues)
       .toContain("Public must not own the accepted Safety capture archive bucket binding.");
+    expect(evalHeavy(`${HEAVY_CONFIG}\n[[r2_buckets]]\nbinding = "PUBLIC_SNAPSHOT_ARCHIVE"\nbucket_name = "x"\n`).failed).toBe(true);
   });
 
   it("rejects the retired Workflow mode on public", () => {
@@ -316,7 +313,7 @@ describe("check-worker-package", () => {
     writeFileSync(join(root, "chunks", "large.js.map"), " ".repeat(WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES + 1));
     expect(checkSourceMapSizes(root)).toBe(true);
     expect(log).toHaveBeenCalledTimes(2);
-    expect(log).toHaveBeenCalledWith(expect.stringContaining("worker.js.map: 22 gzip bytes (budget 13500000)"));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("worker.js.map: 22 gzip bytes (budget 13500000), headroom 13499978 bytes (100.00%)"));
     expect(log).toHaveBeenCalledWith(expect.stringContaining("large.js.map:"));
   });
 

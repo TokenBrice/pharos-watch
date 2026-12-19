@@ -53,11 +53,11 @@ export const PAXG_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
         fees: { issuerFeeBps: null, issuerFixedUsd: null, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: null, conversionBps: null },
         settlementLegs: [{ leg: "platform-conversion", maximumBusinessDays: "unbounded" }, { leg: "bank-withdrawal-large-requests", maximumBusinessDays: "unbounded" }],
       },
-      reviewedAt: "2026-10-01",
-      reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18",
+      reviewExpiresAt: "2027-03-18",
       evidence: [
-        { url: "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions", quote: "§4.2 one fine troy ounce; §4.11 only verified Customers; §11.4 minimum 430 PAXG plus fee per variable-weight London Good Delivery bar, excess refunded, holder responsible for delivery; §11.5 commercially reasonable efforts; §12.3 larger withdrawals may take substantially longer; §15 fees in User Guide/private Pricing Supplement." },
-        { url: "https://www.lbma.org.uk/publications/good-delivery-rules/technical-specifications", quote: "Gold Good Delivery bars contain 350–430 fine troy ounces; conservative deposit uses 430 and delivered capacity uses 350, with excess tokens refunded." },
+        { url: "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions", quote: "§4.2 one fine troy ounce; §4.11 only verified Customers; §11.4 minimum 430 PAXG plus fee per variable-weight London Good Delivery bar, excess credited net of applicable fees, holder responsible for delivery; §11.5 commercially reasonable efforts; §12.3 larger withdrawals may take substantially longer; §15 fees in User Guide/private Pricing Supplement." },
+        { url: "https://www.lbma.org.uk/publications/good-delivery-rules/technical-specifications", quote: "Gold Good Delivery bars contain 350–430 fine troy ounces; conservative deposit uses 430 and delivered capacity uses 350, with excess tokens credited net of applicable fees." },
         { url: "https://www.bullionbypost.co.uk/sell-to-us/", quote: "Currently processing deliveries within 2 working days; once metals arrive and are checked, payment is made directly to the customer's bank. Used as modelled dealer-sale typical time, not an issuer delivery SLA." },
       ],
     },
@@ -75,19 +75,14 @@ export const PAXG_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
       rationale: "The public standard destruction tariff effective 2026-09-01 is marginal on rolling 30-day net redemption activity: 12.5, 25, 35 and 50 bps, with 5 bps added for in-kind gold conversion. It is not a single exact-request quote or a universal customer-specific fee ceiling: PAXG terms section 15.1 makes a conflicting private Pricing Supplement controlling. Section 11.4 leaves physical delivery to the holder and section 15.3 passes through bank charges without a numeric ceiling. Sections 11.5 and 12.3 do not bind complete large-request settlement. The existing 55 bps field bounds only the published standard issuer conversion tariff, never all-in USD realization.",
       reviewedAt: "2026-10-09",
       docs: [
-        sourceRef("PAX Gold standard destruction tariff effective 2026-09-01", "https://support.paxos.com/articles/2899561282-pax-gold-fees", ["route", "fees"]),
+        sourceRef("PAX Gold standard destruction tariff effective 2026-09-01", "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview", ["route", "fees"]),
         sourceRef("PAXG controlling pricing, holder delivery and large-withdrawal settlement terms", "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions", ["route", "fees", "access", "settlement"]),
       ],
     },
     docs: [
       sourceRefFull("PAXG physical terms and separately unbounded delivery charges", "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"),
-      sourceRef("PAX Gold Fees; effective 2026-09-01", "https://support.paxos.com/articles/2899561282-pax-gold-fees", ["route", "fees"]),
-      sourceRefRouteCapacity("Paxos Pax Gold", "https://www.paxos.com/pax-gold"),
-      sourceRef(
-        "Paxos PAXG buy/sell/redeem",
-        "https://help.paxos.com/hc/en-us/articles/360041903332-How-to-Buy-Sell-Redeem-PAX-Gold",
-        ["route", "fees", "access", "settlement"],
-      ),
+      sourceRef("PAX Gold Fees; effective 2026-09-01", "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview", ["route", "fees"]),
+      sourceRefRouteCapacity("Paxos Pax Gold", "https://www.paxos.com/assets/paxg"),
     ],
   },
 };
@@ -126,7 +121,7 @@ export const XAUT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
           { leg: "fiat-wire-to-usable-usd", maximumBusinessDays: null, typicalBusinessDays: null },
         ],
       },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
         { url: "https://gold.tether.to/legal", quote: "Each Gold Token reflects ownership of an undivided specific interest in one fine troy ounce of gold in the Gold Reserves. In order to purchase Gold Tokens from Tether Gold and to have them redeemed through orders submitted through the Site, you must be a verified customer of Tether Gold. However, it may take several business days for any redemption to be completed." },
         { url: "https://gold.tether.to/legal/feeschedule", quote: "Redemption of Gold Tokens: .25% plus applicable fees. Redemption of Gold Tokens for underlying gold can be effecutated in increments of 430 tokens. If a delivered bullion bar is smaller than 430 ounces, the number of Gold Tokens redeemed will be reduced accordingly to match bar size, to 3 decimal places." },
@@ -149,6 +144,12 @@ export const XAUT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
     ],
   },
 };
+
+const gldtDocs = [
+  sourceRef("GLDT FAQ on reverse swaps and NFT fees", "https://gldt.org/", ["route", "fees"]),
+  sourceRef("Bity Gold product and denominations", "https://bity.com/en/gold/", ["route"]),
+  sourceRef("Gold DAO FAQ on the transfer to ORIGYN DAO", "https://www.gold-dao.org/docs/faq/", ["route"]),
+];
 
 export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   "paxg-paxos": PAXG_REVIEWED_REDEMPTION_TERMS.config,
@@ -200,24 +201,24 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
           { leg: "executed-order-to-supported-stablecoin-receipt", maximumBusinessDays: 3, typicalBusinessDays: null },
         ],
       },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/what-is-xaum", quote: "In the ERC-20/BEP-20 token form, 1 XAUm is backed by 1 fine troy ounce LBMA gold." },
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/minting-and-redeeming", quote: "Redeeming XAUm for physical LBMA gold is at a minimum of 32.148 XAUm, equivalent to a 1kg gold bar. It can be collected via customer pickup or secured delivery. After order execution, Matrixdock will provide you with the final transaction price and the corresponding stablecoin amount. The stablecoins will be sent within T+3." },
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/faq", quote: "A fee of 0.25% will be charged for each redemption order. You are able to redeem XAUm directly with Matrixdock into supported stablecoins such as USDC and USDT. Matrixdock will perform the sale of physical bars and transfer the stablecoins to your wallet." },
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/physical-gold-custody", quote: "The physical gold backing XAUm tokens is securely stored in vaults located in Singapore and Hong Kong." },
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/physical-silver-vault-audit", quote: "1KG – 0.9999 Fineness POINT GOLD Gold Bar" },
+        { url: "https://docs.matrixdock.com/#/english/gold-token-xaum/what-is-xaum.md", quote: "In the ERC-20/BEP-20 token form, 1 XAUm is backed by 1 fine troy ounce LBMA gold." },
+        { url: "https://docs.matrixdock.com/#/english/gold-token-xaum/minting-and-redeeming.md", quote: "Redeeming XAUm for physical LBMA gold is at a minimum of 32.148 XAUm, equivalent to a 1kg gold bar. It can be collected via customer pickup or secured delivery. After order execution, Matrixdock will provide you with the final transaction price and the corresponding stablecoin amount. The stablecoins will be sent within T+3." },
+        { url: "https://docs.matrixdock.com/#/english/gold-token-xaum/faq.md", quote: "A fee of 0.25% will be charged for each redemption order. You are able to redeem XAUm directly with Matrixdock into supported stablecoins such as USDC and USDT. Matrixdock will perform the sale of physical bars and transfer the stablecoins to your wallet." },
+        { url: "https://docs.matrixdock.com/#/english/gold-token-xaum/physical-gold-custody.md", quote: "The physical gold backing XAUm tokens is securely stored in vaults located in Singapore and Hong Kong." },
+        { url: "https://docs.matrixdock.com/#/english/silver-token-xagm/physical-silver-vault-audit.md", quote: "1KG – 0.9999 Fineness POINT GOLD Gold Bar" },
         { url: "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2Foa3Zaj3t7Mic13UuT1ph%2FXAUm%20Token%20Terms%20and%20Conditions.docx.pdf?alt=media&token=3cad87ae-7846-4bfe-ba2e-411fbf166f60", quote: "Once you accept a Quote and the Token Issuer receives the XAUm Tokens intended to be redeemed, the Token Issuer will, in a timely manner, remove from circulation or “burn” such XAUm Tokens and either, as applicable, instruct a Matrix Entity to (a) deliver to a vault account in your name at a Vault Provider a corresponding amount of LBMA Gold;" },
       ],
     },
     costModel: fixedFee(25, "Matrixdock FAQ lists a 0.25% redemption fee"),
     docs: [
-      sourceRefFull("XAUm physical minimum and delivery terms", "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/minting-and-redeeming"),
+      sourceRefFull("XAUm physical minimum and delivery terms", "https://docs.matrixdock.com/#/english/gold-token-xaum/minting-and-redeeming.md"),
       sourceRefRouteCapacityAccess(
         "XAUm token features",
-        "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/token-features",
+        "https://docs.matrixdock.com/#/english/gold-token-xaum/token-features.md",
       ),
-      sourceRef("XAUm FAQ", "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/faq", [
+      sourceRef("XAUm FAQ", "https://docs.matrixdock.com/#/english/gold-token-xaum/faq.md", [
         "route",
         "capacity",
         "fees",
@@ -259,62 +260,28 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
   },
   "gldt-gold-dao": {
     ...commodityIssuerBase,
-    ...documentedBoundSupplyFull("2026-05-24"),
-    reviewedAt: "2026-09-21",
-    outputAssetType: "physical-commodity-delivery",
-    physicalCommodityDelivery: {
-      commodity: "XAU", deliverableOuncesPerToken: 0.01 / 31.1034768, minimumDeliveryTokens: 100,
-      deliveryTermsUnbounded: true,
-      feeModel: { bps: 0, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false,
+    reviewedAt: "2026-12-19",
+    routeStatus: "unknown",
+    holderEligibility: "unknown",
+    capacityModel: { kind: "unquantified" },
+    executionModel: "opaque",
+    unresolvedOutputAssetKeys: ["asset:icp:gld-nft"],
+    unresolvedOutputDisposition: "reviewed-external",
+    costModel: documentedVariableFee(
+      "The GLDT FAQ quotes 1 GLDT per GLD NFT unlocked. NFT count depends on denomination. Physical collection, resale and conversion costs remain unverified.",
+      "documented-variable",
+    ),
+    v9RouteReviewTerms: {
+      scoringDisposition: "bounded-terms-gap",
+      missingScoringFields: ["capacity", "settlement", "cost"],
+      reviewedAt: "2026-12-19",
+      rationale: "The reverse swap identifies an NFT and its unlock fee. The current product pages establish neither funded capacity nor a completion deadline or all-in cost for obtaining spendable dollars.",
+      docs: gldtDocs,
     },
-    physicalToUsd: {
-      metal: "XAU", fineTroyOuncesPerToken: 0.0003214753149397112,
-      lot: { minimumTokens: 100, incrementTokens: 100, bars: [{ barId: "gld-nft-one-gram-metalor", fineTroyOunces: 0.03214753149397112 }] },
-      vaultLocations: ["zurich"], barClass: "small-bar-or-coin",
-      saleLocation: "delivered", deliveryScope: "same-jurisdiction", fineness: 0.9999,
-      eligibility: "verified-customer",
-      // CHF300 is published, but no captured CHF/USD conversion bounds it in USD.
-      fees: { issuerFeeBps: 100, issuerFixedUsd: null, deliveryUsdPerLot: "unbounded", insuranceBps: null, assayUsdPerLot: null, taxBps: null, conversionBps: null },
-      settlementLegs: [
-        { leg: "gldt-reverse-swap-to-specific-gld-nft", maximumBusinessDays: null, typicalBusinessDays: null },
-        { leg: "bity-kyc-and-zurich-vault-pickup-appointment", maximumBusinessDays: null, typicalBusinessDays: null },
-      ],
-      bestEffortIssuerCashOut: {
-        operatingProcess: "Reverse-swap into a specific GLD NFT, complete Bity KYC and accept a 24-hour LBMA quote less 3%; Bity sends USDT after NFT transaction confirmation. USD conversion remains undocumented.",
-        lot: { minimumTokens: 100, incrementTokens: 100, bars: [{ barId: "gld-nft-one-gram-metalor", fineTroyOunces: 0.03214753149397112 }] },
-        fees: { issuerFeeBps: 400, issuerFixedUsd: null, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: null, conversionBps: null },
-        settlementLegs: [
-          { leg: "gldt-reverse-swap-to-specific-gld-nft", maximumBusinessDays: null, typicalBusinessDays: null },
-          { leg: "bity-nft-buyback-to-usdt", maximumBusinessDays: null, typicalBusinessDays: null },
-          { leg: "usdt-to-spendable-usd", maximumBusinessDays: null, typicalBusinessDays: null },
-        ],
-      },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
-      evidence: [
-        { url: "https://docs.gold-dao.org/how-to/redeem-physical-gold", quote: "Since GLDT is a fungible token representing fractional ownership (where 100 GLDT = 1g of gold), the core requirement is to perform a reverse swap via the GLDT Swap platform to reclaim a GLD NFT. They will guide you through the necessary KYC (Know Your Customer) protocols and coordinate the pickup of the specific bullion bars linked to your NFT." },
-        { url: "https://gldt.org/", quote: "For reverse swapping from GLDT to GLD NFT, a fee of 1 GLDT is charged for every GLD NFT that is unlocked from the swap canister. For example, if 500 GLDT are swapped to 5x 1g GLD NFT, 5x 1 GLDT fee are applied." },
-        { url: "https://bity.com/en/gold/", quote: "Bity Gold offers an innovative solution by tokenizing physical gold, offering seamless access to LBMA gold bars (highest standard, 999.9 purity) without any extra fees." },
-        { url: "https://help.bity.com/en/articles/9680077-how-can-i-redeem-the-physical-gold-bar-from-my-nfts", quote: "After sending your NFT to the provided address, you will receive another address to pay the CHF 300 fee (operational fees charged by the vault). This fee applies regardless of the size or quantity of gold. At present, physical gold can only be redeemed in Zurich, Switzerland." },
-        { url: "https://help.bity.com/en/articles/9680058-how-can-i-resell-my-gld-nft", quote: "Bity will provide a price based on the LBMA spot gold price, fixed for the next 24 hours, minus a 3% fee. The price will be quoted in USDT. Once the transaction is confirmed, we will send the agreed USDT amount to your specified address." },
-      ],
-    },
-    executionModel: "rules-based-nav",
-    costModel: {
-      ...documentedVariableFee(
-        "CHF 300 for the described Zurich pickup workflow plus 1 GLDT per unlocked GLD NFT; NFT denomination/count, repeat-pickup charges and complete physical-to-USD realization remain unbounded.",
-        "formula",
-      ),
-      feeComponents: [{ currency: "CHF", terms: { flatAmount: 300 } }],
-    },
-    docs: [
-      sourceRefFull("Gold DAO physical redemption and reverse swap", "https://docs.gold-dao.org/how-to/redeem-physical-gold"),
-      sourceRef("GLDT FAQ: 1 GLDT per NFT unlocked", "https://gldt.org/", ["fees"]),
-      sourceRefFull("Bity vault pickup: CHF 300 per visit", "https://help.bity.com/en/articles/9680077-how-can-i-redeem-the-physical-gold-bar-from-my-nfts"),
-    ],
+    docs: gldtDocs,
     notes: [
-      "Modeled route is GLDT's documented reverse-swap path into GLD NFT gold-denomination backing, not ordinary secondary-market liquidity.",
-      "Physical gold custody and delivery remain upstream of the GLD NFT system, so Pharos keeps the route in the delayed commodity issuer family.",
-      "Re-reviewed 2026-10-09: the FAQ charges 1 GLDT per unlocked NFT, not per reverse-swap batch. Its examples charge 5 GLDT for five 1g NFTs and 1 GLDT for one 10g NFT. The CHF 300 charge applies to the described Zurich pickup workflow regardless of gold size or quantity. Only that CHF component is structured; no feeBpsMax, universal token-fee rate, NFT count or complete USD realization bound is inferred. The separate physicalToUsd model and its original review/expiry dates remain unchanged; Bity's alternative buyback pays USDT and does not include physical pickup.",
+      "Each GLDT represents 0.01 grams of gold through locked GLD NFTs. The one-gram NFT denomination establishes no minimum cash proceeds or physical delivery timetable.",
+      "The former Gold DAO redemption guide now redirects to general documentation. Bity's pickup and resale articles were unreachable on 2026-12-19. Current dealer terms remain unverified.",
     ],
   },
   "vnxau-vnx": {
@@ -399,12 +366,12 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     reviewedAt: "2026-09-21",
     outputAssetType: "physical-commodity-delivery",
     physicalCommodityDelivery: {
-      commodity: "XAG", deliverableOuncesPerToken: 0.998463014, minimumDeliveryTokens: 2100,
+      commodity: "XAG", deliverableOuncesPerToken: 0.997739727, minimumDeliveryTokens: 2100,
       deliveryTermsUnbounded: true,
       feeModel: { bps: 50, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false,
     },
     physicalToUsd: {
-      metal: "XAG", fineTroyOuncesPerToken: 0.998380822,
+      metal: "XAG", fineTroyOuncesPerToken: 0.997739727,
       lot: { minimumTokens: 2100, incrementTokens: null, bars: [{ barId: "lbma-good-delivery-silver-variable-weight", fineTroyOunces: null }] },
       vaultLocations: ["singapore", "hong-kong"], barClass: "good-delivery",
       saleLocation: "in-vault", deliveryScope: "same-jurisdiction", fineness: 0.999,
@@ -420,11 +387,11 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
           { leg: "executed-order-to-supported-stablecoin-receipt", maximumBusinessDays: 3, typicalBusinessDays: null },
         ],
       },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
-        { url: "https://www.matrixdock.com/xagm", quote: "Current Troy Ounce Per Token: 0.998380822. The ozPerToken value starts at 1 and reduces daily according to an annual 0.3% custody fee." },
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming", quote: "Redeeming XAGm for physical LBMA silver is at a minimum of 2100 XAGm. The final silver amount will be determined based on the applicable ozPerToken ratio at the time of redemption. It can be collected via customer pickup or secured delivery. After order execution, Matrixdock will provide you with the final transaction price and the corresponding stablecoin amount. The stablecoins will be sent within T+3." },
-        { url: "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq", quote: "A fee of 0.50% will be charged for each redemption order. You are able to redeem XAGm directly with Matrixdock into supported stablecoins such as USDC and USDT. Matrixdock will perform the sale of physical bars and transfer the stablecoins to your wallet." },
+        { url: "https://www.matrixdock.com/xagm", quote: "Current Troy Ounce Per Token: 0.997739727. The ozPerToken value starts at 1 and reduces daily according to an annual 0.3% custody fee." },
+        { url: "https://docs.matrixdock.com/#/english/silver-token-xagm/minting-and-redeeming.md", quote: "Redeeming XAGm for physical LBMA silver is at a minimum of 2100 XAGm. The final silver amount will be determined based on the applicable ozPerToken ratio at the time of redemption. It can be collected via customer pickup or secured delivery. After order execution, Matrixdock will provide you with the final transaction price and the corresponding stablecoin amount. The stablecoins will be sent within T+3." },
+        { url: "https://docs.matrixdock.com/#/english/silver-token-xagm/faq.md", quote: "A fee of 0.50% will be charged for each redemption order. You are able to redeem XAGm directly with Matrixdock into supported stablecoins such as USDC and USDT. Matrixdock will perform the sale of physical bars and transfer the stablecoins to your wallet." },
         { url: "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FTRQNUC7Hw1k5EyWrxUrR%2FMatrixdock%20Silver%20XAGm%20Whitepaper.pdf?alt=media&token=cad709b6-47f1-427d-ad14-443fa5cd76e1", quote: "Physical LBMA silver bars are following the LBMA Good Delivery standard, which accepts a range of approximately 100 troy oz. above/below the 1000 oz. fine weight specification. When redeeming into a physical LBMA silver bar, a request has to be made to the Matrixdock Silver operator to seek confirmation on the time, location of collection and other relevant details." },
         { url: "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2Frlo39Pv6A1ZIVdLEROOh%2FMatrixdock%20Silver%20Bureau%20Veritas%20Audit%20Jul%202026.pdf?alt=media&token=d5a97752-ca3b-46d3-9077-16ac2bc11ee8", quote: "HERAEUS Silver Bar 1000 toz – 999.0 Fineness | 64 PCS | BRINK’S HK. HERAEUS Silver Bar 1000 toz – 999.0 Fineness | 2 PCS | MALCA-AMIT SG" },
       ],
@@ -434,13 +401,13 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       "Matrixdock's XAGm FAQ and March 17, 2026 whitepaper charge 0.50% for each redemption order. Physical delivery, collection, currency, and gas costs remain separate",
     ),
     docs: [
-      sourceRefFull("XAGm physical redemption terms", "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming"),
+      sourceRefFull("XAGm physical redemption terms", "https://docs.matrixdock.com/#/english/silver-token-xagm/minting-and-redeeming.md"),
       sourceRefFull("Matrixdock XAGm", "https://www.matrixdock.com/xagm"),
       sourceRefRouteCapacityAccess(
         "Matrixdock XAGm announcement",
         "https://www.matrixdock.com/blog/announcements/matrixdock-launches-xagm-bringing-lbma-good-delivery-silver-on-chain",
       ),
-      sourceRef("Matrixdock XAGm FAQ (reviewed 2026-10-03)", "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq", ["fees"]),
+      sourceRef("Matrixdock XAGm FAQ (reviewed 2026-12-18)", "https://docs.matrixdock.com/#/english/silver-token-xagm/faq.md", ["fees"]),
     ],
     notes: [
       "XAGm redemption value follows Matrixdock's published silver-per-token mechanics; the issuer redemption fee is the published 0.50% per order, while physical delivery and cash-out costs are not part of that fixed fee",
@@ -449,35 +416,34 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
   "ggbr-goldfish-gold": {
     ...commodityIssuerBase,
     ...documentedBoundSupplyFull("2026-08-09"),
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-18",
     outputAssetType: "physical-commodity-delivery",
     physicalCommodityDelivery: {
-      commodity: "XAU", deliverableOuncesPerToken: 0.001, minimumDeliveryTokens: 1000,
+      commodity: "XAU", deliverableOuncesPerToken: 0.001, minimumDeliveryTokens: 8287,
       deliveryTermsUnbounded: true,
       feeModel: { bps: 300, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false,
     },
     physicalToUsd: {
       metal: "XAU", fineTroyOuncesPerToken: 0.001,
-      lot: { minimumTokens: 1000, incrementTokens: null, bars: [] },
+      lot: { minimumTokens: 8287, incrementTokens: null, bars: [] },
       vaultLocations: ["other"], barClass: "small-bar-or-coin",
-      saleLocation: "in-vault", deliveryScope: "same-jurisdiction", fineness: null,
+      saleLocation: "delivered", deliveryScope: "cross-border", fineness: null,
       eligibility: "verified-customer",
-      fees: { issuerFeeBps: 300, issuerFixedUsd: null, deliveryUsdPerLot: null, insuranceBps: null, assayUsdPerLot: null, taxBps: null, conversionBps: null },
+      fees: { issuerFeeBps: 300, issuerFixedUsd: null, deliveryUsdPerLot: "unbounded", insuranceBps: "unbounded", assayUsdPerLot: null, taxBps: null, conversionBps: null },
       settlementLegs: [
-        { leg: "issuer-processing", maximumBusinessDays: null, typicalBusinessDays: 7 },
-        { leg: "physical-gold-release-in-vault", maximumBusinessDays: null, typicalBusinessDays: null },
+        { leg: "regulated-dealer-processing", maximumBusinessDays: null, typicalBusinessDays: 7 },
+        { leg: "insured-shipping-to-holder", maximumBusinessDays: null, typicalBusinessDays: null },
       ],
-      reviewedAt: "2026-10-20", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
-        { url: "https://app.goldfishgold.com/redemption", quote: "Minimum Redemption: 1000.00 GGBR. Redemption Fee: 3%. Processing Time: 5-7 Business Days. Delivery Options: Vault Storage / Physical Delivery. Note: Physical gold redemption requires KYC verification and may incur additional shipping and insurance fees." },
-        { url: "https://goldfishgold.com/", quote: "By design, these tokens are engineered to track the live spot price of gold with one token representing exactly 1/1000th of a troy ounce, giving users a transparent, fractional, and highly liquid way to digitally own gold." },
-        { url: "https://goldfishgold.com/support", quote: "Goldfish utilizes an \"in-situ\" (unmined) collateral model. The gold backing GGBR is fully verified, measured, and legally secured, but it remains in the ground at the Happy 2 claims." },
+        { url: "https://goldfishgold.com/how-it-works", quote: "From 8,287 GGBR (8.287 oz), through a regulated dealer. The fee is 3% of the gold. It takes 5 to 7 business days, with an identity check each time." },
+        { url: "https://goldfishgold.com/faq", quote: "Gold for a redemption comes from the dealer. Happy 2 is not mined for it. Shipping and insurance: Quoted for each delivery." },
       ],
     },
     routeStatus: "open",
     costModel: {
       ...documentedVariableFee(
-        "Current redemption app: minimum 1,000 GGBR, 3% redemption fee, additional shipping and insurance unpriced", "documented-variable",
+        "Regulated dealer delivery: minimum 8,287 GGBR, 3% redemption fee, additional shipping and insurance unpriced", "documented-variable",
       ),
       feeBpsMin: 300,
       feeBpsMax: 300,
@@ -489,31 +455,31 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
         "access",
         "settlement",
       ]),
-      sourceRef("Goldfish support and redemption FAQ", "https://goldfishgold.com/support", [
+      sourceRef("Goldfish support and redemption FAQ", "https://goldfishgold.com/faq", [
         "route",
         "capacity",
         "fees",
         "access",
       ]),
-      sourceRefRouteCapacity("Goldfish whitepaper", "https://goldfishgold.com/whitepaper"),
+      sourceRefFull("Goldfish regulated dealer redemption", "https://goldfishgold.com/how-it-works"),
     ],
     notes: [
-      "Reviewed 2026-10-20: the rendered app now displays a 1,000 GGBR minimum and 3% fee. At Ethereum block 26236714 (2026-10-20T22:13:59Z, hash 0xf003f0fe817f2301e121aad3cf421eb46e98f95d3c284288ad60f5294a183e9d), RedemptionProxy 0x7856001e687694212697d67e810b0e05e0d4a046 minimumRedemption() returns 1000e18, redemptionFeeRate() returns 300, ggbrToken() matches the catalog token and paused() is false. Evidence: https://api-ethereum-mainnet.n.dwellir.com; these are parameter reads, not a completed redemption or capacity witness.",
-      "The displayed 5-7 business days remains processing only. Final physical delivery, shipping/insurance charges and spendable-USD cashout remain unbounded; the lower verified lot does not establish same-notional eligibility.",
+      "Reviewed 2026-12-18: at Ethereum block 26655967, RedemptionProxy 0x7856001e687694212697d67e810b0e05e0d4a046 minimumRedemption() returns 8287e18, redemptionFeeRate() returns 300, ggbrToken() matches the catalog token and paused() is false. Evidence: https://ethereum-rpc.publicnode.com; these are parameter reads, not a completed redemption or capacity witness.",
+      "Dealer location, bar format and shipping jurisdiction are unspecified. Model other location, small bar and cross-border delivery conservatively with unbounded shipping and insurance.",
+      "The displayed 5-7 business days remains processing only. Final physical delivery, shipping/insurance charges and spendable-USD cashout remain unbounded; the verified lot does not establish same-notional eligibility.",
     ],
   },
   "euroe-membrane": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_COVERAGE_EXPANSION_AT),
+    settlementModel: "days",
     costModel: documentedVariableFee(
-      "EUROe is redeemable 1:1 through Membrane's verified-customer platform; public materials reviewed do not expose one global fixed redemption fee", "documented-variable",
+      "Legacy EUROe holders redeem 1:1 through Paxos after KYC; the Paxos wind-down notice does not publish a fixed global redemption fee", "documented-variable",
     ),
     docs: [
-      sourceRef("EUROe transparency", "https://www.euroe.com/transparency-and-regulation", ["capacity", "access"]),
-      sourceRefFull("Terms of Membrane Platform", "https://www.euroe.com/legal/terms-of-membrane-platform"),
-      sourceRef("Get EUROe", "https://www.euroe.com/get-euroe", ["route", "access", "settlement"]),
+      sourceRef("Paxos notice for EUROe holders", "https://www.paxos.com/euroe-redemptions", ["route", "capacity", "fees", "access", "settlement"]),
     ],
-    notes: ["Modeled route is Membrane's account-gated EUR issue/redeem platform, not secondary-market euro liquidity"],
+    notes: ["Paxos now offers redemption only for legacy EUROe holders, with EUR paid by SEPA or bank transfer after KYC and no published receipt deadline."],
   },
   "xauh-herculis": {
     ...commodityIssuerBase,

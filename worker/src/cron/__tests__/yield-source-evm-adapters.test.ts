@@ -22,6 +22,11 @@ function makeChainRpcs(chains: string[] = ["ethereum"]): Map<string, ChainRpcCon
   ]));
 }
 
+const usdcPrices = () => new Map([["usdc-circle", {
+  price: 0.98, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+  priceObservedAtMode: "upstream" as const, priceUpdatedAt: null,
+}]]);
+
 describe("fetchCompoundV3SupplyRates", () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
@@ -38,12 +43,13 @@ describe("fetchCompoundV3SupplyRates", () => {
       ],
       undefined,
       makeChainRpcs(),
+      usdcPrices(),
     );
     expect(results.length).toBe(1);
     expect(results[0].stablecoinId).toBe("usdc-circle");
     expect(results[0].yield.currentApy).toBeGreaterThan(0);
     expect(results[0].yield.sourcePool).toBe("0xc3d688B66703497DAA19211EEdff47f25384cdc3");
-    expect(results[0].yield.sourceTvlUsd).toBe(125_000_000);
+    expect(results[0].yield.sourceTvlUsd).toBe(122_500_000);
     expect(results[0].yield.sourceKey).toContain("protocol-api:compound-v3-supply:");
     // B11/D8: `sourceObservedAt` is what lets the row score at all; a dropped or
     // non-finite stamp silently leaves the coin unscorable.
@@ -102,6 +108,7 @@ describe("fetchCompoundV3SupplyRates", () => {
       [{ stablecoinId: "usdc-circle", chain: "ethereum", comet: "0xabc", symbol: "USDC" }],
       undefined,
       chainRpcs,
+      usdcPrices(),
     );
 
     expect(results).toHaveLength(1);

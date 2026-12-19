@@ -1,6 +1,8 @@
 import { COVERAGE_FEATURE_MODULES as modules } from "@/lib/coverage-feature-modules";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
+import { hasCertifiedExitWithoutScore, hasEventualScore } from "@/lib/coverage/redemption";
 import { countsTowardSafetyCoverage } from "@/lib/coverage/safety";
+import { yieldEligibilityFilter, type YieldStrategy } from "@/lib/coverage/yield";
 import type { CoverageFeatureDefinition } from "@/lib/coverage-types";
 
 export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
@@ -159,3 +161,50 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     formatBreakdown: modules.mintAuthority.formatBreakdown,
   },
 ] as const;
+
+// These secondary summaries never enter headline counts, insight tiles or matrix filters.
+export function coverageLensFeatures(
+  strategies: readonly YieldStrategy[] | undefined,
+  manifestLoading = false,
+): CoverageFeatureDefinition[] {
+  return [
+    {
+      key: "reserves",
+      ...modules.reserves,
+      shortLabel: "Readers",
+      label: "Reserve reader reach",
+      description: "Score-grade, configured, curated-validated and proof readers.",
+      headlineKinds: ["live", "live-configured", "curated-validated", "proof"],
+      denominatorFilter: (row) => row.statuses.reserves.kind !== "checking",
+    },
+    {
+      key: "redemption",
+      ...modules.redemption,
+      shortLabel: "Certified",
+      label: "Certified Safety Exit",
+      description: "Execution certified for a specific request size on assets without a backstop score.",
+      headlineFilter: (row) => hasCertifiedExitWithoutScore(row.statuses.redemption),
+    },
+    {
+      key: "redemption",
+      ...modules.redemption,
+      shortLabel: "Eventual",
+      label: "Scored eventual-only",
+      description: "Resolved routes with a score for eventual redemption, including heuristic models.",
+      headlineFilter: (row) => hasEventualScore(row.statuses.redemption),
+    },
+    {
+      key: "yield",
+      ...modules.yield,
+      shortLabel: "Eligible",
+      label: "Ranked among eligible assets",
+      description: strategies?.length
+        ? "Ranked assets plus unranked yield-bearing assets outside reviewed gaps."
+        : manifestLoading
+          ? "Loading yield adapter manifest."
+          : "Yield adapter manifest unavailable.",
+      denominatorFilter: yieldEligibilityFilter(strategies),
+      headlineCoverageLabel: (pct) => `${pct.toFixed(0)}% of eligible assets`,
+    },
+  ];
+}

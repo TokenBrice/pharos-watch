@@ -81,12 +81,22 @@ describe("weekly curation coverage", () => {
       expect(rendered).toContain(`- a — ${row}`);
     }
     expect(renderNoticeHealth(analyzeNoticeHealth([]))).toContain("Status: **OK** — 0 active notices");
-    const wave = analyzeNoticeHealth([coin("w", { notices: Array.from({ length: 12 }, (_, i) => n(`stale-${i}`, { type: "info", asOf: "2025-01-01" })) })], Date.parse("2026-07-01T23:59:00Z"));
+    const old = coin("w", { notices: Array.from({ length: 12 }, (_, i) => n(`stale-${i}`, { type: "info", asOf: "2025-01-01" })) });
+    const wave = analyzeNoticeHealth([old], Date.parse("2026-07-01T23:59:00Z"));
     const bullets = renderNoticeHealth(wave).split("\n").filter((line) => line.startsWith("- "));
     expect([bullets.length, bullets.at(-1)]).toEqual([11, "- ...and 2 more"]);
-    const [header, rest] = renderDigest({ coins: [coin("a", { notices: [notices[1]] })] }).split("## Notice health");
+    const paused = (title: string, asOf: string) => n(title, { kind: "paused", asOf });
+    const excerpt = renderDigest({ coins: [
+      coin("a", { notices: [notices[1]] }), old,
+      coin("buried", { notices: [paused("halt", "2026-06-16")] }),
+      coin("other", { notices: [paused("mint", "2026-06-15"), paused("redeem", "2026-06-15")] }),
+    ] }).split("\n").slice(0, 180).join("\n");
+    const [header, rest] = excerpt.split("## Notice health");
     expect(header).toContain("# Curation digest — 2026-07-01");
-    expect(rest.split("## oneLiner coverage")[0]).toContain('- a — "due-yesterday" (deadline 2026-06-30, expired 1d ago)');
+    const health = rest.split("## oneLiner coverage")[0];
+    expect(health).toContain('- a — "due-yesterday" (deadline 2026-06-30, expired 1d ago)');
+    expect(health).toContain("Status: **DRIFT** — 16 active notices as of 2026-07-01: 1 expired deadline; 15 stale.");
+    expect(health.trimEnd().split("\n").at(-1)).toBe("- ...and 5 more (paused: other, buried)");
   });
 
   it("groups dated review expiries within the 14-day lookahead and renders exact statuses", async () => {
@@ -173,6 +183,8 @@ describe("weekly curation coverage", () => {
       "REVIEWED_SUPPLY_VALUE_REBASELINES",
       "DEPEG_NO_PARITY_QUOTE_REVIEWS",
       "DEPEG_BLIND_EVENT_REVIEWS",
+      "physicalToUsd.reviewExpiresAt",
+      "liveReservesConfig.suspended.reviewBy",
       "YIELD_RISK_CONFIG",
       "YIELD_DEPENDENCY_CONCENTRATION",
       "REVIEWED_CHAIN_TVL_DISPOSITIONS",
@@ -183,8 +195,12 @@ describe("weekly curation coverage", () => {
       if (reg?.entries.length) expect(coveredRegistries.has(reg.registry), marker).toBe(true);
     }
 
-    const cliReport = renderDigest({ nowIso: new Date(boundary).toISOString() });
+    const cliReport = renderDigest({
+      nowIso: new Date(boundary).toISOString(),
+      coins: [{ ...coin("paused"), liveReservesConfig: { suspended: { reviewBy: sampleChain.nextReviewAt } } }],
+    });
     const expirySection = cliReport.split("## Dated-review expiry lookahead (14d)")[1];
+    expect(expirySection).toContain(`- paused — ${sampleChain.nextReviewAt} (in 14d)`);
     expect(expirySection).toContain("CHAIN_MATURITY_REVIEWS_V1");
     expect(expirySection).toContain(`- ${sampleChain.chainSlug} — ${sampleChain.nextReviewAt} (in 14d)`);
   });

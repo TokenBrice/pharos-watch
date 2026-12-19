@@ -480,6 +480,14 @@ export function buildRedemptionExitRouteObservation(
   };
 }
 
+// These routes inherit atomic settlement from family defaults. Validator
+// delivery, unverified conversion rails and unmeasured eligible Trove debt
+// cannot establish a same-request fill. Keep the eventual profile without
+// inventing a slower SLA. Independent live observations bypass this fallback.
+export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
+  "xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "usbd-bima",
+]);
+
 /**
  * Derives an explicitly-bounded exit-route observation from a published
  * full-supply redemption row that quantified no immediate capacity. The
@@ -516,6 +524,7 @@ export function deriveSupplyModelExitRouteObservation(
     profile?.scoringUsd != null && Number.isFinite(profile.scoringUsd) && profile.scoringUsd > 0;
   if (
     entry.provider !== REDEMPTION_BACKSTOP_PROVIDER_IDS.SUPPLY_FULL_MODEL ||
+    (entry.settlementModel === "atomic" && UNPROVEN_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId)) ||
     !profile ||
     hasQuantifiedImmediateCapacity ||
     (profile.exitRouteObservations?.length ?? 0) > 0 ||

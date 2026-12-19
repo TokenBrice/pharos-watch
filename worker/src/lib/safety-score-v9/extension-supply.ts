@@ -6,6 +6,7 @@ import {
   V9_REPRESENTATION_GROUP_ROUTE_PREFIX,
   V9_UNCANONICALIZED_CHAIN_POOL_ROUTE_PREFIX,
 } from "@shared/lib/safety-score-v9/facts";
+import { economicPartitionInventoryDigest, economicAllocationGap } from "@shared/lib/safety-score-v9/economic-partition";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import { getCirculatingRawOrNull, isOnchainSupplyPartitionExcluded } from "@shared/lib/supply";
@@ -27,7 +28,7 @@ import {
   deploymentSupplyCensusRejectionCode,
   type V9DeploymentSupplyCensusRejectionReason,
 } from "@shared/types/safety-score-v9-deployment-supply-census";
-import type { V9DeploymentSupplyCensusDiagnosticV1 } from "@shared/types/safety-score-v9-facts";
+import type { V9AssetFactsV3, V9DeploymentSupplyCensusDiagnosticV1 } from "@shared/types/safety-score-v9-facts";
 import { createReviewedAssetRegistry } from "@shared/lib/safety-score-v9/reviewed-registry";
 import {
   exactInputBoundTransferMaterialityPacket,
@@ -37,7 +38,9 @@ import {
   XAUT0_ADAPTER_FAILURE_DOMAIN,
   XAUT0_COMMON_FAILURE_DOMAIN,
 } from "./xaut-supply-attribution-contract";
-import { REVIEWED_PROVIDER_CHAIN_PARTITIONS, deriveReviewedProviderChainPartition } from "./supply-attribution-contract";
+import { normalizeDeploymentId } from "@shared/types/deployment-id";
+import { buildReviewedEconomicDeploymentInventory, economicSplitClockStatus,
+  REVIEWED_PROVIDER_CHAIN_PARTITIONS, deriveReviewedProviderChainPartition } from "./supply-attribution-contract";
 
 type ExtensionAsset = SafetyScoreV9FactSetExtensionV2["assets"][number];
 type SupplyReview = NonNullable<ExtensionAsset["supplyReview"]>;
@@ -898,10 +901,67 @@ export function buildSafetyScoreV9SupplyAdmission(
     profile,
     getCirculatingRawOrNull(fixedInput.aggregateCirculatingById?.[assetId] ?? {}),
   );
+  const review = buildSupplyReview(fixedInput, assetId, profile, options, census);
+  // Losing the partition must not erase deployment losses from a rated card.
+  // Keep this inside the per-asset quarantine boundary, after independent censuses.
+  const requiredDigest = economicPartitionInventoryDigest(assetId);
+  if (requiredDigest !== undefined) {
+    const meta = { contracts: (options.meta ?? ACTIVE_META_BY_ID.get(assetId))?.contracts, bridgeRouteRisk: profile };
+    const packet = fixedInput.safetyScoreV9SupplyAttributionById?.[assetId];
+    const inventory = buildReviewedEconomicDeploymentInventory(assetId, REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId), meta);
+    if (inventory?.digest !== requiredDigest) {
+      throw new Error("economic-partition-missing: inventory-mismatch");
+    }
+    if (!review?.selectedBridgeRoutes.length) throw new Error("economic-partition-missing: no complete deployment supply inventory");
+    // Economic packets were independently rederived above. A deployment census
+    // or another attribution model cannot replace the ledger's split proof.
+    if (packet?.model !== "reviewed-economic-deployment-partition-v1") {
+      const gap = economicSplitClockStatus(fixedInput, assetId).clockGap;
+      if (gap || packet || !hasCompleteEligibleProviderSupply(fixedInput, assetId, meta)) {
+        throw new Error(`economic-partition-missing: ${gap ?? "provider-incomplete"}`);
+      }
+    }
+  }
   return {
-    review: buildSupplyReview(fixedInput, assetId, profile, options, census),
+    review,
     censusDiagnostics: census.diagnostics,
   };
+}
+
+/** Check the compiled provider allocation inside asset isolation. Replay also checks shared signals after planning. */
+export function economicProviderProjectionGap(
+  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
+  asset: V9AssetFactsV3,
+  meta: V9ExtensionRegistryMeta | undefined,
+  domains: readonly string[] = [],
+  signals: Parameters<typeof economicAllocationGap>[4] = [],
+): string | null {
+  const { assetId } = asset;
+  const requiredDigest = economicPartitionInventoryDigest(assetId);
+  if (requiredDigest === undefined) return null;
+  const inventory = buildReviewedEconomicDeploymentInventory(assetId, REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId), meta);
+  const profile = meta?.bridgeRouteRisk;
+  if (inventory?.digest !== requiredDigest || !profile || profile.retired) return "inventory-mismatch";
+  if (fixedInput.safetyScoreV9SupplyAttributionById?.[assetId]?.model === "reviewed-economic-deployment-partition-v1") return null;
+  const aggregate = getCirculatingRawOrNull(fixedInput.aggregateCirculatingById[assetId]);
+  if (aggregate === null || !hasCompleteEligibleProviderSupply(fixedInput, assetId, meta)) return "provider-incomplete";
+  const rows = Object.entries(fixedInput.chainCirculatingById[assetId]);
+  if (rows.length !== inventory.plan.deployments.length) return "provider-roster";
+  const allocations = [];
+  for (const { deploymentKey, chainId, routeId } of inventory.plan.deployments) {
+    const route = profile.routes?.find(r => r.id === routeId);
+    const provider = rows.find(([label]) => resolveChainId(label) === chainId);
+    if (!provider || !route || route.id !== deploymentKey || route.reviewDisposition !== "reviewed" ||
+      bridgeRouteObservationState(route, fixedInput.clockSec) !== "current") return `route:${deploymentKey}`;
+    const controls = profile.controls?.filter(c => c.routeRefs.some(ref => normalizeDeploymentId(ref) === deploymentKey));
+    const fallback = route.failureDomainKeys?.length ? route.failureDomainKeys : [deploymentKey];
+    const bridgeDomains = reviewedSupplyRouteKind(route, profile) === "native" ? null : new Set(
+      controls?.length ? controls.flatMap(c => c.failureDomainKeys?.length ? c.failureDomainKeys : fallback) : fallback,
+    );
+    allocations.push({ deploymentKey, chainId, supplyUsd: provider[1].current, bridgeDomains });
+  }
+
+  return economicAllocationGap(asset, aggregate, allocations, domains, signals);
 }
 
 /**
@@ -974,7 +1034,8 @@ function buildSupplyReview(
 
   const { chainRows, unreconciled } = safetyScoreV9ChainAllocation(fixedInput, assetId);
   const chains = Object.keys(chainRows).sort(compareText);
-  const hasEconomicSupplyPlan = REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId);
+  const hasEconomicSupplyPlan = REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId) ||
+    economicPartitionInventoryDigest(assetId) !== undefined;
   const requiresExhaustiveProviderSupply = hasEconomicSupplyPlan ||
     INDEPENDENT_LIABILITY_SUPPLY_ASSET_ID_SET.has(assetId) ||
     SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS.includes(assetId);

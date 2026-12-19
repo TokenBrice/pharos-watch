@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyConsensusResults, createValidationContextResolver, prevalidatePrices } from "../sync-stablecoins/pricing";
 import { restoreMissingTrackedAssets } from "../sync-stablecoins/shared";
 import { carryForwardSupplyGapFill } from "../sync-stablecoins/supply-gap-reconciliation";
+import * as supplyGapReviewedPairs from "../sync-stablecoins/supply-gap-reviewed-pairs";
 import { enrichMissingPrices, type PeggedAsset, type PrimaryPriceResult } from "../sync-stablecoins/enrich-prices";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { makePeggedAsset, makePrimaryPriceResultFixture } from "../sync-stablecoins/__tests__/_fixtures";
@@ -153,6 +154,7 @@ describe("pricing application policy", () => {
       id: previous.id, name: "reUSD", symbol: "reUSD", pegType: "peggedUSD", navToken: true,
       price: 1.1036, priceSource: "defillama", circulating: { peggedUSD: 123_800_000 },
     };
+    vi.spyOn(supplyGapReviewedPairs, "reviewedGapFillDecision").mockReturnValueOnce("eligible");
     expect(carryForwardSupplyGapFill(current, previous, nowSec)).toBe(true);
     const validationContexts = createValidationContextResolver();
 

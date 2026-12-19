@@ -76,19 +76,18 @@ describe("V9 dependency impairment", () => {
   it("keeps interleaved runs independent, including unavailable publication fallback", () => {
     const [upstreamAssetId] = [...FROZEN_IDS];
     if (!upstreamAssetId) throw new Error("The registry fixture requires a frozen upstream asset");
-    const impaired = buildDdrStructuralContext([{
-      id: "wrapper-fixture", dependencies: { serial: [{ upstreamAssetId }] },
-      breakdowns: { control: { components: [{ kind: "mint", posture: "unbounded-adverse" }] } },
-    }]);
-    const healthy = buildDdrStructuralContext([{
-      id: "wrapper-fixture", dependencies: { serial: [] },
-      breakdowns: { control: { components: [{ kind: "mint", posture: "bounded-admin" }] } },
-    }]);
     const meta = fixtureMeta("wrapper-fixture", 0.1);
-    expect(toStructural(meta, impaired)).toMatchObject({ dependencyImpaired: true, authorityPosture: "unbounded-adverse" });
-    expect(toStructural(meta, healthy)).toMatchObject({ dependencyImpaired: false, authorityPosture: "bounded-admin" });
+    const context = (posture: string, key = "mint", impaired = false) => buildDdrStructuralContext([{
+      id: meta.id, dependencies: { serial: impaired ? [{ upstreamAssetId }] : [] },
+      breakdowns: { control: { components: [{ key, kind: "mint", posture }] } },
+    }]);
+    const impaired = context("unbounded-adverse", "mint", true);
+    const adverse = { dependencyImpaired: true, authorityPosture: "unbounded-adverse" };
+    expect(toStructural(meta, impaired)).toMatchObject(adverse);
+    expect(toStructural(meta, context("bounded-admin"))).toMatchObject({ dependencyImpaired: false, authorityPosture: "bounded-admin" });
+    expect(context("bounded-admin", "mint:bridge:x").get(meta.id)?.mintPosture).toBeNull();
     expect(toStructural(meta, null).dependencyImpaired).toBe(false);
-    expect(toStructural(meta, impaired)).toMatchObject({ dependencyImpaired: true, authorityPosture: "unbounded-adverse" });
+    expect(toStructural(meta, impaired)).toMatchObject(adverse);
   });
 });
 

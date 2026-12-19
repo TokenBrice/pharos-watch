@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { throwIfAborted } from "../../lib/abort";
@@ -9,7 +10,7 @@ import { fetchEvmRpcBatch, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
-import { resolveRpcUrls } from "./sources-rpc";
+import { resolveRpcUrls, yieldTokenTvlUsd, type YieldPriceMap } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
 import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
@@ -32,8 +33,11 @@ export interface LiquityV2SpSourceConfig {
   /** Log-event prefix so each deployment keeps its own operator-visible events. */
   eventPrefix: string;
   sourceLabel: string;
+  yieldType: NonNullable<ResolvedYield["yieldType"]>;
   collateralRegistry: string;
   branches: readonly { activePool: string; stabilityPool: string }[];
+  /** Reviewed keyless latest-state RPCs for chains intentionally kept out of PUBLIC_RPC_URLS. */
+  extraRpcUrls?: readonly string[];
 }
 
 // Liquity V2 mainnet: the three immutable collateral branches (wstETH, WETH,
@@ -44,6 +48,7 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
   chain: "ethereum",
   eventPrefix: "liquity-v2",
   sourceLabel: OPTIONAL_YIELD_SOURCES.bold.yieldSource,
+  yieldType: OPTIONAL_YIELD_SOURCES.bold.yieldType,
   collateralRegistry: "0xf949982b91c8c61e952b3ba942cbbfaef5386684",
   branches: [
     {
@@ -58,6 +63,26 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
       activePool: "0x9074d72cc82dad1e13e454755aa8f144c479532f",
       stabilityPool: "0xd442e41019b7f5c4dd78f50dc03726c446148695",
     },
+  ],
+};
+
+// Flare 77154141: all four ActivePools returned the tracked CDP, a
+// 75% SP_YIELD_SPLIT and these stabilityPool() addresses.
+// Flare's public endpoint is pruned latest-state only (kept out of PUBLIC_RPC_URLS);
+// this reader issues latest-block eth_call batches only.
+export const ENOSYS_SP_CONFIG: LiquityV2SpSourceConfig = {
+  stablecoinId: OPTIONAL_YIELD_SOURCES.enosys.stablecoinId,
+  chain: "flare",
+  eventPrefix: "enosys",
+  sourceLabel: OPTIONAL_YIELD_SOURCES.enosys.yieldSource,
+  yieldType: OPTIONAL_YIELD_SOURCES.enosys.yieldType,
+  collateralRegistry: "0x9474206bc035d03d142264fd9913d1d51246d3ac",
+  extraRpcUrls: [SUPPLY_RPC_DEFAULTS.flare.rpcUrl],
+  branches: [
+    { activePool: "0x65c378bf4a68491436c84d8da020b14fefe03d17", stabilityPool: "0x2c817f7159c08d94f09764086330c96bb3265a2f" },
+    { activePool: "0xe4fc0543990128612d8112c90cdecc252165d255", stabilityPool: "0x0dd6daab4cb9a0ba6707cf59dbfbc28cc33ca24a" },
+    { activePool: "0x6988515b4e69ab8afa56e6079a1787f5a0a71be7", stabilityPool: "0x3faec256dcfdb9eba882b5f71e020fa128081f56" },
+    { activePool: "0x8fc9996d9b7c88f84e21fccf46397ce534a2b17b", stabilityPool: "0xe6b23b97a9058b88e6d068d57d8a69fb07ab2a61" },
   ],
 };
 
@@ -143,6 +168,7 @@ export async function fetchBprotocolLqtyOnlySource(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   coingeckoApiKey?: string | null,
+  prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
   if (!chainRpcs) {
     logWorkerEvent({
@@ -198,9 +224,22 @@ export async function fetchBprotocolLqtyOnlySource(
 
   if (totalLusdDepositsRaw == null || totalLqtyIssuedRaw == null) return null;
 
-  const totalLusdDeposits = Number(totalLusdDepositsRaw) / 1e18;
+  const sourceTvlUsd = yieldTokenTvlUsd(totalLusdDepositsRaw, 18, prices?.get(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId));
   const totalLqtyIssued = Number(totalLqtyIssuedRaw) / 1e18;
-  if (!Number.isFinite(totalLusdDeposits) || totalLusdDeposits <= 0) return null;
+  if (sourceTvlUsd == null) {
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-yield-data",
+      level: "warn",
+      event: "lusd-price-unavailable",
+      message: "Skipping B.Protocol LUSD stability pool row: fresh admitted USD price unavailable",
+      metadata: {
+        stablecoinId: OPTIONAL_YIELD_SOURCES.lusd.stablecoinId,
+        hasPriceEvidence: Boolean(prices?.has(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId)),
+      },
+    });
+    return null;
+  }
   if (!Number.isFinite(totalLqtyIssued) || totalLqtyIssued < 0) return null;
 
   const remainingLqtyRewards = Math.max(
@@ -211,7 +250,7 @@ export async function fetchBprotocolLqtyOnlySource(
 
   const apr =
     (remainingLqtyRewards * LIQUITY_DAILY_LQTY_ISSUANCE_FACTOR * lqtyPriceUsd * 365 * 100)
-    / totalLusdDeposits;
+    / sourceTvlUsd;
   if (!Number.isFinite(apr) || apr <= 0) return null;
 
   return {
@@ -219,7 +258,7 @@ export async function fetchBprotocolLqtyOnlySource(
     apyBase: null,
     apyReward: apr,
     sourcePool: null,
-    sourceTvlUsd: totalLusdDeposits,
+    sourceTvlUsd,
     dataSource: "onchain",
     exchangeRate: null,
     sourceKey: buildOnChainSourceKey(OPTIONAL_YIELD_SOURCES.lusd.stablecoinId),
@@ -237,27 +276,31 @@ export async function fetchLiquityV2StabilityPoolSource(
   config: LiquityV2SpSourceConfig,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
-  if (!chainRpcs) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: `${config.eventPrefix}-rpcs-missing`,
-      message: `No chain RPCs provided for ${config.sourceLabel}`,
-    });
-    return null;
-  }
-  const rpc = getChainRpc(chainRpcs, config.chain);
-  if (!hasRegistryRpc(rpc)) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: `${config.eventPrefix}-${config.chain}-rpc-missing`,
-      message: `No ${config.chain} RPC configured for ${config.sourceLabel}`,
-    });
-    return null;
+  const extraRpcUrls = config.extraRpcUrls?.length ? [...config.extraRpcUrls] : undefined;
+  if (!extraRpcUrls) {
+    if (!chainRpcs) {
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-yield-data",
+        level: "warn",
+        event: `${config.eventPrefix}-rpcs-missing`,
+        message: `No chain RPCs provided for ${config.sourceLabel}`,
+      });
+      return null;
+    }
+    const rpc = getChainRpc(chainRpcs, config.chain);
+    if (!hasRegistryRpc(rpc)) {
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-yield-data",
+        level: "warn",
+        event: `${config.eventPrefix}-${config.chain}-rpc-missing`,
+        message: `No ${config.chain} RPC configured for ${config.sourceLabel}`,
+      });
+      return null;
+    }
   }
 
   // One JSON-RPC batch keeps every read on a single provider snapshot: the
@@ -278,12 +321,16 @@ export async function fetchLiquityV2StabilityPoolSource(
   ];
 
   throwIfAborted(signal);
-  const results = await fetchEvmRpcBatch(config.chain, calls, { chainRpcs, signal });
-  if (results === null) return null;
+  const results = await fetchEvmRpcBatch(config.chain, calls, {
+    chainRpcs,
+    ...(extraRpcUrls ? { extraRpcUrls } : {}),
+    signal,
+  });
+  if (!results || results.length !== calls.length) return null;
 
   const values: bigint[] = [];
   for (const result of results) {
-    if (typeof result !== "string" || !/^0x[0-9a-fA-F]+$/.test(result)) return null;
+    if (typeof result !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(result)) return null;
     values.push(BigInt(result));
   }
 
@@ -321,8 +368,8 @@ export async function fetchLiquityV2StabilityPoolSource(
   const apr =
     Number(LIQUITY_V2_SP_YIELD_SPLIT_PERCENT * totalAggWeightedDebtSumRaw)
     / Number(totalDepositsRaw * 10n ** 18n);
-  const totalDeposits = Number(totalDepositsRaw) / 1e18;
-  if (!Number.isFinite(totalDeposits) || totalDeposits <= 0) return null;
+  // Both interest and principal use the same debt token. The documented conservative return
+  // assumes no reinvestment, so the one-year yield equals the simple APR.
   if (!Number.isFinite(apr) || apr <= 0) return null;
 
   return {
@@ -330,12 +377,13 @@ export async function fetchLiquityV2StabilityPoolSource(
     apyBase: apr,
     apyReward: null,
     sourcePool: null,
-    sourceTvlUsd: totalDeposits,
+    sourceTvlUsd: yieldTokenTvlUsd(totalDepositsRaw, 18, prices?.get(config.stablecoinId)),
     dataSource: "onchain",
     exchangeRate: null,
     sourceKey: buildOnChainSourceKey(config.stablecoinId),
     yieldSource: config.sourceLabel,
-    yieldType: OPTIONAL_YIELD_SOURCES.bold.yieldType,
+    yieldType: config.yieldType,
+    ...(config.yieldType === "lending-opportunity" ? { chain: config.chain } : {}),
     // B11 — see fetchBprotocolLqtyOnlySource: the missing stamp made
     // lusd-liquity, bold-liquity and bd-basedollar permanently unscored.
     sourceObservedAt: startSec,
@@ -347,6 +395,7 @@ export async function fetchCurveScrvusdCurrentRateSource(
   startSec: number,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
   if (!chainRpcs) {
     logWorkerEvent({
@@ -412,9 +461,9 @@ export async function fetchCurveScrvusdCurrentRateSource(
       continue;
     }
 
-    const sourceTvlUsd = Number(totalAssetsRaw) / 1e18;
+    const sourceTvlUsd = yieldTokenTvlUsd(totalAssetsRaw, 18, prices?.get("crvusd-curve"));
     const totalSupply = Number(totalSupplyRaw) / 1e18;
-    if (!Number.isFinite(sourceTvlUsd) || sourceTvlUsd <= 0) return null;
+    if (totalAssetsRaw <= 0n) return null;
     if (!Number.isFinite(totalSupply) || totalSupply <= 0) return null;
 
     const fullProfitUnlockDate = Number(fullProfitUnlockDateRaw);

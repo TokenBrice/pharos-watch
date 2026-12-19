@@ -1,4 +1,4 @@
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { throwIfAborted } from "./abort";
 import { batchExecute, buildInClause } from "./d1-primitives";
 import {
@@ -40,6 +40,7 @@ export async function getCache(
   key: string,
   signal?: AbortSignal,
   preferredVersionKey?: string,
+  options?: OverloadRetryOptions,
 ): Promise<{ value: string; updatedAt: number } | null> {
   throwIfAborted(signal);
   // SAFETY: both variants use static SQL and bind every cache key.
@@ -54,6 +55,7 @@ export async function getCache(
         .first<{ value: string; updated_at: number }>(),
     3,
     signal,
+    options,
   );
   throwIfAborted(signal);
   if (!row) return null;
@@ -70,18 +72,25 @@ export async function getCache(
 export async function getCaches(
   db: D1Database,
   keys: readonly string[],
+  signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<Map<string, { value: string; updatedAt: number }>> {
+  throwIfAborted(signal);
   const uniqueKeys = [...new Set(keys)];
   const rowsByKey = new Map<string, { value: string; updatedAt: number }>();
   if (uniqueKeys.length === 0) return rowsByKey;
 
   const keyClause = buildInClause(uniqueKeys);
-  const rows = await runWithOverloadRetry(() =>
-    db
+  const rows = await runWithOverloadRetry(
+    () => db
       .prepare(`SELECT key, value, updated_at FROM cache WHERE key IN (${keyClause.sql})`)
       .bind(...keyClause.binds)
       .all<{ key: string; value: string; updated_at: number }>(),
+    3,
+    signal,
+    options,
   );
+  throwIfAborted(signal);
   for (const row of rows.results ?? []) {
     rowsByKey.set(row.key, { value: row.value, updatedAt: row.updated_at });
   }
@@ -201,11 +210,11 @@ export function prepareCacheUpsert(
 export async function setCachesAt(
   db: D1Database, entries: readonly CacheEntryWrite[],
   updatedAt: number,
-  { mode = "replace", signal }: { mode?: CacheUpsertMode; signal?: AbortSignal } = {},
+  { mode = "replace", signal, waitOutResourceWindow }: { mode?: CacheUpsertMode; signal?: AbortSignal; waitOutResourceWindow?: boolean } = {},
 ): Promise<void> {
   throwIfAborted(signal);
   if (entries.length === 0) return;
-  await batchExecute(db, entries.map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt }, mode)), { signal });
+  await batchExecute(db, entries.map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt }, mode)), { signal, waitOutResourceWindow });
 }
 
 async function setCacheAt(
@@ -214,17 +223,22 @@ async function setCacheAt(
   value: string,
   updatedAt: number,
   signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<void> {
   throwIfAborted(signal);
-  await runWithOverloadRetry(() => prepareCacheUpsert(db, { key, value, updatedAt }).run(), 3, signal);
+  await runWithOverloadRetry(() => prepareCacheUpsert(db, { key, value, updatedAt }).run(), 3, signal, options);
   throwIfAborted(signal);
 }
 
-export async function setCache(db: D1Database, key: string, value: string, signal?: AbortSignal): Promise<void> {
-  await setCacheAt(db, key, value, Math.floor(Date.now() / 1000), signal);
+export async function setCache(
+  db: D1Database, key: string, value: string, signal?: AbortSignal, options?: OverloadRetryOptions,
+): Promise<void> {
+  await setCacheAt(db, key, value, Math.floor(Date.now() / 1000), signal, options);
 }
-export async function setCacheMany(db: D1Database, entries: readonly CacheEntryWrite[], signal?: AbortSignal): Promise<void> {
-  return setCachesAt(db, entries, Math.floor(Date.now() / 1000), { signal });
+export async function setCacheMany(
+  db: D1Database, entries: readonly CacheEntryWrite[], signal?: AbortSignal, options?: OverloadRetryOptions,
+): Promise<void> {
+  return setCachesAt(db, entries, Math.floor(Date.now() / 1000), { signal, waitOutResourceWindow: options?.waitOutResourceWindow });
 }
 
 export async function deleteCache(db: D1Database, key: string): Promise<void> {
@@ -309,9 +323,10 @@ export async function setCacheIfNewer(
   value: string,
   syncStartSec: number,
   signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<CacheWriteResult> {
   throwIfAborted(signal);
-  const result = await runWithOverloadRetry(() => prepareCacheUpsert(db, { key, value, updatedAt: syncStartSec }, "if-newer").run(), 3, signal);
+  const result = await runWithOverloadRetry(() => prepareCacheUpsert(db, { key, value, updatedAt: syncStartSec }, "if-newer").run(), 3, signal, options);
   throwIfAborted(signal);
   if (result.meta.changes === 0) {
     logWorkerEvent({ scope: "lib", level: "info", event: "cache_write_skipped_newer", message: "Skipped cache write because existing data is newer", metadata: { key, syncStartSec } });

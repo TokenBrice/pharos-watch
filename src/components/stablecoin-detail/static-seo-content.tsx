@@ -454,8 +454,10 @@ function getRedemptionEligibility(config: RedemptionBackstopConfig): RedemptionH
   return config.holderEligibility ?? resolveDefaultHolderEligibility(config);
 }
 
-function describeRedemptionFact(config: RedemptionBackstopConfig): string | null {
+function describeRedemptionFact(coinId: string, config: RedemptionBackstopConfig): string | null {
   if (config.routeStatus === "suspended") return "its reviewed redemption route is suspended";
+  const qualifiedFact = REDEMPTION_DISPLAY_QUALIFICATIONS[coinId]?.riskFact;
+  if (qualifiedFact) return qualifiedFact;
   const eligibility = getRedemptionEligibility(config);
   switch (eligibility) {
     case "any-holder":
@@ -476,7 +478,7 @@ function buildCoinSpecificRiskSentence(coin: StablecoinMeta): string {
   const redemptionConfig = getCurrentRedemptionConfig(coin.id);
   const facts = [
     describeFreezeControl(buildFreezeControlDescriptor(coin, getResolvedBlacklistStatus(coin.id))).compact,
-    redemptionConfig ? describeRedemptionFact(redemptionConfig) : null,
+    redemptionConfig ? describeRedemptionFact(coin.id, redemptionConfig) : null,
   ].filter((fact): fact is string => fact !== null);
   if (facts.length === 0) {
     const backingLabel = BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing;
@@ -518,6 +520,8 @@ interface RedemptionDisplayQualification {
   fee?: string;
   /** Primary records the qualification rests on, rendered as answer links. */
   sources?: readonly { label: string; url: string }[];
+  /** Replaces the generic eligibility clause in the "Is X safe?" risk sentence. */
+  riskFact?: string;
 }
 
 /**
@@ -674,7 +678,6 @@ function formatPercent(value: number): string {
 const SCOPED_RESERVE_DENOMINATORS: Record<string, string> = {
   "nusd-nexus": "nominal pool balances",
   "satusd-river": "gross product deposits",
-  "xo-exodus": "measured holdings in scope",
 };
 
 function buildBackingAnswer(coin: StablecoinMeta): string {

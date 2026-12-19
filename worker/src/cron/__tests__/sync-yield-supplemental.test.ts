@@ -319,6 +319,21 @@ describe("syncYieldSupplemental", () => {
       expect(result.status).toBeUndefined();
     });
 
+    it("isolates unreadable gates and ignores pre-split reserve cooldowns", async () => {
+      const families = ["morpho", "pendle"] as const;
+      vi.mocked(getCaches).mockRejectedValueOnce(new Error("D1")).mockRejectedValueOnce(new Error("D1"));
+      const context = { db: mockD1(), startSec: START_SEC, families };
+      const { familyResults } = await loadSupplementalSourceFamilies(context);
+      for (const family of families) {
+        expect(fetcher(family)).not.toHaveBeenCalled();
+        expect(familyResults.find(r => r.key === family)?.degradedReason).toBe(`${family}-lane-state-read-failed`);
+      }
+      const value = JSON.stringify({ origin: "reserve-adapter", recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec });
+      vi.mocked(getCaches).mockResolvedValueOnce(new Map([[getYieldSupplementalFamilyBackoffCacheKey("morpho"), { value, updatedAt: START_SEC }]]));
+      await loadSupplementalSourceFamilies({ ...context, families: ["morpho"] });
+      expect(fetchMorphoVaultSources).toHaveBeenCalledOnce();
+    });
+
     it("fails closed when the retained family baseline cannot be read", async () => {
       vi.mocked(getCaches).mockRejectedValueOnce(new Error("d1 unavailable"));
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch([beefyCandidate()]));
@@ -348,7 +363,7 @@ describe("syncYieldSupplemental", () => {
       ["morpho", 9 * 3600, "retry-after", MORPHO_RATE_LIMIT_BACKOFF_REASON],
     ] as const)("degrades %s when stale row waits out backoff", async (family, ageSec, source, reason) => {
       const key = getYieldSupplementalFamilyCacheKey(family);
-      const origin = family === "morpho" ? { origin: "reserve-adapter" } : {};
+      const origin = family === "morpho" ? { origin: "yield-supplemental" } : {};
       const backoff = { ...origin, reason, source, recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec };
       vi.mocked(getCaches).mockResolvedValue(new Map([
         [key, familyRow(START_SEC - ageSec)],
@@ -554,20 +569,35 @@ describe("syncYieldSupplemental", () => {
     expect(meta.degradedFamilies).toEqual([]);
   });
 
-  it("keeps a recent marker-only admission skip distinct from proven artifact availability", async () => {
-    const startSec = 1_774_526_400;
-    vi.mocked(getCaches).mockResolvedValue(new Map([["yield:supplemental-sources:v1:morpho", { value: "{}", updatedAt: startSec - 3 * 3600 }]]));
-    const { result, meta } = await runSync({ catchUpMinMarkerAgeSec: 4 * 3600 });
+  it("repairs failed and due siblings without refreshing healthy or daily snapshots", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    vi.mocked(getCaches).mockResolvedValue(new Map([
+      [getYieldSupplementalFamilyCacheKey("beefy"), familyRow(now - 20)],
+      [getYieldSupplementalFamilyCacheKey("yearnKong"), familyRow(now - 10)],
+      [getYieldSupplementalFamilyCacheKey("morpho"), familyRow(now - 14400)],
+      [getYieldSupplementalFamilyCacheKey("pendle"), familyRow(now - 18000)],
+      [getYieldSupplementalRunOutcomeCacheKey(), { value: JSON.stringify({ version: 1, degradedFamilies: ["beefy"] }), updatedAt: now - 10 }],
+    ]));
+    const { meta } = await runSync({ families: ["beefy", "yearnKong", "morpho", "pendle"], catchUpMinMarkerAgeSec: 14400 });
+    expect(Object.keys(meta.sourceCoverage.sourceFamilySummaries).sort()).toEqual(["beefy", "morpho"]);
+    expect(fetchBeefySources).toHaveBeenCalledOnce();
+    expect(fetchMorphoVaultSources).toHaveBeenCalledOnce();
+    expect(fetchYearnKongSources).not.toHaveBeenCalled();
+    expect(fetchPendleMarketSources).not.toHaveBeenCalled();
+  });
 
+  it("skips a proven degraded family already retried within the catch-up cadence", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    vi.mocked(getCaches).mockResolvedValue(new Map([
+      [getYieldSupplementalFamilyCacheKey("beefy"), familyRow(now - 20)],
+      [getYieldSupplementalRunOutcomeCacheKey(), {
+        value: JSON.stringify({ version: 1, degradedFamilies: ["beefy"], degradedCatchUpAttemptedAt: { beefy: now - 3600 } }),
+        updatedAt: now - 3600,
+      }],
+    ]));
+    const { result } = await runSync({ families: ["beefy"], catchUpMinMarkerAgeSec: 14400 });
     expect(result.status).toBe("skipped_neutral");
-    expect(result.itemCount).toBe(0);
-    expect(meta).toMatchObject({
-      reason: "supplemental-catch-up-marker-not-due", artifactProven: false,
-      newestFamilyMarkerAgeSec: 3 * 3600, minMarkerAgeSec: 4 * 3600,
-    });
-    expect(fetchMorphoVaultSources).not.toHaveBeenCalled();
-    expect(setCacheIfNewer).not.toHaveBeenCalled();
-    expect(isProvenSatisfiedNeutralSkipReason(meta.reason)).toBe(false);
+    expect(fetchBeefySources).not.toHaveBeenCalled();
   });
 
   it("proves catch-up satisfied only after validating every current family artifact", async () => {
@@ -597,7 +627,7 @@ describe("syncYieldSupplemental", () => {
       else rows.set(key, familyRow(kind === "future" ? now + 60 : now - 4 * 3600));
       vi.mocked(getCaches).mockResolvedValue(rows);
       const { meta } = await runSync({ catchUpMinMarkerAgeSec: 4 * 3600 });
-      expect(meta).toMatchObject({ reason: "supplemental-catch-up-marker-not-due", artifactProven: false });
+      expect(Object.keys(meta.sourceCoverage.sourceFamilySummaries)).toEqual([SUPPLEMENTAL_SOURCE_FAMILY_KEYS[0]]);
       expect(isProvenSatisfiedNeutralSkipReason(meta.reason)).toBe(false);
     },
   );
@@ -661,6 +691,14 @@ describe("syncYieldSupplemental", () => {
         yield: expect.objectContaining({ sourceKey: `aave-v3-onchain:base:${BASE_USDC_ADDR.toLowerCase()}`, currentApy: 3.5, sourceTvlUsd: 40_000_000 }),
       }),
     ]);
+  });
+
+  it("folds EVM addresses while preserving case-sensitive token identities", async () => {
+    vi.mocked(fetchBeefySources).mockResolvedValue(healthyFamilyFetch(
+      ["ethereum", "solana", "sui", "cardano"].flatMap(chain =>
+        [USDC_ADDR, USDC_ADDR.toLowerCase()].map(address => beefyCandidate({ chain, address }))),
+    ));
+    expect((await runSync()).result.itemCount).toBe(7);
   });
 
   it("dedupes on the newest observation and reports the drop count", async () => {

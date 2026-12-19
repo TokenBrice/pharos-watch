@@ -22,7 +22,9 @@ const classMetadata = {
     },
   },
 };
-const classRow = { ...row, metadata: JSON.stringify(classMetadata) };
+const t = classMetadata.sourceTimestamp;
+const paired = { ...classMetadata, sourceTimestamp: t - 900000, navObservedAt: t, newestSourceTimestamp: t };
+const classRow = { ...row, metadata: JSON.stringify(paired) };
 const ethLeg = (rawShares: string, observedAt = now): PinnedNativeShareEthereumLeg => ({
   chain: "ethereum", contractAddress: JLTXX_ETHEREUM_CONTRACT, rawShares, decimals: 2, blockNumber: 100, blockHash: `0x${"a".repeat(64)}`, observedAt,
 });
@@ -75,11 +77,13 @@ describe("reserve NAV admission", () => {
   });
 
   it.each([
-    { ...classMetadata, freshnessMode: "unverified" }, { ...classMetadata, details: { ...classMetadata.details, shareClassNumber: "wrong" } },
-    { ...classMetadata, details: { ...classMetadata.details, dealingDate: "2026-09-30" } }, { ...classMetadata, details: { ...classMetadata.details, classAssetsUsd: 0 } },
-    { ...classMetadata, details: { ...classMetadata.details, classAssetsUsd: undefined } }, { ...classMetadata, sourceTimestamp: now - BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC - 1 },
-  ])("withholds invalid or stale class evidence #%#", (metadata) => {
-    expect(reason(decode({ ...classRow, metadata: JSON.stringify(metadata) }, now), nativeShares(FULL), now)).toBe("class-assets-unavailable");
+    { ...paired, newestSourceTimestamp: t - 1 }, { ...paired, navObservedAt: t - 1 },
+    { freshnessMode: "unverified" }, { sourceTimestamp: now - BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC - 1 },
+    ...[{ shareClassNumber: "wrong" }, { dealingDate: "2026-09-30" }, { classAssetsUsd: 0 }, { classAssetsUsd: undefined }]
+      .map(details => ({ details: { ...classMetadata.details, ...details } })),
+  ])("withholds invalid or stale class evidence #%#", (patch) => {
+    const metadata = JSON.stringify({ ...classMetadata, ...patch });
+    expect(reason(decode({ ...row, metadata }, now), nativeShares(FULL), now)).toBe("class-assets-unavailable");
   });
 
   it("revalidates reserve fetch and NAV source freshness at the post-I/O scope clock", () => {

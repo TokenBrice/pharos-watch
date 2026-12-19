@@ -6,11 +6,15 @@
  * 30s family budget on the stalled ethereum endpoint and its keyed alternate was
  * never reached).
  */
+import { readFileSync } from "node:fs";
+import { URL as NodeUrl } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
 import { COMPOUND_V3_COMETS } from "../yield-sync/family-registry";
+import { fetchHiveHbdSavingsSource } from "../yield-sync/sources-optional-hbd";
+import { fetchJpmorganJltxxSource } from "../yield-sync/sources-optional-nav";
 import {
   fetchAaveV3SupplyRates,
   fetchCompoundV3SupplyRates,
@@ -125,21 +129,76 @@ const AAVE_TARGETS: AaveV3RateTarget[] = [
 ];
 
 describe("optional RPC family endpoint pacing", () => {
+  const priceEvidence = () => ({
+    price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+    priceUpdatedAt: Math.floor(Date.now() / 1000), priceObservedAtMode: "upstream" as const,
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
-    for (const target of AAVE_TARGETS) {
-      target.usdPriceEvidence = {
-        price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
-        priceUpdatedAt: Math.floor(Date.now() / 1000),
-        priceObservedAtMode: "upstream",
-      };
-    }
+    for (const target of AAVE_TARGETS) target.usdPriceEvidence = priceEvidence();
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("annualizes dated JLTXX single- and multi-day distributions and rejects incoherent evidence", async () => {
+    const body = readFileSync(new NodeUrl("../reserve-adapters/__tests__/fixtures/jpmorgan-nav.html", import.meta.url), "utf8");
+    const read = (text: string) => {
+      vi.stubGlobal("fetch", async () => new Response(text));
+      return fetchJpmorganJltxxSource({ sourceKey: "protocol-api:jltxx", yieldSource: "JLTXX", yieldType: "rebase" });
+    };
+    vi.setSystemTime(new Date("2026-10-02T02:00Z"));
+    expect(await read(body)).toMatchObject({
+      currentApy: expect.closeTo(((1 + 0.000101703) ** 365 - 1) * 100, 9),
+      sourceObservedAt: Date.parse("2026-10-01") / 1000, exchangeRate: null,
+    });
+    // Friday 3-day weekend accrual (0.000331554 / 3 vs 4.03% Daily Yield) and 4-day holiday weekend.
+    const friday = body.replace("3.71%", "4.03%").replace("0.000101703", "0.000331554");
+    expect(await read(friday)).toMatchObject({
+      currentApy: expect.closeTo(((1 + 0.000331554 / 3) ** 365 - 1) * 100, 9),
+    });
+    const holiday = body.replace("3.71%", "4.03%").replace("0.000101703", "0.000442072");
+    expect(await read(holiday)).toMatchObject({
+      currentApy: expect.closeTo(((1 + 0.000442072 / 4) ** 365 - 1) * 100, 9),
+    });
+    expect(await read(body.replace("3.71%", "0.00%").replace("0.000101703", "0.000000000"))).toMatchObject({ currentApy: 0 });
+    for (const value of ["", "0.000101703%", "0.000101703\n- **Daily Distribution Rate", "0.000250000"]) {
+      expect(await read(body.replace("0.000101703", value))).toBeNull();
+    }
+    expect(await read(body.replace("Rate As of 10/01", "Rate As of 10/02"))).toBeNull();
+    expect(await read(body.replace("Daily Yield As of 10/01", "Daily Yield As of 10/02"))).toBeNull();
+    expect(await read(body.replace("- **Daily Yield As of 10/01/2026**: 3.71%\n", ""))).toBeNull();
+    vi.setSystemTime(new Date("2026-10-09"));
+    await expect(read(body)).rejects.toThrow(/stale/);
+  });
+
+  it("requires two fresh, consistent Hive heads and drains the first before the second", async () => {
+    vi.setSystemTime(new Date("2026-12-18T17:50:45Z"));
+    const head = { head_block_number: 112637999, head_block_id: "06b6b82fbc844777ceccd445e17db08bdbe2e703",
+      time: "2026-12-18T17:50:39", hbd_interest_rate: 800 };
+    const rpc = (result: unknown) => Response.json({ jsonrpc: "2.0", id: 1, result });
+    const read = (second: Response) => {
+      const first = rpc(head);
+      vi.stubGlobal("fetch", async (url: string) => url === "https://api.hive.blog" ? first :
+        url === "https://api.openhive.network" && first.bodyUsed ? second : Response.error());
+      return fetchHiveHbdSavingsSource({ sourceKey: "onchain:hbd-hive", yieldSource: "APR", yieldType: "governance-set" });
+    };
+    expect(await read(rpc({ ...head, head_block_number: 112638000, head_block_id: "06b6b830cdfecb226f269e68ce2ed20cb4ccec31",
+      time: "2026-12-18T17:50:42" }))).toMatchObject({ currentApy: 8, sourceObservedAt: Date.parse(head.time + "Z") / 1000 });
+    for (const change of [{ hbd_interest_rate: 799 }, { hbd_interest_rate: "800" }, { hbd_interest_rate: null },
+      { head_block_id: head.head_block_id.slice(0, -1) + "4" },
+      { head_block_number: 112638002, head_block_id: "06b6b832" + "0".repeat(32), time: "2026-12-18T17:50:48" }]) {
+      expect(await read(rpc({ ...head, ...change }))).toBeNull();
+    }
+    expect(await read(new Response(null, { status: 503 }))).toBeNull();
+    head.hbd_interest_rate = 0;
+    expect(await read(rpc(head))).toMatchObject({ currentApy: 0, apyReward: null });
+    vi.advanceTimersByTime(61_000);
+    expect(await read(rpc(head))).toBeNull();
   });
 
   it("bounds delayed Aave header waits at three and completes six targets inside the deadline", async () => {
@@ -173,7 +232,10 @@ describe("optional RPC family endpoint pacing", () => {
       resolveResult: resolveCompoundResult,
     });
     const { value: { results, telemetry }, elapsedMs } = await settleWithinBudget(
-      fetchCompoundV3SupplyRates([...COMPOUND_V3_COMETS], undefined, makeChainRpcs(["ethereum", "base", "arbitrum"])),
+      fetchCompoundV3SupplyRates(
+        [...COMPOUND_V3_COMETS], undefined, makeChainRpcs(["ethereum", "base", "arbitrum"]),
+        new Map(COMPOUND_V3_COMETS.map(({ stablecoinId }) => [stablecoinId, priceEvidence()])),
+      ),
       FAMILY_BUDGET_MS,
     );
 

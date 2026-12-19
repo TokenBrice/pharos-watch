@@ -123,6 +123,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/safety-score-v9/control.ts",
   "shared/lib/safety-score-v9/dependencies.ts",
   "shared/lib/safety-score-v9/documentation.ts",
+  "shared/lib/safety-score-v9/economic-partition.ts",
   "shared/lib/safety-score-v9/evaluate-asset.ts",
   "shared/lib/safety-score-v9/evaluate-set.ts",
   "shared/lib/safety-score-v9/evidence.ts",
@@ -372,5 +373,6 @@ export const V9_SCORE_INPUT_DATA_PATHS = [
 export const V9_EVALUATION_BUILD_SOURCE_PATHS = [
   ...V9_SCORE_EVALUATOR_SOURCE_PATHS,
   ...V9_SCORE_INPUT_DATA_PATHS,
+  "shared/types/worker-catalog.ts",
   "worker/src/lib/full-stablecoin-catalog.ts",
 ] as const;

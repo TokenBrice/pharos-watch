@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import { mockRegistry } from "../../../test-helpers/cron";
 import type { DiscoveryRunCheckpoint } from "../types";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
@@ -357,7 +358,7 @@ describe("syncDexDiscovery", () => {
       chain: "ethereum",
       contract_address: "0xaaa",
       outcome: "verified_no_pools" as const,
-      provider_set_json: '["coingecko"]',
+      provider_set_json: JSON.stringify(getDexDiscoveryProviders("ethereum", "0xaaa")),
       reason: "A provider completed the direct-token query with no eligible pool",
       observed_pool_count: 0,
       observed_at: observedAt,

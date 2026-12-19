@@ -1158,9 +1158,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // USDK and XO are single-deployment Solana assets that already resolve
   // through the single-contract probe. They are configured here only so the
-  // aggregate lane publishes a per-chain row: the reviewed M0 Portal lock/mint
-  // escrows the underlying $M, never USDK or XO, so the mint totalSupply is the
-  // whole global supply and the published aggregate is unchanged.
+  // aggregate lane publishes a per-chain row. The mint supply is unchanged
+  // by this projection and does not establish the identity of backing assets.
   "usdk-kast": {
     aggregateContracts: [{ chain: "solana" }],
   },

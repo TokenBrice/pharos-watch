@@ -2,9 +2,8 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiabilityRatioUnavailableReason, LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
+import { chainlinkFeedCalls, parseChainlinkFeed } from "./chainlink-feed";
 import {
   aggregateMultichainErc20Supply,
   aggregateScopedLiabilitySupply,
@@ -20,8 +19,6 @@ import {
   type ScopedLiabilitySupply,
 } from "./helpers";
 import { buildDocumentedRedemptionTelemetry } from "./redemption";
-import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { decodeUint256Word } from "../../lib/evm-abi-codec";
 const DEFAULT_MAX_ORACLE_AGE_SEC = 2 * DAY_SECONDS;
 
 export type ChainlinkPorReserveUnit = NonNullable<LiveReserveAdapterParamsByKey["chainlink-por"]["reserveUnit"]>;
@@ -82,7 +79,7 @@ function buildReserveValueMetadata(
   };
 }
 
-/** Pure transformation from decoded Chainlink data + params → AdapterResult. Exported for testing. */
+/** Pure transformation from decoded Chainlink data + params -> AdapterResult. Exported for testing. */
 export function adaptChainlinkPorResponse(
   data: ChainlinkPorData,
   params: ChainlinkPorParams,
@@ -201,41 +198,17 @@ export async function fetchChainlinkPorReserves(
   // Fetch the input-independent feed pair in one same-chain aggregate. Supply
   // reads stay separate below because they span the coin's deployment chains.
   const feedReads = await fetchOnchainMulticall3({
-    calls: [
-      { label: "feed-decimals", contract: params.porFeedAddress, data: DECIMALS_SELECTOR },
-      { label: "feed-latest-round-data", contract: params.porFeedAddress, data: LATEST_ROUND_DATA_SELECTOR },
-    ],
+    calls: chainlinkFeedCalls(params.porFeedAddress),
     chain: input.chain,
     signal,
     ctx,
     rpcUrl: params.rpcUrl,
     fallbackRpcUrl: params.fallbackRpcUrl,
   });
-  const resultData = (label: string) => {
-    const result = feedReads?.find((entry) => entry.label === label);
-    return result?.success ? result.returnData : null;
-  };
-  const rawDecimals = decodeUint256Word(resultData("feed-decimals"));
-  if (rawDecimals == null) {
-    throw new Error("chainlink-por: decimals() call failed");
-  }
-  const decimals = Number(rawDecimals);
-
-  const rawRoundData = resultData("feed-latest-round-data");
-  if (rawRoundData == null) {
-    throw new Error("chainlink-por: latestRoundData() call failed");
-  }
-
-  const { roundId, answer, updatedAt } = requireChainlinkLatestRoundData(rawRoundData, "chainlink-por");
-  const maxOracleAgeSec = params.maxOracleAgeSec ?? DEFAULT_MAX_ORACLE_AGE_SEC;
   const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
-  if (updatedAt > now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
-    throw new Error(`chainlink-por: feed data timestamp is in the future (${updatedAt - now}s)`);
-  }
-  const ageSec = now - updatedAt;
-  if (ageSec > maxOracleAgeSec) {
-    throw new Error(`chainlink-por: feed data is stale (${ageSec}s > ${maxOracleAgeSec}s)`);
-  }
+  const { decimals, roundId, answer, updatedAt } = parseChainlinkFeed(
+    feedReads, "chainlink-por", now, params.maxOracleAgeSec ?? DEFAULT_MAX_ORACLE_AGE_SEC,
+  );
 
   if (!SUPPLY_COMPARABLE_RESERVE_UNITS[params.reserveUnit ?? "USD"]) {
     return adaptChainlinkPorResponse({ reserves: answer, decimals, roundId, updatedAt }, params, null);

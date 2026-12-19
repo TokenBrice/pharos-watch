@@ -10,6 +10,7 @@ import { stableJsonStringifyV1 } from "../stable-json";
 import reviewedModels from "../../data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { exitRawUsd, requestedExitRawInput } from "./exit-execution-units";
 
+export const CHF_INTRADAY_REFERENCE_SUFFIX = "+fx-admission:peggedCHF";
 const EXIT_EXECUTION_FX_LEG_SOURCE_PATTERN = /\+fx-rates:(pegged[A-Z]+)$/;
 const EXIT_EXECUTION_CERTIFICATE_PRODUCER_CADENCE_SEC =
   V9_EVIDENCE_PRODUCER_INTERVAL_SEC["sync-redemption-backstops"];
@@ -118,7 +119,11 @@ function assessExitExecutionPriceLegFreshness(
       closureStartSec,
     };
   }
-  if (ageSec > budgetSec) {
+  // A live admission is session-bound. Only cached fixings qualify for
+  // the separate FX closure budget, even if capture preceded Friday close.
+  const session = leg.sourceId.endsWith(CHF_INTRADAY_REFERENCE_SUFFIX)
+    ? getReferenceSessionState("fx", clockSec) : null;
+  if (ageSec > budgetSec || (session && (!session.open || leg.observedAtSec < session.sessionOpenedAtSec))) {
     return {
       status: "stale",
       reason: "execution-price-stale",
@@ -221,7 +226,7 @@ export function exitExecutionReviewDigests(review: ExitExecutionModelReview): st
     : [legacy];
 }
 
-export function validateExitExecutionModelReviews(input: unknown, envelope: V9ValidatedPolicyEnvelope): ExitExecutionModelReview[] {
+function parseExecutionReviews(input: unknown): ExitExecutionModelReview[] {
   const registry = z.object({ schemaVersion: z.literal(1), reviews: z.array(ExitExecutionModelReviewSchema) }).strict().parse(input);
   const seen = new Set<string>();
   for (const review of registry.reviews) {
@@ -231,7 +236,28 @@ export function validateExitExecutionModelReviews(input: unknown, envelope: V9Va
     }
     seen.add(digest);
   }
-  return registry.reviews.filter((review) => envelope.policy.semantic.exit.executionModels[review.modelId]?.admission === "enabled");
+  return registry.reviews;
+}
+
+export function validateExitExecutionModelReviews(input: unknown, envelope: V9ValidatedPolicyEnvelope): ExitExecutionModelReview[] {
+  return parseExecutionReviews(input).filter((review) => envelope.policy.semantic.exit.executionModels[review.modelId]?.admission === "enabled");
+}
+
+// Only index the bundled registry. Model enablement, clocks and identity are
+// checked per certificate, and caller-supplied review arrays may be mutable.
+const bundledReviewIndexes = new WeakMap<object, ReadonlyMap<string, ExitExecutionModelReview>>();
+
+function bundledExecutionReview(digest: string): ExitExecutionModelReview | undefined {
+  let index = bundledReviewIndexes.get(reviewedModels.reviews);
+  if (!index) {
+    const byDigest = new Map<string, ExitExecutionModelReview>();
+    for (const review of parseExecutionReviews(reviewedModels)) {
+      for (const key of exitExecutionReviewDigests(review)) byDigest.set(key, review);
+    }
+    bundledReviewIndexes.set(reviewedModels.reviews, byDigest);
+    index = byDigest;
+  }
+  return index.get(digest);
 }
 
 export function resolveExitExecutionRequestPoint(certificate: ExitExecutionCertificate, request: { requestedNotionalUsd: number; maxCostBps: number }): ExitExecutionRequestPoint | null {
@@ -295,8 +321,9 @@ export function admitExitExecutionCertificate(args: {
   const certificate = parsed.data;
   const model = args.envelope.policy.semantic.exit.executionModels[certificate.modelId];
   if (!model || model.admission !== "enabled") return unavailable("execution-model-unreviewed", "method-unsupported");
-  const review = (args.reviews ?? validateExitExecutionModelReviews(reviewedModels, args.envelope)).find((entry) =>
-    entry.identity.assetId === args.assetId && exitExecutionReviewDigests(entry).includes(certificate.reviewDigest));
+  const review = args.reviews === undefined
+    ? bundledExecutionReview(certificate.reviewDigest)
+    : args.reviews.find((entry) => entry.identity.assetId === args.assetId && exitExecutionReviewDigests(entry).includes(certificate.reviewDigest));
   if (!review || review.modelId !== certificate.modelId || stableJsonStringifyV1(review.identity) !== stableJsonStringifyV1(certificate.identity) || review.holder !== certificate.holder || certificate.identity.assetId !== args.assetId) return unavailable("execution-identity-unreviewed", "method-unsupported");
   if (Date.parse(review.reviewedAt) / 1000 > args.clockSec || Date.parse(review.expiresAt) / 1000 < args.clockSec) return unavailable("execution-review-expired", "method-unsupported");
   if (certificate.inputGenerationId !== args.inputGenerationId || certificate.observationGenerationId !== args.observationGenerationId) return unavailable("execution-generation-mismatch");
@@ -308,6 +335,11 @@ export function admitExitExecutionCertificate(args: {
   if (certificate.inputReference.decimals !== review.producer.inputDecimals ||
       point.outputs.some((leg) => leg.decimals !== review.producer.outputDecimals || leg.deployment !== outputDeployment)) {
     return unavailable("execution-output-deployment-mismatch", "method-unsupported");
+  }
+  if (review.identity.outputAssetKeys.includes("zchf-frankencoin") &&
+      (point.outputs.length !== 1 || !point.outputs[0]!.sourceId.endsWith(CHF_INTRADAY_REFERENCE_SUFFIX) &&
+        !point.outputs[0]!.sourceId.endsWith("+fx-rates:peggedCHF"))) {
+    return unavailable("execution-price-reference-unavailable");
   }
   if (certificate.inputReference.assetKey !== args.assetId ||
       certificate.inputReference.deployment !== certificate.identity.deployment ||

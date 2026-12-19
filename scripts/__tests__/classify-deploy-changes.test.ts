@@ -43,6 +43,7 @@ describe("Pages artifact selection", () => {
     "src/data/blog/posts/pharos-at-six-months.md", "src/app/favicon.ico", "src/app/robots.ts", "next.config.mjs",
     "tailwind.config.ts", "postcss.config.cjs", "shared/contracts/package.json", "scripts/build-data/build-stablecoin-detail-snapshots.ts",
     "scripts/maintenance/generate-depeg-event-search-data.ts", "scripts/build-data/generate-stablecoin-client-projections.ts",
+    "scripts/maintenance/mark-export-scripts.ts",
     "scripts/maintenance/inline-homepage-critical-css.ts", "scripts/maintenance/critical-css-worker.mjs",
     "scripts/maintenance/report-build-size.mjs", "scripts/ci/check-seo-static.mjs", "scripts/ci/check-feature-flag-inlining.ts",
     "scripts/ci/check-phishing-signatures.ts", "scripts/ci/run-pages-artifact-lane.ts",
@@ -319,7 +320,8 @@ describe("V9 resource selection", () => {
     "worker/src/cron/compute-safety-score-v9.ts", "worker/src/test-helpers/v9-fixed-input.ts",
     "shared/lib/methodology-versions/safety-score.ts", "shared/lib/methodology-versions/current-version.json",
     "worker/migrations/0263_safety_score_capture_archive.sql", "shared/test-utils/sqlite-d1.ts", "shared/lib/supply.ts",
-    "shared/lib/stablecoins/full-catalog.ts", "shared/lib/classification.ts", "shared/data/dead-stablecoins.json",
+    "shared/lib/stablecoins/full-catalog.ts", "worker/src/lib/full-stablecoin-catalog.ts", "worker/src/lib/response-body.ts",
+    "shared/lib/bounded-stream.ts", "shared/lib/classification.ts", "shared/data/dead-stablecoins.json",
     "shared/types/core.ts", "shared/data/stablecoins/coins/usdc-circle.json", "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
     "scripts/maintenance/run-v9-resource-lane.ts", "scripts/lib/lane-input-closure.mts", "scripts/build-data/generate-worker-stablecoin-catalog.ts",
     "scripts/ci/select-generated-artifacts.mts", "scripts/lib/changed-files.mts", "scripts/lib/local-bin.mts",
@@ -454,7 +456,7 @@ describe("hasPagesDeployImpact", () => {
       "scripts/maintenance/generate-llms-txt.ts", "scripts/maintenance/generate-docs-metadata.ts",
       "scripts/maintenance/build-world-map-svg.ts", "scripts/maintenance/generate-markdown-exports.ts",
       "scripts/maintenance/generate-openapi-spec.ts", "scripts/maintenance/generate-postman-collection.ts",
-      "scripts/maintenance/wait-pages-release-marker.ts",
+      "scripts/maintenance/wait-pages-release-marker.ts", "scripts/maintenance/mark-export-scripts.ts",
     ]) expect(hasPagesDeployImpact([file]), file).toBe(true);
   });
 

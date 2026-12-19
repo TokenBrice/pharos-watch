@@ -9,8 +9,8 @@
           "label": "Tori trUSD terms and conditions",
           "url": "https://docs.tori.finance/legal/trusd-terms",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07",
-          "sourceDate": "2026-08-08"
+          "accessedAt": "2026-12-18",
+          "sourceDate": "2026-11-02"
         },
         {
           "label": "Tori trUSD product disclosure",
@@ -57,8 +57,8 @@
         "label": "Tori trUSD terms and conditions",
         "url": "https://docs.tori.finance/legal/trusd-terms",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07",
-        "sourceDate": "2026-08-08"
+        "accessedAt": "2026-12-18",
+        "sourceDate": "2026-11-02"
       },
       {
         "label": "Tori trUSD product disclosure",
@@ -170,6 +170,6 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

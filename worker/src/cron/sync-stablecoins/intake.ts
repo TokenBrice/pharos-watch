@@ -395,6 +395,11 @@ export async function loadStablecoinsIntake(
   // Admit only object rows before the frozen merge (which reads `id`) and every later transform, so a null
   // or primitive provider row is quarantined per asset instead of crashing the whole run (DEC-03).
   const rowAdmission = admitPeggedAssetRows(rawPeggedAssets);
+  // Only our own on-chain reads can attach a partition to a provider row.
+  for (const row of rowAdmission.rows) {
+    delete row.chainPartition;
+    delete row.nativeChainPartition;
+  }
 
   // A price the response repeats verbatim across many assets is DefiLlama's
   // fill for rows it cannot price, not an observation of any one of them. The
@@ -666,6 +671,7 @@ export async function loadStablecoinsIntake(
     assets,
     now: input.syncStartSec,
     ...chainDropoutState,
+    fxFallbackRates: freshFxFallbackRates,
     previousAssetsById,
     skipAssetIds: new Set(supplyGapReconciliation.reconciledIds),
     chainRpcs: input.chainRpcs,

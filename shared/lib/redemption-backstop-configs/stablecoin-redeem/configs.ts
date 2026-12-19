@@ -31,6 +31,12 @@ import {
 } from "./shared";
 import { DISCOVERY_STABLECOIN_REDEEM_CONFIGS } from "./discovery-wave";
 
+const NEXUS_POOL_DOCS = [
+  sourceRefFull("Synapse SwapFlashLoan, SwapUtils and LPToken implementation", "https://eth.blockscout.com/api/v2/smart-contracts/0x5a5fff6f753d7c11a56a52fe47a177a87e431655"),
+  sourceRef("Ethereum NexusPool clone", "https://etherscan.io/address/0x1116898dda4015ed8ddefb84b6e8bc24528af2d8#code", ["route"]),
+  sourceRef("Pinned Ethereum LP burn simulation", "https://api-ethereum-mainnet.n.dwellir.com", ["route", "capacity", "fees", "settlement"]),
+];
+
 const SOURCE_FILE_PATH = "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts";
 const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 const REVIEWED_ZCHF_BRIDGE_AT = "2026-05-25";
@@ -572,10 +578,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   }),
   "sfrxusd-frax": defineStablecoinRedeemConfig({
     outputAssets: ["frxusd-frax"],
-    // Owner decision D8 (#2480, 2026-12-04), applied 2026-12-05: unquantified
-    // while four implementations drift from their pins. Reversible: restore
-    // { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" } after review.
-    capacityModel: { kind: "unquantified" },
+    capacityModel: { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" },
     settlementModel: "queued",
     executionModel: "rules-based-nav",
     costModel: documentedVariableFee(
@@ -606,8 +609,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     notes: [
       "Ethereum sfrxUSD has local ERC-4626 withdrawals disabled. The modeled holder route sends sfrxUSD through Frax's permissionless Ethereum RemoteHop, redeems it against the Fraxtal MintRedeemer, and returns frxUSD to Ethereum.",
       "Fresh reserve telemetry fails closed unless finalized state on both chains matches every pinned proxy implementation, runtime bytecode, LayerZero peer, OFT and lockbox identity, token decimal, oracle bound, return-message funding check, fee bound, and Fraxtal frxUSD inventory view.",
-      "Owner decision D8 (#2480; reclassified 2026-12-05): capacity is unquantified because the Ethereum frxUSD and sfrxUSD OFT implementations and both Fraxtal lockbox implementations drifted from their pins, so the reserve snapshot stays fail-closed (implementation-drift). Reversible: restore reserve-sync-metadata capacity once all four upgraded contracts are reviewed and re-pinned.",
-      "When re-admitted, capacity is the current frxUSD inventory that the Fraxtal MintRedeemer reports as withdrawable, capped by the Ethereum sfrxUSD supply. The route remains non-scoreable because no primary-source or measured completion-time upper bound and no all-in transaction-gas cost are available; the conservative queued legacy label is not a settlement SLA.",
+      "The December 18 reopening of D8 (#2480) restores reserve telemetry after review of all four v1.2.0 bridges. The diagnostic bound uses the lesser of Ethereum shares and Fraxtal max redeem, removes dust on each hop, and checks live limits and tracked supply before reporting the post-fee frxUSD output.",
+      "The queued label provides no settlement deadline. Without a completion-time upper bound and measured Ethereum transaction gas, the route receives no V9 exit execution credit.",
     ],
   }),
   "scrvusd-curve": erc4626InstantConfig({
@@ -943,14 +946,40 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Verified 2026-08-12 on Arbitrum: baseToken() resolved to PYUSD 0x46850aD61C2B7d64d08c9C754F45254596696984, the contract's paused() read false, and its PYUSD balance was 174,318,300.42 against a USDai supply near 172.6M — the float currently exceeds supply, so the ratio is not a fixed fraction that a static model could stand in for.",
     ],
   }),
-  "frxusd-frax": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
+  "nusd-nexus": defineStablecoinRedeemConfig({
+    reviewedAt: "2026-12-18",
+    holderEligibility: "any-holder",
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "reserve-sync-metadata" },
+    routeExitCorrelation: "same-stablecoin-pool-backing",
+    capacityModel: { kind: "unquantified" },
+    costModel: documentedVariableFee(
+      "NexusPool calculateRemoveLiquidityOneToken prices the USDC withdrawal at the requested LP amount using current pool balances, amplification and swap fee. Approval and withdrawal gas are separate.",
+      "formula",
+    ),
+    docs: NEXUS_POOL_DOCS,
+    v9RouteReviewTerms: {
+      reviewedAt: "2026-12-18",
+      settlementModel: "atomic",
+      settlementDelaySec: 0,
+      scoringDisposition: "bounded-terms-gap",
+      missingScoringFields: ["capacity", "cost"],
+      rationale: "An Ethereum LP holder can approve NexusPool and burn nUSD via removeLiquidityOneToken with USDC index 1, a minimum payout and deadline. A current exact-request receipt, gas and USDC valuation are required.",
+      docs: NEXUS_POOL_DOCS,
+    },
+    notes: [
+      "Ethereum only. At block 26658459 (2026-12-18T16:34:23Z, 0xf463657156f76d56aa83b05c22c3140f5d147673698df7961399c575e88138ec), swapStorage identified 0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f as the pool LP token. The unpaused DAI/USDC/USDT pool held 376,953.544411 USDC in its swap accounting. A simulated holder balance of 1,000 nUSD burned in full for 1,000.738998 USDC, matching the quote.",
+      "This simulation and the protocol price probe establish no standing capacity. Bridged nUSD requires a separate return path to Ethereum, with no bridge settlement credit here.",
+    ],
+  }),
+  "frxusd-frax": defineReviewedStablecoinRedeemConfig("2026-12-18", {
+    outputAssets: ["usdc-circle"],
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
     costModel: documentedVariableFee(
       "The verified Ethereum USDC custodian implementation exposes redeemFee as an 18-decimal fraction. Historical implementation reads at block 26141525 (2026-10-07T15:52:35Z) returned wasInitialized true and redeemFee zero; they do not establish the proxy's fee. setMintRedeemFee requires redeemFee < 1e18, giving a conservative 100% issuer-fee ceiling, not a fixed/current fee. previewRedeem floors decimal conversion and the fee deduction; transaction gas is separate.",
       "formula",
     ),
     docs: [
+      sourceRef("Pinned frxUSD USDC custodian simulation", "https://api-ethereum-mainnet.n.dwellir.com", ["route", "capacity", "fees"]),
       sourceRefRouteCapacity("frxUSD mint and redeem overview", "https://docs.frax.com/frxusd/mint-and-redeem-overview"),
       sourceRef("frxUSD USDC quickstart", "https://docs.frax.com/frxusd/mint-and-redeem-quickstarts/usdc", ["route"]),
       sourceRefRouteCapacity("FraxNetDeposit contract", "https://docs.frax.com/fraxnet/contracts/fraxnetDeposit"),
@@ -962,7 +991,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Cross-chain and fiat off-ramp flows exist too, but the modeled backstop focuses on the direct onchain USDC redemption rail",
-      "If the Frax balance-sheet snapshot is unavailable or stale, the route is intentionally left unrated rather than falling back to a static heuristic buffer",
+      "Only the Ethereum USDC custodian qualifies. The Frax multi-asset balance sheet cannot supply this payout. At Ethereum block 26658459 (2026-12-18T16:34:23Z), both proxy implementations matched the execution review and a simulated approval and redemption of 1,000 frxUSD paid 1,000 USDC. Current execution still requires the exact custodian, receipt and gas evidence.",
       "The holder-facing USDC custodian is proxy 0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c, whose EIP-1967 slot resolves to implementation 0x0a2d27a86a2ea07bcc34e457c65aeca7631c0f10 at Ethereum block 26356959 (2026-11-06T16:18:59Z), pinned via https://api-ethereum-mainnet-erigon.n.dwellir.com. Inventory and execution must target the proxy; the 10,000 bps bound covers issuer fees only, not rounding, gas, or downstream USDC redemption.",
     ],
   }),
@@ -1105,36 +1134,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Flying Tulip's current buy flow names USDC and USDT inputs, and the sell flow returns ftUSD to the selected input asset; the small Sonic USSD reserve position is not documented as a direct holder redemption output.",
       "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol on-hand stable buffers rather than a published instant-liquidity floor for this specific protocol.",
       "Ethereum proxy 0xAa48EcBC843cF7E9A29155D112b8Cb27902bD23C resolves to implementation 0x8852B132B72613a16f1E3960978a3d45c0A7c3C6 at block 26154449 (2026-10-09T11:07:35Z); its constructor binds catalog ftUSD 0xF7D85EC4E7710f71992752eac2111312e73E9C9C. USDC and USDT collateralInfo return enabled=true, decimals=6 and redeemFeeBps=7 at this pin. Sonic was not measured. See agents/curation-campaign/W4C07Tether-ftusd-fees.json for block hash, calldata and results; a current exact-notional producer quote is still required.",
-    ],
-  }),
-  "usdz-anzen": defineReviewedStablecoinRedeemConfig("2026-04-16", {
-    capacityModel: { kind: "reserve-sync-metadata" },
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    outputAssets: ["usdc-circle"],
-    costModel: documentedVariableFee(
-      "The verified USDz redeem() path deducts floor(amount * USDz.redeemFeeRate() / 1e8), then floor(the remainder * SPCT.redeemFeeRate() / 1e8), and floors the final USDC output by 1e12. Both public rates are mutable and must be read at the producer's common block with the existing reserve, identity and availability gates. Gas and rounding remain separate; the formula does not guarantee a zero fee or funded capacity.",
-      "formula",
-    ),
-    docs: [
-      sourceRef("Anzen Finance", "https://www.anzen.finance/", ["route"]),
-      sourceRefRouteCapacity("Anzen documentation", "https://docs.anzen.finance/"),
-      sourceRef("Anzen USDz overview", "https://docs.anzen.finance/usdz-101/overview", ["route", "fees"]),
-      sourceRef(
-        "USDz verified deployed source (Ethereum 0xa469b7ee...10067)",
-        "https://etherscan.io/address/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067#code",
-        ["route", "access", "capacity", "fees"],
-      ),
-      sourceRef(
-        "USDz verified redemption fee composition (reviewed 2026-10-05)",
-        "https://eth.blockscout.com/api/v2/smart-contracts/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
-        ["route", "fees"],
-      ),
-    ],
-    notes: [
-      "Access corrected 2026-08-12 from the deployed source rather than the docs: `redeem(uint256)` gates only on `whenNotPaused`, a collateral-rate modifier, sufficient SPCT reserve, and `require(!_blacklist[msg.sender])`. There is no holder whitelist, so the route is permissionless-onchain with a caller blacklist. The SPCT whitelist sits one level down and covers the USDz contract itself, which calls `spct.redeem()` — confirmed on-chain, where SPCT `isWhitelist()` reads true for the USDz contract and false for an ordinary address. Anzen's Qualified-Market-Maker framing describes the primary mint rail, not a restriction on who may call redeem.",
-      "Fresh reserve telemetry bounds the route at the USDC the payout path actually holds — `redeem()` pays USDC out of the USDz contract after pulling it from the SPCT pool, so the pool's own USDC is the depth — and withholds the whole surface when USDz's pinned `usdc()`, `spct()`, or `oracle()` identities stop resolving or `paused()` reads true. The documented-bound full-supply model is dropped with no fallback.",
-      "The redemption fee is read live rather than bounded statically: `redeem()` charges USDz's `redeemFeeRate()` first and SPCT's rate on the remainder, so the adapter composes the two against each contract's own coefficient and reports no fee at all when either rate is unreadable or out of range.",
-      "The first live read is an honest negative: at Ethereum mainnet on 2026-08-12 the SPCT pool held 6,695 raw USDC units — 0.006695 USDC, under a cent — against a USDz supply of 806,422.80. The source makes the ceiling exact rather than approximate, because `redeem()` requires `spct.reserveUSD() * 1e12 >= _amount`, capping any single redemption at 0.006695 USDz. The permissionless route is open and unpaused but is drained to a rounding error, so live-only capacity with no fallback is what keeps the route from being credited against a reserve it cannot pay.",
     ],
   }),
   "usdsc-startale": defineStablecoinRedeemConfig({
@@ -2069,7 +2068,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         scoringDisposition: "bounded-terms-gap",
         missingScoringFields: ["capacity"],
         rationale:
-          "Zellic's March 2026 audit confirms any iUSD holder can call burn to receive the requested registered base token. Successful burns from non-multisig sender init1969h868lqudyplqfstjgh9rg5unejcwdlz46ag at heights 23928868, 23927131, 23925840, and 23749251 establish permissionless atomic 1:1 settlement into registered USDC.inj. The live initia-wrapper-vault adapter confirms matching USDC.inj backing. The COMPATIBLE-upgradeable deployed Move module adds migration entrypoints absent from the audited source, and the source repository returns 404. USDC.inj is an IBC voucher with a 2.060464 USDC escrow discrepancy at the November 28 pin. The October 23 unbacked-mint incident remains open. Executable capacity remains unquantified pending an executable observer.",
+          "Zellic's March 2026 audit confirms any iUSD holder can call burn to receive the requested registered base token. Successful burns from non-multisig sender init1969h868lqudyplqfstjgh9rg5unejcwdlz46ag at heights 23928868, 23927131, 23925840, and 23749251 establish permissionless atomic 1:1 settlement into registered USDC.inj. At Initia block 24024871 on November 28, 2026, the USDC.inj vault balance matched iUSD bank supply. The COMPATIBLE-upgradeable deployed Move module adds migration entrypoints absent from the audited source, and the source repository returns 404. USDC.inj is an IBC voucher with a 2.060464 USDC escrow discrepancy at the November 28 pin. The October 23 unbacked-mint incident remains open. Executable capacity remains unquantified pending an executable observer.",
         reviewedAt: "2026-12-02",
         docs,
       },

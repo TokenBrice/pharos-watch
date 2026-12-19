@@ -32,17 +32,22 @@ const baseObituary = {
 
 const parseAssets = (coins: unknown[], label = "fixture") => parseStablecoinMetaAssets(coins, label);
 const parseCoin = (overrides: Record<string, unknown>) => parseAssets([makeCoin(overrides)]);
+const reviewStamp = { reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24" };
+const mintReview = (evidence: string) => ({ sources: [mintAuthoritySource], evidence, ...reviewStamp });
 const makeMintAuthority = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   mintPath: "issuer-direct-mint", authorityPosture: "partially-bounded-admin", confidence: "verified",
   summary: "Issuer minting is controlled by a reviewed Safe.", controls: [makeSafeControl()],
-  review: {
-    sources: [mintAuthoritySource], evidence: "The verified contract source and Safe state identify the mint authority.",
-    reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24",
-  },
+  review: mintReview("The verified contract source and Safe state identify the mint authority."),
   ...overrides,
 });
 const parseMint = (overrides: Record<string, unknown> = {}) => parseCoin({ mintAuthority: makeMintAuthority(overrides) });
-const immutableAuthority = () => makeMintAuthority({ mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved", controls: undefined });
+const checkMint = (overrides: Record<string, unknown>) => MintAuthorityProfileSchema.safeParse(makeMintAuthority(overrides));
+const mintProfile = (overrides: Record<string, unknown>) => MintAuthorityProfileSchema.parse(makeMintAuthority(overrides));
+const immutablePath = { mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved" };
+const directMinter = (label: string, directMintAbility: string) => ({
+  label, role: "direct-minter", authorityType: "contract", directMintAbility,
+});
+const immutableAuthority = () => makeMintAuthority({ ...immutablePath, controls: undefined });
 const inheritedAuthority = (inheritedFrom: string | undefined, extra: Record<string, unknown> = {}) =>
   makeMintAuthority({ mintPath: "wrapped-or-variant-inherited", authorityPosture: "none-resolved", inheritedFrom, controls: undefined, ...extra });
 
@@ -66,7 +71,7 @@ function governedMintAuthority() {
   const pin = { chain: "ethereum", position: "100", hash: `0x${"ab".repeat(32)}`, timestamp: "2026-10-01T00:00:00Z" };
   const review = { observedAt: "2026-10-01", reviewedAt: "2026-10-01", expiresAt: "2026-10-31", reviewer: "Fixture Reviewer", pin };
   const proofRef = "fixture-source-unknown";
-  return MintAuthorityProfileSchema.parse(makeMintAuthority({
+  return mintProfile({
     authorityPosture: "unbounded-governed", economicCapSemantics: "unbounded",
     controls: [{
       chain: "ethereum", address: SCOPE_CONTROLLER.split(":")[1], label: "Token governor",
@@ -113,7 +118,11 @@ function governedMintAuthority() {
       enumerability: { authorizationEvents: ["MinterAuthorized(address)"], capacityReads: ["mintCapacity(address)"] },
       observedAt: "2026-10-01", observedBlock: 100, reviewedAt: "2026-10-01", reviewer: "Fixture Reviewer", sources: [mintAuthoritySource],
     },
-  }));
+  });
+}
+
+function withIssuance(changes: Record<string, unknown>, profile = governedMintAuthority()) {
+  return { ...profile, governedIssuance: { ...profile.governedIssuance!, ...changes } };
 }
 
 const capSemanticsReview = {
@@ -338,7 +347,7 @@ describe("StablecoinMeta schema — reserve and manual dependency roles", () => 
           relationships: [{ id: "ausd-agora", weight: 1, type: "wrapper", economicRole: "serial-claim", reason: "The variant is a claim on its AUSD parent." }],
         },
       }),
-      makeCoin({ id: "ausd-agora", mintAuthority: immutableAuthority() }),
+      mintCoin("ausd-agora", immutableAuthority()),
     ]);
     expect(parsed[0].variantOf).toBe("ausd-agora");
     expect(parsed[0].dependencyReview?.relationships[0].economicRole).toBe("serial-claim");
@@ -392,15 +401,14 @@ describe("Mint authority D14/D29 evidence admission", () => {
       pin: gov.executionScope!.pin, status: "verified", reviewedAt: "2026-10-01", expiresAt: "2026-10-31", reviewer: "Fixture Reviewer", sources: [mintAuthoritySource],
     };
     for (const quorum of [{ threshold: 1 }, { signerCount: 1 }, { weightedQuorum: weighted }]) {
-      expectMintIssue({ ...profile, controls: [{ ...gov, ...quorum }], governedIssuance: { ...profile.governedIssuance!, votingPower } }, ["governedIssuance", "governorControlRef"]);
+      expectMintIssue({ ...withIssuance({ votingPower }, profile), controls: [{ ...gov, ...quorum }] }, ["governedIssuance", "governorControlRef"]);
     }
   });
 
   it.each(["live-balance", "unknown"] as const)("does not apply the token-voting quorum prohibition to %s voting power", (votingPower) => {
     const profile = governedMintAuthority();
     expect(MintAuthorityProfileSchema.parse({
-      ...profile, controls: [{ ...profile.controls![0]!, threshold: 1, signerCount: 1 }],
-      governedIssuance: { ...profile.governedIssuance!, votingPower },
+      ...withIssuance({ votingPower }, profile), controls: [{ ...profile.controls![0]!, threshold: 1, signerCount: 1 }],
     }).governedIssuance?.votingPower).toBe(votingPower);
   });
 
@@ -434,9 +442,8 @@ describe("Mint authority D14/D29 evidence admission", () => {
   });
 
   it("rejects a non-EVM governor reference", () => {
-    const profile = governedMintAuthority();
     expectMintIssue(
-      { ...profile, governedIssuance: { ...profile.governedIssuance!, governorControlRef: "xrpl:rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK" } },
+      withIssuance({ governorControlRef: "xrpl:rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK" }),
       ["governedIssuance", "governorControlRef"], expect.stringContaining("EVM"),
     );
   });
@@ -445,21 +452,19 @@ describe("Mint authority D14/D29 evidence admission", () => {
     const profile = governedMintAuthority();
     expectMintIssue({ ...profile, governedIssuance: undefined }, ["governedIssuance"]);
     expect(MintAuthorityProfileSchema.parse({ ...profile, authorityPosture: "unbounded-adverse", governedIssuance: undefined }).authorityPosture).toBe("unbounded-adverse");
-    expectMintIssue({ ...profile, governedIssuance: { ...profile.governedIssuance!, decisionRule: undefined } }, ["governedIssuance", "decisionRule"]);
+    expectMintIssue(withIssuance({ decisionRule: undefined }, profile), ["governedIssuance", "decisionRule"]);
   });
 
   const veto = {
     quorumBps: 200, entrypoints: ["0x12345678"], override: "symmetric-vote-destruction",
     evidence: "The pinned governor veto rejects admission during the entire public window; canceling a veto destroys the caller's equal voting power.",
   } as const;
-  const vetoProfile = (govOverrides: Record<string, unknown> = {}) => {
-    const profile = governedMintAuthority();
-    return { ...profile, authorityPosture: "unbounded-veto-guarded", governedIssuance: { ...profile.governedIssuance!, decisionRule: "minority-veto", veto, ...govOverrides } };
-  };
+  const vetoProfile = (changes: Record<string, unknown> = {}) => ({
+    ...withIssuance({ decisionRule: "minority-veto", veto, ...changes }), authorityPosture: "unbounded-veto-guarded",
+  });
 
   it.each([["affirmative-vote", veto], ["minority-veto", undefined]] as const)("requires veto evidence iff the decision rule is %s", (decisionRule, vetoEvidence) => {
-    const profile = governedMintAuthority();
-    expectMintIssue({ ...profile, authorityPosture: "unbounded-adverse", governedIssuance: { ...profile.governedIssuance!, decisionRule, veto: vetoEvidence } }, ["governedIssuance", "veto"]);
+    expectMintIssue({ ...withIssuance({ decisionRule, veto: vetoEvidence }), authorityPosture: "unbounded-adverse" }, ["governedIssuance", "veto"]);
   });
 
   it.each([
@@ -505,8 +510,7 @@ describe("Mint authority D14/D29 evidence admission", () => {
   });
 
   it.each([{ monetaryPolicyPaths: [] }, { monetaryPolicyPaths: [monetaryPath] }])("forbids a monetary-policy inventory on affirmative voting", ({ monetaryPolicyPaths }) => {
-    const profile = governedMintAuthority();
-    expectMintIssue({ ...profile, governedIssuance: { ...profile.governedIssuance!, monetaryPolicyPaths } }, ["governedIssuance", "monetaryPolicyPaths"]);
+    expectMintIssue(withIssuance({ monetaryPolicyPaths }), ["governedIssuance", "monetaryPolicyPaths"]);
   });
 
   const restructure = {
@@ -534,8 +538,9 @@ describe("Mint authority D14/D29 evidence admission", () => {
     const wrongVerdict = verdict === "bounded-by-construction" ? "raiseable-collateral-only" : "bounded-by-construction";
     for (const ability of [
       { directMintAbility: "direct" }, { directMintAbility: "can-authorize" },
-      { directMintAbility: "cap-limited", canRaiseCap: true }, { directMintAbility: "parameter-only", canRaiseCap: true },
-      { directMintAbility: "upgrade-only", canRaiseCap: true }, { directMintAbility: "none", canRaiseCap: true }, { directMintAbility: "unknown", canRaiseCap: true },
+      ...["cap-limited", "parameter-only", "upgrade-only", "none", "unknown"].map((directMintAbility) => ({
+        directMintAbility, canRaiseCap: true,
+      })),
     ]) {
       const profile = makeMintAuthority({ economicCapSemantics, controls: [makeSafeControl(ability)] });
       expectMintIssue(profile, ["capSemanticsReview"]);
@@ -549,7 +554,7 @@ describe("Mint authority D14/D29 evidence admission", () => {
     { directMintAbility: "parameter-only", canRaiseCap: false }, { directMintAbility: "parameter-only", canRaiseCap: "unknown" },
     { directMintAbility: "upgrade-only", canRaiseCap: false }, { directMintAbility: "none" },
   ])("does not invent a D14 issuance trigger for %j", (ability) => {
-    expect(MintAuthorityProfileSchema.parse(makeMintAuthority({ economicCapSemantics: "bounded", controls: [makeSafeControl(ability)] })).capSemanticsReview).toBeUndefined();
+    expect(mintProfile({ economicCapSemantics: "bounded", controls: [makeSafeControl(ability)] }).capSemanticsReview).toBeUndefined();
   });
 
   it.each(["unbounded", "unknown"] as const)("rejects a cap review on %s economics", (economicCapSemantics) => {
@@ -559,15 +564,15 @@ describe("Mint authority D14/D29 evidence admission", () => {
   it("reserves compromised posture for an active incident in both directions", () => {
     const incident = { date: "2026-05-20", status: "active", summary: "The mint key remains compromised.", sources: [mintAuthoritySource] };
     const resolved = { ...incident, status: "resolved", resolvedAt: "2026-05-21" };
-    expect(MintAuthorityProfileSchema.parse(makeMintAuthority({ authorityPosture: "compromised", mintIncidents: [incident] })).mintIncidents?.[0]?.status).toBe("active");
+    expect(mintProfile({ authorityPosture: "compromised", mintIncidents: [incident] }).mintIncidents?.[0]?.status).toBe("active");
     for (const overrides of [{ authorityPosture: "compromised" }, { authorityPosture: "compromised", mintIncidents: [resolved] }, { authorityPosture: "unbounded-adverse", mintIncidents: [incident] }]) {
       expectMintIssue(makeMintAuthority(overrides), ["authorityPosture"]);
     }
-    expect(MintAuthorityProfileSchema.parse(makeMintAuthority({ mintIncidents: [resolved] })).authorityPosture).toBe("partially-bounded-admin");
+    expect(mintProfile({ mintIncidents: [resolved] }).authorityPosture).toBe("partially-bounded-admin");
   });
 
   it("admits genuinely unknown authority and bounds adverse annotations on unknown mint paths", () => {
-    expect(MintAuthorityProfileSchema.parse(makeMintAuthority({ mintPath: "unknown", authorityPosture: "unknown", confidence: "unknown", controls: [] })).authorityPosture).toBe("unknown");
+    expect(mintProfile({ mintPath: "unknown", authorityPosture: "unknown", confidence: "unknown", controls: [] }).authorityPosture).toBe("unknown");
     const profile = makeMintAuthority({ mintPath: "unknown", authorityPosture: "unbounded-adverse", confidence: "unknown" });
     for (const economicCapSemantics of [undefined, "unknown", "bounded", "raiseable", "collateral-gated"]) {
       expectMintIssue({ ...profile, economicCapSemantics }, ["authorityPosture"]);
@@ -581,10 +586,10 @@ describe("Mint authority D14/D29 evidence admission", () => {
   ] as const)("admits known unbounded execution economics without inventing aggregate semantics (%j)", (economics) => {
     const executionScope = reviewedScope();
     executionScope.paths[0] = { ...executionScope.paths[0]!, ...economics };
-    const profile = MintAuthorityProfileSchema.parse(makeMintAuthority({
+    const profile = mintProfile({
       mintPath: "unknown", authorityPosture: "unbounded-adverse", confidence: "manual-review",
       controls: [{ chain: "ethereum", address: SCOPE_CONTROLLER.split(":")[1], label: "Reviewed issuer authority", role: "direct-minter", authorityType: "contract", directMintAbility: "direct", executionScope }],
-    }));
+    });
     expect(profile.authorityPosture).toBe("unbounded-adverse");
     expect(profile.economicCapSemantics).toBeUndefined();
   });
@@ -608,16 +613,16 @@ describe("Mint authority D14/D29 evidence admission", () => {
     const profile = governedMintAuthority();
     expectMintIssue({ ...profile, mintPath: "unknown" }, ["authorityPosture"]);
     const gov = profile.governedIssuance!;
-    expect(MintAuthorityProfileSchema.parse({ ...profile, governedIssuance: { ...gov, votingPowerEvidence: `  ${gov.votingPowerEvidence}  ` } }).governedIssuance?.votingPowerEvidence).toBe(gov.votingPowerEvidence);
+    expect(MintAuthorityProfileSchema.parse(withIssuance({ votingPowerEvidence: `  ${gov.votingPowerEvidence}  ` }, profile)).governedIssuance?.votingPowerEvidence).toBe(gov.votingPowerEvidence);
     for (const change of [
       { votingPowerEvidence: ` ${"x".repeat(39)} ` }, { sources: [] }, { observedBlock: 0 },
       { governorControlRef: SCOPE_CONTROLLER.replace("ethereum", "Ethereum") },
       { enumerability: { authorizationEvents: [], capacityReads: ["capacity()"] } }, { unexpected: true },
     ]) {
-      expect(MintAuthorityProfileSchema.safeParse({ ...profile, governedIssuance: { ...gov, ...change } }).success).toBe(false);
+      expect(MintAuthorityProfileSchema.safeParse(withIssuance(change, profile)).success).toBe(false);
     }
     for (const change of [{ rationale: ` ${"x".repeat(79)} ` }, { sources: [] }, { unexpected: true }]) {
-      expect(MintAuthorityProfileSchema.safeParse(makeMintAuthority({ economicCapSemantics: "bounded", capSemanticsReview: { ...capSemanticsReview, ...change } })).success).toBe(false);
+      expect(checkMint({ economicCapSemantics: "bounded", capSemanticsReview: { ...capSemanticsReview, ...change } }).success).toBe(false);
     }
   });
 });
@@ -646,8 +651,16 @@ describe("Compiled issuance governance contract", () => {
   });
 });
 
-const makeInheritanceChain = (ids: string[], terminal = makeCoin({ id: "terminal", mintAuthority: immutableAuthority() })) => [
-  ...ids.map((id, i) => makeCoin({ id, mintAuthority: makeMintAuthority({ mintPath: "wrapped-or-variant-inherited", inheritedFrom: ids[i + 1] ?? terminal.id, controls: undefined }) })),
+const mintCoin = (id: string, mintAuthority = makeMintAuthority()) => makeCoin({ id, mintAuthority });
+const adminWrapper = (id: string, parent: string) =>
+  mintCoin(id, inheritedAuthority(parent, { authorityPosture: "partially-bounded-admin" }));
+
+function savingsVariant(id: string, variantOf: string, extra: Record<string, unknown> = {}) {
+  return makeCoin({ id, variantOf, variantKind: "savings-passthrough", mintAuthority: inheritedAuthority(variantOf), ...extra });
+}
+
+const makeInheritanceChain = (ids: string[], terminal = mintCoin("terminal", immutableAuthority())) => [
+  ...ids.map((id, i) => adminWrapper(id, ids[i + 1] ?? terminal.id)),
   terminal,
 ];
 
@@ -663,10 +676,14 @@ describe("StablecoinMeta schema — frozen, wind-down, and listing lifecycle sta
   });
 
   it("validates quarantined, delisted, and active listingStatusReview constraints", () => {
-    expect(() => parseCoin({ status: "quarantined", listingStatusReview: { changedAt: "2026-07-15", reason: "Runtime price and supply coverage require remediation.", reviewBy: "2026-08-15" } })).not.toThrow();
-    expect(() => parseCoin({ status: "quarantined", listingStatusReview: { changedAt: "2026-07-15", reason: "Runtime coverage is unresolved." } })).toThrow(/reviewBy/);
-    expect(() => parseCoin({ status: "delisted", listingStatusReview: { changedAt: "2026-07-15", reason: "Outside stablecoin listing scope.", source: { label: "Issuer product terms", url: "https://example.com/product-terms" } } })).not.toThrow();
-    expect(() => parseCoin({ status: "active", listingStatusReview: { changedAt: "2026-07-15", reason: "Stray review metadata." } })).toThrow(/only allowed/);
+    const listing = (status: string, reason: string, extra = {}) => () =>
+      parseCoin({ status, listingStatusReview: { changedAt: "2026-07-15", reason, ...extra } });
+    expect(listing("quarantined", "Runtime price and supply coverage require remediation.", { reviewBy: "2026-08-15" })).not.toThrow();
+    expect(listing("quarantined", "Runtime coverage is unresolved.")).toThrow(/reviewBy/);
+    expect(listing("delisted", "Outside stablecoin listing scope.", {
+      source: { label: "Issuer product terms", url: "https://example.com/product-terms" },
+    })).not.toThrow();
+    expect(listing("active", "Stray review metadata.")).toThrow(/only allowed/);
   });
 });
 
@@ -727,9 +744,11 @@ describe("StablecoinMeta schema — GENIUS profile", () => {
       },
     });
     expect(parsed[0]?.genius?.authorizationStatus).toBe("issuer-announced-intent");
-    expect(() => parseCoin({ genius: { ...geniusBase, authorizationStatus: "ppsi-approved", issuerPathway: "federal-qualified-nonbank", references: [issuerDisclosure] } })).toThrow(/official authorization/);
-    expect(() => parseCoin({ genius: { ...geniusBase, authorizationStatus: "no-public-authorization-found" } })).toThrow(/negative evidence review/);
-    expect(() => parseCoin({ genius: { ...geniusBase, authorizationStatus: "issuer-announced-intent", references: [issuerDisclosure], complianceScore: 100 } })).toThrow(/complianceScore/);
+    const authorization = (authorizationStatus: string, extra = {}) => () =>
+      parseCoin({ genius: { ...geniusBase, authorizationStatus, ...extra } });
+    expect(authorization("ppsi-approved", { issuerPathway: "federal-qualified-nonbank", references: [issuerDisclosure] })).toThrow(/official authorization/);
+    expect(authorization("no-public-authorization-found")).toThrow(/negative evidence review/);
+    expect(authorization("issuer-announced-intent", { references: [issuerDisclosure], complianceScore: 100 })).toThrow(/complianceScore/);
   });
 });
 
@@ -751,9 +770,9 @@ describe("StablecoinMeta schema — mint authority", () => {
   });
 
   it("rejects stray sources and enforces source-link, control-presence, and Safe constraints", () => {
-    expect(MintAuthorityProfileSchema.safeParse(makeMintAuthority({ sources: [mintAuthoritySource] })).error?.issues)
+    expect(checkMint({ sources: [mintAuthoritySource] }).error?.issues)
       .toContainEqual(expect.objectContaining({ code: "unrecognized_keys", keys: ["sources"] }));
-    const reviewNoSource = { sourceFreeRationale: "Internal review.", evidence: "Omits profile source link.", reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24" };
+    const reviewNoSource = { sourceFreeRationale: "Internal review.", evidence: "Omits profile source link.", ...reviewStamp };
     expect(() => parseMint({ review: reviewNoSource })).toThrow(/source link/);
     expect(() => parseMint({ review: reviewNoSource, controls: [makeSafeControl({ sources: [mintAuthoritySource] })] })).not.toThrow();
     expect(() => parseMint({ controls: [] })).toThrow(/requires at least one control/);
@@ -783,7 +802,7 @@ describe("StablecoinMeta schema — mint authority", () => {
       makeSafeControl(),
       makeSafeControl({ authorityType: "multisig", chain: weighted.deployment.slice(0, sep), address: weighted.deployment.slice(sep + 1), threshold: undefined, signerCount: undefined, safe: undefined, weightedQuorum: weighted }),
     ]) {
-      expect(MintAuthorityProfileSchema.safeParse(makeMintAuthority({ controls: [control] })).success).toBe(true);
+      expect(checkMint({ controls: [control] }).success).toBe(true);
       expect(BridgeRouteRiskProfileSchema.safeParse(makeBridgeAuthority(control)).success).toBe(true);
     }
   });
@@ -791,7 +810,7 @@ describe("StablecoinMeta schema — mint authority", () => {
   it.each(["timelock", "multisig"])("preserves bridge %s Safe facts without admitting them as native Safe authority", (authorityType) => {
     const control = makeSafeControl({ authorityType, timelockDelaySec: 86400 });
     expect(BridgeRouteRiskProfileSchema.safeParse(makeBridgeAuthority(control)).success).toBe(true);
-    expect(MintAuthorityProfileSchema.safeParse(makeMintAuthority({ controls: [control] })).success).toBe(false);
+    expect(checkMint({ controls: [control] }).success).toBe(false);
   });
 
   // Nightly tier: projects every authored mint-authority and bridge-risk profile in the catalog.
@@ -838,38 +857,41 @@ describe("StablecoinMeta schema — mint authority", () => {
   });
 
   it("preserves complete ordered mint-authority issues across independent invariants", () => {
-    expect(MintAuthorityProfileSchema.safeParse(makeMintAuthority({
-      mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved",
-      review: { sources: [mintAuthoritySource], evidence: "Unresolved control evidence.", reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24", disposition: "unresolved" },
+    const issue = (path: (string | number)[], message: string) => ({ code: "custom", path, message });
+    const controlIssue = (field: string, message: string) => issue(["controls", 0, field], message);
+    expect(checkMint({
+      ...immutablePath,
+      review: { ...mintReview("Unresolved control evidence."), disposition: "unresolved" },
       controls: [{ label: "Unreviewed Safe", role: "direct-minter", authorityType: "safe", directMintAbility: "direct", modulesOrGuardsStatus: "unknown" }],
-    })).error?.issues).toEqual([
-      { code: "custom", path: ["review", "unresolvedQuestions"], message: "unresolved mint-authority disposition requires unresolvedQuestions" },
-      { code: "custom", path: ["confidence"], message: "unresolved mint-authority disposition requires unknown confidence" },
-      { code: "custom", path: ["controls", 0, "address"], message: "non-addressable controls require evidence, sources, sourceFreeRationale, or unresolvedQuestions" },
-      { code: "custom", path: ["controls", 0, "safe"], message: "authorityType safe requires safe details" },
-      { code: "custom", path: ["controls", 0, "threshold"], message: "verified safe or multisig controls require threshold" },
-      { code: "custom", path: ["controls", 0, "signerCount"], message: "verified safe or multisig controls require signerCount" },
-      { code: "custom", path: ["controls", 0, "modulesOrGuardsStatus"], message: "unknown Safe modules/guards status caps confidence at manual-review" },
-      { code: "custom", path: ["controls", 0, "directMintAbility"], message: "authorityPosture none-resolved cannot include mint-capable controls" },
+    }).error?.issues).toEqual([
+      issue(["review", "unresolvedQuestions"], "unresolved mint-authority disposition requires unresolvedQuestions"),
+      issue(["confidence"], "unresolved mint-authority disposition requires unknown confidence"),
+      controlIssue("address", "non-addressable controls require evidence, sources, sourceFreeRationale, or unresolvedQuestions"),
+      controlIssue("safe", "authorityType safe requires safe details"),
+      controlIssue("threshold", "verified safe or multisig controls require threshold"),
+      controlIssue("signerCount", "verified safe or multisig controls require signerCount"),
+      controlIssue("modulesOrGuardsStatus", "unknown Safe modules/guards status caps confidence at manual-review"),
+      controlIssue("directMintAbility", "authorityPosture none-resolved cannot include mint-capable controls"),
     ]);
 
-    expect(MintAuthorityProfileSchema.safeParse(makeMintAuthority({
+    expect(checkMint({
       mintPath: "unknown", authorityPosture: "compromised", economicCapSemantics: "unknown", controls: [],
       capSemanticsReview: { ...capSemanticsReview, verdict: "raiseable-collateral-only", reviewedAt: "2026-05-24" },
-    })).error?.issues).toEqual([
-      { code: "custom", path: ["capSemanticsReview"], message: "capSemanticsReview is not allowed with economicCapSemantics unknown" },
-      { code: "custom", path: ["authorityPosture"], message: "authorityPosture compromised requires an active mint incident" },
-      { code: "custom", path: ["authorityPosture"], message: "mintPath unknown should use authorityPosture unknown unless known unbounded authority supports unbounded-adverse or reviewed noLocalIssuance supports none-resolved-mint" },
+    }).error?.issues).toEqual([
+      issue(["capSemanticsReview"], "capSemanticsReview is not allowed with economicCapSemantics unknown"),
+      issue(["authorityPosture"], "authorityPosture compromised requires an active mint incident"),
+      issue(["authorityPosture"], "mintPath unknown should use authorityPosture unknown unless known unbounded authority supports unbounded-adverse or reviewed noLocalIssuance supports none-resolved-mint"),
     ]);
   });
 
   it("enforces none-resolved vs none-resolved-mint control domain rules", () => {
-    expect(() => parseMint({ mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved", controls: [{ label: "Not passive", role: "direct-minter", authorityType: "contract", directMintAbility: "can-authorize" }] })).toThrow(/none-resolved/);
+    const immutable = (authorityPosture: string, controls: unknown[]) => () => parseMint({ ...immutablePath, authorityPosture, controls });
+    expect(immutable("none-resolved", [directMinter("Not passive", "can-authorize")])).toThrow(/none-resolved/);
     const upgradeOnly = [{ label: "Upgrade admin", role: "proxy-admin" as const, authorityType: "contract" as const, directMintAbility: "upgrade-only" as const, evidence: "Upgrade admin with no mint ability." }];
-    expect(() => parseMint({ mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved-mint", controls: upgradeOnly })).not.toThrow();
-    expect(() => parseMint({ mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved", controls: upgradeOnly })).toThrow(/none-resolved cannot include mint-capable controls/);
+    expect(immutable("none-resolved-mint", upgradeOnly)).not.toThrow();
+    expect(immutable("none-resolved", upgradeOnly)).toThrow(/none-resolved cannot include mint-capable controls/);
     for (const directMintAbility of ["direct", "unknown"] as const) {
-      expect(() => parseMint({ mintPath: "immutable-user-collateralized", authorityPosture: "none-resolved-mint", controls: [{ label: "Real minter", role: "direct-minter", authorityType: "contract", directMintAbility }] }))
+      expect(immutable("none-resolved-mint", [directMinter("Real minter", directMintAbility)]))
         .toThrow(/none-resolved-mint cannot include a control that can mint/);
     }
     expect(() => parseMint({ mintPath: "issuer-direct-mint", authorityPosture: "none-resolved-mint", controls: undefined })).toThrow(/none-resolved-mint requires a non-privileged mintPath/);
@@ -879,20 +901,19 @@ describe("StablecoinMeta schema — mint authority", () => {
     const externalOnly = (overrides: Record<string, unknown> = {}) => makeMintAuthority({
       mintPath: "unknown", authorityPosture: "none-resolved-mint", controls: [],
       review: {
-        sources: [mintAuthoritySource], evidence: "The reviewed representation has no local issuance authority.",
-        reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24",
+        ...mintReview("The reviewed representation has no local issuance authority."),
         noLocalIssuance: { kind: "external-only-representation", reviewedAt: "2026-05-24", reviewer: "Fixture Reviewer", rationale: "The reviewed routes represent external issuance and have no local native mint path." },
       },
       ...overrides,
     });
     expect(MintAuthorityProfileSchema.parse(externalOnly())).toMatchObject({ authorityPosture: "none-resolved-mint", mintPath: "unknown" });
     expectMintIssue(makeMintAuthority({ mintPath: "unknown", authorityPosture: "none-resolved-mint", controls: [] }), ["authorityPosture"], "authorityPosture none-resolved-mint requires a non-privileged mintPath");
-    expectMintIssue(externalOnly({ controls: [{ label: "Mint authorizer", role: "direct-minter", authorityType: "contract", directMintAbility: "can-authorize" }] }), ["controls", 0, "directMintAbility"], "authorityPosture none-resolved-mint cannot include a control that can mint or authorize minting");
+    expectMintIssue(externalOnly({ controls: [directMinter("Mint authorizer", "can-authorize")] }), ["controls", 0, "directMintAbility"], "authorityPosture none-resolved-mint cannot include a control that can mint or authorize minting");
     expectMintIssue(externalOnly({ authorityPosture: "none-resolved" }), ["authorityPosture"], "authorityPosture none-resolved requires a non-privileged mintPath");
   });
 
   it("binds scored economic-control claims to review evidence and leaves unbound states alone", () => {
-    const brief = { sources: [mintAuthoritySource], evidence: "The reviewer checked this.", reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24" };
+    const brief = mintReview("The reviewer checked this.");
     expect(() => parseMint({ reconciliation: "periodic", review: brief })).toThrow(/reconciliation periodic requires a review evidence sentence/);
     expect(() => parseMint({ supervision: "prudential", review: brief })).toThrow(/supervision prudential requires a review evidence sentence/);
     expect(() => parseMint({ reconciliation: "continuous", supervision: "prudential", review: brief })).toThrow(/reconciliation continuous and supervision prudential/);
@@ -905,7 +926,7 @@ describe("StablecoinMeta schema — mint authority", () => {
     })).not.toThrow();
     expect(() => parseMint({
       mintPath: "unknown", authorityPosture: "bounded-admin", confidence: "unknown", controls: undefined,
-      review: { sourceFreeRationale: "No public source.", evidence: "Unknown mint authority review.", reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24" },
+      review: { sourceFreeRationale: "No public source.", evidence: "Unknown mint authority review.", ...reviewStamp },
     })).toThrow(/mintPath unknown/);
   });
 
@@ -916,55 +937,61 @@ describe("StablecoinMeta schema — mint authority", () => {
     [{ supervision: "prudential" }, "The named prudential regime supervises the issuer entity and all native token liabilities."],
     [{ supervision: "attestation-only" }, "The named attestator reports reserves covering the issuer's entire native token liabilities."],
   ] as const)("requires a review source and substantive evidence for positive process claim %j", (claim, evidence) => {
-    const review = { sources: [mintAuthoritySource], evidence, reviewer: "Fixture Reviewer", reviewedAt: "2026-05-24" };
+    const review = mintReview(evidence);
     const profile = makeMintAuthority({ ...claim, confidence: "manual-review", review });
     expect(MintAuthorityProfileSchema.parse(profile).review.evidence).toBe(evidence);
     expectMintIssue({ ...profile, review: { ...review, sources: [], sourceFreeRationale: "No claim-supporting primary source has been located." } }, ["review", "sources"]);
     for (const shortEvidence of [undefined, "The issuer operates this.", ` ${"x".repeat(39)} `]) {
       expectMintIssue({ ...profile, review: { ...review, sources: [{ label: "Issuer homepage", url: "https://example.com" }], evidence: shortEvidence } }, ["review", "evidence"]);
     }
-    expect(MintAuthorityProfileSchema.parse({ ...profile, review: { ...review, evidence: ` ${evidence} ` } }).review.evidence?.trim()).toBe(evidence);
+    const trimmedEvidence = (text: string) =>
+      MintAuthorityProfileSchema.parse({ ...profile, review: { ...review, evidence: ` ${text} ` } }).review.evidence?.trim();
+    expect(trimmedEvidence(evidence)).toBe(evidence);
     if ("reconciliation" in claim && claim.reconciliation === "internal-ledger") {
       const boundary = "The ledger records every issued balance.";
       expect(boundary).toHaveLength(40);
-      expect(MintAuthorityProfileSchema.parse({ ...profile, review: { ...review, evidence: ` ${boundary} ` } }).review.evidence?.trim()).toBe(boundary);
+      expect(trimmedEvidence(boundary)).toBe(boundary);
     }
   });
 
   it("validates inherited mint authority references, depth limits, cycles, and parent posture coupling", () => {
-    const immutableParent = makeCoin({ id: "parent-usd", mintAuthority: immutableAuthority() });
-    expect(() => parseAssets([immutableParent, makeCoin({ id: "wrapped-usd", variantOf: "parent-usd", variantKind: "savings-passthrough", mintAuthority: inheritedAuthority("parent-usd") })])).not.toThrow();
-    expect(() => parseAssets([makeCoin({ id: "other-usd" }), makeCoin({ id: "missing-parent-wrapper", mintAuthority: inheritedAuthority("ghost-usd", { authorityPosture: "unknown", confidence: "manual-review" }) })])).toThrow(/inheritedFrom/);
-    expect(() => parseAssets([immutableParent, makeCoin({ id: "implicit-wrapper-usd", variantOf: "parent-usd", variantKind: "savings-passthrough", mintAuthority: inheritedAuthority(undefined) })])).toThrow(/requires inheritedFrom/);
+    const immutableParent = mintCoin("parent-usd", immutableAuthority());
+    expect(() => parseAssets([immutableParent, savingsVariant("wrapped-usd", "parent-usd")])).not.toThrow();
+    expect(() => parseAssets([makeCoin({ id: "other-usd" }), mintCoin("missing-parent-wrapper", inheritedAuthority("ghost-usd", { authorityPosture: "unknown", confidence: "manual-review" }))])).toThrow(/inheritedFrom/);
+    expect(() => parseAssets([immutableParent, savingsVariant("implicit-wrapper-usd", "parent-usd", {
+      mintAuthority: inheritedAuthority(undefined),
+    })])).toThrow(/requires inheritedFrom/);
     expect(() => parseCoin({ id: "variant-without-mint-review", variantOf: "parent-usd", variantKind: "savings-passthrough" })).toThrow(/active variants require mintAuthority review/);
     expect(() => parseAssets([
       makeCoin({ id: "frozen-parent-usd", status: "frozen", frozenAt: "2026-06-01", obituary: baseObituary, mintAuthority: immutableAuthority() }),
-      makeCoin({ id: "active-wrapper-of-frozen-usd", mintAuthority: inheritedAuthority("frozen-parent-usd") }),
+      mintCoin("active-wrapper-of-frozen-usd", inheritedAuthority("frozen-parent-usd")),
     ])).toThrow(/must reference an active tracked stablecoin/);
     expect(() => parseAssets([
-      makeCoin({ id: "cycle-a", mintAuthority: inheritedAuthority("cycle-b", { authorityPosture: "partially-bounded-admin" }) }),
-      makeCoin({ id: "cycle-b", mintAuthority: inheritedAuthority("cycle-a", { authorityPosture: "partially-bounded-admin" }) }),
+      adminWrapper("cycle-a", "cycle-b"),
+      adminWrapper("cycle-b", "cycle-a"),
     ])).toThrow(/must not form a cycle/);
     expect(() => parseAssets(makeInheritanceChain(["depth-0", "depth-1", "depth-2", "depth-3"]))).toThrow(/depth/);
     expect(parseAssets(makeInheritanceChain(["depth-0", "depth-1", "depth-2"])).map((c) => c.id)).toEqual(["depth-0", "depth-1", "depth-2", "terminal"]);
 
-    const adminParent = makeCoin({ id: "admin-parent-usd", mintAuthority: makeMintAuthority() });
-    expect(() => parseAssets([adminParent, makeCoin({ id: "wrapped-admin-usd", variantOf: "admin-parent-usd", variantKind: "savings-passthrough", mintAuthority: inheritedAuthority("admin-parent-usd") })])).toThrow(/parent is none-resolved/);
+    const adminParent = mintCoin("admin-parent-usd");
+    expect(() => parseAssets([adminParent, savingsVariant("wrapped-admin-usd", "admin-parent-usd")])).toThrow(/parent is none-resolved/);
     expect(parseMint(inheritedAuthority("parent-not-in-this-catalog"))[0]!.mintAuthority?.authorityPosture).toBe("none-resolved");
 
-    const mismatchChain = makeInheritanceChain(["child"], makeCoin({ id: "mint-parent", mintAuthority: makeMintAuthority() }));
+    const mismatchChain = makeInheritanceChain(["child"], mintCoin("mint-parent"));
     Object.assign(mismatchChain[0]!, { variantOf: "other-parent", variantKind: "savings-passthrough" });
-    expect(() => parseAssets([...mismatchChain, makeCoin({ id: "other-parent", mintAuthority: makeMintAuthority() })])).toThrow(/inheritedFrom must match variantOf/);
+    expect(() => parseAssets([...mismatchChain, mintCoin("other-parent")])).toThrow(/inheritedFrom must match variantOf/);
 
-    const mintOnlyChild = makeCoin({ id: "child", variantOf: "admin-parent-usd", variantKind: "savings-passthrough", mintAuthority: inheritedAuthority("admin-parent-usd", { authorityPosture: "none-resolved-mint" }) });
+    const mintOnlyChild = savingsVariant("child", "admin-parent-usd", {
+      mintAuthority: inheritedAuthority("admin-parent-usd", { authorityPosture: "none-resolved-mint" }),
+    });
     expect(parseAssets([adminParent, mintOnlyChild])[1]!.mintAuthority?.authorityPosture).toBe("none-resolved-mint");
   });
 });
 
 describe("StablecoinMeta schema — variantOf / pegReferenceId coherence (Rule 1)", () => {
   it("validates pegReferenceId and wrapperOperator rules", () => {
-    const parent = makeCoin({ id: "variant-parent-ok", mintAuthority: immutableAuthority() });
-    expect(() => parseAssets([parent, makeCoin({ id: "fixture-variant-ok", variantOf: "variant-parent-ok", variantKind: "savings-passthrough", pegReferenceId: "variant-parent-ok", mintAuthority: inheritedAuthority("variant-parent-ok") })])).not.toThrow();
+    const parent = mintCoin("variant-parent-ok", immutableAuthority());
+    expect(() => parseAssets([parent, savingsVariant("fixture-variant-ok", "variant-parent-ok", { pegReferenceId: "variant-parent-ok" })])).not.toThrow();
     expect(() => parseCoin({ id: "fixture-peg-only", pegReferenceId: "usdt-tether" })).toThrow(/pegReferenceId requires variantOf/);
     expect(() => parseCoin({ id: "fixture-variant-mismatch", variantOf: "usdt-tether", variantKind: "savings-passthrough", pegReferenceId: "usdc-circle" })).toThrow(/pegReferenceId/);
 
@@ -985,34 +1012,36 @@ describe("StablecoinMeta schema — reserves depType valid cases", () => {
 });
 
 describe("Stablecoin research sidecar schemas", () => {
+  const stamp = { reviewer: "test", reviewedAt: "2026-07-09" };
+  const unsourced = { sourceFreeRationale: "Schema fixture without external research.", ...stamp };
+  const mintSidecar = (fields: Record<string, unknown>) => StablecoinMintAuthoritySidecarSchema.safeParse({ id: "fixture-usd", ...fields });
+  const compliance = (fields = {}) => StablecoinComplianceSidecarSchema.safeParse({ id: "fixture-usd", ...fields });
+  const risk = (fields = {}) => StablecoinRiskReviewSidecarSchema.safeParse({ id: "fixture-usd", ...fields });
   const mintAuthority = {
     mintPath: "unknown", authorityPosture: "unknown", confidence: "unknown",
     summary: "The fixture mint authority remains unresolved.",
-    review: { sourceFreeRationale: "Schema fixture without external research.", evidence: "The fixture records enough evidence text for strict schema validation.", reviewer: "test", reviewedAt: "2026-07-09" },
+    review: { ...unsourced, evidence: "The fixture records enough evidence text for strict schema validation." },
   };
-  const blacklistabilityReview = {
-    reviewedStatus: true, sourceFreeRationale: "Schema fixture without external research.",
-    evidence: "The fixture models a direct blacklistability control surface.", reviewer: "test", reviewedAt: "2026-07-09",
-  };
+  const blacklistabilityReview = { reviewedStatus: true, ...unsourced, evidence: "The fixture models a direct blacklistability control surface." };
 
   it("accepts each supported research-domain shape and rejects empty or unknown-key sidecars", () => {
-    expect(StablecoinMintAuthoritySidecarSchema.safeParse({ id: "fixture-usd", mintAuthority }).success).toBe(true);
-    expect(StablecoinComplianceSidecarSchema.safeParse({
-      id: "fixture-usd", mica: { status: "out-of-scope" },
-      genius: { applicability: "unclear", authorizationStatus: "unknown", issuerPathway: "unknown", reviewer: "test", reviewedAt: "2026-07-09" },
+    expect(mintSidecar({ mintAuthority }).success).toBe(true);
+    expect(compliance({
+      mica: { status: "out-of-scope" },
+      genius: { applicability: "unclear", authorizationStatus: "unknown", issuerPathway: "unknown", ...stamp },
     }).success).toBe(true);
-    expect(StablecoinRiskReviewSidecarSchema.safeParse({
-      id: "fixture-usd", blacklistabilityReview,
+    expect(risk({
+      blacklistabilityReview,
       oracleRisk: { tier: "opaque-or-unknown", summary: "The fixture oracle design remains unknown." },
-      bridgeRouteRisk: { tier: "opaque-or-unknown", summary: "The fixture bridge route remains unknown.", reviewedAt: "2026-07-09", reviewer: "test", confidence: "unknown", sourceFreeRationale: "Schema fixture without external research." },
+      bridgeRouteRisk: { tier: "opaque-or-unknown", summary: "The fixture bridge route remains unknown.", ...unsourced, confidence: "unknown" },
     }).success).toBe(true);
 
-    expect(StablecoinComplianceSidecarSchema.safeParse({ id: "fixture-usd" }).success).toBe(false);
-    expect(StablecoinRiskReviewSidecarSchema.safeParse({ id: "fixture-usd" }).success).toBe(false);
-    expect(StablecoinRiskReviewSidecarSchema.safeParse({ id: "fixture-usd", canBeBlacklisted: true }).success).toBe(false);
-    expect(StablecoinMintAuthoritySidecarSchema.safeParse({ id: "fixture-usd", mintAuthority, notes: "not owned here" }).success).toBe(false);
-    expect(StablecoinComplianceSidecarSchema.safeParse({ id: "fixture-usd", mica: { status: "out-of-scope" }, jurisdiction: { country: "US" } }).success).toBe(false);
-    expect(StablecoinRiskReviewSidecarSchema.safeParse({ id: "fixture-usd", blacklistabilityReview, governanceQuality: "single-entity" }).success).toBe(false);
+    expect(compliance().success).toBe(false);
+    expect(risk().success).toBe(false);
+    expect(risk({ canBeBlacklisted: true }).success).toBe(false);
+    expect(mintSidecar({ mintAuthority, notes: "not owned here" }).success).toBe(false);
+    expect(compliance({ mica: { status: "out-of-scope" }, jurisdiction: { country: "US" } }).success).toBe(false);
+    expect(risk({ blacklistabilityReview, governanceQuality: "single-entity" }).success).toBe(false);
   });
 
   it("enforces oracle branchApplicability consistency", () => {
@@ -1023,14 +1052,16 @@ describe("Stablecoin research sidecar schemas", () => {
       sources: [{ label: "Docs", url: "https://example.com/docs" }],
     });
     const base = { tier: "standard-external", summary: "The fixture records a multi-market collateral oracle design." };
-    expect(OracleRiskProfileSchema.safeParse({ ...base, branchApplicability: applicability("branches-required") }).success).toBe(false);
-    expect(OracleRiskProfileSchema.safeParse({ ...base, branchModel: "multi-branch", branches: [branch], branchApplicability: applicability("branches-required") }).success).toBe(true);
-    expect(OracleRiskProfileSchema.safeParse({ ...base, branchModel: "multi-branch", branches: [branch], branchApplicability: applicability("not-applicable") }).success).toBe(false);
+    const branches = { branchModel: "multi-branch", branches: [branch] };
+    const check = (disposition: Parameters<typeof applicability>[0], extra = {}) =>
+      OracleRiskProfileSchema.safeParse({ ...base, ...extra, branchApplicability: applicability(disposition) });
+    expect(check("branches-required").success).toBe(false);
+    expect(check("branches-required", branches).success).toBe(true);
+    expect(check("not-applicable", branches).success).toBe(false);
   });
 
   it("requires route-level sources for reviewed bridge routes while accepting evidence-honest unresolved routes", () => {
-    const missingSources = StablecoinRiskReviewSidecarSchema.safeParse({
-      id: "fixture-usd",
+    const missingSources = risk({
       bridgeRouteRisk: {
         tier: "issuer-native-burn-mint", summary: "Issuer-native deployment.", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified",
         sources: [{ label: "Issuer docs", url: "https://example.com/issuer" }],
@@ -1040,8 +1071,7 @@ describe("Stablecoin research sidecar schemas", () => {
     expect(missingSources.success).toBe(false);
     if (!missingSources.success) expect(missingSources.error.message).toContain("route-level sources");
 
-    expect(StablecoinRiskReviewSidecarSchema.safeParse({
-      id: "fixture-usd",
+    expect(risk({
       bridgeRouteRisk: {
         tier: "opaque-or-unknown", summary: "Bridge route remains unresolved.", reviewedAt: "2026-07-13", reviewer: "test", confidence: "unknown",
         sourceFreeRationale: "No route-level deployment evidence was available.",
@@ -1050,6 +1080,14 @@ describe("Stablecoin research sidecar schemas", () => {
     }).success).toBe(true);
   });
 });
+
+function filingReview() {
+  const url = "https://www.sec.gov/Archives/edgar/data/1974395/000162828026073949/fcc-20260930.htm";
+  return {
+    reviewedAt: "2026-11-23", sources: [{ label: "Q3 2026 Form 10-Q", url }],
+    compositionFiling: { regulator: "sec", form: "10-Q", accession: "0001628280-26-073949", periodEnd: "2026-09-30", filedAt: "2026-11-16", url },
+  } as const;
+}
 
 describe("StablecoinMeta schema — PoR / composition lockstep", () => {
   const reserves = [{ name: "US Treasury bills", pct: 100, risk: "low" }];
@@ -1081,13 +1119,11 @@ describe("StablecoinMeta schema — PoR / composition lockstep", () => {
     expect(() => parseCoin({ id: "fixture-lockstep-no-composition", reserves, proofOfReserves: { type: "self-reported", url: "https://example.com/por", latestReport } })).not.toThrow();
     expect(() => parseAssets([coin("2026-06-30", undefined)])).not.toThrow();
 
-    const filingUrl = "https://www.sec.gov/Archives/edgar/data/1974395/000162828026073949/fcc-20260930.htm";
     const filedCoin = makeCoin({
       id: "fixture-lockstep-filed", reserves,
       proofOfReserves: { type: "independent-audit", url: "https://example.com/por", latestReport },
       reserveReview: {
-        ...reserveReview("2026-09-30"), reviewedAt: "2026-11-23", sources: [{ label: "Q3 2026 Form 10-Q", url: filingUrl }],
-        compositionFiling: { regulator: "sec", form: "10-Q", accession: "0001628280-26-073949", periodEnd: "2026-09-30", filedAt: "2026-11-16", url: filingUrl },
+        ...reserveReview("2026-09-30"), ...filingReview(),
       },
     });
     expect(() => parseAssets([filedCoin])).not.toThrow();
@@ -1170,12 +1206,9 @@ describe("StablecoinMeta catalog — live reserve invariants", () => {
   });
 
   it("validates reserveReview.compositionFiling strictly and fails closed on mismatches", () => {
-    const filingUrl = "https://www.sec.gov/Archives/edgar/data/1974395/000162828026073949/fcc-20260930.htm";
     const baseReview = {
-      reviewedAt: "2026-11-23", reviewer: "Fixture reviewer", confidence: "verified" as const,
-      sources: [{ label: "Q3 2026 Form 10-Q", url: filingUrl }], rationale: "Schedules I and V.",
+      ...filingReview(), reviewer: "Fixture reviewer", confidence: "verified" as const, rationale: "Schedules I and V.",
       compositionBasis: "Unaudited Q3 2026 Form 10-Q.", compositionAsOf: "2026-09-30",
-      compositionFiling: { regulator: "sec" as const, form: "10-Q" as const, accession: "0001628280-26-073949", periodEnd: "2026-09-30", filedAt: "2026-11-16", url: filingUrl },
       scope: "full-composition" as const, knownUnknownExposure: "Unaudited interim filing.", knownUnknownExposurePct: 0,
     };
     const withFiling = (patch: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({

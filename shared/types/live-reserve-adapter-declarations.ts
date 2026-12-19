@@ -18,6 +18,7 @@ import { StrictIsoDateOrUtcInstantSchema, StrictIsoDateSchema } from "./safety-s
 import { ReserveNavSupplyAdmissionReviewSchema } from "./reserve-nav-supply";
 import {
   ReserveAssetClassSchema,
+  ReserveIntermediarySchema,
   ReserveRiskFactorSchema,
   ReserveRiskSchema,
   ReserveSliceSchema,
@@ -571,17 +572,6 @@ const fxParamsSchema = z
   })
   .strict();
 
-const blastUsdbYieldManagerParamsSchema = z
-  .object({
-    yieldManagerAddress: EvmAddressSchema,
-    supplyChain: z.string(),
-    supplyTokenAddress: EvmAddressSchema,
-    supplyRpcUrl: AbsoluteUrlSchema,
-    fallbackSupplyRpcUrl: AbsoluteUrlSchema.optional(),
-    ...OptionalEvmRpcFields,
-  })
-  .strict();
-
 const chainlinkNavParamsSchema = z
   .object({
     navScope: z.enum(["native-fund-share", "portfolio"]),
@@ -935,23 +925,31 @@ const reserveSliceDescriptorSchema = z
   })
   .strict();
 
-// Saturn USDat's reviewed MultiMint wrapper pins both the implementation and
-// the PYUSDx underlying, and the emitted slice is always the canonical PayPal
-// USD dependency: M0 documents PYUSDx extensions as 1:1 PYUSDx wrappers and
-// PYUSDx as MoonPay's PYUSD-backed tokenization framework (reviewed 2026-09).
-const saturnPyusdxParamsSchema = z
-  .object({
-    wrapperAddress: EvmAddressSchema,
-    expectedImplementation: EvmAddressSchema,
-    underlyingToken: EvmAddressSchema,
-    slice: reserveSliceDescriptorSchema.extend({
-      coinId: z.literal("pyusd-paypal"),
-      depType: z.literal("wrapper"),
+// Only the reviewed Ethereum book is admissible. There is exactly one alternative
+// asset, so the config cannot duplicate a token or redirect either dependency.
+const saturnPyusdx = z.literal("0xebdb0942ce16386ab90718c7bd10c91cdb66b14d");
+const saturnCollateral = z.object({
+  name: z.string().trim().min(1),
+  risk: z.literal("low"),
+  depType: z.literal("collateral"),
+}).strict();
+const saturnPyusdxParamsSchema = z.object({
+  wrapperAddress: z.literal("0x23238f20b894f29041f48d88ee91131c395aaa71"),
+  expectedImplementation: z.literal("0x496a4a33b6181f4536203488d9a05ac1429e702c"),
+  underlyingToken: saturnPyusdx,
+  usdcToken: z.literal("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"),
+  decimals: z.literal(6),
+  usdcCapRaw: z.literal("10000000000000"),
+  slice: saturnCollateral.extend({
+    coinId: z.literal("pyusd-paypal"),
+    intermediary: ReserveIntermediarySchema.extend({
+      kind: z.literal("wrapper-token"), label: z.literal("MoonPay PYUSDx"),
+      chain: z.literal("ethereum"), contract: saturnPyusdx, verified: z.literal(true),
     }),
-    ...OptionalSourceUrlsFields,
-    ...OptionalEvmRpcFields,
-  })
-  .strict();
+  }),
+  usdcSlice: saturnCollateral.extend({ coinId: z.literal("usdc-circle") }),
+  ...OptionalEvmRpcFields,
+}).strict();
 
 const redemptionRateProbeSchema = z
   .object({
@@ -2166,6 +2164,13 @@ const issuerAttestedReportParamsSchema = z.discriminatedUnion("product", [
 
 // BRLA: Notion-hosted transparency index; runtime resolves the reviewed UHY
 // report through pinned loadPageChunk/getSignedFileUrls block identity.
+export const usdaAssuranceParamsSchema = z.object({
+  product: z.literal("USDA"),
+  profile: z.literal("usda-v1"),
+  indexHost: z.literal("www.anzens.com"),
+  reportHosts: z.tuple([z.literal("anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com")]),
+}).strict();
+
 const brlaAssuranceParamsSchema = z
   .object({
     product: z.literal("BRLA"),
@@ -2481,11 +2486,14 @@ const ADAPTER_DECLARATIONS = {
     audxAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V3,
   ),
-  "blast-usdb-yield-manager": declareAdapter(blastUsdbYieldManagerParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1),
   // BRLA's official report index is the Notion transparency page fetched as
   // HTML (host/reachability gate); the pinned evidence is the Notion
   // loadPageChunk/getSignedFileUrls record maps plus the reviewed PDF bytes.
-  "brla-independent-assurance": declareAdapter(brlaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2),
+  // Notion file blocks for July-October 2026 appeared 24, 16, 16 and 16 days
+  // after month-end. Use the next-month budget from the report balance clock.
+  "brla-independent-assurance": declareAdapter(brlaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3, {
+    configValidation: CONFIG_ATTESTATION_V3,
+  }),
   "cadd-independent-assurance": declareAdapter(caddAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3),
   // Live issuer balance-sheet feed (cash + Treasury vs on-chain liability) with
   // measured composition and a verified observation timestamp. The evidence
@@ -2531,18 +2539,19 @@ const ADAPTER_DECLARATIONS = {
   "jpmorgan-nav": {
     primaryInputKinds: ["http-html"],
     paramsSchema: z.object({ supplyAdmissionReview: ReserveNavSupplyAdmissionReviewSchema.optional() }).strict(),
-    sourceModel: "single-bucket",
-    evidenceClass: "static-validated",
+    sourceModel: "dynamic-mix",
+    evidenceClass: "independent",
     sourceOriginClass: "issuer-attested",
     preferredFreshnessMode: "verified",
     sharedSourceMode: "none",
-    configValidation: CONFIG_SINGLE_ASSET_V1,
+    // Historical supply bootstrap v1 remains NAV-only. Only v2 measures a portfolio.
+    configValidation: configPolicy(["single-asset", "collateral-mix"], [1, 2]),
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     provenance: {
       status: "active",
-      rationale: "Bound to jltxx-jpmorgan: exact CUSIP 46655R119 / Token Class 4397 NAV and class-assets publisher reconciled against 2-leg finalized Ethereum and Solana Token-2022 pinned native shares under reviewed supplyAdmissionReview.",
+      rationale: "Monthly SEC N-MFP3 securities for S000101820 / C000272118 reconciled to the same-date JPMorgan sector disclosure. Daily Token Class 4397 NAV and class assets retain separate pricing and pinned native share admission clocks.",
     },
-    validation: BUSINESS_DAY_VERIFIED_VALIDATION,
+    validation: LATE_MONTHLY_VERIFIED_VALIDATION,
   },
   "chronicle-nav": declareAdapter(chronicleNavParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1, {
     // P5: native fund-share exposure only (ACRDX/STAC/BUIDL); portfolio scope
@@ -2694,10 +2703,8 @@ const ADAPTER_DECLARATIONS = {
     europAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V2,
     {
-      // Schuman's official report discovery source is now its WordPress media API.
-      // Retain the HTML kind for already-generated catalog artifacts during clean
-      // cutover; source entries use JSON and the adapter validates that media index.
-      primaryInputKinds: ["http-html", "http-json"],
+      // Schuman's official report discovery source is its WordPress media API (JSON).
+      primaryInputKinds: ["http-json"],
       // Schuman's reviewed reports are quarterly and land up to 49 days after
       // quarter end. See LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC.
       validation: LAGGED_QUARTERLY_ATTESTATION_VALIDATION,
@@ -3085,16 +3092,17 @@ const ADAPTER_DECLARATIONS = {
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: DISCLOSURE_VALIDATION,
   },
-  "saturn-pyusdx": declareAdapter(saturnPyusdxParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
-    sourceOriginClass: "onchain-observation",
-    // V2 binds the implementation slot and wrapper state to the same block.
-    configValidation: CONFIG_SINGLE_ASSET_V2,
+  "saturn-pyusdx": declareAdapter(saturnPyusdxParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    configValidation: configPolicy(["collateral-mix"], [3]),
+    preferredFreshnessMode: "verified",
+    validation: VERIFIED_ONLY_VALIDATION,
   }),
   "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
   }),
   "sbc-independent-assurance": declareAdapter(sbcAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2),
+  "usda-independent-assurance": declareAdapter(usdaAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3),
   "solstice-attestation": declareAdapter(noParamsSchema, HTTP_PROTOCOL_V1, {
     // v2 requires the selected reserve point's own clock, never envelope time.
     configValidation: CONFIG_PROTOCOL_V2,

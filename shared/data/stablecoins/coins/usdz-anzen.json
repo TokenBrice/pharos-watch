@@ -3,6 +3,17 @@
   "name": "Anzen USDz",
   "symbol": "USDz",
   "oneLiner": "USDz is Anzen's RWA dollar backed 1:1 by SPCT, a permissioned token representing a diversified portfolio of U.S. private-credit assets.",
+  "status": "frozen",
+  "frozenAt": "2026-12-18",
+  "obituary": {
+    "causeOfDeath": "abandoned",
+    "deathDate": "2026-12-15",
+    "epitaph": "Anzen shut down USDz with under a cent left to redeem",
+    "obituary": "Anzen said it would cease all operations and shut down the USDz protocol on 2026-12-15. At Ethereum block 26655964 on 2026-12-18, USDz still had about 806,765 tokens on Ethereum, roughly 7.5M across Ethereum and Base, with paused() reading false, but the SPCT pool held only 6,595 raw USDC units (0.006595 USDC) as its redemption reserve, so redeem() cannot pay holders. The issuer's anzen.finance, app.anzen.finance and docs.anzen.finance domains all return NXDOMAIN, leaving secondary quotes near $0.18 on thin Aerodrome liquidity as the only market.",
+    "peakMcap": 129719560,
+    "sourceUrl": "https://app.anzen.finance/",
+    "sourceLabel": "Anzen app (NXDOMAIN since 2026-12-17)"
+  },
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -67,38 +78,21 @@
   ],
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "multisig",
-  "liveReservesConfig": {
-    "adapter": "anzen-usdz",
-    "version": 2,
-    "semantics": "single-asset",
-    "breakerScope": "usdz-anzen",
-    "display": {
-      "url": "https://app.anzen.finance/transparency",
-      "label": "Anzen transparency"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "ethereum",
-        "rpcMode": "public-rpc"
-      }
-    }
-  },
   "launchDate": "2024-05-16",
   "notices": [
     {
-      "type": "warning",
-      "title": "Sustained ~15% secondary discount and gated exit",
-      "message": "USDz has traded roughly 14% to 16% below $1 since September 2026 with no issuer statement explaining the discount. Direct redemption against SPCT private-credit collateral is limited to institutions and periodic buybacks, and token terms grant holders no direct claim on underlying notes.",
-      "asOf": "2026-11-26",
+      "type": "danger",
+      "title": "Anzen ceased operations and redemption is unfunded",
+      "message": "Anzen said it would cease all operations and shut down the protocol on December 15, 2026, and its app and docs domains no longer resolve. On December 17 the USDz redeem() call was unpaused but reverted because its SPCT pool held under one cent of USDC, so holders have no working primary exit. Secondary quotes near $0.19 rest on thin liquidity, and Pharos does not publish them as a verified price.",
+      "asOf": "2026-12-17",
       "sources": [
         {
-          "label": "Anzen: USDz overview",
-          "url": "https://docs.anzen.finance/usdz-101/overview"
+          "label": "Anzen: shutdown notice",
+          "url": "https://app.anzen.finance/"
         },
         {
-          "label": "Anzen: buyback mechanics",
-          "url": "https://x.com/AnzenFinance/status/1866781325992268028"
+          "label": "Etherscan: USDz contract",
+          "url": "https://etherscan.io/address/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067#code"
         }
       ]
     }

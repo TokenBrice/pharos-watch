@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeDlYieldPool } from "../../__tests__/yield-resolve.test-support";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { YIELD_ADAPTER_MANIFEST } from "../../../lib/yield-config/yield-config";
-import { INTENTIONAL_GAP_REASONS } from "../../../lib/yield-config/yield-config-rate-sources";
+import { fetchOnChainRates } from "../sources-rpc";
+import { makeChainRpcs } from "../../../test-helpers/chain-rpc-fixtures.test-support";
+import { ON_CHAIN_RATE_CONFIGS, INTENTIONAL_GAP_REASONS } from "../../../lib/yield-config/yield-config-rate-sources";
 import { isPriceDerivedYieldEligible } from "../../../lib/yield-config/yield-config-registry";
 import { appendLinkedVariantParentYieldSources } from "../resolve-linked-variants";
 import { resolveTrackedYieldSources } from "../resolve-observations";
@@ -37,7 +40,7 @@ function benchmarks() {
   return { ...registry, USD: usd, USD_EFFR: { ...usd, key: "USD_EFFR" as const, rate: 3.6 } };
 }
 
-async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1) {
+async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1, dlPools: ReturnType<typeof makeDlYieldPool>[] = []) {
   const db = mockD1([
     { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: "sdai-sky", exchange_rate: previousRate, recorded_at: now - 7 * DAY_SECONDS }] },
     { match: "yield-sync:price-anchor", rows: [{ price: 1, price_observed_at: now - 30 * DAY_SECONDS }] },
@@ -45,13 +48,84 @@ async function resolve(product = benchmarks().USD, price = 1.001, previousRate =
   ]);
   const riskFreeRates = { ...benchmarks(), USD: product };
   const result = await resolveTrackedYieldSources({ db, startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
-    dlPools: [], onChainRates: new Map([["sdai-sky", { rate: 1 }]]), safetyScores: new Map(), riskFreeRates });
+    dlPools, onChainRates: new Map([["sdai-sky", { rate: 1 }]]), safetyScores: new Map(), riskFreeRates });
   return { ...result, riskFreeRates };
 }
 
 afterEach(() => vi.useRealTimers());
 
 describe("derived source admission", () => {
+  it("dispatches standalone staking only from reviewed layers on eligible bases", async () => {
+    const ids = ON_CHAIN_RATE_CONFIGS.filter((c) => c.wrapper).map((c) => c.stablecoinId);
+    const usdH = "usdh-hermetica";
+    const candidates = [...ids, usdH, "eurr-stablr", "eurr-revolut"];
+    const input = {
+      ...baseEvaluationInput(), db: mockD1([{ match: "yield-sync:price-", rows: [] }, { match: "tier1-previous-rate", rows: ids.map((stablecoin_id) => ({
+        stablecoin_id, source_key: `onchain:${stablecoin_id}`, exchange_rate: 1, recorded_at: now - 7 * DAY_SECONDS,
+      })) }]), startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
+      dlPools: ["USDh", "sUSDh"].map((symbol) => makeDlYieldPool({ symbol, pool: symbol, chain: "Stacks", project: "hermetica-usdh" })),
+      onChainRates: new Map(candidates.map((id) => [id, { rate: 1.001, sourceTvlUsd: 300_000 }])),
+    };
+    for (const score of [49, 50]) {
+      const result = await resolveTrackedYieldSources({
+        ...input, safetyScores: new Map(candidates.map((id) => [id, { score, grade: "D" }])),
+      });
+      const rows = result.resolved.filter(({ id }) => candidates.includes(id));
+      expect(rows.map(({ id }) => id).sort()).toEqual(score < 50 ? [] : [...ids, usdH].sort());
+      for (const { id, yield: y } of rows) {
+        expect(y?.currentApy).toBeGreaterThan(0);
+        expect(y).toMatchObject({ sourceKey: id === usdH ? "sUSDh" : `onchain:${id}`,
+          yieldType: "lending-opportunity", sourceRisk: { deploymentPlace: "native-wrapper" } });
+      }
+    }
+    const unavailable = await resolveTrackedYieldSources({
+      ...input, safetySnapshotAvailable: false, safetyScores: new Map(candidates.map((id) => [id, { score: 80, grade: "B+" }])),
+    });
+    expect(unavailable.resolved.filter(({ id }) => candidates.includes(id))).toEqual([]);
+    const sthPool = makeDlYieldPool({ symbol: "sthUSD", pool: "dl-sthusd", chain: "Ethereum", project: "theo", underlyingTokens: ["0xa808bc9775cb41c52c7842f8b50427fe7a770326"] });
+    const score60 = new Map([["thusd-theo", { score: 60, grade: "C+" }]]);
+    const seeded = await resolveTrackedYieldSources({ ...input, db: mockD1([{ match: "yield-sync:price-", rows: [] }, { match: "tier1-previous-rate", rows: [] }]), dlPools: [sthPool], safetyScores: score60 });
+    expect(seeded.resolved.filter((r) => r.id === "thusd-theo").map((r) => r.yield?.sourceKey)).toContain("dl-sthusd");
+    const anchored = await resolveTrackedYieldSources({ ...input, dlPools: [sthPool], safetyScores: score60 });
+    expect(anchored.resolved.filter((r) => r.id === "thusd-theo").map((r) => r.yield?.sourceKey)).toEqual(["onchain:thusd-theo"]);
+  });
+
+  it("values net asUSDF backing once and prices standalone BRL assets in USD", async () => {
+    const child = "asusdf-astherus", parent = "usdf-astherus", brl = "tbrl-tenbin";
+    const configs = ON_CHAIN_RATE_CONFIGS.filter((c) => [child, brl].includes(c.stablecoinId));
+    const unit = 10n ** 18n;
+    const word = (value: bigint, i = 0) => ({ id: i + 1, jsonrpc: "2.0", result: "0x" + value.toString(16).padStart(64, "0") });
+    const quote = { price: 0.9, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+      priceObservedAtMode: "upstream" as const, priceUpdatedAt: null };
+    const net = [0x5a110fc00474038f6c02e89c707d638602ea44b5n, 0x917af46b3c3c6e1bb7286b9f59637fb7c65851fbn, 0n, 1_200_000n * unit, 200_000n * unit];
+    try {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+        const body = JSON.parse(String(init?.body));
+        return Response.json(Array.isArray(body) ? net.map(word) : word(body.params[0].data === "0x01e1d114" ? 10n * unit : unit));
+      });
+      for (const paused of [0n, 1n]) {
+        net[2] = paused;
+        vi.spyOn(ON_CHAIN_RATE_CONFIGS, Symbol.iterator).mockReturnValueOnce(configs.values());
+        const { rates } = await fetchOnChainRates(undefined, makeChainRpcs(["bsc", "ethereum"]), null, {
+          prices: new Map([[parent, quote], [brl, { ...quote, price: 0.2 }]]),
+        });
+        const sourceTvlUsd = rates.get(child)?.sourceTvlUsd;
+        expect(sourceTvlUsd).toBe(paused ? null : 900_000);
+        if (!paused) {
+          const rows = [{ id: child, symbol: "asUSDF", yield: resolvedYield({
+            dataSource: "onchain", sourceKey: `onchain:${child}`, sourceTvlUsd,
+          }) }];
+          expect(appendLinkedVariantParentYieldSources(rows)).toBe(1);
+          expect(appendLinkedVariantParentYieldSources(rows)).toBe(0);
+          expect(rows[1]).toMatchObject({ id: parent, yield: { sourceTvlUsd, yieldType: "lending-opportunity" } });
+        }
+        expect(rates.get(brl)?.sourceTvlUsd).toBe(2);
+      }
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it.each([1, 1.001])("does not annualize distributed rewards, rebases, or EUR NAV at price %s", async (price) => {
     vi.useFakeTimers().setSystemTime(now * 1000);
     const result = await resolve(undefined, price);
@@ -63,9 +137,10 @@ describe("derived source admission", () => {
       expect(result.resolved.some((entry) => entry.id === id && entry.yield?.dataSource === "price-derived")).toBe(false);
       expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === id)).toBeUndefined();
     }
-    for (const id of ["aa-falconx-mev-capital", "stusd-stoneyield"]) {
-      expect(result.resolved.find((entry) => entry.id === id && entry.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
-    }
+    expect(result.resolved.find((entry) => entry.id === "aa-falconx-mev-capital" && entry.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
+    // stusd-stoneyield is quarantined, so it leaves active yield resolution and the adapter manifest.
+    expect(result.resolved.some((entry) => entry.id === "stusd-stoneyield")).toBe(false);
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "stusd-stoneyield")).toBeUndefined();
     expect(isPriceDerivedYieldEligible("usda-avalon")).toBe(false);
     expect(isPriceDerivedYieldEligible("aa-falconx-mev-capital", INTENTIONAL_GAP_REASONS["stkgho-umbrella-aave"])).toBe(false);
   });
@@ -137,9 +212,13 @@ describe("derived source admission", () => {
     expect(rateDerived.map((entry) => entry.id)).toEqual([]);
   });
 
-  it("requires the configured TRY product rate for wiTRY even when USD is healthy", async () => {
+  it("projects the native wiTRY pool to iTRY without a TRY proxy", async () => {
     vi.useFakeTimers().setSystemTime(now * 1000);
-    const result = await resolve();
+    const pool = "da8c4ac9-733d-4a98-85a5-83b76b7e84d1";
+    const result = await resolve(undefined, 1, 1, [makeDlYieldPool({ pool, symbol: "WITRY", project: "brix" })]);
+    appendLinkedVariantParentYieldSources(result.resolved);
+    expect(result.resolved.find((row) => row.id === "itry-brix")?.yield)
+      .toMatchObject({ sourceKey: `linked-variant:witry-brix:${pool}`, yieldType: "lending-opportunity" });
     const productIds = result.resolved.filter((entry) => entry.yield?.dataSource === "rate-derived").map((entry) => entry.id);
     expect(productIds).toContain("ustbl-spiko");
     expect(productIds).not.toContain("witry-brix");

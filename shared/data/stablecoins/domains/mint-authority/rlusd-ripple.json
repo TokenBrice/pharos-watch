@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "All six catalogued native RLUSD holder surfaces retain technically unbounded issuer mint authority. Ethereum minter is uniform 2-of-31 (re-pinned 2026-12-07 at block 26577179), Base minter remains uniform 2-of-32, and Optimism, Ink and Unichain minters remain uniform 2-of-30. Each EVM role-admin/upgrader has the exact eleven-address weighted roster with quorum 7 (minimum three cryptographic signatures); deployed MultiSign signing logic was matched to verified executable source at each pinned controller. XRPL ledger 107364064 records quorum 25 with eight weight-24 and eighteen weight-1 signers (minimum two), disabled master and absent RegularKey. Weighted facts establish neither independent people nor per-key custody. Fifteen EVM native MultiSign controls and five NTT issuer administrations now carry complete conservative maximal-reach certificates from independently re-verified arbitrary-call source/runtime and signer pins. Every control capability is retained with adverse global unbounded semantics and zero delay; no exact downstream target census, deployment-local exclusion or liability partition is claimed. XRPL execution stays partial because the exact rippled 3.4.1 deployed-build/source identity remains unproved; NTT Guardian validation scopes stay partial. Five EVM burning-mode NTT/13-of-19 Guardian domains remain separately recorded under Bridge Risk. The issuer also names XRPL EVM Sidechain, which remains outside the supported catalog chain registry and prevents an exhaustive all-chain claim. The singular upgradeability object stays Ethereum-scoped; other deployment upgrade authorities remain separate controls.",
+    "summary": "All six catalogued native RLUSD holder surfaces retain technically unbounded issuer mint authority. Ethereum minter is uniform 2-of-31 (re-pinned 2026-12-07 at block 26577179), Base minter remains uniform 2-of-32, and Optimism, Ink and Unichain minters remain uniform 2-of-30. Each EVM role-admin/upgrader has the exact eleven-address weighted roster with quorum 7 (minimum three cryptographic signatures); deployed MultiSign signing logic was matched to verified executable source at each pinned controller. XRPL ledger 109094898 records quorum 25 with eight weight-24 and eighteen weight-1 signers (minimum two), disabled master and absent RegularKey. Weighted facts establish neither independent people nor per-key custody. Fifteen EVM native MultiSign controls and five NTT issuer administrations now carry complete conservative maximal-reach certificates from independently re-verified arbitrary-call source/runtime and signer pins. Every control capability is retained with adverse global unbounded semantics and zero delay; no exact downstream target census, deployment-local exclusion or liability partition is claimed. XRPL execution stays partial because the exact rippled 3.4.1 deployed-build/source identity remains unproved; NTT Guardian validation scopes stay partial. Five EVM burning-mode NTT/13-of-19 Guardian domains remain separately recorded under Bridge Risk. The issuer also names XRPL EVM Sidechain, which remains outside the supported catalog chain registry and prevents an exhaustive all-chain claim. The singular upgradeability object stays Ethereum-scoped; other deployment upgrade authorities remain separate controls.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -200,10 +200,10 @@
         },
         "executionScope": {
           "controllerDeployment": "xrpl:rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
           "expiresAt": "2027-04-01",
-          "reviewer": "W0 R-MINT-2 renewal 2026-10-29 (pinned chain reads; fresh observation)",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "partial",
           "sources": [
             {
@@ -225,19 +225,27 @@
             {
               "label": "Pinned XRPL account_info/SignerList at validated ledger 107985446",
               "url": "https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/account-methods/account_info"
+            },
+            {
+              "label": "Validated account_info with signer_lists at XRPL ledger 109094898, closed 2026-12-19T12:50:40Z",
+              "url": "https://s1.ripple.com:51234/"
+            },
+            {
+              "label": "Successful SignerListSet at ledger 108763014",
+              "url": "https://livenet.xrpl.org/transactions/A67B773192E3CB16F1656A9F7B8663161E8714FDFECBA20498005D0CD4E017D0"
             }
           ],
           "pin": {
-            "position": "107985446",
-            "hash": "5943AAB65D05DEB7AE75F3C75A8CB64C6FBBD25FB26C37460F03DC829F450D7B",
+            "position": "109094898",
+            "hash": "27959B59540942BE91FEA036EC261840461AC6B65E9AA1E5B01679CB4FFCB5D7",
             "runtimeIdentity": "XRPL AccountRoot and SignerListID 0",
-            "signerIdentity": "sha256:c9de4f57b8b1c2229cad62d87d7c7eefad0846681fe83346e4c1a299371def6e"
+            "signerIdentity": "sha256:57670906ebe50d376d28145f15f1d3762cf336e2bb98889c4c30417dd7c625e9"
           },
           "observedState": {
-            "position": "107985446",
-            "hash": "5943AAB65D05DEB7AE75F3C75A8CB64C6FBBD25FB26C37460F03DC829F450D7B",
+            "position": "109094898",
+            "hash": "27959B59540942BE91FEA036EC261840461AC6B65E9AA1E5B01679CB4FFCB5D7",
             "runtimeIdentity": "XRPL AccountRoot and SignerListID 0",
-            "signerIdentity": "sha256:c9de4f57b8b1c2229cad62d87d7c7eefad0846681fe83346e4c1a299371def6e"
+            "signerIdentity": "sha256:57670906ebe50d376d28145f15f1d3762cf336e2bb98889c4c30417dd7c625e9"
           },
           "inventory": "partial",
           "closure": {
@@ -373,11 +381,15 @@
               "weight": 24
             },
             {
-              "account": "rhogmBAzXLHhYvqn6iwZZdukbMwj1m6k36",
+              "account": "rsTEQkgcQLSHKsAwavmnddew5rNa57vEmZ",
               "weight": 1
             },
             {
-              "account": "rnw4p9U352SWuMquc9MxgoRD319THHQaWY",
+              "account": "rsgXZ5esU3brxMMB7GDkoayokGJyrm3N9F",
+              "weight": 1
+            },
+            {
+              "account": "rhc2HtPoXMCDA2mabQqsCssAVvdhXihKMb",
               "weight": 1
             },
             {
@@ -385,15 +397,15 @@
               "weight": 24
             },
             {
-              "account": "raVEUzHFjwAy4HHH4ig6JmHB65SHL5nRe2",
+              "account": "rnTC7aXF225NAyVZ629CH4cA5ZD7LwqmLe",
               "weight": 1
             },
             {
-              "account": "rfwUW9ff6zxcUdeDgY25aYWVHgYqhwCpTP",
+              "account": "rfSeKSs6sYy959t9YRYdsW53Fr4tVKd7Ae",
               "weight": 1
             },
             {
-              "account": "rfExtNyAg5gsmKakzZPQaowS8kPWmX4f1Z",
+              "account": "rfuVFQrwmtUMAjqNsj5H2uvhSJMtWiuhv9",
               "weight": 1
             },
             {
@@ -401,7 +413,7 @@
               "weight": 24
             },
             {
-              "account": "r3WdRnCjsnNpHct8Tims5cimLMKVD34fcb",
+              "account": "r9bCswPS8ggvJaqgyUFsJHNBxyBYvL7NRS",
               "weight": 1
             },
             {
@@ -409,35 +421,19 @@
               "weight": 24
             },
             {
-              "account": "rwJ7arqSfCLPqFyv63hk1xDfYyfNQ8S5FA",
+              "account": "rBv3QKsjDqgDgz3HKHgrHDZ29AhomjeZHj",
               "weight": 1
             },
             {
-              "account": "rwFESSqngExPayH5HN9DQ6QKjgsfUujkHv",
+              "account": "rGLiXexxMDKU6585KoAQ6EzmEY7BwEi34N",
               "weight": 1
             },
             {
-              "account": "rBpzqzJrNxthrBfLcGfJrkkCNq1tz6XKup",
+              "account": "rH69YRi9UUjkv64EDwgqrwzVSTGEGvXsW4",
               "weight": 1
             },
             {
-              "account": "rUyCpgTR9HLrTQ4ss2aVspF3rV5vSfSytt",
-              "weight": 1
-            },
-            {
-              "account": "rNRkUBZGPKZxF23BcVUhw99UB9445QZFau",
-              "weight": 1
-            },
-            {
-              "account": "rGHNvJHHHQAqTxCGJi829E6teKRZrVMx7N",
-              "weight": 1
-            },
-            {
-              "account": "rH3GmSoCFgTMk4pMgLmjdA14ti5iY37D22",
-              "weight": 24
-            },
-            {
-              "account": "rJpKdQU6D6ZHuNXgQaEwcBDbdTaTpHEwAc",
+              "account": "rH5DrxMQKq7XaMXrC5GKxdutLgrkcvpHu1",
               "weight": 1
             },
             {
@@ -445,15 +441,27 @@
               "weight": 24
             },
             {
-              "account": "rKWvpdUUGgoRiFf7b7rQKyngjpXSqsh6RG",
+              "account": "rJcNofmRpYzXk49yQzzHTGw2LFg9kFDQCp",
               "weight": 1
             },
             {
-              "account": "rMMqCGdLevMMX1rr31AV2zcCn878SzG2k3",
+              "account": "rJdAdHRQuzEzFAveb6zfzzxXoaGihrgvxR",
               "weight": 1
             },
             {
-              "account": "r48mivRxDNerUcjqs3sdLixL2fEzgrGgxB",
+              "account": "rMXqM156xysYnqMH7W9FKjXru8eDJfSpXq",
+              "weight": 24
+            },
+            {
+              "account": "rMz8ZtGpjPviWq57CnUKWUCAr1RYnjjmzW",
+              "weight": 1
+            },
+            {
+              "account": "r4gNVhmqone4E6Dqicnn2r61C6hLGfCuuH",
+              "weight": 1
+            },
+            {
+              "account": "rPQ79siE46NZGEnBWNdLT9guZ7587vVSFp",
               "weight": 1
             },
             {
@@ -461,11 +469,11 @@
               "weight": 24
             },
             {
-              "account": "rQNbmpvaaFjPULxWZTNz5hLaPDmJvhtCJS",
+              "account": "rPue7QuywyiyyWXXj33CwqeSxtmHN1nfVP",
               "weight": 1
             },
             {
-              "account": "rQLhRtSztTCptVjEyAb4ZSckQDkbhBHJ8v",
+              "account": "rQwwpUt4WEFGUkc7bUsEZiN7pzDWkEfgn7",
               "weight": 1
             }
           ],
@@ -475,32 +483,40 @@
             "state": "absent"
           },
           "pin": {
-            "position": "107985446",
-            "hash": "5943AAB65D05DEB7AE75F3C75A8CB64C6FBBD25FB26C37460F03DC829F450D7B",
+            "position": "109094898",
+            "hash": "27959B59540942BE91FEA036EC261840461AC6B65E9AA1E5B01679CB4FFCB5D7",
             "runtimeIdentity": "XRPL AccountRoot and SignerListID 0",
-            "signerIdentity": "sha256:c9de4f57b8b1c2229cad62d87d7c7eefad0846681fe83346e4c1a299371def6e"
+            "signerIdentity": "sha256:57670906ebe50d376d28145f15f1d3762cf336e2bb98889c4c30417dd7c625e9"
           },
           "status": "verified",
-          "reviewedAt": "2026-10-29",
+          "reviewedAt": "2026-12-19",
           "expiresAt": "2027-04-01",
-          "reviewer": "W0 R-MINT-2 renewal 2026-10-29 (pinned chain reads; fresh observation)",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "sources": [
             {
               "label": "XRPL: RLUSD issuer account rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
               "url": "https://xrpscan.com/account/rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
+            },
+            {
+              "label": "Validated account_info with signer_lists at XRPL ledger 109094898, closed 2026-12-19T12:50:40Z",
+              "url": "https://s1.ripple.com:51234/"
+            },
+            {
+              "label": "Successful SignerListSet at ledger 108763014",
+              "url": "https://livenet.xrpl.org/transactions/A67B773192E3CB16F1656A9F7B8663161E8714FDFECBA20498005D0CD4E017D0"
             }
           ]
         },
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-29",
-        "observedBlock": 107985446,
+        "observedAt": "2026-12-19",
+        "observedBlock": 109094898,
         "sources": [
           {
             "label": "XRPL: RLUSD issuer account rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
             "url": "https://xrpscan.com/account/rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
           }
         ],
-        "evidence": "Fresh pinned XRPL account_info at validated ledger 107985446 (hash 5943AAB65D05DEB7AE75F3C75A8CB64C6FBBD25FB26C37460F03DC829F450D7B, close 2026-10-29T18:42:20Z) via keyless https://s1.ripple.com:51234/: Flags 0x819a0000 (AllowTrustLineClawback, DepositAuth, DefaultRipple, DisableMaster, DisallowXRP, RequireDestTag; NoFreeze and GlobalFreeze unset), no RegularKey, SignerListID 0 SignerQuorum 25 with 26 entries (eight weight 24, eighteen weight 1), OwnerCount 19, Domain set. Roster and authority unchanged from the prior pin; the current XRPL execution inventory remains partial (no complete Delegate/amendment or issued-currency liability census). Pinned XRPL account_info at validated ledger 107354222, hash B8DE3B19D5292634507586AC6D1FE22BF589213B84EBD629733F27062D164411: Flags 0x819a0000 includes DisableMaster; no RegularKey is present. SignerListID 0 has SignerQuorum 25 and 26 entries: eight signers have weight 24 and eighteen have weight 1. NoFreeze and GlobalFreeze are unset. The former master-key-active/no-signer-list description was incorrect. Mapping this weighted quorum into the person-count multisig schema remains a separate review question. D15 current observation at validated XRPL ledger 107358397 confirms the weighted roster and authority unchanged. One maximum-weight signer supplies 24, below quorum 25; two can meet quorum as 24+1 or 24+24. Master key remains disabled and no RegularKey is present. The new threshold is the minimum cryptographic signature count, not independent people. Complete current address/weight roster is retained in review.evidence."
+        "evidence": "Fresh pinned XRPL account_info at validated ledger 107985446 (hash 5943AAB65D05DEB7AE75F3C75A8CB64C6FBBD25FB26C37460F03DC829F450D7B, close 2026-10-29T18:42:20Z) via keyless https://s1.ripple.com:51234/: Flags 0x819a0000 (AllowTrustLineClawback, DepositAuth, DefaultRipple, DisableMaster, DisallowXRP, RequireDestTag; NoFreeze and GlobalFreeze unset), no RegularKey, SignerListID 0 SignerQuorum 25 with 26 entries (eight weight 24, eighteen weight 1), OwnerCount 19, Domain set. Roster and authority unchanged from the prior pin; the current XRPL execution inventory remains partial (no complete Delegate/amendment or issued-currency liability census). Pinned XRPL account_info at validated ledger 107354222, hash B8DE3B19D5292634507586AC6D1FE22BF589213B84EBD629733F27062D164411: Flags 0x819a0000 includes DisableMaster; no RegularKey is present. SignerListID 0 has SignerQuorum 25 and 26 entries: eight signers have weight 24 and eighteen have weight 1. NoFreeze and GlobalFreeze are unset. The former master-key-active/no-signer-list description was incorrect. Mapping this weighted quorum into the person-count multisig schema remains a separate review question. D15 current observation at validated XRPL ledger 107358397 confirms the weighted roster and authority unchanged. One maximum-weight signer supplies 24, below quorum 25; two can meet quorum as 24+1 or 24+24. Master key remains disabled and no RegularKey is present. The new threshold is the minimum cryptographic signature count, not independent people. Complete current address/weight roster is retained in review.evidence. On December 19, 2026, validated XRPL ledger 109094898 showed the master key disabled and no RegularKey. SignerListSet at ledger 108763014 changed the roster. Eight keys carry weight 24 and eighteen carry weight 1. Two signatures still suffice for quorum 25. The updated weightedQuorum lists all current signers. The execution review remains partial. The new identity hashes JSON.stringify({issuer,quorum,signers,masterKey,regularKey}) with {account,weight} pairs sorted by account.localeCompare."
       },
       {
         "chain": "ethereum",
@@ -3543,7 +3559,7 @@
           "url": "https://base.blockscout.com/address/0xc2cefa895842ebc468c154ba8da1ab83c3e053b7?tab=contract"
         }
       ],
-      "evidence": "Ethereum block 26095802 confirms the unchanged implementation and role assignments, a 2-of-32 equal-weight minter (re-pinned 2026-12-07 at finalized Ethereum block 26577179 as uniform 2-of-31 after signer rotation, nonce 835, unchanged runtime bytecode and token implementation), and separate role-admin/upgrader MultiSign contracts with weighted quorum 7 over 11 signers weighted 2 or 3. XRPL validated ledger 107354222 confirms a disabled master key, no regular key, and weighted signer quorum 25 over 26 entries. Controls are scoped only to their actual native deployment. Weighted-to-person-count mapping is proposed separately rather than overstating a protective threshold. D15 supersedes the held weighted-to-headcount mapping with the independently reproduced minimum signature counts, without granting organizational independence. Current EVM block 26097127 role-admin/upgrader identical address:weight roster: 0x07808a134bd2bc8714993a6a4314449ea289df37:3; 0x0ed0c62aebe31fde32531ee8f8660900a184aad9:3; 0x1e88672935a5aec6222d4cdcf1a1e210eda7361a:2; 0x2abbee8057bbb0c3a3aa02e7b6a976359c120e26:2; 0x42d887d2198c171308e465fd77293f1507b5e4bd:3; 0x46eb68d9ea5f69cd56b062898ae0b393fc4ccaf6:2; 0x7bb2161de41fa3232b58c724196e34b2c4ea8a3b:2; 0xa50b04d5ca1f13b40a2f240190917aea87f5c700:2; 0xd8e1af528960ed42c29bd9d3aa01b241235d2078:2; 0xdb1a4212d48ced9b35533455ee49f99fcfb89ec2:3; 0xea23cc32e2eb009a0623c5faf8070bb32445fdc9:2. Quorum weight 7 requires minimum three signatures. Current validated XRPL ledger 107358397 (hash 86447D40875CA527FBB3F68150EE3CB5CBA13729DC2D4C06CE4B0E9AD0A049D0) account:weight roster: r4atrYAjm91GTB4qsDARjQQJPTi5svSEm:24; rkRFoAFGRGBsarkzhiA8kGzvyVHnZR1Co:24; rhogmBAzXLHhYvqn6iwZZdukbMwj1m6k36:1; rnw4p9U352SWuMquc9MxgoRD319THHQaWY:1; rnGL7M29kbXv4h2Lbnx87uxrTbD762gXug:24; raVEUzHFjwAy4HHH4ig6JmHB65SHL5nRe2:1; rfwUW9ff6zxcUdeDgY25aYWVHgYqhwCpTP:1; rfExtNyAg5gsmKakzZPQaowS8kPWmX4f1Z:1; r3DucgFuQDSRyJ66hUpFx6W9s6wQnCdiUf:24; r3WdRnCjsnNpHct8Tims5cimLMKVD34fcb:1; r9mGCUy43pxfstc24yd4Mq8hS6eHQS9631:24; rwJ7arqSfCLPqFyv63hk1xDfYyfNQ8S5FA:1; rwFESSqngExPayH5HN9DQ6QKjgsfUujkHv:1; rBpzqzJrNxthrBfLcGfJrkkCNq1tz6XKup:1; rUyCpgTR9HLrTQ4ss2aVspF3rV5vSfSytt:1; rNRkUBZGPKZxF23BcVUhw99UB9445QZFau:1; rGHNvJHHHQAqTxCGJi829E6teKRZrVMx7N:1; rH3GmSoCFgTMk4pMgLmjdA14ti5iY37D22:24; rJpKdQU6D6ZHuNXgQaEwcBDbdTaTpHEwAc:1; rJ2YSzpuNnT9QgBzesPt5KwYbyCNRwd9Zd:24; rKWvpdUUGgoRiFf7b7rQKyngjpXSqsh6RG:1; rMMqCGdLevMMX1rr31AV2zcCn878SzG2k3:1; r48mivRxDNerUcjqs3sdLixL2fEzgrGgxB:1; rPi8fRYg8HyXGBiMsagsQLZoBo91TdAqQE:24; rQNbmpvaaFjPULxWZTNz5hLaPDmJvhtCJS:1; rQLhRtSztTCptVjEyAb4ZSckQDkbhBHJ8v:1. Quorum weight 25 requires minimum two signatures. No independence follows from distinct addresses; confidence remains manual-review. R2 current pinned blocks ethereum=26098750, base=52041924, optimism=157637209, ink=57374785, unichain=60124837 establish all four newly catalogued EVM native minters and separate role-admin/upgrader paths; complete weighted rosters are in the new controls. Full deployment-to-pin explorer role history was cross-checked at every reported event block with 500-block RPC windows. Issuer-selected NTT manager is an additional live token MINTER_ROLE/BURNER_ROLE holder on all five EVM deployments, reviewed exclusively under Bridge Risk. Technical unrestricted native mint authority and lack of independently identified human controllers are retained, not cleared.",
+      "evidence": "Ethereum block 26095802 confirms the unchanged implementation and role assignments, a 2-of-32 equal-weight minter (re-pinned 2026-12-07 at finalized Ethereum block 26577179 as uniform 2-of-31 after signer rotation, nonce 835, unchanged runtime bytecode and token implementation), and separate role-admin/upgrader MultiSign contracts with weighted quorum 7 over 11 signers weighted 2 or 3. XRPL validated ledger 107354222 confirms a disabled master key, no regular key, and weighted signer quorum 25 over 26 entries. Controls are scoped only to their actual native deployment. Weighted-to-person-count mapping is proposed separately rather than overstating a protective threshold. D15 supersedes the held weighted-to-headcount mapping with the independently reproduced minimum signature counts, without granting organizational independence. Current EVM block 26097127 role-admin/upgrader identical address:weight roster: 0x07808a134bd2bc8714993a6a4314449ea289df37:3; 0x0ed0c62aebe31fde32531ee8f8660900a184aad9:3; 0x1e88672935a5aec6222d4cdcf1a1e210eda7361a:2; 0x2abbee8057bbb0c3a3aa02e7b6a976359c120e26:2; 0x42d887d2198c171308e465fd77293f1507b5e4bd:3; 0x46eb68d9ea5f69cd56b062898ae0b393fc4ccaf6:2; 0x7bb2161de41fa3232b58c724196e34b2c4ea8a3b:2; 0xa50b04d5ca1f13b40a2f240190917aea87f5c700:2; 0xd8e1af528960ed42c29bd9d3aa01b241235d2078:2; 0xdb1a4212d48ced9b35533455ee49f99fcfb89ec2:3; 0xea23cc32e2eb009a0623c5faf8070bb32445fdc9:2. Quorum weight 7 requires minimum three signatures. Historical validated XRPL ledger 107358397 (hash 86447D40875CA527FBB3F68150EE3CB5CBA13729DC2D4C06CE4B0E9AD0A049D0) account:weight roster: r4atrYAjm91GTB4qsDARjQQJPTi5svSEm:24; rkRFoAFGRGBsarkzhiA8kGzvyVHnZR1Co:24; rhogmBAzXLHhYvqn6iwZZdukbMwj1m6k36:1; rnw4p9U352SWuMquc9MxgoRD319THHQaWY:1; rnGL7M29kbXv4h2Lbnx87uxrTbD762gXug:24; raVEUzHFjwAy4HHH4ig6JmHB65SHL5nRe2:1; rfwUW9ff6zxcUdeDgY25aYWVHgYqhwCpTP:1; rfExtNyAg5gsmKakzZPQaowS8kPWmX4f1Z:1; r3DucgFuQDSRyJ66hUpFx6W9s6wQnCdiUf:24; r3WdRnCjsnNpHct8Tims5cimLMKVD34fcb:1; r9mGCUy43pxfstc24yd4Mq8hS6eHQS9631:24; rwJ7arqSfCLPqFyv63hk1xDfYyfNQ8S5FA:1; rwFESSqngExPayH5HN9DQ6QKjgsfUujkHv:1; rBpzqzJrNxthrBfLcGfJrkkCNq1tz6XKup:1; rUyCpgTR9HLrTQ4ss2aVspF3rV5vSfSytt:1; rNRkUBZGPKZxF23BcVUhw99UB9445QZFau:1; rGHNvJHHHQAqTxCGJi829E6teKRZrVMx7N:1; rH3GmSoCFgTMk4pMgLmjdA14ti5iY37D22:24; rJpKdQU6D6ZHuNXgQaEwcBDbdTaTpHEwAc:1; rJ2YSzpuNnT9QgBzesPt5KwYbyCNRwd9Zd:24; rKWvpdUUGgoRiFf7b7rQKyngjpXSqsh6RG:1; rMMqCGdLevMMX1rr31AV2zcCn878SzG2k3:1; r48mivRxDNerUcjqs3sdLixL2fEzgrGgxB:1; rPi8fRYg8HyXGBiMsagsQLZoBo91TdAqQE:24; rQNbmpvaaFjPULxWZTNz5hLaPDmJvhtCJS:1; rQLhRtSztTCptVjEyAb4ZSckQDkbhBHJ8v:1. Quorum weight 25 requires minimum two signatures. No independence follows from distinct addresses; confidence remains manual-review. R2 current pinned blocks ethereum=26098750, base=52041924, optimism=157637209, ink=57374785, unichain=60124837 establish all four newly catalogued EVM native minters and separate role-admin/upgrader paths; complete weighted rosters are in the new controls. Full deployment-to-pin explorer role history was cross-checked at every reported event block with 500-block RPC windows. Issuer-selected NTT manager is an additional live token MINTER_ROLE/BURNER_ROLE holder on all five EVM deployments, reviewed exclusively under Bridge Risk. Technical unrestricted native mint authority and lack of independently identified human controllers are retained, not cleared.",
       "reviewer": "Sol owner rulings 2026-10-01 (RuleC01)",
       "reviewedAt": "2026-10-01",
       "scopedQuestions": [
@@ -3551,8 +3567,22 @@
           "controlRef": "xrpl:rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
           "question": "The complete weighted roster establishes a minimum cryptographic signer count, but independent human or organizational controllers are not established. Obtain a key-controller attestation before treating these addresses as independent people.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol owner rulings 2026-10-01 (RuleC01)"
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
+          "sources": [
+            {
+              "label": "Validated account_info with signer_lists at XRPL ledger 109094898, closed 2026-12-19T12:50:40Z",
+              "url": "https://s1.ripple.com:51234/"
+            },
+            {
+              "label": "Successful SignerListSet at ledger 108763014",
+              "url": "https://livenet.xrpl.org/transactions/A67B773192E3CB16F1656A9F7B8663161E8714FDFECBA20498005D0CD4E017D0"
+            },
+            {
+              "label": "Ripple November 30 whitepaper, pp. 7 and 9. Hardware wallet storage options and the issuer address do not establish a separate operator per signer.",
+              "url": "https://ripple.com/reports/rlusd-whitepaper.pdf"
+            }
+          ]
         },
         {
           "controlRef": "ethereum:0x66fc2d9e4897cf3886a340a4cabc23cca2ac6a0e",

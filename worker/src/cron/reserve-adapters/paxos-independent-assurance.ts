@@ -7,7 +7,7 @@ import { readHtmlAttribute } from "./helpers";
 import { PAXOS_REVIEWED_REPORT_ARCHIVE } from "./paxos-reviewed-report-archive";
 import { fetchBinaryResponseWithRetry, fetchTextResponseWithRetry } from "./request";
 import type { AdapterContext } from "./types";
-import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
+import type { AssuranceProfileBase, IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 
 type PaxosProduct = LiveReserveAdapterParamsByKey["paxos-independent-assurance"]["product"];
 
@@ -57,15 +57,10 @@ export interface PaxosProductBinding {
   reviewedReportAssetIds: readonly string[];
 }
 
-function paxosReportDate(product: PaxosProduct, href: string): string | null {
-  const manifest = getIndependentAssuranceManifest(product);
-  return href === manifest.reportUrl ? manifest.reportDate : null;
-}
-
 const PAXOS_FRAMER_SITE_ORIGIN = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
 
 // Only reviewed products are registered; absent products fail closed.
-const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBinding; profile: IndependentAssuranceProfile }>> = {
+const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBinding; profile: AssuranceProfileBase }>> = {
   PAXG: {
     // Reviewed 2026-12-01: official route and October 30 KPMG report selection
     // (script_main.Cc-iKyX0 -> kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk.B9KE-a2r.mjs; MYK9AZ20FCoqgvSxOMgztIRvaM.pdf).
@@ -91,8 +86,6 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
           liquidityHorizon: "unknown",
         },
       },
-      isReportCandidate: (href) => href === getIndependentAssuranceManifest("PAXG").reportUrl,
-      reportDateFromCandidate: (href) => paxosReportDate("PAXG", href),
     },
   },
   PYUSD: {
@@ -113,8 +106,6 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
         "reverse-repo": { name: "Overnight U.S. Treasury reverse repurchase agreements", risk: "very-low", assetClass: "repo", issuerOrObligor: "Undisclosed United States banks; U.S. Treasury collateral", riskFactors: ["counterparty", "custody", "liquidity"], liquidityHorizon: "one-day" },
         "treasury-bills": { name: "U.S. Treasury bills (remaining maturity at most three months)", risk: "very-low", assetClass: "treasury-bill", issuerOrObligor: "United States Treasury", riskFactors: ["duration", "market", "custody"], liquidityHorizon: "over-seven-days" },
       },
-      isReportCandidate: (href) => href === getIndependentAssuranceManifest("PYUSD").reportUrl,
-      reportDateFromCandidate: (href) => paxosReportDate("PYUSD", href),
     },
   },
   USDG: {
@@ -134,8 +125,6 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
         "government-mmf": { name: "Government money market funds (PDS and PIE)", risk: "very-low", assetClass: "money-market-fund", issuerOrObligor: "Government money market funds holding U.S. government obligations and reverse repos", riskFactors: ["counterparty", "custody", "liquidity"], liquidityHorizon: "one-day" },
         "treasury-bills": { name: "U.S. Treasury bills (remaining maturity at most three months)", risk: "very-low", assetClass: "treasury-bill", issuerOrObligor: "United States Treasury", riskFactors: ["duration", "market", "custody"], liquidityHorizon: "over-seven-days" },
       },
-      isReportCandidate: (href) => href === getIndependentAssuranceManifest("USDG").reportUrl,
-      reportDateFromCandidate: (href) => paxosReportDate("USDG", href),
     },
   },
   USDP: {
@@ -155,8 +144,6 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
         cash: { name: "USD bank deposits held for token holders", risk: "very-low", assetClass: "bank-deposit", issuerOrObligor: "Undisclosed United States commercial banks", riskFactors: ["counterparty", "custody", "liquidity", "concentration"], liquidityHorizon: "immediate" },
         "reverse-repo": { name: "Overnight U.S. Treasury reverse repurchase agreements", risk: "very-low", assetClass: "repo", issuerOrObligor: "Undisclosed United States banks; U.S. Treasury collateral", riskFactors: ["counterparty", "custody", "liquidity"], liquidityHorizon: "one-day" },
       },
-      isReportCandidate: (href) => href === getIndependentAssuranceManifest("USDP").reportUrl,
-      reportDateFromCandidate: (href) => paxosReportDate("USDP", href),
     },
   },
 };
@@ -626,7 +613,8 @@ export async function fetchPaxosIndependentAssuranceReserves(
   }
   const profile: IndependentAssuranceProfile = {
     ...entry.profile,
-    verifyIndexJson: async (html, reviewed, requestSignal, context) =>
+    discovery: "custom",
+    verifyIndex: async (html, reviewed, requestSignal, context) =>
       (await verifyPaxosDiscovery(html, entry.binding, reviewed.reportUrl, requestSignal, context)).newerUnreviewedReport,
   };
   return fetchIndependentAssuranceReserves(coin, config, signal, profile, {

@@ -124,30 +124,31 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedAt: Date.parse("2026-11-04T09:03:51Z") / 1000,
     evidenceUrl: "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
   },
-  // 2026-12-16 17:07 UTC: Tempo is still absent from DefiLlama detail 173 (8 chains).
-  // Finalized Tempo block 54157845 (hash 0x27e2d3...493e) reads 17,239,513.67 BUIDL shares
-  // (6 decimals), matching the native aggregate's Tempo row in the 16:45:23 UTC publication.
+  // 2026-12-19 13:03 UTC: DefiLlama detail 173 omits Tempo (8 chains). At finalized Tempo block
+  // 54,613,768 (13:00:40 UTC, 0xfbeddf85fd18ab2b29455cb50a534104eb124ad7dd53b4a3ec492b39dd097bd6),
+  // totalSupply() reads 17,243,274.93 BUIDL shares (6 decimals), matching the native publication.
   // Retain provider omission, never par-NAV valuation.
   {
     assetId: "buidl-blackrock", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-12-16T17:10:00Z") / 1000,
-    excludeOmittedUntil: Date.parse("2026-12-30T17:10:00Z") / 1000,
+    reviewedAt: Date.parse("2026-12-19T13:03:00Z") / 1000,
+    excludeOmittedUntil: Date.parse("2027-01-02T13:03:00Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24",
   },
-  // 2026-12-16 17:07 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
-  // Finalized Tempo block 54157845 (hash 0x27e2d3...493e): totalSupply() is 1,000,000 fxUSD (6 decimals).
+  // 2026-12-19 13:03 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
+  // At the same finalized Tempo block 54,613,768, totalSupply() is 1,000,000 fxUSD (6 decimals).
   // Tempo OFT adapter 0xd87bbc92431f2908fbba780ce902f309a171335c returns token() 0x20c0...b72c,
   // peers(30101) 0x06013f99661b59e5a5bfd62afeed6fe7c10bdde9, endpoint().eid() 30410, and holds 999,996 fxUSD.
-  // Finalized Ethereum block 26644181 (hash 0x3530cf...ec3d): Ethereum OFT adapter 0x06013F99...dDE9
+  // At finalized Ethereum block 26,664,492 (12:45:11 UTC, 0xc233b5eafadd5b98fcad1eae9314ccd4390ce34126fcf0e5e4d12d7d9ce136b8),
+  // the Ethereum OFT adapter 0x06013F99...dDE9 (endpoint EID 30101)
   // returns token() 0x085780639cc2cacd35e474e71f4d000e2405d8f6, reciprocal peers(30410) 0xd87b...335c,
   // and locks 8 fxUSD. Only 4 fxUSD are outside the Tempo adapter and Ethereum's 8 remain unreconciled.
   // Retain the omitted-chain exclusion. Renewal requires token(), reciprocal peers, totalSupply() and both adapter balance reads.
   {
     assetId: "fxusd-f-x-protocol", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-12-16T17:10:00Z") / 1000,
-    excludeOmittedUntil: Date.parse("2026-12-30T17:10:00Z") / 1000,
+    reviewedAt: Date.parse("2026-12-19T13:03:00Z") / 1000,
+    excludeOmittedUntil: Date.parse("2027-01-02T13:03:00Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0x20c000000000000000000000850e533bd762b72c",
   },
   // 2026-11-19: BSC transaction 0x79a04103…d5e0 (block 134368693, status 1) burned 69,858,138.73 satUSD:
@@ -307,6 +308,15 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedAt: Date.parse("2026-12-12T17:56:59Z") / 1000,
     reviewedChainUsdRange: [4_100_000, 5_000_000],
     evidenceUrl: "https://solscan.io/token/5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
+  },
+  // 2026-12-16 22:35 UTC: verified XRPL issuer payment retired 3,236,562 AUDD,
+  // leaving 315,330 AUDD (~$201,210 at 22:15 UTC) vs the held $2.278M baseline.
+  {
+    assetId: "audd-novatti", chainId: "xrpl",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-16T22:35:00Z") / 1000,
+    reviewedChainUsdRange: [185_000, 220_000],
+    evidenceUrl: "https://xrpscan.com/tx/2AB083CC29797C8CCA344DB8C5D8D19245DC7303963DA2CEA1FF728B49F0BC04",
   },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed

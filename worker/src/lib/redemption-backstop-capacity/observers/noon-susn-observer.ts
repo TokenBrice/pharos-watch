@@ -5,7 +5,7 @@ import { parseAbi } from "viem/utils";
 import { erc20Abi, erc4626Abi } from "./executable-redemption-abis";
 import { runAdapterIo } from "../../reserve-observation/concurrency";
 import { implementationAddressFromSlot } from "../../reserve-observation/onchain-identity";
-import { type ProxyIdentity, type DirectIdentity, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
+import { boundedVaultCapacity, type ProxyIdentity, type DirectIdentity, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
 
 export const NOON_SUSN_VAULT_ABI = parseAbi([
   "function paused() view returns (bool)",
@@ -132,25 +132,21 @@ export async function observeSusnNoon(
     fail(NOON_SUSN.coinId, "withdrawPeriod is outside the supported range");
   }
   const settlementDelaySec = Number(withdrawPeriodRaw);
-  const boundedIdleRaw = idleUsnRaw > totalAssetsRaw ? totalAssetsRaw : idleUsnRaw;
-  const routeStatus = vaultPaused ? "paused" : boundedIdleRaw > 0n ? "open" : "degraded";
+  const capacity = boundedVaultCapacity({
+    available: idleUsnRaw, totalAssets: totalAssetsRaw, paused: vaultPaused, healthy: true, emptyState: "measured",
+  });
   return {
     // Held idle USN backs every exit, but the rail settles only after the
     // live withdrawPeriod, so the capacity is a bounded live read, not an
     // immediate same-notional one.
-    capacityRaw: routeStatus === "open" ? boundedIdleRaw : 0n,
+    ...capacity,
     capacitySource: "noon-susn-withdrawal-handler-idle-usn",
-    capacityState: routeStatus === "paused" ? "closed" : "measured",
     outputAssetKeys: ["usn-noon"],
     settlementDelaySec,
     underlyingDecimals: NOON_SUSN.assetDecimals,
-    capacityKind: "live-direct-bounded",
-    freshnessKind: "same-run-onchain",
-    routeStatusSource: "onchain",
-    routeStatus,
-    routeStatusReason: routeStatus === "open"
+    routeStatusReason: capacity.routeStatus === "open"
       ? "Noon sUSN unstake requests are open onchain; the holder-initiated request/claim rail settles after the WithdrawalHandler's live withdrawPeriod"
-      : routeStatus === "paused"
+      : capacity.routeStatus === "paused"
         ? "Noon vault pause blocks new sUSN unstake requests onchain"
         : "Noon sUSN vault holds no idle USN backing for new unstake requests",
     feeBps: 0,

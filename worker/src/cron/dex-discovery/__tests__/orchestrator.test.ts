@@ -3,6 +3,7 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   DEX_DISCOVERY_BOUNDED_CRAWL_REASON,
   DEX_DISCOVERY_FAILED_CRAWL_REASON,
+  getDexDiscoveryProviders,
 } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { DiscoveryMeta } from "../types";
@@ -361,7 +362,9 @@ describe("deployment-grain due filter", () => {
       chain: "ethereum",
       contract_address: current.address,
       outcome: "verified_no_pools",
-      provider_set_json: '["coingecko"]',
+      provider_set_json: JSON.stringify(
+        getDexDiscoveryProviders(overrides.chain ?? "ethereum", overrides.contract_address ?? current.address),
+      ),
       reason: "A provider completed the direct-token query with no eligible pool",
       observed_pool_count: 0,
       observed_at: nowSec - 3_600,

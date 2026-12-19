@@ -1,18 +1,20 @@
 import { D1_BATCH_SIZE } from "./constants";
 import { chunkArray } from "./collections";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { buildInClause, D1_MAX_BOUND_PARAMETERS } from "./d1-primitives";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
 export { D1_SAFE_IN_CLAUSE_BIND_LIMIT, chunkArray } from "./collections";
 export { batchExecute, buildInClause, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, type BatchExecuteOptions } from "./d1-primitives";
 
-export interface AtomicBatchExecuteOptions {
+type AtomicStatements = D1PreparedStatement[] | (() => D1PreparedStatement[]);
+
+export interface AtomicBatchExecuteOptions extends OverloadRetryOptions {
   signal?: AbortSignal;
   returnResults?: false;
 }
 
-export interface AtomicBatchExecuteResultOptions {
+export interface AtomicBatchExecuteResultOptions extends OverloadRetryOptions {
   signal?: AbortSignal;
   returnResults: true;
 }
@@ -28,29 +30,30 @@ export function isMissingTableError(error: unknown): boolean {
 /** Execute one bounded D1 batch so every statement commits or rolls back together. */
 export function executeAtomicBatch(
   db: D1Database,
-  stmts: D1PreparedStatement[],
+  stmts: AtomicStatements,
   options: AtomicBatchExecuteResultOptions,
 ): Promise<D1Result[]>;
 export function executeAtomicBatch(
   db: D1Database,
-  stmts: D1PreparedStatement[],
+  stmts: AtomicStatements,
   options?: AtomicBatchExecuteOptions,
 ): Promise<number>;
 export async function executeAtomicBatch(
   db: D1Database,
-  stmts: D1PreparedStatement[],
+  stmts: AtomicStatements,
   options: AtomicBatchExecuteOptions | AtomicBatchExecuteResultOptions = {},
 ): Promise<number | D1Result[]> {
-  if (stmts.length === 0) return options.returnResults ? [] : 0;
-  if (stmts.length > D1_BATCH_SIZE) {
-    throw new RangeError(
-      `executeAtomicBatch supports at most ${D1_BATCH_SIZE} statements (received ${stmts.length})`,
-    );
-  }
-
+  if (Array.isArray(stmts) && stmts.length === 0) return options.returnResults ? [] : 0;
   const { signal } = options;
-  if (signal?.aborted) throw signal.reason ?? new Error("aborted");
-  const result = await runWithOverloadRetry(() => db.batch(stmts), 3, signal);
+  const result = await runWithOverloadRetry(async () => {
+    const batch = typeof stmts === "function" ? stmts() : stmts;
+    if (batch.length > D1_BATCH_SIZE) {
+      throw new RangeError(
+        `executeAtomicBatch supports at most ${D1_BATCH_SIZE} statements (received ${batch.length})`,
+      );
+    }
+    return batch.length ? db.batch(batch) : [];
+  }, 3, signal, options);
   if (signal?.aborted) throw signal.reason ?? new Error("aborted");
   if (options.returnResults) return result;
   return result.reduce((changes, row) => changes + Number(row?.meta?.changes ?? 0), 0);

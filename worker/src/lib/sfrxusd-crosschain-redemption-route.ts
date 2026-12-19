@@ -9,7 +9,6 @@ const Bytes32Schema = z.string().regex(/^0x[0-9a-f]{64}$/);
 const RAW_AMOUNT_PATTERN = /^(0|[1-9]\d*)$/;
 const RawAmountSchema = z.string().regex(RAW_AMOUNT_PATTERN);
 const COST_TOLERANCE = 0.000001;
-const VALUE_TOLERANCE_RATIO = 1e-9;
 const E18 = 10n ** 18n;
 
 /**
@@ -164,9 +163,87 @@ export function raw18ToNumber(value: bigint): number {
   return Number(value / E18) + Number(value % E18) / 1e18;
 }
 
+export const OFT_DECIMAL_CONVERSION_RATE = 10n ** 12n;
+const MAX_UINT256 = (1n << 256n) - 1n;
+const MAX_SHARED = (1n << 64n) - 1n;
+const Uint32 = z.number().int().min(0).max(0xffffffff);
+const UintWord = RawAmountSchema.max(78).refine((s) => s.length <= 78 && RAW_AMOUNT_PATTERN.test(s) && BigInt(s) <= MAX_UINT256);
+const Uint112 = UintWord.refine((s) => s.length <= 34 && RAW_AMOUNT_PATTERN.test(s) && BigInt(s) < (1n << 112n));
+const Direction = z.strictObject({
+  enabled: z.boolean(), window: Uint32, limit: Uint112, usage: Uint112, available: UintWord,
+});
+
+const BridgeGuard = z.strictObject({
+  version: z.string(),
+  peer: Bytes32Schema,
+  globallyDisabled: z.boolean(),
+  overrideDefault: z.boolean(),
+  usageTimestamp: Uint32,
+  outbound: Direction,
+  inbound: Direction,
+  from: UintWord,
+  to: UintWord,
+  initial: UintWord,
+  transferSum: UintWord,
+  allowNegativeSupply: z.boolean(),
+  signedHeadroom: z.string().regex(/^-?(0|[1-9]\d*)$/),
+});
+
+const BridgeGuards = z.strictObject({
+  ethereumShares: BridgeGuard,
+  fraxtalShares: BridgeGuard,
+  fraxtalAssets: BridgeGuard,
+  ethereumAssets: BridgeGuard,
+});
+
+export function removeOftDust(amount: bigint): bigint {
+  return amount - amount % OFT_DECIMAL_CONVERSION_RATE;
+}
+
+export function oftAmountRejection(amount: bigint): SfrxusdCrosschainRouteRejectionCode | null {
+  const shared = amount / OFT_DECIMAL_CONVERSION_RATE;
+  if (shared <= 0n) return "bridge-dust";
+  return shared > MAX_SHARED ? "bridge-overflow" : null;
+}
+
+function checkBridgeGuard(
+  guard: z.infer<typeof BridgeGuard>,
+  peer: string | undefined,
+  action: "outbound" | "inbound",
+  amount: bigint,
+): SfrxusdCrosschainRouteRejectionCode | null {
+  if (guard.version !== "1.2.0") return "bridge-version-drift";
+  if (!peer || guard.peer !== `0x${peer.slice(2).padStart(64, "0")}`) return "bridge-peer-mismatch";
+  const amountError = oftAmountRejection(amount);
+  if (amountError) return amountError;
+  for (const d of [guard.outbound, guard.inbound]) {
+    const limit = BigInt(d.limit);
+    const usage = BigInt(d.usage);
+    // An inherited configuration must still be the reviewed empty default.
+    if (!guard.overrideDefault && (d.enabled || d.window || limit)) return "bridge-default-drift";
+    if (d.enabled ? !d.window || limit < BigInt(d.window) : usage !== 0n) return "bridge-state-invalid";
+    const expected = guard.globallyDisabled || !d.enabled
+      ? MAX_UINT256 : usage >= limit ? 0n : limit - usage;
+    if (BigInt(d.available) !== expected) return "bridge-state-invalid";
+  }
+  const from = BigInt(guard.from);
+  const to = BigInt(guard.to);
+  const ceiling = BigInt(guard.initial) + to;
+  const counter = action === "inbound" ? from : to;
+  const sum = BigInt(guard.transferSum);
+  if (counter > sum || guard.signedHeadroom !== (ceiling - from).toString()) return "bridge-state-invalid";
+  if (sum + amount > MAX_UINT256 || counter + amount > MAX_UINT256) return "bridge-overflow";
+  if (action === "inbound" && !guard.allowNegativeSupply) {
+    if (ceiling > MAX_UINT256) return "bridge-overflow";
+    if (from + amount > ceiling) return "bridge-supply-insufficient";
+  }
+  return amount > BigInt(guard[action].available) ? "bridge-limit-insufficient" : null;
+}
+
 export const SfrxusdCrosschainV9RouteStateSchema = z
   .object({
-    kind: z.literal("sfrxusd-crosschain-v1"),
+    kind: z.literal("sfrxusd-crosschain-v2"),
+    bridgeGuards: BridgeGuards,
     routeScope: z
       .object({
         chain: z.literal("ethereum"),
@@ -177,7 +254,7 @@ export const SfrxusdCrosschainV9RouteStateSchema = z
     ethereumBlock: SfrxusdRouteBlockSchema,
     fraxtalBlock: SfrxusdRouteBlockSchema,
     crossChainBlockSkewSec: z.number().int().nonnegative(),
-    maxCrossChainBlockSkewSec: z.number().int().positive(),
+    maxCrossChainBlockSkewSec: z.number().int().positive().max(1_800),
     contractIdentities: z
       .array(SfrxusdRouteContractIdentitySchema)
       .length(SFRXUSD_ROUTE_CONTRACT_ROLES.length),
@@ -220,6 +297,9 @@ export const SfrxusdCrosschainV9RouteStateSchema = z
         mintRedeemerMaxRedeemSharesRaw: RawAmountSchema,
         cappedRedeemableSharesRaw: RawAmountSchema,
         cappedPreviewOutputFrxUsdRaw: RawAmountSchema,
+        bridgedOutputFrxUsdRaw: UintWord,
+        cappedUserNativeFeeRaw: UintWord,
+        cappedReturnNativeFeeRaw: UintWord,
         vaultPriceE18: RawAmountSchema,
         capacityUsd: z.number().finite().positive(),
       })
@@ -250,11 +330,14 @@ export const SfrxusdCrosschainV9RouteStateSchema = z
       state.capacity.ethereumTotalSupplySharesRaw,
       state.capacity.mintRedeemerMaxRedeemSharesRaw,
       state.capacity.cappedRedeemableSharesRaw,
+      state.capacity.bridgedOutputFrxUsdRaw,
+      state.capacity.cappedReturnNativeFeeRaw,
+      state.capacity.cappedUserNativeFeeRaw,
       state.capacity.cappedPreviewOutputFrxUsdRaw,
       state.capacity.vaultPriceE18,
       state.mintRedeemerFeeRaw,
       state.fraxtalHopNativeBalanceRaw,
-      ...state.protocolCostCurve.map((point) => point.fraxtalToEthereumNativeFeeRaw),
+      ...state.protocolCostCurve.flatMap((point) => [point.fraxtalToEthereumNativeFeeRaw, point.remoteHopServiceFeeRaw]),
     ])) return;
     if (
       state.ethereumBlock.chain !== "ethereum" ||
@@ -383,7 +466,7 @@ export const SfrxusdCrosschainV9RouteStateSchema = z
       inventory !== balance ||
       inventory !== mdwrWithdrawable ||
       cappedShares !==
-        (ethereumSupplyShares < maxRedeemShares
+        removeOftDust(ethereumSupplyShares < maxRedeemShares
           ? ethereumSupplyShares
           : maxRedeemShares)
     ) {
@@ -398,12 +481,31 @@ export const SfrxusdCrosschainV9RouteStateSchema = z
     const previewCapacityAssetsRaw = BigInt(
       state.capacity.cappedPreviewOutputFrxUsdRaw,
     );
-    const expectedCapacityUsd = raw18ToNumber(previewCapacityAssetsRaw);
+    const output = removeOftDust(previewCapacityAssetsRaw);
+    const expectedCapacityUsd = raw18ToNumber(output);
+    // Dirty child refinements can reach this callback. Never parse malformed
+    // stored amounts as BigInts, even when the outer packet will be rejected.
+    const guards = BridgeGuards.safeParse(state.bridgeGuards);
+    if (guards.success) {
+      const peer = (role: typeof roles[number]) => state.contractIdentities.find((id) => id.role === role)?.address;
+      const { ethereumShares, fraxtalShares, fraxtalAssets, ethereumAssets } = guards.data;
+      if ([ethereumShares, ethereumAssets].some((guard) => guard.usageTimestamp !== state.ethereumBlock.blockTimestamp) ||
+          [fraxtalShares, fraxtalAssets].some((guard) => guard.usageTimestamp !== state.fraxtalBlock.blockTimestamp)) {
+        ctx.addIssue({ code: "custom", path: ["bridgeGuards"], message: "bridge-state-invalid" });
+      }
+      const failure = checkBridgeGuard(ethereumShares, peer("fraxtal-sfrxusd-lockbox"), "outbound", cappedShares)
+        ?? checkBridgeGuard(fraxtalShares, peer("ethereum-sfrxusd-oft"), "inbound", cappedShares)
+        ?? checkBridgeGuard(fraxtalAssets, peer("ethereum-frxusd-oft"), "outbound", output)
+        ?? checkBridgeGuard(ethereumAssets, peer("fraxtal-frxusd-lockbox"), "inbound", output);
+      if (failure) ctx.addIssue({ code: "custom", path: ["bridgeGuards"], message: failure });
+    }
     if (
       previewCapacityAssetsRaw <= 0n ||
-      previewCapacityAssetsRaw > grossCapacityAssetsRaw ||
-      Math.abs(state.capacity.capacityUsd - expectedCapacityUsd) >
-      Math.max(0.000001, expectedCapacityUsd * VALUE_TOLERANCE_RATIO)
+      state.capacity.vaultPriceE18 !== state.vaultOracle.storedPriceE18 ||
+      previewCapacityAssetsRaw > inventory ||
+      previewCapacityAssetsRaw !== grossCapacityAssetsRaw * (E18 - BigInt(state.mintRedeemerFeeRaw)) / E18 ||
+      BigInt(state.capacity.bridgedOutputFrxUsdRaw) !== output ||
+      state.capacity.capacityUsd !== expectedCapacityUsd
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -439,8 +541,12 @@ export const SfrxusdCrosschainV9RouteStateSchema = z
         message: "Route cost points must be unique and strictly increasing",
       });
     }
+    if (state.protocolCostCurve.some((point) => BigInt(point.remoteHopServiceFeeRaw) > BigInt(state.capacity.cappedUserNativeFeeRaw))) {
+      ctx.addIssue({ code: "custom", path: ["capacity", "cappedUserNativeFeeRaw"], message: "Capped quote does not cover service fee" });
+    }
     const hopBalance = BigInt(state.fraxtalHopNativeBalanceRaw);
     if (
+      BigInt(state.capacity.cappedReturnNativeFeeRaw) > hopBalance ||
       state.protocolCostCurve.some(
         (point) =>
           BigInt(point.fraxtalToEthereumNativeFeeRaw) > hopBalance,
@@ -494,6 +600,16 @@ const SFRXUSD_CROSSCHAIN_ROUTE_REJECTION_CODES = [
   "implementation-unavailable",
   "implementation-drift",
   "state-unavailable",
+  "bridge-version-drift",
+  "bridge-peer-mismatch",
+  "bridge-flag-unavailable",
+  "bridge-flag-invalid",
+  "bridge-default-drift",
+  "bridge-state-invalid",
+  "bridge-overflow",
+  "bridge-dust",
+  "bridge-supply-insufficient",
+  "bridge-limit-insufficient",
   "identity-mismatch",
   "route-paused",
   "token-identity-invalid",
@@ -508,6 +624,12 @@ const SFRXUSD_CROSSCHAIN_ROUTE_REJECTION_CODES = [
 ] as const;
 export type SfrxusdCrosschainRouteRejectionCode =
   (typeof SFRXUSD_CROSSCHAIN_ROUTE_REJECTION_CODES)[number];
+
+export function sfrxusdPacketRejection(error: z.ZodError): SfrxusdCrosschainRouteRejectionCode {
+  const issue = error.issues.find((entry) => entry.path[0] === "bridgeGuards");
+  if (!issue) return "packet-invalid";
+  return SFRXUSD_CROSSCHAIN_ROUTE_REJECTION_CODES.find((code) => code === issue.message) ?? "bridge-state-invalid";
+}
 
 const SfrxusdCrosschainV9RouteAttemptSchema = z.discriminatedUnion(
   "status",
@@ -538,9 +660,10 @@ export function parseAcceptedSfrxusdCrosschainV9RouteState(
   value: unknown,
 ): SfrxusdCrosschainV9RouteState | null {
   const parsed = SfrxusdCrosschainV9RouteAttemptSchema.safeParse(value);
-  return parsed.success && parsed.data.status === "accepted"
-    ? parsed.data.state
-    : null;
+  if (!parsed.success || parsed.data.status !== "accepted") return null;
+  const { attemptedAtSec, state } = parsed.data;
+  return [state.ethereumBlock, state.fraxtalBlock].every(({ blockTimestamp }) =>
+    blockTimestamp >= attemptedAtSec - 3_600 && blockTimestamp <= attemptedAtSec + 60) ? state : null;
 }
 
 export function buildSfrxusdCrosschainV9ExitRouteObservation(args: {

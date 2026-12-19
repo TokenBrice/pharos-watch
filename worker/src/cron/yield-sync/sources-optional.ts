@@ -1,14 +1,19 @@
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { type ChainRpcConfig } from "../../lib/chain-registry";
+import { meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
-import { runTimedOptionalSource } from "./sources-rpc";
+import { runTimedOptionalSource, type YieldPriceMap } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
+import { fetchHiveHbdSavingsSource } from "./sources-optional-hbd";
 
 import {
   fetchHashnoteUsycSource,
+  fetchJpmorganJltxxSource,
   fetchReProtocolReusdSource,
 } from "./sources-optional-nav";
+import { fetchHermeticaStakingSource, fetchMetalXSource } from "./sources-optional-native-p3";
 import {
+  ENOSYS_SP_CONFIG,
   fetchBprotocolLqtyOnlySource,
   fetchCurveScrvusdCurrentRateSource,
   fetchLiquityV2StabilityPoolSource,
@@ -20,6 +25,8 @@ export interface TrackedOptionalSourceContext {
   startSec: number;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  prices?: YieldPriceMap;
+  safetyScore?: number;
   coingeckoApiKey?: string | null;
   /** B15 — forwarded to `runTimedOptionalSource` so a swallowed failure reaches run metadata. */
   onOutcome?: (outcome: { label: string; outcome: "failed" | "timeout" }) => void;
@@ -38,9 +45,22 @@ interface TrackedOptionalSourceEntry {
 }
 
 const OPTIONAL_SOURCE_READERS = {
-  scrvusd: (signal, context) => fetchCurveScrvusdCurrentRateSource(context.startSec, signal, context.chainRpcs),
-  lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey),
-  bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs),
+  jltxx: (signal) => fetchJpmorganJltxxSource(OPTIONAL_YIELD_SOURCES.jltxx, signal),
+  hbd: (signal) => fetchHiveHbdSavingsSource(OPTIONAL_YIELD_SOURCES.hbd, signal),
+  scrvusd: (signal, context) => fetchCurveScrvusdCurrentRateSource(context.startSec, signal, context.chainRpcs, context.prices),
+  lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey, context.prices),
+  bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs, context.prices),
+  enosys: (signal, context) => (
+    meetsYieldSafetyFloor(context.safetyScore)
+      ? fetchLiquityV2StabilityPoolSource(context.startSec, ENOSYS_SP_CONFIG, signal, context.chainRpcs, context.prices)
+      : Promise.resolve(null)
+  ),
+  hermetica: (signal, context) => (
+    meetsYieldSafetyFloor(context.safetyScore)
+      ? fetchHermeticaStakingSource(context.startSec, signal, context.prices, context.safetyScore, context.db)
+      : Promise.resolve(null)
+  ),
+  metalX: (signal, context) => fetchMetalXSource(context.startSec, signal, context.prices, context.safetyScore),
   ybold: (signal) => fetchYearnYboldSource(signal),
   gtusdcMorpho: (signal, context) => fetchMorphoNetVaultSource(OPTIONAL_YIELD_SOURCES.gtusdcMorpho, context.startSec, signal, context.db),
   bbqusdcMorpho: (signal, context) => fetchMorphoNetVaultSource(OPTIONAL_YIELD_SOURCES.bbqusdcMorpho, context.startSec, signal, context.db),

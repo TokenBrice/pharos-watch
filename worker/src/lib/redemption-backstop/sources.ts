@@ -27,6 +27,7 @@ import {
   resolveReviewedRedemptionSettlement,
   type RedemptionBackstopConfig,
 } from "@shared/lib/redemption-backstops";
+import { hasUnusedLiveRedemptionTelemetry } from "@shared/lib/redemption-backstop-configs/policies";
 import { resolveMoreConservativeRedemptionSettlement } from "@shared/lib/redemption-backstop-configs/settlement";
 import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop-configs/shared";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
@@ -42,10 +43,11 @@ import {
   type RedemptionBackstopBuildOptions,
 } from "./capacity";
 import { mergeRedemptionRouteStatus, type DirectObserverExecutionEvent, type RedemptionRouteStatusEvidence } from "./route-status";
-import { REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE, resolveRedemptionStaticFields } from "./cost";
+import { REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE, resolveRedemptionStaticFields, type RedemptionStaticFields } from "./cost";
 import {
   maskUnboundRouteOutput,
-  readRedemptionBackstopLiveMetadata,
+  matchesRedemptionOutputs,
+  resolveRedemptionReserveEvidence,
   type RedemptionBackstopLiveMetadata,
 } from "./live-metadata";
 import {
@@ -122,6 +124,14 @@ export function applyOutputDependencyResolution(
   });
 }
 
+/** An opaque external payout with no capacity or priceable fee cannot support a cost contribution. */
+function publishedCostScore(config: RedemptionBackstopConfig, fields: RedemptionStaticFields): number | null {
+  if (config.capacityModel.kind === "unquantified" && config.executionModel === "opaque" &&
+      config.unresolvedOutputDisposition === "reviewed-external" &&
+      fields.feeBps == null && fields.costScenarioScores?.activeUser == null) return null;
+  return fields.costScore;
+}
+
 function resolveStaticFields(
   stablecoinId: string,
   config: RedemptionBackstopConfig,
@@ -188,8 +198,7 @@ export async function buildRedemptionBackstopEntry(
   const observerModel = config.capacityModel.kind === "executable-observer" ? config.capacityModel : null;
   const descriptor = observerModel ? getExecutableRedemptionObserver(observerModel.observerId) : null;
   if (observerModel && (!descriptor || descriptor.coinId !== stablecoinId || descriptor.sourceLane !== "direct" ||
-      observerModel.requiredOutputAssetKeys.length !== descriptor.outputAssetKeys.length ||
-      !observerModel.requiredOutputAssetKeys.every((key) => descriptor.outputAssetKeys.includes(key)))) {
+      !matchesRedemptionOutputs(observerModel.requiredOutputAssetKeys, descriptor.outputAssetKeys))) {
     throw new Error(`${stablecoinId} executable observer registry mismatch`);
   }
   const reserveSnapshotMetadata = observerModel
@@ -225,9 +234,9 @@ export async function buildRedemptionBackstopEntry(
       cache.updatedAt <= now && now - cache.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
       ? { outputAssetKey: outputKey, priceUsd: outputPrice.priceUsd, observedAt: outputPrice.observedAtSec }
       : null;
-  let observedLiveMetadata = observerModel
-    ? readRedemptionBackstopLiveMetadata(stablecoinId, null, now)
-    : options.redemptionLiveMetadata ?? readRedemptionBackstopLiveMetadata(stablecoinId, reserveSnapshotMetadata, now);
+  const reserveEvidence = resolveRedemptionReserveEvidence(stablecoinId, reserveSnapshotMetadata, now,
+    observerModel ? undefined : options.reserveEvidence);
+  let observedLiveMetadata = reserveEvidence.live;
   if (directObservation) {
     observedLiveMetadata = {
       ...observedLiveMetadata,
@@ -244,17 +253,22 @@ export async function buildRedemptionBackstopEntry(
   const requiredOutputKeys = observerModel?.requiredOutputAssetKeys ?? (
     config.capacityModel.kind === "reserve-sync-metadata" ? config.capacityModel.requiredOutputAssetKeys : undefined
   );
-  const observedOutputKeys = observedLiveMetadata.outputAssetKeys;
-  const outputBound = !requiredOutputKeys || (
-    Array.isArray(observedOutputKeys) &&
-    observedOutputKeys.length === requiredOutputKeys.length &&
-    requiredOutputKeys.every((key) => observedOutputKeys.includes(key))
-  );
-  const liveMetadata = outputBound ? observedLiveMetadata : maskUnboundRouteOutput(observedLiveMetadata);
+  const outputBound = !requiredOutputKeys || matchesRedemptionOutputs(requiredOutputKeys, observedLiveMetadata.outputAssetKeys);
+  // Non-reserve-sync routes with an unused-live-redemption-telemetry policy share
+  // the unbound-output mask: drop capacity, live fees, valuation and favorable or
+  // cohort status while keeping independently sourced adverse pause signals.
+  const maskUnusedTelemetry = !observerModel &&
+    config.capacityModel.kind !== "reserve-sync-metadata" &&
+    hasUnusedLiveRedemptionTelemetry(stablecoinId);
+  const liveMetadata = !outputBound
+    ? maskUnboundRouteOutput(observedLiveMetadata)
+    : maskUnusedTelemetry
+      ? { ...maskUnboundRouteOutput(observedLiveMetadata), feeReason: null }
+      : observedLiveMetadata;
   const capacity = await resolveRedemptionCapacity(db, stablecoinId, config.capacityModel, supplyUsd, now, {
     ...options,
     reserveSnapshotMetadata,
-    redemptionLiveMetadata: liveMetadata,
+    reserveEvidence,
     executableRedemptionObservation: directObservation,
     executableObserverValuation,
   });
@@ -489,7 +503,7 @@ export async function buildRedemptionBackstopEntry(
     executionCertaintyScore: staticFields.executionCertaintyScore,
     capacityScore: constrainedCapacityScoring.score,
     outputAssetQualityScore: staticFields.outputAssetQualityScore,
-    costScore: staticFields.costScore,
+    costScore: publishedCostScore(config, staticFields),
     routeFamily: config.routeFamily,
     accessModel: config.accessModel,
     settlementModel,
@@ -655,7 +669,7 @@ export function buildFailedRedemptionBackstopEntry(
     executionCertaintyScore: staticFields.executionCertaintyScore,
     capacityScore: null,
     outputAssetQualityScore: staticFields.outputAssetQualityScore,
-    costScore: staticFields.costScore,
+    costScore: publishedCostScore(config, staticFields),
     routeFamily: config.routeFamily,
     accessModel: config.accessModel,
     settlementModel,

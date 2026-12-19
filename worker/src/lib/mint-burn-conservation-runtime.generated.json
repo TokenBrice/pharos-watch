@@ -3,6 +3,15 @@
   "entries": [
     {
       "chainId": "arbitrum",
+      "stablecoinId": "pyusdx-moonpay",
+      "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+      "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "arbitrum",
       "stablecoinId": "usdai-usd-ai",
       "address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
       "decimals": 18,
@@ -26,6 +35,15 @@
       "decimals": 6,
       "disposition": "unsupported",
       "unsupportedReason": "unverified-implementation-source",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "base",
+      "stablecoinId": "pyusdx-moonpay",
+      "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+      "decimals": 6,
+      "disposition": "admitted",
       "eventSet": "transfer",
       "invariant": "transfer-supply"
     },
@@ -741,6 +759,15 @@
     },
     {
       "chainId": "ethereum",
+      "stablecoinId": "pyusdx-moonpay",
+      "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+      "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "ethereum",
       "stablecoinId": "reusd-re-protocol",
       "address": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72",
       "decimals": 18,
@@ -798,6 +825,15 @@
       "stablecoinId": "sbold-k3-capital",
       "address": "0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
       "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "ethereum",
+      "stablecoinId": "sofid-sofi",
+      "address": "0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
+      "decimals": 6,
       "disposition": "admitted",
       "eventSet": "transfer",
       "invariant": "transfer-supply"
@@ -1275,8 +1311,8 @@
     },
     {
       "chainId": "ethereum",
-      "stablecoinId": "usdx-hex-trust",
-      "address": "0xf8750b54d86be7ae9e32b4a0c826811198d63313",
+      "stablecoinId": "usdx-axis",
+      "address": "0xa1fa7777974312f7d801a8880714a218f76233f8",
       "decimals": 18,
       "disposition": "admitted",
       "eventSet": "transfer",
@@ -1284,8 +1320,8 @@
     },
     {
       "chainId": "ethereum",
-      "stablecoinId": "usdz-anzen",
-      "address": "0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
+      "stablecoinId": "usdx-hex-trust",
+      "address": "0xf8750b54d86be7ae9e32b4a0c826811198d63313",
       "decimals": 18,
       "disposition": "admitted",
       "eventSet": "transfer",
@@ -1399,6 +1435,36 @@
       "disposition": "admitted",
       "eventSet": "transfer",
       "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "ethereum",
+      "stablecoinId": "xauh-herculis",
+      "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "conservationOnlyEvents": [
+        {
+          "signature": "Upgraded(address)",
+          "topicHash": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "role": "guard",
+          "topicArity": 1
+        }
+      ],
+      "invariantParams": {
+        "boundaryViews": [
+          {
+            "name": "implementation",
+            "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+            "call": {
+              "kind": "eth_getStorageAt",
+              "slot": "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"
+            },
+            "expect": "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45"
+          }
+        ]
+      }
     },
     {
       "chainId": "ethereum",

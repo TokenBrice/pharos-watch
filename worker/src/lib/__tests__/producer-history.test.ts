@@ -1,3 +1,4 @@
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { loadProducerHeads, prepareProducerOutcomeStatements, pruneProducerHistory, recordProducerOutcome, utcCalendarMonth } from "../producer-history";
@@ -359,6 +360,29 @@ describe("producer history", () => {
     sqlite.exec("DELETE FROM worker_producer_history");
     expect(sqlite.prepare(`SELECT SUM(invocation_count) AS invocations, SUM(productive_count) AS productive
       FROM worker_producer_retained_counts`).get()).toEqual({ invocations: 0, productive: 0 });
+  });
+
+  it("initializes existing rows with one covering-index aggregate and reapplies idempotently", () => {
+    const { sqlite } = createMigratedDb();
+    for (const name of ["insert", "delete", "productivity", "identity"]) {
+      sqlite.exec(`DROP TRIGGER trg_producer_retained_counts_${name}`);
+    }
+    sqlite.exec("DROP TABLE worker_producer_retained_counts");
+    sqlite.exec(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 5000)
+      INSERT INTO worker_producer_history (
+        idempotency_key, schedule_key, job, producer_path, producer_kind, invocation_id,
+        invoked_at, completed_at, outcome, productive, created_at
+      ) SELECT printf('backfill-%d', id), 'existing', printf('job-%d', id % 10), 'path',
+        'scheduled-job', printf('invocation-%d', id), 100, 101, 'ok', id % 2, 101 FROM n`);
+    const migration = readGzipTextFixture("worker/src/lib/__tests__/fixtures/0272_producer_history_retained_counters.sql.gz");
+    sqlite.exec(migration);
+    expect(sqlite.prepare(`SELECT * FROM worker_producer_retained_counts ORDER BY job`).all()).toHaveLength(10);
+    expect(sqlite.prepare(`SELECT SUM(invocation_count) AS invocations, SUM(productive_count) AS productive
+      FROM worker_producer_retained_counts`).get()).toEqual({ invocations: 5000, productive: 2500 });
+    sqlite.exec("DELETE FROM worker_producer_history WHERE idempotency_key = 'backfill-1'");
+    sqlite.exec(migration);
+    expect(sqlite.prepare(`SELECT SUM(invocation_count) AS invocations, SUM(productive_count) AS productive
+      FROM worker_producer_retained_counts`).get()).toEqual({ invocations: 4999, productive: 2499 });
   });
 
   it("matches legacy recounts after retention deletes without another completion", async () => {

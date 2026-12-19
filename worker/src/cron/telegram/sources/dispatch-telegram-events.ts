@@ -5,6 +5,7 @@ import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { crossesTelegramDepegWorseningStep } from "@shared/lib/telegram-delivery-policy";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "../../../lib/d1-overload-retry";
 import { throwIfAborted } from "../../../lib/abort";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import { buildInClause, chunkArray } from "../../../lib/db";
@@ -151,6 +152,7 @@ async function transferSameFamilyDepegBaselines(
   previousSnapshot: DepegSnapshot,
   currentRowByStablecoinId: ReadonlyMap<string, DispatchSourceData["activeDepegRows"][number]>,
   signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<DepegSnapshot> {
   const transfers = Object.entries(previousSnapshot).flatMap(([stablecoinId, previous]) => {
     const current = currentRowByStablecoinId.get(stablecoinId);
@@ -164,13 +166,13 @@ async function transferSameFamilyDepegBaselines(
   for (const eventIdChunk of chunkArray(eventIds)) {
     throwIfAborted(signal);
     const inClause = buildInClause(eventIdChunk);
-    const rows = await db.prepare(
+    const rows = await runWithOverloadRetry(() => db.prepare(
       `SELECT /* pharos:telegram-dispatch:depeg-incident-families */
          links.event_id, COALESCE(owner.superseded_by_incident_key, owner.incident_key) AS family_key
          FROM depeg_resolver_incident_event_links links
          JOIN depeg_resolver_incidents owner ON owner.incident_key = links.incident_key
         WHERE links.event_id IN (${inClause.sql})`,
-    ).bind(...inClause.binds).all<{ event_id: number; family_key: string }>();
+    ).bind(...inClause.binds).all<{ event_id: number; family_key: string }>(), 3, signal, options);
     for (const row of rows.results ?? []) {
       const keys = familyKeysByEventId.get(row.event_id) ?? new Set<string>();
       keys.add(row.family_key);
@@ -194,6 +196,7 @@ export async function buildTelegramDispatchEvents(
   snapshotState: DispatchSnapshotState,
   getSymbol: (stablecoinId: string, fallback?: string) => string,
   signal?: AbortSignal,
+  options?: OverloadRetryOptions,
 ): Promise<{ events: TelegramDispatchEvents; changeLogStatements: D1PreparedStatement[]; nextDepegSnapshot: DepegSnapshot }> {
   const {
     dewsRows,
@@ -237,7 +240,7 @@ export async function buildTelegramDispatchEvents(
     activeDepegRows.map((row) => [row.stablecoin_id, row] as const),
   );
   const safeDepegSnapshot = await transferSameFamilyDepegBaselines(
-    db, snapshotState.safeDepegSnapshot, currentRowByStablecoinId, signal,
+    db, snapshotState.safeDepegSnapshot, currentRowByStablecoinId, signal, options,
   );
   const previousActiveIds = new Set(Object.keys(safeDepegSnapshot));
 
@@ -315,11 +318,11 @@ export async function buildTelegramDispatchEvents(
     for (const eventIdChunk of chunkArray(priorEventIds)) {
       throwIfAborted(signal);
       const inClause = buildInClause(eventIdChunk);
-      const chunkRows = await db.prepare(
+      const chunkRows = await runWithOverloadRetry(() => db.prepare(
         `SELECT id AS event_id, depeg_events.*
            FROM depeg_events
           WHERE ended_at IS NOT NULL AND id IN (${inClause.sql}) AND NOT ${reviewedDepegDisputeSql("depeg_events")}`,
-      ).bind(...inClause.binds).all<ClosedDepegResolutionRow>();
+      ).bind(...inClause.binds).all<ClosedDepegResolutionRow>(), 3, signal, options);
       resolvedRows.push(...(chunkRows.results ?? []));
     }
     const legacyCandidateIds = resolvedCandidateIds.filter(
@@ -328,7 +331,7 @@ export async function buildTelegramDispatchEvents(
     for (const idChunk of chunkArray(legacyCandidateIds)) {
       throwIfAborted(signal);
       const inClause = buildInClause(idChunk);
-      const chunkRows = await db
+      const chunkRows = await runWithOverloadRetry(() => db
         .prepare(
           `SELECT events.id AS event_id, events.*
              FROM depeg_events events
@@ -344,7 +347,7 @@ export async function buildTelegramDispatchEvents(
             WHERE NOT ${reviewedDepegDisputeSql("events")}`,
         )
         .bind(...inClause.binds)
-        .all<ClosedDepegResolutionRow>();
+        .all<ClosedDepegResolutionRow>(), 3, signal, options);
       resolvedRows.push(...(chunkRows.results ?? []));
     }
     const resolvedByStablecoinId = new Map(
@@ -441,14 +444,14 @@ export async function buildTelegramDispatchEvents(
   );
 
   // Roll-up material, committed by the dispatcher with the baselines.
-  const changeLogStatements = await prepareDispatchChangeLogStatements(db, {
+  const changeLogStatements = await runWithOverloadRetry(() => prepareDispatchChangeLogStatements(db, {
     currentSafetySnapshot,
     dewsChanges: [...dewsChanges, ...dewsPlan.deescalations],
     dewsRows,
     reserveAlerts: reservePromoted,
     getSymbol,
     nowSec: snapshotState.nowSec,
-  });
+  }), 1, signal, options);
 
   const dewsIds = dewsChanges.map((c) => c.stablecoinId);
   const depegIds = [

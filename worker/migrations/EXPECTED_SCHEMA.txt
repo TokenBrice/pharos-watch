@@ -33,6 +33,7 @@ index	idx_blacklist_events_public_chain_page
 index	idx_blacklist_events_public_date_page
 index	idx_blacklist_events_public_event_page
 index	idx_blacklist_events_public_stablecoin_page
+index	idx_blacklist_events_type_timestamp
 index	idx_blacklist_reconciliation_runs_latest
 index	idx_blacklist_reconciliation_runs_manifest
 index	idx_blacklist_semantic_identity
@@ -97,6 +98,7 @@ index	idx_depeg_pending_outcomes_outcome_time
 index	idx_depeg_pending_outcomes_pending_id
 index	idx_depeg_pending_outcomes_stablecoin_time
 index	idx_depeg_pending_outcomes_training_identity
+index	idx_depeg_resolved_ended
 index	idx_depeg_started_id
 index	idx_depeg_training_history
 index	idx_depeg_unique
@@ -137,6 +139,7 @@ index	idx_mbh_ts
 index	idx_mbh_valuation_unrecorded
 index	idx_mbsp_config_lifecycle
 index	idx_mbsp_config_range
+index	idx_mbsp_retention_range_end
 index	idx_mbsr_day
 index	idx_mint_burn_writer_epoch_hours_hour
 index	idx_mint_burn_writer_epoch_invalidation
@@ -207,6 +210,7 @@ index	idx_tcd_updated
 index	idx_telegram_change_log_chat
 index	idx_telegram_change_log_observed
 index	idx_telegram_deliveries_chat
+index	idx_telegram_deliveries_created_alert
 index	idx_telegram_deliveries_done
 index	idx_telegram_deliveries_due
 index	idx_telegram_deliveries_retry_error
@@ -381,6 +385,7 @@ table	mint_burn_writer_epoch_hours
 table	onchain_supply
 table	price_cache
 table	pricing_provider_runtime_state
+table	public_snapshot_archive
 table	public_snapshots
 table	redemption_backstop
 table	redemption_backstop_history

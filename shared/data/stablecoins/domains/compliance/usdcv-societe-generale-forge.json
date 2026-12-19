@@ -20,8 +20,8 @@
         "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
       },
       {
-        "label": "SG-FORGE USDCV MiCA white paper (September 2026)",
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf"
+        "label": "SG-FORGE USDCV MiCA white paper v2.2 (September 2026)",
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/12/USDCV-whitepaper-30092026.pdf"
       }
     ]
   },
@@ -88,10 +88,10 @@
         "accessedAt": "2026-10-07"
       },
       {
-        "label": "SG-FORGE current CoinVertible MiCA white paper (September 2026)",
-        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
+        "label": "SG-FORGE current CoinVertible MiCA white paper v2.2 (September 2026)",
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/12/USDCV-whitepaper-30092026.pdf",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07",
+        "accessedAt": "2026-12-18",
         "sourceDate": "2026-09-30"
       }
     ],
@@ -106,13 +106,13 @@
         "https://www.govinfo.gov/content/pkg/FR-2026-09-30/html/2026-19966.htm (SCRC procedural interim final rule, not a named issuer approval)",
         "Independent search: (Monerium OR SG-FORGE OR CoinVertible) AND (GENIUS OR permitted payment stablecoin issuer) across occ.gov, home.treasury.gov, federalreserve.gov, fdic.gov, dfs.ny.gov and ncua.gov; no matching named authorization located.",
         "https://www.sgforge.com/product/coinvertible/ (issuer, redemption terms and daily self-reported reserves)",
-        "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
+        "https://www.sgforge.com/wp-content/uploads/2026/12/USDCV-whitepaper-30092026.pdf",
         "https://www.sgforge.com/legal-information/ (exact issuer and French licenses; securities-registration warning is not GENIUS authorization evidence)",
         "Independent searches: site:sgforge.com GENIUS; CoinVertible GENIUS site:occ.gov; SG-FORGE GENIUS enforcement; no public filing intention, token-specific U.S. approval or GENIUS action located."
       ],
       "summary": "Review on 2026-10-07 located the issuer foreign EMI license and payment-token disclosures, but no named public U.S. GENIUS approval, state qualification, official application or registered/comparable foreign exception, and no GENIUS-specific public enforcement action in the opened and searched sources. The pending OCC bank/digital-assets table is limited and no confidential filings are inferred. MiCA/EEA EMI authorization and generic proposed rules do not establish a GENIUS authorization; no foreign pathway is inferred merely from domicile.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC public digital-assets pending licensing applications",
@@ -136,15 +136,15 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "USDCV is a fiat-denominated payment and settlement EMT, issued at par and backed by safeguarded assets with issuer redemption obligations to eligible EEA holders; it is not a bank deposit, sovereign currency or yield-bearing security. The GENIUS definition covers fixed monetary value in any national currency, notwithstanding foreign issuance and U.S. distribution restrictions.",
       "references": [
         {
-          "label": "SG-FORGE current CoinVertible MiCA white paper",
-          "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf",
+          "label": "SG-FORGE current CoinVertible MiCA white paper v2.2 (September 2026)",
+          "url": "https://www.sgforge.com/wp-content/uploads/2026/12/USDCV-whitepaper-30092026.pdf",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07",
+          "accessedAt": "2026-12-18",
           "sourceDate": "2026-09-30"
         },
         {

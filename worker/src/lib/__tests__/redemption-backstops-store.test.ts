@@ -521,6 +521,31 @@ describe("loadRedemptionBackstopSnapshot", () => {
     expect(finalMetadata).not.toHaveProperty("currentMirroredCount");
   });
 
+  it("reconciles an ambiguous manifest without writing history twice", async () => {
+    const { db } = openSqliteFixture();
+    const batch = db.batch.bind(db);
+    const spy = vi.spyOn(db, "batch").mockImplementationOnce(batch).mockImplementationOnce(async (statements) => {
+      await batch(statements);
+      throw Error("Network connection lost");
+    });
+    expect(await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()])).toMatchObject({
+      historyWrittenCount: 1, warnings: [],
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops publication after cancellation during staging", async () => {
+    const { sqlite } = openSqliteFixture();
+    const controller = new AbortController();
+    const db = createSqliteD1(sqlite, { onRun(sql) {
+      if (sql.includes("INSERT INTO redemption_backstop_run_rows")) controller.abort(Error("stop"));
+    } });
+    await expect(upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], {
+      signal: controller.signal,
+    })).rejects.toThrow("stop");
+    expect(sqlite.prepare("SELECT * FROM redemption_backstop_history").all()).toEqual([]);
+  });
+
   it("marks a started run as failed when row writes fail", async () => {
     const db = mockRedemptionD1([
       immutableRowCount(),
@@ -632,6 +657,10 @@ describe("loadRedemptionBackstopSnapshot", () => {
       insertRun(runId, startedAt, completedAt, status);
       insertRunRow.run(runId, `${runId}-coin`, completedAt ?? startedAt);
     }
+    for (const coin of ["a", "b", "c"]) insertRunRow.run("orphan", coin, nowSec);
+    expect(await pruneRedemptionBackstopRunRetention(db, {
+      nowSec, preserveRunId: "current-completed", batchSize: 2, maxBatches: 2,
+    })).toMatchObject({ runRowsDeletedCount: 2, truncated: true });
     const historyRetentionSec = 2_000, historyCutoff = nowSec - historyRetentionSec;
     const insertHistory = sqlite.prepare(
       "INSERT INTO redemption_backstop_history (stablecoin_id, snapshot_date, updated_at, methodology_version) VALUES (?, ?, ?, '4.04')",
@@ -643,7 +672,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
     expect(await pruneRedemptionBackstopRunRetention(db, {
       nowSec, retentionSec, historyRetentionSec, preserveRunId: "current-completed", batchSize: 2,
     })).toEqual({
-      cutoff, runRowsDeletedCount: 3, runsDeletedCount: 3, historyCutoff, historyRowsDeletedCount: 2, truncated: false, warnings: [],
+      cutoff, runRowsDeletedCount: 4, runsDeletedCount: 3, historyCutoff, historyRowsDeletedCount: 2, truncated: false, warnings: [],
     });
     expect(sqlite.prepare("SELECT stablecoin_id, snapshot_date FROM redemption_backstop_history").all())
       .toEqual([{ stablecoin_id: "usdt-tether", snapshot_date: historyCutoff + 500 }]);

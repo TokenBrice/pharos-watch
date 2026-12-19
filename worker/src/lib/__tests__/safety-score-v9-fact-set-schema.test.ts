@@ -171,9 +171,9 @@ describe("v10.01 cause compilation contract", () => {
   it.each([
     ["2026-07-12", "C"],
     ["2026-07-13", "U"],
-    ["2025-07-12", "U"],
+    ["2025-07-12", "C"],
     ["2026-07-14", "U"],
-  ] as const)("uses typed mechanism review %s only when current and before the capture day", (reviewedAt, cause) => {
+  ] as const)("uses typed mechanism review %s before the capture day and retains expired C", (reviewedAt, cause) => {
     const fixed = makeV9FixedInput({ assetId: "usdc-circle", clockSec: Date.parse("2026-07-13T00:00:00Z") / 1000 });
     const extension = makeV9Extension({ assetId: "usdc-circle", clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
     const review = extension.assets[0]!.mechanismRiskReview!;

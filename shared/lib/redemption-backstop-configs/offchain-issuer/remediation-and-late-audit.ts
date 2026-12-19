@@ -54,14 +54,14 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
           { leg: "usd-bank-withdrawal", maximumBusinessDays: null, typicalBusinessDays: null },
         ],
       },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
         { url: "https://kinesis.money/gold/", quote: "1 gold (KAU) = 1 gram of gold" },
         { url: "https://kinesis.money/about-us/fees/", quote: "KAU | 0.45% + $100 + delivery fee* | 100g gold. Coins or bars with a fine weight of 100g of .9999 gold. Buy or sell gold (KAU) and silver (KAG) bullion at the quoted market price, via the Kinesis dashboard or the Kinesis Exchange: | 0.22% fee. US | $25 | $100" },
-        { url: "https://support.kinesis.money/hc/en-gb/articles/12439302237085-How-to-redeem-physical-gold-and-silver", quote: "Redemptions of gold and silver can only be made in increments of 100 KAU or 200 KAG. Your request will be sent to the Kinesis operations team, who will contact you with the next steps within 1-2 working days. Follow these simple steps to get physical gold and silver delivered to your door, anywhere in the world." },
-        { url: "https://support.kinesis.money/hc/en-gb/articles/12357060901789-How-are-my-gold-and-silver-stored-and-secured", quote: "The physical precious metal backing the Kinesis gold (KAU) and silver (KAG) currencies, is stored within fully insured, world-class vaulting facilities across the globe, across Dubai, Hong Kong, Istanbul, Vaduz, London, New York, Singapore, Sydney, Toronto, Zurich, Panama City, Batam and Brisbane." },
+        { url: "https://support.kinesis.money/hc/en-gb/articles/12439302237085-Redeem-physical-gold-and-silver", quote: "Redemptions are made in increments of 100 KAU or 200 KAG. Costs comprise 0.45% of the total order value, a $100 administration fee, and postage and packaging, which varies by destination." },
+        { url: "https://support.kinesis.money/hc/en-gb/articles/12357113977117-How-are-my-gold-and-silver-held-and-audited", quote: "The physical precious metal backing the Kinesis gold (KAU) and silver (KAG) currencies, is stored within fully insured, world-class vaulting facilities across the globe, across Dubai, Hong Kong, Istanbul, Vaduz, London, New York, Singapore, Sydney, Toronto, Zurich, Panama City, Batam and Brisbane." },
         { url: "https://kinesis.money/about-us/documents/terms-of-use/", quote: "If Kinesis agrees to accept a requested Redemption of Kinesis Currency, it shall be on the basis that you will be required to comply with the terms and undertakings of this Clause 8. You acknowledge and agree that when placing an order, it may be executed in part. If part of an order is not executed, it will remain open until such time as it is executed or you cancel it in Kinesis Exchange." },
-        { url: "https://support.kinesis.money/hc/en-gb/articles/35218102923293-Convert-between-Currency-One-Stablecoins-and-cash", quote: "Convert between cash and supported Currency One stablecoins with a 0% conversion fee (spreads or minimums may apply). Use the convert function to move Currency One stablecoins back into their corresponding fiat currencies. Navigate to your fiat currency tile under Assets. Select Withdraw and follow the prompts to send funds to your linked bank account." },
+        { url: "https://support.kinesis.money/hc/en-gb/articles/35218102923293-Convert-between-C1-Stablecoins-and-cash", quote: "Convert between cash and supported Currency One stablecoins with a 0% conversion fee (spreads or minimums may apply). Use the convert function to move Currency One stablecoins back into their corresponding fiat currencies. Navigate to your fiat currency tile under Assets. Select Withdraw and follow the prompts to send funds to your linked bank account." },
         { url: "https://support.kinesis.money/hc/en-gb/articles/12398056853661-Sending-and-receiving-assets", quote: "Users must fully KYC-verify their accounts to buy and sell through on the Kinesis platform." },
         { url: "https://kmslabs.money/kms-labs-tcs/", quote: "Contract Address: KAU ERC20 0x14DAB79fD7B7B3f748d434812Fd6a9Aac460EA52. Redemption will only be 1:1 for each of the Tokens to the respective Kinesis Tokens. KMS Labs makes no representation or warranty that there will be direct redemption mechanisms available at all times or that any redemption will be processed within any particular timeframe. A holder must first redeem the Tokens to Kinesis Tokens and then follow Kinesis Cayman's redemption process then in force." },
       ],
@@ -76,7 +76,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRefRouteCapacityFees("Kinesis fees (re-read 2026-10-30)", "https://kinesis.money/about-us/fees/"),
       sourceRef(
         "Kinesis physical redemption guide",
-        "https://support.kinesis.money/hc/en-gb/articles/12439302237085-How-to-redeem-physical-gold-and-silver-bullion",
+        "https://support.kinesis.money/hc/en-gb/articles/12439302237085-Redeem-physical-gold-and-silver",
         ["route", "capacity", "access", "settlement"],
       ),
     ],
@@ -117,14 +117,14 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
           { leg: "usd-bank-withdrawal", maximumBusinessDays: null, typicalBusinessDays: null },
         ],
       },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
         { url: "https://kinesis.money/silver/", quote: "1 silver (KAG) = 1 ounce of silver" },
         { url: "https://kinesis.money/about-us/fees/", quote: "KAG | 0.45% + $100 + delivery fee* | 200oz silver. Coins or bars with a fine weight of 200oz of .999 silver. Buy or sell gold (KAU) and silver (KAG) bullion at the quoted market price, via the Kinesis dashboard or the Kinesis Exchange: | 0.22% fee. US | $25 | $100" },
-        { url: "https://support.kinesis.money/hc/en-gb/articles/12439302237085-How-to-redeem-physical-gold-and-silver", quote: "Redemptions of gold and silver can only be made in increments of 100 KAU or 200 KAG. Your request will be sent to the Kinesis operations team, who will contact you with the next steps within 1-2 working days. Follow these simple steps to get physical gold and silver delivered to your door, anywhere in the world." },
-        { url: "https://support.kinesis.money/hc/en-gb/articles/12357060901789-How-are-my-gold-and-silver-stored-and-secured", quote: "The physical precious metal backing the Kinesis gold (KAU) and silver (KAG) currencies, is stored within fully insured, world-class vaulting facilities across the globe, across Dubai, Hong Kong, Istanbul, Vaduz, London, New York, Singapore, Sydney, Toronto, Zurich, Panama City, Batam and Brisbane." },
+        { url: "https://support.kinesis.money/hc/en-gb/articles/12439302237085-Redeem-physical-gold-and-silver", quote: "Redemptions are made in increments of 100 KAU or 200 KAG. Costs comprise 0.45% of the total order value, a $100 administration fee, and postage and packaging, which varies by destination." },
+        { url: "https://support.kinesis.money/hc/en-gb/articles/12357113977117-How-are-my-gold-and-silver-held-and-audited", quote: "The physical precious metal backing the Kinesis gold (KAU) and silver (KAG) currencies, is stored within fully insured, world-class vaulting facilities across the globe, across Dubai, Hong Kong, Istanbul, Vaduz, London, New York, Singapore, Sydney, Toronto, Zurich, Panama City, Batam and Brisbane." },
         { url: "https://kinesis.money/about-us/documents/terms-of-use/", quote: "If Kinesis agrees to accept a requested Redemption of Kinesis Currency, it shall be on the basis that you will be required to comply with the terms and undertakings of this Clause 8. You acknowledge and agree that when placing an order, it may be executed in part. If part of an order is not executed, it will remain open until such time as it is executed or you cancel it in Kinesis Exchange." },
-        { url: "https://support.kinesis.money/hc/en-gb/articles/35218102923293-Convert-between-Currency-One-Stablecoins-and-cash", quote: "Convert between cash and supported Currency One stablecoins with a 0% conversion fee (spreads or minimums may apply). Use the convert function to move Currency One stablecoins back into their corresponding fiat currencies. Navigate to your fiat currency tile under Assets. Select Withdraw and follow the prompts to send funds to your linked bank account." },
+        { url: "https://support.kinesis.money/hc/en-gb/articles/35218102923293-Convert-between-C1-Stablecoins-and-cash", quote: "Convert between cash and supported Currency One stablecoins with a 0% conversion fee (spreads or minimums may apply). Use the convert function to move Currency One stablecoins back into their corresponding fiat currencies. Navigate to your fiat currency tile under Assets. Select Withdraw and follow the prompts to send funds to your linked bank account." },
         { url: "https://support.kinesis.money/hc/en-gb/articles/12398056853661-Sending-and-receiving-assets", quote: "Users must fully KYC-verify their accounts to buy and sell through on the Kinesis platform." },
         { url: "https://kmslabs.money/kms-labs-tcs/", quote: "Contract Address: KAG ERC20 0x56Ba8B58B7d1f6d384A1C4dD553F39ebc8741B8e. Redemption will only be 1:1 for each of the Tokens to the respective Kinesis Tokens. KMS Labs makes no representation or warranty that there will be direct redemption mechanisms available at all times or that any redemption will be processed within any particular timeframe. A holder must first redeem the Tokens to Kinesis Tokens and then follow Kinesis Cayman's redemption process then in force." },
       ],
@@ -139,7 +139,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRefRouteCapacityFees("Kinesis fees (re-read 2026-10-30)", "https://kinesis.money/about-us/fees/"),
       sourceRef(
         "Kinesis physical redemption guide",
-        "https://support.kinesis.money/hc/en-gb/articles/12439302237085-How-to-redeem-physical-gold-and-silver-bullion",
+        "https://support.kinesis.money/hc/en-gb/articles/12439302237085-Redeem-physical-gold-and-silver",
         ["route", "capacity", "access", "settlement"],
       ),
     ],
@@ -171,20 +171,19 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
           { leg: "platform-funds-to-spendable-usd", maximumBusinessDays: null, typicalBusinessDays: null },
         ],
       },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
         { url: "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf", quote: "Each Digital Gold unit represents undivided ownership and specific interest in one (1) gram of at least 999 purity gold in the Gold Reserves. The physical Gold Reserves will be of standardised 1 kg bars of 999 purity from internationally accepted refineries. You may instruct the Digitization Entity to convert Digital Gold to physical gold from the Gold Reserves of a minimum quantity of one kilogram and in further denominations of one kilogram each" },
         { url: "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf", quote: "The Digitization Entity shall procure the release of the underlying Gold Reserves of the Redeemed Digital Gold Units (\"Redeemed Gold Bars\"), less applicable fees, and to procure Your collection of the Redeemed Gold Bars in person in the Vault or request delivery of the Commodity to You at Your own cost and expense (certain limitations apply) on the terms and conditions set out herein. The Digitization Entity shall store the Gold Reserves with custodians of international repute in the UAE or elsewhere operating specialized high-security storage facilities" },
         { url: "https://cgold.ae/Digitalgold", quote: "Transaction Fees: Nil. Custody Fees: Nil. Insurance Fees: Nil. Transfer Fees: 0.50%. Physical Gold Redemption Fees: 0.50%" },
-        { url: "https://comtechgold.com/assets/pdf/ComTech_Gold_FAQ_Final.pdf", quote: "ComTech Gold provides a sell price quote on their ComTech Gold app during international market hours You can choose to sell any amount to a maximum of the amount of gold that you own. Retail Customers are required to provide us with the requisite KYC documents and enter the basic personal information" },
+        { url: "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf", quote: "ComTech Gold provides a sell price quote on their ComTech Gold app during international market hours You can choose to sell any amount to a maximum of the amount of gold that you own. Retail Customers are required to provide us with the requisite KYC documents and enter the basic personal information" },
       ],
     },
     costModel: documentedVariableFee("Contractual 1,000 CGO minimum is used conservatively over the FAQ's 10 CGO; making, delivery and applicable storage remain unpriced", "documented-variable"),
     docs: [
-      sourceRef("CGO FAQ: 10 CGO minimum", "https://comtechgold.com/assets/pdf/ComTech_Gold_FAQ_Final.pdf", ["route", "access", "fees"]),
-      sourceRef("CGO contractual terms: 1,000 CGO minimum", "https://comtechgold.com/assets/pdf/Terms_and_Conditions.pdf", ["route", "access", "fees"]),
-      sourceRefRouteCapacityFees("ComTech Gold digital gold", "https://comtechgold.com/Digitalgold"),
-      sourceRefRouteCapacityAccess("ComTech Gold terms", "https://comtechgold.com/Termsandconditions"),
+      sourceRef("CGO FAQ: 10 CGO minimum", "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf", ["route", "access", "fees"]),
+      sourceRef("CGO contractual terms: 1,000 CGO minimum", "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf", ["route", "capacity", "access", "fees"]),
+      sourceRefRouteCapacityFees("ComTech Gold digital gold", "https://cgold.ae/Digitalgold"),
     ],
   },
   "dgld-gold-token-sa": {
@@ -208,7 +207,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
         { leg: "gold-avenue-quote-and-compliance", maximumBusinessDays: null, typicalBusinessDays: null },
         { leg: "europe-shipping-after-order-acceptance", maximumBusinessDays: null, typicalBusinessDays: 7 },
       ],
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
         { url: "https://dgld.ch/docs/terms", quote: "Each fungible DGLD token represents co-ownership rights corresponding to one fine troy ounce of LBMA Certified Gold. The Gold is held in segregated, secure and insured vault in Switzerland, under the custody of MKS PAMP, as part of the Services performed by GTSA (see Section 5.2 and 5.3). Any persons involved must comply with KYC, AML/CFT and sanctions-related requirements when requested by GTSA." },
         { url: "https://dgld.ch/docs/terms", quote: "No Burning Fee shall apply where Delivery is effected pursuant to Section 8.2.2 unless expressly provided otherwise. The Tokenholder shall bear all premiums, fees, charges and expenses imposed by the approved third-party provider in connection with the Delivery, including any fabrication premium, logistics, handling, transportation, insurance, customs duties, taxes and any other applicable costs." },
@@ -216,7 +215,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       ],
     },
     costModel: documentedVariableFee(
-      "Custody and routine administration are embedded services, not proof of cost-free physical exit. DGLD terms disclose an initially 0.20% burning fee for direct issuer delivery plus holder-paid delivery expenses. Under section 8.2.2, an approved third-party delivery does not burn tokens or charge the issuer burning fee, but independent provider premiums, logistics, handling, insurance, customs and taxes remain separately quoted. Neither delivery method establishes an all-in same-notional USD liquidation cost.", "documented-variable",
+      "Custody and routine administration are embedded services, not proof of cost-free physical exit. DGLD terms disclose an initially 0.25% burning fee under section 10.3 for direct issuer delivery plus holder-paid delivery expenses. Under section 8.2.2, an approved third-party delivery does not burn tokens or charge the issuer burning fee, but independent provider premiums, logistics, handling, insurance, customs and taxes remain separately quoted. Neither delivery method establishes an all-in same-notional USD liquidation cost.", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("DGLD homepage", "https://dgld.ch/"),
@@ -226,7 +225,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
         "access",
         "settlement",
       ]),
-      sourceRef("DGLD July 2026 general terms: physical delivery and costs", "https://dgld.ch/docs/terms", ["route", "fees", "settlement"]),
+      sourceRef("DGLD December 11, 2026 general terms: physical delivery and costs", "https://dgld.ch/docs/terms", ["route", "fees", "settlement"]),
       sourceRef("DGLD physical delivery FAQ", "https://dgld.ch/about-faq", ["route", "fees"]),
     ],
   },
@@ -239,22 +238,27 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "wusd-worldwide": {
     ...issuerBase,
     ...documentedBoundSupplyFull("2026-08-19"),
+    settlementModel: "days",
     costModel: documentedVariableFee(
       "Redemption is limited to WSPN corporate accounts, which qualified businesses must apply and be verified for; there is no retail redemption path. Approved accounts convert WUSD to USD at a 1:1 rate and WSPN docs say the platform conversion has no handling fee, while bank or network fees may still apply", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("About WUSD", "https://developer.wspn.io/5768563m0"),
       sourceRef("WSPN getting started", "https://developer.wspn.io/5778215m0", ["route", "fees"]),
+      sourceRef("WSPN withdrawals to bank accounts", "https://developer.wspn.io/6223538m0", ["settlement"]),
     ],
+    notes: ["WSPN requires administrator approval for bank withdrawals after conversion to USD and sets no deadline for bank credit."],
   },
   "usdgo-osl": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
       0,
       "Anchorage Covered Stablecoin Service Fee Schedule (updated 2026-08-25): no Covered Stablecoin Service Fees are charged in connection with USDGO. This is the issuer service fee only; client, bank and network costs remain separate.",
     ),
     docs: [
+      sourceRef("Anchorage Covered Stablecoin Terms section 6 on commercially reasonable efforts and possible delays", "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms", ["access", "settlement"]),
       sourceRef(
         "Anchorage Covered Stablecoin Service Fee Schedule (updated 2026-08-25; reviewed 2026-10-07)",
         "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule",
@@ -269,21 +273,24 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   },
   "audd-novatti": {
     ...issuerBase,
+    settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee(
       "AUDC's platform mint/redeem fee is zero, but the 10 February 2026 PDS section 3.1(b) specifies 0.10%-1.00% external-bank payout fees through AUDD Digital or direct AUDC fallback. Distributor fees vary; fees may be waived or changed with notice. No applicable fee at the scored notional is selected; gas and third-party charges remain additional", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("AUDD home", "https://www.audd.digital/"),
-      sourceRefRouteCapacityFees(
-        "AUDD product disclosure statement",
+      sourceRef(
+        "AUDD product disclosure statement on banking hours and compliance delays",
         "https://www.audd.digital/wp-content/uploads/2026/02/202602_AUDD-PDS.pdf",
+        ["route", "capacity", "fees", "settlement"],
       ),
     ],
   },
   "usdr-stablr": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
+    settlementModel: "days",
     routeStatus: "suspended",
     reviewedAt: "2026-10-30",
     routeSuspension: {
@@ -301,10 +308,10 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     },
     costModel: fixedFee(0, "StablR docs state qualified businesses can onramp and offramp USDR at no additional cost"),
     docs: [
-      sourceRefRouteCapacityFees("What is USDR", "https://docs.stablr.com/docs/what-is-eurr-copy"),
-      sourceRefRouteCapacity("StablR overview", "https://docs.stablr.com/docs/overview"),
+      sourceRef("StablR USD whitepaper v2.1", "https://stablr.com/whitepaper/StablR_EMI_Whitepaper_USDR_V2.1.pdf", ["route", "capacity", "access", "fees", "settlement"]),
       sourceRef("StablR recovery update (rendered 25 August 2026; reviewed 2026-10-30)", "https://stablr.com/insights/notification-update-25-08-2026", ["route", "access"]),
     ],
+    notes: ["StablR's 24-hour payment processing window starts after customer checks and sets no deadline for bank receipt."],
   },
   "pgold-pleasing": {
     ...commodityIssuerBase,
@@ -324,7 +331,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       eligibility: "verified-customer",
       fees: { issuerFeeBps: null, issuerFixedUsd: null, deliveryUsdPerLot: null, insuranceBps: null, assayUsdPerLot: null, taxBps: null, conversionBps: null },
       settlementLegs: [{ leg: "issuer-redemption-and-offline-pickup", maximumBusinessDays: "unbounded", typicalBusinessDays: null }],
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
+      reviewedAt: "2026-12-18", reviewExpiresAt: "2027-03-18",
       evidence: [
         { url: "https://pleasing.gitbook.io/docs/user-guide/redeem-physical-gold", quote: "Enter the PGOLD amount on the left (minimum 32.15 PGOLD per redemption). The right side shows the quantity of physical gold you will receive. The swap is always at 1 PGOLD = 1 ounce of 99.99% pure gold. Wait for customer support to contact you for the subsequent offline pickup." },
         { url: "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service", quote: "Eligible KYC/KYB-verified holders may request redemption. Initial physical delivery/collection supported in Hong Kong (expanded APAC coverage may follow). Bar sizes, minimum redemption thresholds, lead times, and logistics constraints apply. Redemption, handling, insurance, and delivery fees per the Fee Schedule. We use commercially reasonable efforts; delays may occur due to market/liquidity, logistics, regulatory, or force-majeure events. We may refuse, suspend, or terminate Token Services at any time to comply with law, risk, or operational requirements." },
@@ -337,7 +344,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     docs: [
       sourceRef("PGOLD physical redemption minimum and fee", "https://pleasing.gitbook.io/docs/user-guide/redeem-physical-gold", ["route", "fees", "access"]),
       sourceRef("PGOLD additional handling, insurance and delivery terms", "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service", ["route", "fees"]),
-      sourceRef("PGOLD token features", "https://pleasing.gitbook.io/docs/pleasing-gold-pgold/token-features", [
+      sourceRef("PGOLD token features", "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/token-features", [
         "route",
         "capacity",
         "access",
@@ -425,6 +432,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   },
   "ctusd-citrea": {
     ...issuerBase,
+    settlementModel: "days",
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
       0,
@@ -434,10 +442,11 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     docs: [
       sourceRefRouteCapacity("Citrea", "https://citrea.xyz/"),
       sourceRef("Citrea documentation", "https://docs.citrea.xyz/", ["route"]),
-      sourceRef("MoonPay Stablecoin Terms (reviewed 2026-10-03)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees"]),
+      sourceRef("MoonPay Stablecoin Terms sections 3.3 and 4.1 (reviewed 2026-12-18)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees", "settlement"]),
     ],
     notes: [
       "Fiat-backed via MoonPay; reserves cryptographically attested on-chain by M0 Validators before minting",
+      "MoonPay commits to commercially reasonable efforts and schedules processing after compliance checks without a completed payout deadline.",
       "Live reserve metadata reads the M balance held by the ctUSD extension and verifies the configured M0 SwapFacility identity. This is direct backing evidence, not fiat-USD redemption capacity; a separately documented and enrolled ctUSD-to-M execution path would require its own exact output and execution proof.",
     ],
   },
@@ -472,24 +481,30 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRef("Exodus Pay guide, October 26, 2026: XO Cash issued with MoonPay (identity reviewed 2026-11-06)", "https://www.exodus.com/support/en/articles/12626651-getting-started-with-exodus-pay", ["access"]),
     ],
     notes: [
-      "Solana SPL Token-2022 mint with pausable, permanent-delegate, and transfer-hook authorities held by MoonPay",
+      "The Solana mint authority changed in December 2026. Holder redemption after the migration remains unverified.",
     ],
   },
   "usdk-kast": {
     ...issuerBase,
     ...documentedBoundSupplyFull("2026-04-16"),
+    settlementModel: "days",
     outputAssets: ["m-m0"],
     costModel: documentedVariableFee(
       "KAST documents 1:1 mint by wrapping M (M0), and redemption by unwrapping; the fiat on/off-ramp is mediated by licensed partners (Tazapay, BitGo, Fireblocks) whose fees apply separately", "documented-variable",
     ),
     docs: [
-      sourceRefRouteCapacity("KAST documentation", "https://docs.kast.finance/"),
+      sourceRef("KAST terms and conditions of service", "https://www.kast.xyz/en/legal/terms-and-conditions-of-service", ["route", "settlement"]),
+      sourceRef("M0 on KAST's USDK payment token", "https://www.m0.org/blog/how-kast-builds-stablecoin-products-with-m0", ["route", "settlement"]),
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
-    notes: ["Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners"],
+    notes: [
+      "Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners",
+      "The reviewed KAST terms and M0 product description give no deadline for a holder to receive M after requesting USDK redemption.",
+    ],
   },
   "usdm-mega": {
     ...issuerBase,
+    settlementModel: "days",
     capacityModel: { kind: "unquantified" },
     holderEligibility: "whitelisted-primary",
     outputAssets: ["usdc-circle"],
@@ -504,7 +519,8 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     notes: [
       "The direct counterparty is MegaUSD (BVI) Ltd. Only onboarded Mint Users with whitelisted wallets may redeem; U.S. persons and other restricted jurisdictions are excluded.",
       "The terms expressly name USDC as a redemption asset and permit other supported assets. No USD cash payout or direct holder claim against USDtb's issuer is inferred.",
-      "Reserve balances and upstream USDtb redemption arrangements do not establish MegaUSD's executable capacity, a 24-hour completion guarantee or a 200-bps cost bound.",
+      "MegaUSD's Mint User Agreement allows service suspensions and sets no deadline for USDC delivery.",
+      "Reserve balances and upstream USDtb redemption arrangements do not establish MegaUSD's executable capacity or a 200-bps cost bound.",
     ],
   },
   "usdkg-gold-dollar": {
@@ -584,16 +600,18 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "moveusd-cfx": {
     ...issuerBase,
     ...documentedBoundSupplyFull(REVIEWED_FOLLOWUP_REMEDIATION_AT),
+    settlementModel: "days",
     costModel: documentedVariableFee(
       "CFX offers customer-authenticated binding withdrawal quotes with route-specific amounts and fees. Public documentation does not establish a complete numeric MOVEUSD-to-USD deduction ceiling.", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacityAccess("CFX tokenized-deposit mint and redemption overview", "https://cfx.to/on-chain"),
-      sourceRef("CFX Platform Overview", "https://docs.cfx.to/docs/key-features.md", ["route", "access", "settlement"]),
-      sourceRef("CFX Create Withdrawal Quote", "https://docs.cfx.to/reference/post_v1-withdrawal-quote.md", ["route", "access", "fees"]),
+      sourceRef("CFX Platform Overview", "https://docs.cfx.to/docs/key-features", ["route", "access", "settlement"]),
+      sourceRef("CFX Create Withdrawal Quote", "https://docs.cfx.to/reference/post_v1-withdrawal-quote", ["route", "access", "fees"]),
     ],
     notes: [
       "Modeled as CFX's verified-customer designated-channel redemption rail, not secondary-market Perena or Solana liquidity.",
+      "CFX lists same-day U.S. wires and one to two days for ACH withdrawals without promising same-day completion for MOVEUSD redemption.",
       "Current public API documents verified-identity wallet or ledger withdrawals into supported bank/payment instruments. Historical MoveUSD overview/disclosure URLs now redirect to generic platform documentation and do not independently supply current contractual fee or completion bounds.",
     ],
   },

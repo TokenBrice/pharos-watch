@@ -11,7 +11,7 @@
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://api.frax.finance/v2/frxusd/balance-sheet/latest",
     "redemptionPolicyPresent": true,
-    "notes": "FIP-430 and FIP-432 explicitly announce frxUSD payment-stablecoin licensing intent and assign issuer-level responsibilities to FRAX Inc, formerly FinresPBC. FIP-277 names Financial Reserves and Asset Exploration Inc. and its Delaware incorporation; current frxUSD docs describe Frax Inc compliance and fiat redemption management. FIP-441 proposes exclusive issuance rights including under GENIUS. These are issuer intentions, not a regulator-published application or approval, and do not identify a current GENIUS pathway or licensing regulator. The balance-sheet API is issuer reserve disclosure rather than an independent attestation. No enforcement clearance or independent attestation conclusion is asserted.",
+    "notes": "FIP-430/432 announce frxUSD payment-stablecoin licensing intent and assign issuer-level duties to FRAX Inc (formerly FinresPBC); FIP-277 names Financial Reserves and Asset Exploration Inc. (Delaware); FIP-441 proposes exclusive issuance rights including under GENIUS. After OCC opened PPSI applications/waivers 2026-12-14, Frax's 2026-12-15 update says it is preparing a PPSI application and SOC 2 compliance but has not filed or been approved. Issuer intentions only, not a regulator-published application or approval; no current GENIUS pathway or regulator identified. Balance-sheet API is reserve disclosure, not independent attestation; no enforcement clearance asserted.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3 GENIUS proposed rule",
@@ -97,6 +97,20 @@
         "sourceKind": "federal-register",
         "sourceDate": "2026-03-02",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "OCC Bulletin 2026-65: accepting GENIUS Act PPSI applications/waivers",
+        "url": "https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-65.html",
+        "sourceKind": "federal-regulator",
+        "sourceDate": "2026-12-14",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "Frax biweekly update #48: frxUSD PPSI application preparation",
+        "url": "https://news.frax.com/p/frax-finance-biweekly-project-update-85a",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-12-15",
+        "accessedAt": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
@@ -139,7 +153,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "applicabilityBasis": {
       "summary": "frxUSD is marketed as a fiat-redeemable dollar payment stablecoin with cash-equivalent reserves and FRAX Inc issuer-level compliance and redemption management. Documented U.S. bank fiat conversion supports apparent payment-stablecoin scope; a public GENIUS issuer approval is not established.",
       "references": [

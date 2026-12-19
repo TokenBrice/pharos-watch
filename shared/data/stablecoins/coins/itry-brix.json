@@ -80,5 +80,39 @@
     "provider": "Accountable",
     "attestorTier": "niche",
     "cadence": "daily"
+  },
+  "liveReservesConfig": {
+    "adapter": "accountable",
+    "version": 1,
+    "semantics": "protocol-reserve",
+    "breakerScope": "itry-brix",
+    "scoring": {
+      "maxSourceAgeSec": 259200
+    },
+    "display": {
+      "url": "https://accountable.brix.money/",
+      "label": "Accountable custody locations (TRY)"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "http-json",
+        "url": "https://accountable.brix.money:8443/dashboard"
+      }
+    },
+    "params": {
+      "bucket": "reserves_split",
+      "riskMap": {
+        "Regulated Investment Bank": "high",
+        "Ethereum": "high"
+      },
+      "renameMap": {
+        "Regulated Investment Bank": "Regulated Investment Bank (custody location)",
+        "Ethereum": "Ethereum (custody location)"
+      },
+      "sourceKeyMap": {
+        "Regulated Investment Bank": "accountable:brix:location:regulated-investment-bank",
+        "Ethereum": "accountable:brix:location:ethereum"
+      }
+    }
   }
 }

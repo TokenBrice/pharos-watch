@@ -49,7 +49,20 @@ export async function checkPublicDatasetSnapshotCompleteness(
         .prepare(
           `SELECT /* pharos:canary:public-dataset-snapshot */
                   snapshot_date, byte_size, created_at
-             FROM public_snapshots
+             FROM (
+               SELECT snapshot_date, byte_size, created_at
+                 FROM public_snapshots
+                ORDER BY snapshot_date DESC
+                LIMIT 1
+             )
+            UNION ALL
+            SELECT snapshot_date, byte_size, created_at
+             FROM (
+               SELECT snapshot_date, byte_size, created_at
+                 FROM public_snapshot_archive
+                ORDER BY snapshot_date DESC
+                LIMIT 1
+             )
             ORDER BY snapshot_date DESC
             LIMIT 1`,
         )

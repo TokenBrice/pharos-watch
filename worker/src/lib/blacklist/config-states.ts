@@ -46,6 +46,7 @@ export async function loadBlacklistConfigStates(
         }>(),
     3,
     signal,
+    { waitOutResourceWindow: true },
   );
   type LoadedStateRow = NonNullable<typeof rows.results>[number];
   const stateByKey = new Map<string, LoadedStateRow>();

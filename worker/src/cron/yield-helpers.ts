@@ -54,10 +54,31 @@ function normalizeChainFilter(filter: Set<string> | undefined): Set<string> | un
       .filter((chain): chain is string => chain !== null),
   );
 }
-function isChainAllowed(filter: Set<string> | undefined, chain: string | undefined): boolean {
-  if (!filter || !chain) return true;
-  const chainId = normalizeChainId(chain);
-  return chainId !== null && filter.has(chainId);
+const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
+
+export function resolvePoolChain(
+  pool: { chain?: string; underlyingTokens?: string[] | null },
+  availableChains?: { has(chain: string): boolean },
+): string {
+  const chain = normalizeChainId(pool.chain) ?? "";
+  if (chain === "rsk") return "rootstock";
+  // DeFiLlama labels HyperEVM pools "Hyperliquid L1" (`hyperliquid`) while emitting
+  // 20-byte EVM addresses (native Hyperliquid L1 spot token IDs are 16-byte).
+  if (
+    chain === "hyperliquid" &&
+    pool.underlyingTokens?.length &&
+    pool.underlyingTokens.every((token) => EVM_ADDRESS_RE.test(token.trim()))
+  ) {
+    // Some tracked EVM deployments still use the provider key. Prefer the
+    // canonical set whenever present, even if its addresses do not match.
+    if (availableChains?.has(chain) && !availableChains.has("hyperevm")) return chain;
+    return "hyperevm";
+  }
+  return chain;
+}
+
+function isChainAllowed(filter: Set<string> | undefined, pool: VariantDlPoolCandidate): boolean {
+  return !filter || !pool.chain || filter.has(resolvePoolChain(pool, filter));
 }
 
 export type AnnualizedYieldResult = number | {
@@ -153,11 +174,11 @@ export function isBlockedYieldOpportunitySource(params: {
  * sDOLA (board rows #2/#3). A candidate qualifies when its distinct underlying set
  * is a single address that matches, or when it equals the coin's own address set.
  */
-function corroboratesUnderlyingSet(
+export function corroboratesUnderlyingSet(
   pool: { underlyingTokens?: string[] | null },
-  matchedAddresses: ReadonlySet<string>,
+  matchedAddresses: ReadonlySet<string> | undefined,
 ): boolean {
-  if (matchedAddresses.size === 0) return false;
+  if (!matchedAddresses?.size) return false;
   const underlyings = new Set(
     (pool.underlyingTokens ?? [])
       .map((address) => normalizeTokenAddress(address))
@@ -280,7 +301,7 @@ export function matchAllDlPools(
   }>,
   options?: {
     chainFilter?: Set<string>;
-    contractAddresses?: string[];
+    contractAddresses?: ReadonlyMap<string, ReadonlySet<string>> | string[];
     reservedPoolIds?: Set<string>;
     /**
      * The coin's intrinsic yield is already read on-chain, so a symbol/address
@@ -294,12 +315,9 @@ export function matchAllDlPools(
   const seenUuids = new Set<string>();
   const nativeId = poolMap[stablecoinId];
   const reservedPoolIds = options?.reservedPoolIds ?? new Set<string>();
-  const contractSet = new Set((options?.contractAddresses ?? []).map((address) => normalizeTokenAddress(address)));
+  const addresses = options?.contractAddresses;
   const normalizedChainFilter = normalizeChainFilter(options?.chainFilter);
 
-  const isEligibleChain = (poolChain: string | undefined): boolean => {
-    return isChainAllowed(normalizedChainFilter, poolChain);
-  };
   const isReservedForAnotherCoin = (poolId: string): boolean => reservedPoolIds.has(poolId) && poolId !== nativeId;
 
   // Layer 1: Curated native source. An absent pin must not borrow a generic venue's APY.
@@ -349,21 +367,26 @@ export function matchAllDlPools(
           pool.stablecoin &&
           YIELD_TOKENIZATION_PROJECTS[(pool.project ?? "").trim().toLowerCase()] !== true &&
           !isReservedForAnotherCoin(pool.pool) &&
-          isEligibleChain(pool.chain),
+          isChainAllowed(normalizedChainFilter, pool),
       );
 
       const sameSymbolCounts = new Map<string, number>();
       for (const pool of baseCandidates) {
         if (normalizeDexSymbol(pool.symbol) !== sym) continue;
-        const chain = normalizeChainId(pool.chain ?? "") ?? "";
+        const chain = resolvePoolChain(pool);
         sameSymbolCounts.set(chain, (sameSymbolCounts.get(chain) ?? 0) + 1);
       }
-      const addressCandidates = contractSet.size > 0
-        ? baseCandidates.filter((pool) =>
-          corroboratesUnderlyingSet(pool, contractSet)
-          && normalizeDexSymbol(pool.symbol) === sym
-          && sameSymbolCounts.get(normalizeChainId(pool.chain ?? "") ?? "") === 1,
-        )
+      // Legacy address lists are only meaningful in a single-chain candidate set.
+      const singleChain = Array.isArray(addresses) && sameSymbolCounts.size === 1
+        ? new Set(addresses.map(normalizeTokenAddress))
+        : undefined;
+      const addressCandidates = addresses
+        ? baseCandidates.filter((pool) => {
+          const chain = resolvePoolChain(pool);
+          return corroboratesUnderlyingSet(pool, Array.isArray(addresses) ? singleChain : addresses.get(resolvePoolChain(pool, addresses)))
+            && normalizeDexSymbol(pool.symbol) === sym
+            && sameSymbolCounts.get(chain) === 1;
+        })
         : [];
       if (addressCandidates.length > 0) {
         const best = addressCandidates.reduce((a, b) => b.tvlUsd > a.tvlUsd ? b : a);
@@ -375,9 +398,9 @@ export function matchAllDlPools(
         // same-symbol pool (docs: ambiguous fallback candidates are dropped).
         const symbolCandidates = baseCandidates.filter((pool) =>
           normalizeDexSymbol(pool.symbol) === sym
-          && (contractSet.size === 0 || (
+          && (!addresses || (
             !pool.underlyingTokens?.length
-            && sameSymbolCounts.get(normalizeChainId(pool.chain ?? "") ?? "") === 1
+            && sameSymbolCounts.get(resolvePoolChain(pool)) === 1
           )),
         );
         if (symbolCandidates.length === 1) {
@@ -449,9 +472,9 @@ export function findBestLendingPool(
   options?: {
     minApy?: number;
     minTvlUsd?: number;
-    contractAddresses?: string[];
+    contractAddresses?: ReadonlyMap<string, ReadonlySet<string>>;
     chainFilter?: Set<string>;
-    allowSymbolMatch?: boolean;
+    allowSymbolMatch?: (chain: string | undefined) => boolean;
     reservedPoolIds?: Set<string>;
     isBlockedPool?: (pool: {
       pool: string;
@@ -480,7 +503,7 @@ export function findBestLendingPool(
   const symbolKey = normalizeDexSymbol(symbol);
   const minApy = options?.minApy ?? 0;
   const minTvlUsd = options?.minTvlUsd ?? 0;
-  const contractSet = new Set((options?.contractAddresses ?? []).map((address) => normalizeTokenAddress(address)));
+  const addresses = options?.contractAddresses;
   const chainFilter = normalizeChainFilter(options?.chainFilter);
   const reservedPoolIds = options?.reservedPoolIds ?? new Set<string>();
 
@@ -489,13 +512,13 @@ export function findBestLendingPool(
     !isBlockedYieldOpportunitySource(p) &&
     !reservedPoolIds.has(p.pool) &&
     !options?.isBlockedPool?.(p) &&
-    isChainAllowed(chainFilter, p.chain)
+    isChainAllowed(chainFilter, p)
   );
 
   // Primary match: underlying token address match, gated on the pool holding a
   // single distinct underlying asset (or exactly the coin's own address set).
-  const addressCandidates = contractSet.size > 0
-    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, contractSet))
+  const addressCandidates = addresses
+    ? baseCandidates.filter((pool) => corroboratesUnderlyingSet(pool, addresses.get(resolvePoolChain(pool, addresses))))
     : [];
   if (addressCandidates.length > 0) {
     const best = addressCandidates.reduce((a, b) => (b.tvlUsd > a.tvlUsd ? b : a));
@@ -510,16 +533,12 @@ export function findBestLendingPool(
     };
   }
 
-  if (options?.allowSymbolMatch === false) {
-    return null;
-  }
-
   // Fallback: exact symbol, but only when the caller has determined it is safe.
   const symbolCandidates = baseCandidates.filter((pool) =>
     normalizeDexSymbol(pool.symbol) === symbolKey &&
     // Supplied deposit addresses take precedence over a coincident ticker.
-    (contractSet.size === 0 || (pool.underlyingTokens ?? []).length === 0 ||
-      corroboratesUnderlyingSet(pool, contractSet))
+    !pool.underlyingTokens?.length &&
+    (options?.allowSymbolMatch?.(resolvePoolChain(pool) || undefined) ?? true)
   );
   if (symbolCandidates.length === 0) return null;
 

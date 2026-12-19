@@ -202,7 +202,7 @@ export function adaptUsdAiProofOfReserves(
     throw new Error("usdai-proof-of-reserves payload contained no usable share or amount weights");
   })();
   const ignoredAmountOnlyEntries = weightMode === "share"
-    ? parsedEntries.filter((entry) => entry.share == null && entry.amount != null && entry.amount > 0n)
+    ? parsedEntries.filter((entry) => (entry.share == null || entry.share === 0n) && entry.amount != null && entry.amount > 0n)
     : [];
   const excludedAmountModeDeals = weightMode === "amount"
     ? parsedEntries.filter((entry) => amountModeWeight(entry) == null && entry.amount != null && entry.amount > 0n)

@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { fetchHermeticaStakingSource, fetchMetalXSource } from "../sources-optional-native-p3";
+import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-rate-sources";
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
-import { createOptionalSourceBudget, fetchOnChainRates, resolveRpcUrls, runTimedOptionalSource } from "../sources-rpc";
+import { fetchBprotocolLqtyOnlySource, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, LIQUITY_V2_SP_CONFIG } from "../sources-optional-onchain";
+import { createOptionalSourceBudget, fetchCompoundV3SupplyRates, fetchOnChainRates, loadYieldPriceEvidence, resolveRpcUrls, runTimedOptionalSource } from "../sources-rpc";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,27 +80,46 @@ describe("resolveRpcUrls", () => {
 });
 
 vi.mock("../../../lib/yield-config/yield-config-rate-sources", () => ({
-  ON_CHAIN_RATE_CONFIGS: ["slow", "fast", "bad", "retry"].map((id) => ({
-    stablecoinId: id, chain: "ethereum", contract: id, selector: "0x07a2d13a", decimals: 0,
-    inputAmount: id === "bad" ? "invalid" : "1",
-    tvlRead: id === "fast" ? { kind: "erc4626-total-assets", decimals: 0 } : undefined,
+  ON_CHAIN_RATE_CONFIGS: ["slow", "stusds-sky", "bad", "retry", "queued"].map((id) => ({
+    stablecoinId: id, chain: id === "slow" ? "base" : id === "queued" ? "arbitrum" : "ethereum",
+    contract: id === "stusds-sky" ? "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9" : id,
+    selector: "0x07a2d13a", decimals: 0, inputAmount: id === "bad" ? "invalid" : "1",
+    tvlRead: id === "stusds-sky" ? { kind: "erc4626-total-assets", decimals: 18 } : undefined,
   })),
 }));
 
+const chains = makeChainRpcs(["ethereum", "base", "arbitrum"]);
+const prices = (id: string, price = 1.2, priceSource = "coingecko") =>
+  new Map([[id, { price, priceSource, priceObservedAt: Math.floor(Date.now() / 1000), priceObservedAtMode: "upstream" as const, priceUpdatedAt: null }]]);
+const word = (value: bigint, id = 1) => ({ id, jsonrpc: "2.0", result: "0x" + value.toString(16).padStart(64, "0") });
+const unit = 10n ** 18n;
+
 describe("fetchOnChainRates", () => {
-  const chains = makeChainRpcs(["ethereum"]);
-  it("holds two slots through body reads and isolates bad configs in registry order", async () => {
+  it("records unbound TVL without a partial-fetch warning", async () => {
+    const config = { ...ON_CHAIN_RATE_CONFIGS[1]!, stablecoinId: "unbound" };
+    vi.spyOn(ON_CHAIN_RATE_CONFIGS, Symbol.iterator).mockReturnValueOnce([config].values());
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(word(unit)));
+    const warn = vi.spyOn(console, "warn");
+    const result = await fetchOnChainRates(undefined, chains, null, { prices: new Map() });
+    expect(result.failureBreakdown).toEqual({ "tvl-binding-unavailable": 1 });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("holds two slots through body reads, keeping registry order and isolating batch failures", async () => {
     vi.useFakeTimers();
     let active = 0, peak = 0;
     const finished: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
-      const id = init?.body ? JSON.parse(String(init.body)).params[0].to : "explorer";
+      const body = init?.body && JSON.parse(String(init.body));
+      const batch = Array.isArray(body);
+      const id = batch ? "batch" : !body ? "explorer" : body.params[0].data === "0x01e1d114" ? "tvl" : body.params[0].to;
       peak = Math.max(peak, ++active);
       return new Response(new ReadableStream({
         start(controller) {
           setTimeout(() => {
-            const result = id === "retry" ? "0x00" : "0x01";
-            controller.enqueue(new TextEncoder().encode(JSON.stringify({ jsonrpc: "2.0", id: 1, result })));
+            const result = batch ? [{ id: 2, jsonrpc: "2.0", error: { code: -32000, message: "failed" } }, word(1n)]
+              : word(id === "tvl" ? 2n * unit : 1n);
+            controller.enqueue(new TextEncoder().encode(JSON.stringify(result)));
             controller.close();
             finished.push(id);
             active--;
@@ -104,16 +127,29 @@ describe("fetchOnChainRates", () => {
         },
       }));
     });
-    const pending = fetchOnChainRates(undefined, chains, "key");
+    const pending = fetchOnChainRates(undefined, chains, "key", { prices: prices("usds-sky") });
     await vi.advanceTimersByTimeAsync(25);
     const result = await pending;
     expect([peak, active]).toEqual([2, 0]);
-    expect(finished).toEqual(["fast", "fast", "retry", "explorer", "slow"]);
-    expect([...result.rates.keys()]).toEqual(["slow", "fast", "retry"]);
-    expect(result.rates.get("fast")?.sourceTvlUsd).toBe(1);
+    expect(finished).toEqual(["batch", "explorer", "queued", "slow", "tvl"]);
+    expect([...result.rates.keys()]).toEqual(["slow", "stusds-sky", "retry", "queued"]);
+    expect(result.rates.get("stusds-sky")?.sourceTvlUsd).toBe(2.4);
     expect(result).toMatchObject({
-      failureBreakdown: { rejected: 1 }, attemptedCount: 4, explorerAttemptedCount: 1, explorerResolvedCount: 1,
+      failureBreakdown: { rejected: 1 }, attemptedCount: 5, explorerAttemptedCount: 1, explorerResolvedCount: 1,
     });
+  });
+
+  it("bounds stalled requests and skips queued rates without explorer retries", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((_, init) =>
+      new Promise((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason))));
+    const pending = fetchOnChainRates(undefined, chains, "key", { deadlineMs: Date.now() + 10 });
+    await vi.advanceTimersByTimeAsync(10);
+    const result = await pending;
+    expect(result.rates.size).toBe(0);
+    expect(result.failureBreakdown).toEqual({ rejected: 1, "deadline-exceeded": 3, "skipped-due-to-deadline": 1 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("stops scheduling on parent cancellation", async () => {
@@ -124,6 +160,47 @@ describe("fetchOnChainRates", () => {
     await expect(pending).rejects.toBe(parent.signal.reason);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
+});
+
+it("requires a fresh cache clock independently of the quote", async () => {
+  const startSec = Math.floor(Date.now() / 1000);
+  const value = JSON.stringify({ peggedAssets: [{ id: "test", symbol: "T", ...prices("test").get("test") }] });
+  for (const updatedAt of [startSec, startSec + 1, 1]) {
+    const map = await loadYieldPriceEvidence({ startSec, db: {} as D1Database }, { value, updatedAt });
+    expect(map.has("test")).toBe(updatedAt === startSec);
+  }
+});
+
+it("values configured Compound decimals without symbol inference and rejects nominal quotes", async () => {
+  const targets = [{ stablecoinId: "usdc-circle", chain: "base", symbol: "alias", comet: "comet" }];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(word(2_000_000n)));
+  const read = (source: string) => fetchCompoundV3SupplyRates(targets, undefined, chains, prices("usdc-circle", 0.9, source));
+  expect((await read("coingecko")).results[0].yield.sourceTvlUsd).toBe(1.8);
+  expect((await read("protocol-par")).telemetry.missingReasonCounts).toEqual({ "usd-price-unavailable": 1 });
+});
+
+it("uses USD reward denominators, simple BOLD interest and crvUSD underlying value", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    if (!init?.body) return Response.json({ liquity: { usd: 2 } });
+    const body = JSON.parse(String(init.body));
+    if (Array.isArray(body)) return Response.json([3n, ...Array(3).fill([unit ** 2n, 0n, 10n * unit]).flat()]
+      .map((value, i) => word(value, i + 1)));
+    return Response.json(word(body.params[0].data === "0xb140384b" ? 31_999_999n * unit : 10n * unit));
+  });
+  const lusd = await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, prices("lusd-liquity"));
+  expect(lusd?.apyReward).toBeCloseTo(2 * (1 - 0.5 ** (1 / 365)) * 36500 / 12);
+  const lagPrices = (obs: number) => loadYieldPriceEvidence({ startSec: now, db: {} as D1Database }, {
+    updatedAt: now - 600,
+    value: JSON.stringify({ peggedAssets: [{ id: "lusd-liquity", symbol: "LUSD", price: 1.2, priceSource: "curve-onchain", priceObservedAt: obs, priceObservedAtMode: "upstream", priceUpdatedAt: null }] }),
+  });
+  expect((await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, await lagPrices(now - 540)))?.sourceTvlUsd).toBe(12);
+  expect(await fetchBprotocolLqtyOnlySource(now, undefined, chains, null, await lagPrices(now - 1200))).toBeNull();
+  expect(await fetchBprotocolLqtyOnlySource(now, undefined, chains)).toBeNull();
+  const bold = await fetchLiquityV2StabilityPoolSource(now, LIQUITY_V2_SP_CONFIG, undefined, chains, prices("bold-liquity"));
+  expect(bold).toMatchObject({ currentApy: expect.closeTo(7.5), sourceTvlUsd: 36, yieldSource: expect.stringContaining("APR") });
+  expect((await fetchCurveScrvusdCurrentRateSource(now, undefined, chains, prices("crvusd-curve")))?.sourceTvlUsd).toBe(12);
+  expect((await fetchCurveScrvusdCurrentRateSource(now, undefined, chains, prices("scrvusd-curve")))?.sourceTvlUsd).toBeNull();
 });
 
 describe("createOptionalSourceBudget", () => {
@@ -207,5 +284,114 @@ describe("runTimedOptionalSource", () => {
     expect(onOutcome.mock.calls).toEqual([[{ label: "fixture source", outcome: "timeout" }]]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("pinned native yield", () => {
+  const signal = new AbortController().signal;
+  const now = 1797616264;
+  const pin = 419842012;
+  const timestamp = "2026-12-18T17:47:51.500";
+  const underlying_symbol = { sym: "6,XMD", contract: "xmd.token" };
+  const amount = (n: string) => ({ contract: "xmd.token", quantity: n + " XMD" });
+  const delta = (table: string, data: unknown) => ({
+    last_indexed_block: pin, deltas: [{
+      table, data, timestamp, present: 1, scope: "lending.loan", block_num: pin - 52,
+      code: table === "accounts" ? "xmd.token" : "lending.loan", primary_key: table === "markets" ? "1145919564" : "4476248",
+    }],
+  });
+  const info = {
+    chain_id: "384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0",
+    last_irreversible_block_num: pin, last_irreversible_block_time: "2026-12-18T17:48:17.500",
+  };
+  const market = delta("markets", {
+    underlying_symbol, share_symbol: { sym: "6,LXMD", contract: "shares.loan" }, stable_loans_enabled: false,
+    total_variable_borrows: amount("1284465.577264"), total_stable_borrows: amount("0.000000"),
+    total_reserves: amount("35432.322559"), variable_accrual_time: timestamp, reserve_factor: 0.2,
+    variable_interest_model: { base_rate_half_second: 0, slope_half_second: 7.9365e-10, jump_slope_half_second: 1.269841e-8, kink: 0.9 },
+  });
+  const run = (start = now, score = 61) => fetchMetalXSource(start, signal, prices("xmd-metal-dollar", 0.9747270015787918), score);
+  it("compounds the Metal X borrow rate before utilization and reserves at one irreversible block", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    for (const body of [info, market, delta("accounts", { amount: 323364.324118, symbol: "XMD" }),
+      delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })]) {
+      fetch.mockResolvedValueOnce(Response.json(body));
+    }
+    const source = await run();
+    expect(source?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect(source?.sourceTvlUsd).toBeCloseTo(1532658.3773, 3);
+    expect(source?.chain).toBe("xpr");
+    expect(source?.sourceObservedAt).toBe(Date.parse(timestamp + "Z") / 1000 - 0.5);
+    for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("before=419842012&limit=1");
+  });
+
+  it("rejects stale, incomplete, unindexed and unavailable XPR reads and fails over on 504", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    expect(await run(now, 49)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(Response.json(info));
+    await expect(run(now + 86400)).rejects.toThrow("clock");
+    // Failover when get_info primary returns 503 and primary Hyperion returns 504;
+    // the failed Hyperion host is dropped for the remaining delta reads.
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json(info))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(Response.json(market))
+      .mockResolvedValueOnce(Response.json(delta("accounts", { amount: 323364.324118, symbol: "XMD" })))
+      .mockResolvedValueOnce(Response.json(delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })));
+    const recovered = await run();
+    expect(recovered?.currentApy).toBeCloseTo(3.03970632, 7);
+    const failoverCalls = fetch.mock.calls.slice(-6);
+    expect(String(failoverCalls[1]![0])).toBe("https://api-xprnetwork-main.saltant.io/v1/chain/get_info");
+    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.Accept).toBe("application/json");
+    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.["User-Agent"]).toBeTruthy();
+    expect(failoverCalls.slice(-3).every(([url]) => String(url).startsWith("https://proton.eosusa.io/"))).toBe(true);
+    // Once the primary Hyperion host failed, a later failure on the fallback does not retry the failed primary.
+    fetch.mockResolvedValueOnce(Response.json(info))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(Response.json(market))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }));
+    await expect(run()).rejects.toThrow("invalid-response");
+    for (const body of [{ ...market, last_indexed_block: pin - 1 }, { deltas: [] }]) {
+      fetch.mockResolvedValueOnce(Response.json(info))
+        .mockResolvedValueOnce(Response.json(body))
+        .mockResolvedValueOnce(Response.json(body));
+      await expect(run()).rejects.toThrow("invalid-response");
+    }
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await expect(run()).rejects.toThrow("invalid-response");
+  });
+
+  it("binds sUSDh to its Stacks tip, admits mid-run blocks up to wall clock, and rejects par fallback", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const tip = "ab".repeat(32);
+    const read = (balance: string, rows: Record<string, number>[] = [], blockTime = now - 12) => {
+      fetch.mockResolvedValueOnce(Response.json({ canonical: true, height: 9754084, block_time: blockTime, index_block_hash: "0x" + tip }));
+      for (const result of ["0x0703", "0x03", ...["7acac41", balance, "692a2fd8d03b"].map((s) => "0x0701" + s.padStart(32, "0"))]) {
+        fetch.mockResolvedValueOnce(Response.json({ okay: true, result }));
+      }
+      return fetchHermeticaStakingSource(now, signal, prices("usdh-hermetica", 1), 50,
+        mockD1([{ match: "FROM yield_history", rows }]));
+    };
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime((now + 90) * 1000);
+      expect(await read("8768258bc0c1", [], now + 45)).toMatchObject({
+        observationKind: "anchor-only", sourceObservedAt: now + 45, exchangeRate: 1.28756801,
+      });
+      fetch.mockResolvedValueOnce(Response.json({ canonical: true, height: 9754084, block_time: now + 120, index_block_hash: "0x" + tip }));
+      await expect(fetchHermeticaStakingSource(now, signal, prices("usdh-hermetica", 1), 50, mockD1([]))).rejects.toThrow("clock");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await read("8768258bc0c1")).toMatchObject({
+      observationKind: "anchor-only", sourceObservedAt: now - 12, exchangeRate: 1.28756801, sourceTvlUsd: 1488813.76264385,
+    });
+    for (const [url] of fetch.mock.calls.slice(-5)) expect(url).toContain("?tip=" + tip);
+    const prior = now - 12 - 7 * 86400;
+    expect(await read("8768258bc0c1", [{ exchange_rate: 1.287, source_observed_at: prior }]))
+      .toMatchObject({ comparisonAnchorObservedAt: prior, currentApy: expect.closeTo(2.329, 1) });
+    await expect(read("0")).rejects.toThrow("unreconciled");
   });
 });

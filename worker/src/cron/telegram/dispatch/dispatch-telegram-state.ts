@@ -12,6 +12,7 @@ import {
   parseAlertSafetySnapshotEnvelope,
   type AlertSafetySourceAssessment,
 } from "../../../lib/alert-safety-source-cache";
+import { D1_RESOURCE_WINDOW_MS, runWithOverloadRetry, type OverloadRetryOptions } from "../../../lib/d1-overload-retry";
 import { getCache, getCaches, setCache } from "../../../lib/db-cache";
 import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL } from "../../../lib/depeg-event-projection";
 import { loadPresetQueryFailureCount, PRESET_QUERY_FAILURE_CACHE_KEY } from "../../../lib/status/telegram-preset-failure-count";
@@ -47,6 +48,21 @@ type CachedValue = { value: string; updatedAt: number } | null;
 
 const TELEGRAM_DEWS_LATEST_FALLBACK_AGE_SEC = 2 * 3600;
 
+export interface TelegramPlanningOptions extends OverloadRetryOptions {
+  signal?: AbortSignal;
+}
+
+export function telegramPlanningOptions(softDeadlineAtMs: number, signal?: AbortSignal): TelegramPlanningOptions {
+  return {
+    signal,
+    // Recheck headroom when the retry helper observes a refusal, even for
+    // later pages and reads that were already in flight.
+    get waitOutResourceWindow() {
+      return softDeadlineAtMs - Date.now() > D1_RESOURCE_WINDOW_MS + 1_500;
+    },
+  };
+}
+
 export interface TelegramDispatchSharedState {
   pendingCapacitySnapshot?: PendingCapacitySnapshot;
   safetySourceAssessment?: AlertSafetySourceAssessment;
@@ -61,17 +77,17 @@ export function assignSharedDispatchState(
 }
 
 /** `null` when the persisted count is malformed or unreadable: unavailable is not zero. */
-export async function readPresetFailureCount(db: D1Database): Promise<number | null> {
+export async function readPresetFailureCount(db: D1Database, options: TelegramPlanningOptions = {}): Promise<number | null> {
   try {
-    return await loadPresetQueryFailureCount(db);
+    return await runWithOverloadRetry(() => loadPresetQueryFailureCount(db), 1, options.signal, options);
   } catch {
     return null;
   }
 }
 
-export async function writePresetFailureCount(db: D1Database, value: number): Promise<void> {
+export async function writePresetFailureCount(db: D1Database, value: number, options: TelegramPlanningOptions = {}): Promise<void> {
   try {
-    await setCache(db, PRESET_QUERY_FAILURE_CACHE_KEY, String(Math.max(0, Math.floor(value))));
+    await setCache(db, PRESET_QUERY_FAILURE_CACHE_KEY, String(Math.max(0, Math.floor(value))), options.signal, options);
   } catch {
     logTelegramEvent({
       level: "warn",
@@ -163,9 +179,10 @@ export interface DispatchSnapshotState {
   safeSafetySnapshot: SafetySnapshot;
 }
 
-export async function loadDispatchSourceData(db: D1Database): Promise<DispatchSourceData> {
+export async function loadDispatchSourceData(db: D1Database, options: TelegramPlanningOptions = {}): Promise<DispatchSourceData> {
+  const { signal } = options;
   const snoozeNowSec = Math.floor(Date.now() / 1000);
-  const snoozedRows = await db
+  const snoozedRows = await runWithOverloadRetry(() => db
     .prepare(
       `SELECT /* pharos:telegram-dispatch:active-snoozes */
          chat_id
@@ -173,7 +190,7 @@ export async function loadDispatchSourceData(db: D1Database): Promise<DispatchSo
        WHERE alert_snooze_until_ts IS NOT NULL AND alert_snooze_until_ts > ?`,
     )
     .bind(snoozeNowSec)
-    .all<{ chat_id: string }>();
+    .all<{ chat_id: string }>(), 3, signal, options);
 
   const [
     dewsRows,
@@ -190,7 +207,7 @@ export async function loadDispatchSourceData(db: D1Database): Promise<DispatchSo
     reserveObservedCache,
   ] = await Promise.all([
     loadDewsRows(db, snoozeNowSec),
-    db
+    runWithOverloadRetry(() => db
       .prepare(
         // The active rows are bounded by the open incident set. Alerts follow the
         // public projection: one effective fragment per incident, and a reviewed
@@ -202,21 +219,21 @@ export async function loadDispatchSourceData(db: D1Database): Promise<DispatchSo
            AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}
            AND NOT ${reviewedDepegDisputeSql("e")}`,
       )
-      .all<ActiveDepegRowWithEventId>()
+      .all<ActiveDepegRowWithEventId>(), 3, signal, options)
       .then((result) => result.results ?? []),
-    getCache(db, SNAPSHOT_KEYS.dews),
-    getCache(db, SNAPSHOT_KEYS.dewsAlertable),
-    getCache(db, SNAPSHOT_KEYS.dewsCandidates),
-    getCaches(db, [SNAPSHOT_KEYS.depeg, SNAPSHOT_KEYS.depegRecoveries]),
-    getCache(db, SNAPSHOT_KEYS.safety),
+    getCache(db, SNAPSHOT_KEYS.dews, signal, undefined, options),
+    getCache(db, SNAPSHOT_KEYS.dewsAlertable, signal, undefined, options),
+    getCache(db, SNAPSHOT_KEYS.dewsCandidates, signal, undefined, options),
+    getCaches(db, [SNAPSHOT_KEYS.depeg, SNAPSHOT_KEYS.depegRecoveries], signal, options),
+    getCache(db, SNAPSHOT_KEYS.safety, signal, undefined, options),
     // Envelope-first: the publication writer persists a thin projection, so
     // the five-minute alert lane never decodes the full V9 publication when
     // the persisted envelope matches the active identity.
-    loadActiveAlertSafetySourceAssessment(db, snoozeNowSec),
-    loadSafetyScoreV9PublicationAttempt(db),
-    getCache(db, SNAPSHOT_KEYS.reserve),
-    getCache(db, SNAPSHOT_KEYS.reserveDispatched),
-    getCache(db, SNAPSHOT_KEYS.reserveObserved),
+    loadActiveAlertSafetySourceAssessment(db, snoozeNowSec, signal, options),
+    runWithOverloadRetry(() => loadSafetyScoreV9PublicationAttempt(db, signal), 1, signal, options),
+    getCache(db, SNAPSHOT_KEYS.reserve, signal, undefined, options),
+    getCache(db, SNAPSHOT_KEYS.reserveDispatched, signal, undefined, options),
+    getCache(db, SNAPSHOT_KEYS.reserveObserved, signal, undefined, options),
   ]);
 
   return {

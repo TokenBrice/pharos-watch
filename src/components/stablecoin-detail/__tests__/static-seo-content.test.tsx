@@ -81,10 +81,10 @@ describe("StablecoinDetailSeoContent", () => {
     ["lisusd-lista", /scoped reserve report.*98% slisBNB/],
     ["nusd-nexus", /nominal pool balances for NUSD.*56\.7% USDT in the Ethereum Synapse nexus pool/],
     ["satusd-river", /gross product deposits for satUSD.*62\.5% Prime Vault custodial BTC collateral/],
-    ["xo-exodus", /measured holdings in scope.*100% M0 M held in the XO extension vault/],
+    ["xo-exodus", /XO's reserve review findings.*Unresolved whole-token reserve composition/],
     ["avusd-avant", /avUSD's reserve review findings.*Unresolved whole-token reserve composition/],
     ["dusd-alto", /DUSD's reviewed nominal issuance paths.*83\.5% frxUSD.*16\.3% WETH.*0\.2% Syrup USDC.*under 0\.1% sUSDe/],
-    ["usd0-usual", /82\.4% Self-referential claim \(U0R bUSD0 Zero Rate Vault\)/],
+    ["usd0-usual", /82\.9% Self-referential claim \(U0R bUSD0 Zero Rate Vault\)/],
   ])("describes the reviewed backing evidence for %s", (id, expected) => {
     render(<FaqSection items={buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!)} collapsed />);
     expect(screen.getByText(expected)).toBeTruthy();
@@ -192,7 +192,7 @@ describe("StablecoinDetailSeoContent", () => {
   ])("renders reviewed standing for %s", (id, expected) => {
     const { answer } = buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!).find((item) => item.question.endsWith("regulated?"))!;
     expect(answer).toMatch(expected);
-    expect(answer).toContain("Pharos's Oct 7, 2026 GENIUS Act review");
+    expect(answer).toContain("Pharos's Dec 18, 2026 GENIUS Act review");
     render(<p>{renderStablecoinFaqAnswer(answer)}</p>);
     expect(screen.getByRole("link").getAttribute("href")).toBe("/compliance/");
   });
@@ -287,6 +287,12 @@ describe("StablecoinDetailSeoContent", () => {
       expect(qualified("chfau-allunity")).toContain("within five business days after documentation is fully received and verified");
       expect(qualified("usdpt-western-union")).toContain("publish no redemption completion timeframe");
       for (const id of ["thbill-theo", "chfau-allunity", "usdpt-western-union", "rlusd-ripple"]) expect(qualified(id)).not.toMatch(/same-day|multiple days/);
+
+      const usdz = getRedeemAnswer({ ...issuerRoute, holderEligibility: "any-holder" }, undefined, TRACKED_META_BY_ID.get("usdz-anzen")!);
+      expect(usdz.answer).toBeUndefined();
+      const usdzSafety = usdz.items.find((i) => i.question === "Is USDz safe?")!.answer;
+      expect(usdzSafety).toContain("is a frozen Pharos archive");
+      expect(usdzSafety).not.toContain("any holder can use");
 
       const { items, answer } = getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get("usdgo-osl")!);
       expect(answer).toMatch(/^Under the route Pharos reviewed, onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par/);

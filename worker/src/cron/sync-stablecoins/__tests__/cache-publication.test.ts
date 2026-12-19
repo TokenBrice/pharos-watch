@@ -577,13 +577,20 @@ describe("validateAndWriteStablecoinsCache", () => {
     };
     normalizeChainCirculating(healthy);
     const invalid = publishable("negative-history", { circulatingPrevDay: { peggedUSD: -1 } });
-    const assets = [...healthy, invalid];
+    const unbound = publishable("changed-native-rows", {
+      supplyObservedAt: syncStartSec, supplySource: "onchain-total-supply", chainCirculating: { Ethereum: { current: 1000 } },
+      nativeChainPartition: { basis: "onchain-native", admission: "entered", observedAt: syncStartSec,
+        onchainUsd: 1000, ratio: 1, chainRowsSha256: "a".repeat(64) },
+    });
+    const assets = [...healthy, invalid, unbound];
 
     const result = await publish({
       assets, db, syncStartSec, validationContext: "main",
     });
 
-    expect(result).toMatchObject({ written: true, quarantinedAssets: [expect.objectContaining({ id: "negative-history" })] });
+    expect(result).toMatchObject({ written: true, quarantinedAssets: [
+      { id: invalid.id }, { id: unbound.id, issues: expect.stringContaining("nativeChainPartition") },
+    ] });
     // Later stages (depeg, coverage) see only the published cohort.
     expect(assets.map((asset) => asset.id)).toEqual(healthy.map((asset) => asset.id));
     const canonical = JSON.parse((await getCache(db, "stablecoins"))!.value) as { peggedAssets: Array<{ id: string; chainCirculating: unknown }> };

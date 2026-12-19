@@ -26,7 +26,9 @@ import {
   INTENTIONAL_GAP_REASONS,
   YIELD_ADAPTER_LIFECYCLE,
 } from "../../lib/yield-config/yield-config-rate-sources";
-import { isPriceDerivedYieldEligible } from "../../lib/yield-config/yield-config-registry";
+import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY } from "../yield-sync/sources-optional";
+import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
+import { isPriceDerivedYieldEligible, NON_HOLDER_YIELD_SOURCES } from "../../lib/yield-config/yield-config-registry";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 
 const onChainIds = new Set(ON_CHAIN_RATE_CONFIGS.map((config) => config.stablecoinId));
@@ -115,8 +117,14 @@ describe("yield config registry", () => {
       expect(coin, config.stablecoinId).toBeDefined();
       if (!coin?.flags.yieldBearing) {
         const variant = YIELD_VARIANT_MAP[config.stablecoinId];
-        expect(variant?.variantAddress?.toLowerCase(), config.stablecoinId).toBe(config.contract.toLowerCase());
-        expect(variant?.variantChain, config.stablecoinId).toBe(config.chain);
+        expect(config.wrapper?.yieldSource).toBeTruthy();
+        expect(config.contract).toMatch(/^0x[0-9a-f]{40}$/);
+        const asset = coin?.contracts?.find((row) => row.chain === config.chain);
+        expect(asset?.address.toLowerCase()).toBe(config.tvlRead?.expectedAssetAddress);
+        expect(config.tvlRead).toMatchObject({ kind: "erc4626-total-assets", assetCoinId: config.stablecoinId, decimals: asset?.decimals });
+        if (variant) expect(variant).toMatchObject({
+          variantAddress: config.contract, variantChain: config.chain, yieldSource: config.wrapper?.yieldSource,
+        });
       } else if (config.stablecoinId === "xgld-unitas") {
         // XGLD's reviewed provider is separate from the tracked token; its rate
         // measures XAUt per XGLD, and gold-denominated assets are not USD TVL.
@@ -142,6 +150,7 @@ describe("yield config registry", () => {
           chain: "bsc",
           contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
           selector: "0x9e65741e",
+          tvlRead: { kind: "astherus-net-usdf", decimals: 18, assetCoinId: coin.variantOf },
           decimals: 18,
           inputAmount: `0x${"0".repeat(64)}`,
         });
@@ -255,7 +264,7 @@ describe("yield config registry", () => {
     for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "ftusd-flying-tulip"]) {
       expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
     }
-    expect(YIELD_POOL_MAP["usdu-unitas"]).toBe("7f980c43-5b87-4690-a11a-b0e8a5e37a63");
+    expect(YIELD_POOL_MAP["usdu-unitas"]).toBeUndefined();
     expect(YIELD_POOL_MAP["yzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
     expect(YIELD_POOL_MAP["fxusd-f-x-protocol"]).toBe("abd6c9e1-3b52-459a-a31b-9022a4dcf7e2");
     // Flying Tulip stays non-yield-bearing; Ethereum sftUSD staking publishes via
@@ -283,15 +292,46 @@ describe("yield config registry", () => {
     }
   });
 
-  it("projects every authored source into its yield-bearing manifest entry", () => {
+  it("requires an active holder, standalone reader or declared non-holder for every source", () => {
+    const remaining = new Map<string, string>(Object.entries(NON_HOLDER_YIELD_SOURCES));
+    const active = new Set(TRACKED_STABLECOINS.filter(isActiveStablecoinMeta).map(({ id }) => id));
+    for (const id of [...Object.keys(EXPLICIT_YIELD_SOURCE_POOL_MAP), ...Object.keys(AUTO_LENDING_POOL_MAP)]) {
+      expect(active.has(id), id).toBe(true);
+    }
     const assertStrategy = (stablecoinId: string, kind: string, sourceKey: string | null, label?: string) => {
       const entry = YIELD_ADAPTER_MANIFEST.find((row) => row.stablecoinId === stablecoinId);
-      if (!entry) return;
-      const matches = entry.strategies.filter((strategy) => strategy.kind === kind);
+      if (kind !== "intentional-gap" && !activeYieldCoins.some((coin) => coin.id === stablecoinId)) {
+        const key = `${kind}:${stablecoinId}`;
+        const owner = remaining.get(key);
+        if (owner === "dormant-frozen") expect(FROZEN_IDS.has(stablecoinId), key).toBe(true);
+        else {
+          expect(active.has(stablecoinId), key).toBe(true);
+          if (kind === "protocol-api") {
+            expect(STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY).toContainEqual(expect.objectContaining({ stablecoinId, sourceKey }));
+            return;
+          }
+          if (kind === "deterministic-onchain" || kind === "variant-pool") {
+            expect(owner, key).toBe("standalone-opportunity");
+            if (kind === "variant-pool") expect(YIELD_VARIANT_MAP[stablecoinId].yieldType).toBe("lending-opportunity");
+          }
+          if (owner?.startsWith("linked-receipt:")) {
+            const id = owner.split(":")[1];
+            expect(activeYieldCoins.find((coin) => coin.id === id)?.variantOf).toBe(stablecoinId);
+            expect(YIELD_POOL_MAP[id]).toBe(sourceKey);
+          }
+        }
+        expect(remaining.delete(key), key).toBe(true);
+        return;
+      }
+      expect(entry, stablecoinId).toBeDefined();
+      const matches = entry!.strategies.filter((strategy) => strategy.kind === kind);
       expect(matches, stablecoinId).toHaveLength(1);
       expect(matches[0], stablecoinId).toMatchObject({ sourceKey, ...(label ? { label } : {}) });
     };
     for (const [id, pool] of Object.entries(YIELD_POOL_MAP)) assertStrategy(id, "native-pool", pool);
+    for (const [id, variant] of Object.entries(YIELD_VARIANT_MAP)) assertStrategy(id, "variant-pool", null, variant.variantSymbol);
+    for (const [id, group] of Object.entries(YIELD_WEIGHTED_POOL_GROUPS)) assertStrategy(id, "weighted-pool", group.sourceKey);
+    for (const id of PRICE_DERIVED_FALLBACK_IDS) assertStrategy(id, "price-derived", "price-derived");
     for (const config of ON_CHAIN_RATE_CONFIGS) {
       assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));
     }
@@ -299,6 +339,7 @@ describe("yield config registry", () => {
     for (const [id, config] of Object.entries(DIRECT_PROTOCOL_API_STRATEGIES)) {
       assertStrategy(id, "protocol-api", config.sourceKey, config.label);
     }
+    expect([...remaining.keys()]).toEqual([]);
     for (const entry of YIELD_ADAPTER_MANIFEST) {
       const { stablecoinId, strategies } = entry;
       const reason = INTENTIONAL_GAP_REASONS[stablecoinId];
@@ -323,6 +364,7 @@ describe("yield config registry", () => {
   });
 
   it("requires every safety-bypass id to have a deterministic lending override", () => {
+    expect(autoLendingPoolsById["usdm-moneta"]).toBeUndefined();
     for (const stablecoinId of AUTO_LENDING_SAFETY_BYPASS_IDS) {
       expect(autoLendingPoolsById[stablecoinId], stablecoinId).toBeTruthy();
     }
@@ -357,10 +399,15 @@ describe("yield config registry", () => {
   });
 
   it("keeps rejected gross holder-yield pins absent and intentional gaps effective", () => {
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "susd-solayer")?.strategies)
+      .toMatchObject([{ kind: "intentional-gap", lifecycleReason: { code: "accrual-ended" } }]);
     expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
-    expect(YIELD_ADAPTER_LIFECYCLE["usdn-smardex"]?.lifecycle).toBe("intentional-gap");
-    expect(isPriceDerivedYieldEligible("usdn-smardex", INTENTIONAL_GAP_REASONS["usdn-smardex"])).toBe(false);
+    for (const id of ["stbt-matrixdock", "usdn-smardex"]) {
+      expect(INTENTIONAL_GAP_REASONS[id]).toBeUndefined();
+      expect(onChainIds.has(id)).toBe(true);
+      expect(isPriceDerivedYieldEligible(id)).toBe(false);
+    }
   });
 
   it("records auto-lending same-symbol collision blocks", () => {
@@ -467,11 +514,12 @@ describe("yield config registry", () => {
     }
   });
 
-  it("keeps intentional gaps attached to tracked coins", () => {
-    for (const stablecoinId of Object.keys(INTENTIONAL_GAP_REASONS)) {
-      expect(trackedCoinsById.has(stablecoinId), stablecoinId).toBe(true);
+  it("keeps intentional gaps attached to tracked coins and pre-launch reasons current", () => {
+    for (const id of Object.keys(INTENTIONAL_GAP_REASONS)) {
+      const coin = trackedCoinsById.get(id);
+      expect(coin, id).toBeDefined();
+      if (YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code === "pre-launch") expect(coin?.status, id).toBe("pre-launch");
     }
-
   });
 
   it("keeps exact-pool overrides separate from the yield-bearing manifest", () => {

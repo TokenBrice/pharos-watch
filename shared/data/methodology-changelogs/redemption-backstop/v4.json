@@ -1,5 +1,88 @@
 [
   {
+    "version": "4.69",
+    "title": "Separate GLDT's NFT unlock from a cash exit",
+    "date": "2026-12-19",
+    "effectiveAt": 1797706800,
+    "summary": "The verified GLDT reverse swap returns a GLD NFT. The fee for unlocking that NFT does not establish what a holder would receive after pickup or resale.",
+    "impact": [
+      "Withdraw the former pickup charge, dealer discount, settlement assumptions and full-supply redemption capacity. The reverse swap remains visible with unknown holder eligibility and no immediate or eventual score.",
+      "Leave the cost component unavailable when a route has unquantified capacity, opaque execution and an unresolved external payout without a usable fee. An observed zero fee remains valid."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "4.68",
+    "title": "sfrxUSD v1.2.0 telemetry restore and 47 offchain-issuer settlement corrections",
+    "date": "2026-12-18",
+    "effectiveAt": 1797623400,
+    "summary": "Restores `sfrxusd-frax` `reserve-sync-metadata` capacity telemetry backed by verified v1.2.0 bridge guards (reopening D8 `#2480`, retiring its structural drift exemption, keeping D7 `#2326` closed), and completes the 51-coin offchain-issuer inherited `same-day` settlement audit (47 config updates: 45 `days`, 2 `queued`, 4 retained).",
+    "impact": [
+      "`sfrxusd-frax` re-pins all four Ethereum OFT and Fraxtal lockbox v1.2.0 implementations (verified via exact Solidity 0.8.22 bytecode-plus-metadata rebuilds), enforces per-run LayerZero peer, rate-limit, `allowNegativeSupply` storage-slot (fetched in parallel under the 2-concurrent limiter) and `10^12` dust/uint64 checks on finalized blocks (recomputed on packet parse), restores `reserve-sync-metadata` (`live-direct-telemetry`), retires its `unused-live-redemption-telemetry` policy entry, and removes `sfrxusd-crosschain-redemption-implementation-drift` from `LIVE_RESERVE_STRUCTURAL_SCORE_INELIGIBLE_WARNING_CODES`. Owner decision D7 (`#2326`, `allInFeeBps` in `executable-observer.ts`) stays closed (`usdfr-forest-road` and `apyusd-apyx` unchanged); `sfrxusd-frax` keeps `allInCostBps` null without measured `transactionGasUsd` and remains non-scoreable without gas and a settlement SLA.",
+      "Completes the 51-coin audit of offchain-issuer routes resolving to the inherited `same-day` default: 45 move to `days` (44 effective changes plus `usdt-tether` default alignment: `pyusd-paypal`, `usdglo-glo`, `usdp-paxos`, `usdg-paxos`, `usdq-quantoz`, `eurq-quantoz`, `usdx-hex-trust`, `xusd-straitsx`, `usdh-native-markets`, `fidd-fidelity`, `buidl-blackrock`, `eurs-stasis`, `gyen-gyen`, `cadc-cad-coin`, `tryb-bilira`, `idrt-rupiah-token`, `eurau-allunity`, `chfau-allunity`, `cash-phantom`, `m-m0`, `musd-metamask`, `thbill-theo`, `eurr-stablr`, `mxne-real-mxn`, `zarp-zarp`, `cetes-etherfuse`, `audx-aussie-dollar-token`, `brl1-brl1`, `cngn-compliant-naira`, `reur-royal-euro`, `eusd-telcoin`, `rusd-royal-dollar`, `usyc-hashnote`, `a7a5-old-vector`, `usdt-tether`, `wtgxx-wisdomtree`, `jtrsy-anemoy`, `krwq-iq`, `wusd-worldwide`, `usdr-stablr`, `ctusd-citrea`, `usdk-kast`, `usdm-mega`, `moveusd-cfx`, `euroe-membrane`), 2 move to `queued` (`usdo-openeden` FIFO daily queue effective change plus `gbpe-monerium` default alignment), and 4 remain `same-day` (`gusd-gemini`, `pusd-plume` [up to 12 hours, now settlement-tagged], `eure-monerium`, and `jpyc-jpyc` [HTTP 403 unchanged with prior settlement docs]). `euroe-membrane` also aligns its cost description to Paxos's legacy-holder wind-down notice.",
+      "Capacity models, cost models, access models, weights, score ladders and freshness budgets are unchanged for all audited offchain-issuer routes. Provisional activation is 2026-12-18 19:50:00 UTC (1797623400)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "4.67",
+    "title": "Quill v2 branch redeemability, svZCHF peggedCHF exit review and snapshot-bound evidence contract",
+    "date": "2026-12-18",
+    "effectiveAt": 1797619200,
+    "summary": "Upgrades `usdq-quill` to `liquity-v2-branches` v2 with full branch `mechanismMetrics`, enrolls `svzchf-frankencoin`'s reviewed `erc4626-instant` exit certificate using new `peggedCHF` FX valuation (baseline remains unquantified), and consolidates reserve-evidence reads behind a single snapshot-bound index with separate admission decisions and shared observer strategies.",
+    "impact": [
+      "`usdq-quill` v2 reads `mechanismMetrics` across all four branches, requiring readable `hasBeenShutDown` and `getUnbackedPortionPriceAndRedeemability` flags; shut-down or non-redeemable branches (SCR) stay in total liabilities while excluded from available redeemable capacity, and unreadable flags veto capacity rather than substituting zero. Prior v1 fingerprints stay inadmissible until a v2 snapshot succeeds.",
+      "`svzchf-frankencoin` keeps its unquantified baseline route and enrolls the reviewed `erc4626-instant` execution certificate backed by new `peggedCHF` FX valuation (cached CHF digest/date/clock; current-admission intraday reference with open-session check and older market/FX timestamp; no fallback on missing modern admission). `pusd-plume`'s route note reflects its move to `evm-branch-balances` without changing redemption behavior.",
+      "Redemption evaluation reads accepted reserve snapshots through one shared lazy evidence index (`createRedemptionEvidenceIndex`) with separated admission decisions, final-only details serialization, shared queue/vault/preview observer strategies, config builders, and the `UNPROVEN_ATOMIC_SUPPLY_ROUTES` guard (verified byte-equivalent across 376 registry entries and 3,760 simulated evidence cases). Weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 18:40:00 UTC (1797619200)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "4.66",
+    "title": "Unified eventual issuer entitlement, exact-output route bindings and Liquity V2 / atomic-projection bounds",
+    "date": "2026-12-18",
+    "effectiveAt": 1797615000,
+    "summary": "Codifies a unified eventual issuer-entitlement rule (applied to MXNT, rcUSD, COPM, JLTXX and FRNT at medium confidence with null immediate capacity and score), clarifies JAAA, VBILL and MXNB holder eligibility, corrects nine offchain-issuer settlement labels from same-day to days, tightens frxUSD/nUSD/Indigo on-chain routes, decouples dEURO basket weights from output prices, excludes shutdown debt from Liquity V2 capacity, drops unsupported atomic supply projections on five routes, and retains output-uncertainty notes alongside severe own-asset incidents.",
+    "impact": [
+      "Recognizes documented per-unit issuer redemption rights as eventual-only (`supply-full`, `documented-bound`, `issuer-term-redemption`) for `mxnt-tether`, `rcusd-r25`, `copm-minteo`, `jltxx-jpmorgan` and `frnt-wyoming`, clarifies `jaaa-janus-henderson-anemoy` and `vbill-vaneck` as `whitelisted-primary` and `mxnb-juno` as `verified-customer`, and corrects nine offchain-issuer settlement labels to `days` where processing or bank-transfer timing does not establish same-day receipt (`fidd-fidelity` remains eventual-only). Executable-capacity, settlement and all-in-cost gaps stay open with no increase in strong coverage.",
+      "Requires exact `usdc-circle` output on `frxusd-frax` (rejecting untargeted Frax balance-sheet inventory and unverified freshness), configures `nusd-nexus`'s Ethereum-only atomic Synapse `NexusPool` USDC exit (`unquantified`, bridged nUSD outside scope), reclassifies `usdu-usdu-finance` from `hard-reject` to `defer` (`capacity-unpublished` after both vaults returned zero `maxWithdraw`), refreshes `iusd-indigo-protocol` to its two enabled pools (`usdc-circle`, `usdrf-realfi`) at `50 bps` (heuristic ratio retained), renews `usdxl-last`'s review to `2027-01-15`, and preserves explicit missing-gas diagnostics on `usdfr-forest-road` and `apyusd-apyx` (`svzchf-frankencoin` exit-execution enrollment is deferred until the runtime adds `peggedCHF` FX valuation).",
+      "Decouples `dEURO` `basketWeights` from missing output prices and FX in `collateral-positions-api.ts` (preserving all nine identities including `EURR` while keeping funded unpriced exposures visible), excludes shutdown-branch debt and withholds capacity on unreadable shutdown gates in `liquity-v2-branches.ts`, prevents `deriveSupplyModelExitRouteObservation` from projecting eventual supply-only `atomic` defaults on `xdai-gnosis`, `weusd-picwe`, `fusd-freedom-dollar`, `hchf-hedera-swiss-franc` and `usbd-bima` into immediate Exit fills, and retains output-uncertainty disclosure notes alongside severe own-asset incidents. Weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 17:30:00 UTC (1797615000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "4.65",
+    "title": "Hold systemic-failure runs and keep output impairment over live-open overrides",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Systemic zero-resolved redemption runs now hold publication before writing so the prior accepted generation is retained (impairment-only runs still publish). Output-asset impairment is always evaluated alongside own-asset incidents so a live-open override on an own-asset incident cannot mask an impaired payout asset. ERC-4626 projections preserve `capacityState` and `outputAssetKeys`, and basket-output availability ignores raw snapshot valuation on routes governed by `unused-live-redemption-telemetry`.",
+    "impact": [
+      "In `worker/src/cron/sync-redemption-backstops.ts`, the systemic zero-resolved failure check runs prior to `upsertRedemptionBackstopSnapshots`, keeping the previous accepted generation on catastrophic resolver failure while continuing to publish impairment-only censuses.",
+      "In `worker/src/lib/redemption-backstop/availability.ts` and `route-status.ts`, both own-asset and output-asset impairment records are retained during route-status merging so an impaired payout asset always wins over live-open evidence. Basket-output availability also skips raw snapshot valuation on non-`reserve-sync-metadata` routes tagged with `unused-live-redemption-telemetry`.",
+      "In `worker/src/cron/reserve-adapters/erc4626-redemption-capacity.ts`, `capacityState` (leaving unquantified amounts omitted instead of zero) and `outputAssetKeys` are preserved through nested projection. Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 00:00:00 UTC (1797552000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "4.64",
+    "title": "Mask unused reserve telemetry and withdraw unsupported USDtb and reUSD buffers",
+    "date": "2026-12-18",
+    "effectiveAt": 1797552000,
+    "summary": "Enforces `unused-live-redemption-telemetry` policies at runtime via `maskUnboundRouteOutput()` (withholding capacity, live fees, valuation and favorable or cohort status while retaining adverse `paused` signals), withdraws USDtb's unsupported 10% USDC buffer, removes reUSD's latent 20% fallback ratio and aggregate telemetry, and binds wiTRY's payout to tracked `itry-brix`.",
+    "impact": [
+      "Non-observer, non-`reserve-sync-metadata` routes tagged with `unused-live-redemption-telemetry` now pass through `maskUnboundRouteOutput()` in `worker/src/lib/redemption-backstop/sources.ts`. This prevents excluded other-rail telemetry from marking `mantrausd-mantra` impaired from native-M `cohort-limited` status or marking `usdcx-movement`, `usdat-saturn` or `reusd-re-protocol` open, while preserving independently sourced on-chain `paused` signals (such as ERC-4626 vault pauses and xReserve `paused()`) and their `reserveInput` binding. Exact-output `reserve-sync-metadata` routes (such as `usdr-rise`) retain their output-key mask.",
+      "Withdrew `usdtb-ethena`'s stale 10% USDC `supply-ratio` buffer (introduced in v4.11) after confirming the 2026-10-31 examination (99.035% BUIDL, 0.965% demand deposits, no USDC) and the lack of a committed routine settlement window or USDtb-dedicated holder liquidity floor; the route now resolves as eventual-only `supply-full` (`settlementModel: days`, unscored).",
+      "Removed `reusd-re-protocol`'s latent `fallbackRatio: 0.2` and aggregate `re-metrics` telemetry (v4.13), keeping the KYC-gated (`whitelisted-onchain`) route `unquantified` with corrected pro-rata queue terms, and resolved `witry-brix`'s `asset:itry` output key to tracked `itry-brix` without assuming USD valuation. Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-18 00:00:00 UTC (1797552000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.63",
     "title": "No heuristic fallback for iUSD's gated redemption route",
     "date": "2026-12-11",

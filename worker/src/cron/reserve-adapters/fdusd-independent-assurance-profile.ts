@@ -1,4 +1,4 @@
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 
 const ADAPTER_KEY = "fdusd-independent-assurance";
@@ -6,7 +6,8 @@ const ADAPTER_KEY = "fdusd-independent-assurance";
 // The official firstdigitallabs.com index 403s Cloudflare Worker egress on every
 // strategy (IA7); the issuer's Webflow mirror is the pinned working source and
 // carries the same dated ISAE 3000 report series.
-export const FDUSD_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const FDUSD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: ADAPTER_KEY,
   product: "FDUSD",
   profile: "fdusd-v1",

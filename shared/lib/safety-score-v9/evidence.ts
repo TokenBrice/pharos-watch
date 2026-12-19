@@ -152,7 +152,9 @@ export function resolveV9EvidenceCause(args: {
       }
       const reviewedSec = Date.parse(entry.reviewedAt) / 1000;
       if (reviewedSec + (typed ? 86400 : 0) > args.asOfSec) throw new Error("Research review is not yet admitted by its clock");
-      if (args.asOfSec - reviewedSec > V9_REVIEW_EVIDENCE_MAX_AGE_SEC) throw new Error("Research review has expired");
+      // Expiry ends B exclusion. A dated C still limits unknown credit until
+      // replaced, with its stale reference and original recheck clock intact.
+      if (entry.cause === "B" && args.asOfSec - reviewedSec > V9_REVIEW_EVIDENCE_MAX_AGE_SEC) throw new Error("Research review has expired");
       const evidence = createReviewedClassificationEvidence(entry, args.asOfSec, typed ? "typed-review" : "registry");
       evidenceReferences = [...evidenceReferences.filter((ref) => ref.evidenceId !== evidence.evidenceId), evidence];
       causeProof = V9EvidenceCauseProofSchema.parse({

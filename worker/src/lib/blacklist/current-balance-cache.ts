@@ -24,6 +24,7 @@ import {
   unambiguousRows,
 } from "./row-preparation";
 import { batchExecute } from "../db";
+import { runWithOverloadRetry } from "../d1-overload-retry";
 
 export const CURRENT_BALANCE_DEBT_PREFIX = "blacklist:current-balance-debt:";
 
@@ -31,11 +32,16 @@ async function enqueueCurrentBalanceDebt(db: D1Database, rows: readonly Blacklis
   const now = Math.floor(Date.now() / 1000);
   await batchExecute(db, rows.filter((row) => row.suppression_reason == null).map((row) => db.prepare(
     "INSERT OR IGNORE INTO cache (key, value, updated_at) VALUES (?, ?, ?)",
-  ).bind(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, now)));
+  ).bind(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, now)), { waitOutResourceWindow: true });
 }
 
 async function clearCurrentBalanceDebt(db: D1Database, eventId: string): Promise<void> {
-  await db.prepare("DELETE FROM cache WHERE key = ?").bind(`${CURRENT_BALANCE_DEBT_PREFIX}${eventId}`).run();
+  await runWithOverloadRetry(
+    () => db.prepare("DELETE FROM cache WHERE key = ?").bind(`${CURRENT_BALANCE_DEBT_PREFIX}${eventId}`).run(),
+    3,
+    undefined,
+    { waitOutResourceWindow: true },
+  );
 }
 
 export interface SyncCurrentBalanceCacheResult {

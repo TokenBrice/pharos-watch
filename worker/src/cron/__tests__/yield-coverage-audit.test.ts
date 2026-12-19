@@ -49,6 +49,7 @@ import { computeSafetyScoresSnapshot } from "../../lib/safety-scores";
 import { logCronEvent } from "../../lib/cron-logger";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import {
+  auditExplicitYieldPools,
   buildCoverageAuditOperatorQueue,
   identifyCoverageGaps,
   identifyDeadCuratedPins,
@@ -59,6 +60,7 @@ import {
   runYieldCoverageAudit,
   summarizeAdapterLifecycle,
 } from "../yield-coverage-audit";
+import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lending-protocols";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
@@ -186,7 +188,7 @@ describe("coverage detector pre-cap cohorts", () => {
     mockLoadDlStablecoinPools.mockResolvedValue({ pools,
       meta: dexCacheMeta(pools.length) });
     mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "yield-rankings") return { value: JSON.stringify({ rankings: publishedRows.map((row) => ({
         id: row.stablecoinId, sourceTvlUsd: row.sourceTvlUsd,
         sourceRisk: { venueProtocol: row.venueProtocol }, provenance: { sourceKey: row.sourceKey },
@@ -229,15 +231,17 @@ describe("coverage detector pre-cap cohorts", () => {
 
 describe("runYieldCoverageAudit", () => {
   it.each([
-    ["missing", null],
-    ["malformed", "{"],
-    ["malformed", JSON.stringify({ unexpected: [] })],
-  ])("defers without publishing falsely clean supply evidence for %s cache", async (state, value) => {
+    ["missing", null, 0],
+    ["malformed", "{", 0],
+    ["malformed", JSON.stringify({ unexpected: [] }), 0],
+    ["stale", "[]", -86400],
+    ["future-timestamp", "[]", 60],
+  ] as const)("defers without publishing falsely clean supply evidence for %s cache", async (state, value, offset) => {
     mockNewUsdcLenderPool();
     mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "yield-rankings") return { value: JSON.stringify({ rankings: [] }), updatedAt: 1_774_526_300 };
-      if (key === "stablecoins" && value != null) return { value, updatedAt: 1_774_526_300 };
+      if (key === "stablecoins" && value != null) return { value, updatedAt: Math.floor(Date.now() / 1000) + offset };
       return null;
     });
     const result = await runYieldCoverageAudit(mockD1());
@@ -310,7 +314,7 @@ describe("runYieldCoverageAudit", () => {
     mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "yield-rankings") return { value: JSON.stringify({ rankings: [] }), updatedAt: 1_774_526_300 };
-      if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "defillama-protocols") {
         return { value: JSON.stringify({ protocols: [] }), updatedAt: 1_774_526_300 };
       }
@@ -356,7 +360,7 @@ describe("runYieldCoverageAudit", () => {
       meta: dexCacheMeta(pools.length),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "yield-rankings") {
         return { value: JSON.stringify({ rankings: [{ id: pinnedCoin }] }), updatedAt: 1_774_526_300 };
       }
@@ -486,7 +490,7 @@ describe("runYieldCoverageAudit", () => {
       meta: dexCacheMeta(1),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "defillama-protocols") {
         return {
           value: JSON.stringify({ protocols: [{ slug: "new-lender", category: "Lending" }] }),
@@ -609,7 +613,7 @@ describe("runYieldCoverageAudit", () => {
     mockNewUsdcLenderPool();
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "defillama-protocols" && typeof value === "string") return { value, updatedAt: 1_774_526_300 };
-      if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "yield-rankings") return { value: '{"rankings":[]}', updatedAt: 1_774_526_300 };
       return null;
     });
@@ -642,7 +646,7 @@ describe("runYieldCoverageAudit", () => {
     expect(buckets.reviewDueAdaptersTruncated).toBe(count > 100);
     mockNewUsdcLenderPool();
     mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins" || key === "defillama-protocols") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins" || key === "defillama-protocols") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "yield-rankings") return { value: '{"rankings":[]}', updatedAt: 1_774_526_300 };
       return null;
     });
@@ -686,7 +690,7 @@ describe("runYieldCoverageAudit", () => {
       meta: dexCacheMeta(2),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
+      if (key === "stablecoins") return { value: "[]", updatedAt: Math.floor(Date.now() / 1000) };
       if (key === "defillama-protocols") {
         return {
           value: JSON.stringify({
@@ -837,6 +841,15 @@ describe("identifyCoverageGaps", () => {
         stablecoinIds: ["mega-coin", "mega-sibling"],
       }),
     );
+  });
+
+  it("suppresses only the installed Morpho family after a published vault match", () => {
+    const pools = [...protocolBasket("morpho-blue", "USDC", 6e6), ...protocolBasket("beefy", "USDT", 6e6, 4)];
+    const projects = (sourceKey: string) => identifyCoverageGaps(pools, new Set(), undefined, undefined, {
+      publishedVenueRows: [{ stablecoinId: "usdc-circle", venueProtocol: "morpho-blue", sourceKey, sourceTvlUsd: null }],
+    }).sourceFamilyAdapterRecommendations.map(({ project }) => project);
+    expect(projects("protocol-api:morpho-vault:ethereum:bad")).toEqual(["morpho-blue", "beefy"]);
+    expect(projects(`linked-variant:child:protocol-api:morpho-vault:ethereum:0x${"A".repeat(40)}`)).toEqual(["beefy"]);
   });
 
   it("recommends high-confidence protocols with >$10M TVL and 3+ pools", () => {
@@ -1021,6 +1034,12 @@ describe("identifyDeadCuratedPins variant liveness", () => {
   const stablecoinId = "thusd-theo";
   const wrapperAddress = YIELD_VARIANT_MAP[stablecoinId]!.variantAddress!;
 
+  it("withholds a dead variant when its published pool was rejected", () => {
+    const pins = identifyDeadCuratedPins([], { unavailablePoolIds: new Set(["rejected"]),
+      publishedVenueRows: [{ stablecoinId, sourceKey: "rejected", venueProtocol: null, sourceTvlUsd: null }] });
+    expect(pins.some((pin) => pin.registry === "variant-pool" && pin.stablecoinId === stablecoinId)).toBe(false);
+  });
+
   it.each([
     {
       name: "contradictory underlying address evidence",
@@ -1069,6 +1088,36 @@ describe("identifyDeadCuratedPins variant liveness", () => {
   });
 });
 
+describe("explicit and linked opportunities", () => {
+  it("reports thin gold pins, contradictory addresses and unmeasured supply", () => {
+    const x = "xaut-tether", p = "paxg-paxos";
+    const pools = [x, p].flatMap(id => EXPLICIT_YIELD_SOURCE_POOL_MAP[id].map(c => makeDlYieldPool({
+      pool: c.poolId, symbol: c.expectedSymbol, chain: c.expectedChain, project: c.expectedProject, tvlUsd: 550_000,
+      underlyingTokens: id === p ? ["coingecko:pax-gold"] : null,
+    })));
+    const supply = new Map([[x, 2e9], [p, 1e9]]);
+    const audit = () => auditExplicitYieldPools(pools, supply, new Set(
+      Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP).flatMap(([id, pins]) =>
+        id === x || id === p ? [] : pins.map(pin => pin.poolId)),
+    ));
+    expect(audit().failures.map(row => row.requiredMinTvlUsd)).toEqual([2e6, 2e6, 1e6]);
+    pools[1].underlyingTokens = ["0x68749665ff8d2d112fa859aa293f07a622782f38"];
+    supply.delete(p);
+    supply.set(x, 1e8);
+    expect(audit().failures.map(row => row.reasons[0])).toEqual(["identity-mismatch", "supply-unavailable"]);
+    expect([...audit().eligible]).toEqual([pools[0].pool]);
+  });
+
+  it("queues high-TVL linked rows without inventing a venue", () => {
+    const sourceKey = "linked-variant:receipt:onchain:receipt";
+    const gaps = identifyCoverageGaps([], new Set(), undefined, undefined, { publishedVenueRows: [
+      { stablecoinId: "base", sourceKey, sourceTvlUsd: 6e6, venueProtocol: null },
+    ] });
+    const queue = buildCoverageAuditOperatorQueue({ gaps, manifestMissingIds: [], yieldBearingMissingFromRankings: [] });
+    expect(queue.recommendationCandidates[0]).toMatchObject({ sourceKey, reasonCodes: ["venue-attribution-missing"] });
+  });
+});
+
 describe("identifyDeadCuratedPins", () => {
   it("emits a missing-pool item for every curated pin when the snapshot is empty", () => {
     const pins = identifyDeadCuratedPins([]);
@@ -1084,7 +1133,7 @@ describe("identifyDeadCuratedPins", () => {
     expect([...new Set(pins.map((pin) => pin.coverage))]).toEqual([null]);
   });
 
-  it("no longer walks the retired Wave 3B dead pins", () => {
+  it("no longer walks retired native and variant pins", () => {
     // Retired 2026-12-07: the yoUSD pendle pin and Neutrl's PT pin left
     // DeFiLlama; the nUSD, sUSDu, syzUSD and fxSAVE wrapper entries were
     // redundant with a live native pin or a separately tracked wrapper coin.
@@ -1093,6 +1142,7 @@ describe("identifyDeadCuratedPins", () => {
     for (const key of [
       "native-pool:yousd-yield-optimizer",
       "native-pool:nusd-neutrl",
+      "native-pool:usdu-unitas",
       "variant-pool:nusd-neutrl",
       "variant-pool:usdu-unitas",
       "variant-pool:yzusd-yuzu",
@@ -1100,13 +1150,10 @@ describe("identifyDeadCuratedPins", () => {
     ]) {
       expect(walked.has(key), key).toBe(false);
     }
-    // Their live native pins still resolve when DeFiLlama lists them.
-    const live = [
-      "usdu-unitas",
-      "yzusd-yuzu",
-      "fxusd-f-x-protocol",
-    ].map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
-    for (const id of ["usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol"]) {
+    // The remaining live native pins still resolve when DeFiLlama lists them.
+    const liveIds = ["yzusd-yuzu", "fxusd-f-x-protocol"];
+    const live = liveIds.map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
+    for (const id of liveIds) {
       expect(identifyDeadCuratedPins(live).some((pin) => pin.stablecoinId === id), id).toBe(false);
     }
   });

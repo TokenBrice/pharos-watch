@@ -14,6 +14,7 @@ import {
 } from "@shared/lib/yield-source-cadence";
 import type { YieldRowSafetyResolution } from "@shared/lib/yield-opportunity-risk";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
+import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -60,6 +61,7 @@ export const SUPPLEMENTAL_FAMILY_COUNT_DROP_ACCEPT_RUNS = 6;
  * | price-derived daily snapshot      | 24h     | 27h   | 30h   |
  * | rate-derived daily benchmark      | 24h     | 30h   | 36h   |
  * | slow NAV oracles                  | 24h     | 48h   | 72h   |
+ * | JLTXX business-day distribution   | 24h     | 72h   | 120h  |
  *
  * `aging` is the midpoint between a class cadence and its stale bound
  * ("missed its refresh slot, not yet stale"), which is exactly 2x the producer
@@ -186,6 +188,9 @@ export function readDefiLlamaBatchTimestamp(value: unknown, nowSec = Infinity): 
 export function getRankingStaleThresholdMs(dataSource: string, sourceKey?: string | null): number {
   if (dataSource === "price-derived") return PRICE_DERIVED_STALE_THRESHOLD_MS;
   if (dataSource === "rate-derived") return RATE_DERIVED_STALE_THRESHOLD_MS;
+  if (dataSource === "protocol-api" && sourceKey === OPTIONAL_YIELD_SOURCES.jltxx.sourceKey) {
+    return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
+  }
   if (dataSource === "protocol-api" && sourceKey != null && SLOW_NAV_SOURCE_KEYS.has(sourceKey)) {
     return SLOW_NAV_SOURCE_STALE_THRESHOLD_MS;
   }

@@ -74,8 +74,16 @@ async function hasPublicDatasetSnapshot(db: D1Database, snapshotDate: string): P
   // Same-day precheck read; see hasPsiDailySnapshot.
   const row = await runWithOverloadRetry(() =>
     db
-      .prepare("SELECT 1 AS present FROM public_snapshots WHERE snapshot_date = ? LIMIT 1")
-      .bind(snapshotDate)
+      .prepare(
+        `SELECT /* pharos:quarter-hourly:public-dataset-present */ 1 AS present
+           FROM (
+             SELECT 1 AS present FROM public_snapshots WHERE snapshot_date = ?
+             UNION ALL
+             SELECT 1 AS present FROM public_snapshot_archive WHERE snapshot_date = ?
+           )
+          LIMIT 1`,
+      )
+      .bind(snapshotDate, snapshotDate)
       .first<{ present: number }>(),
   );
   return row?.present === 1;

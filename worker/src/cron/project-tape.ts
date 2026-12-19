@@ -1,7 +1,7 @@
 /**
  * project-tape: read each v1 source since its per-class watermark and project
- * new rows into `tape_events`. Idempotent on `(source_table, source_row_id,
- * transition)` so re-running the job is a no-op for rows already projected.
+ * new rows into `tape_events`. Source identities are unique on
+ * `(source_table, source_row_id, transition)`, even on reclassification.
  *
  * `TAPE_PROJECTOR_JOBS` in `worker/src/lib/tape-projectors/registry.ts` is the
  * ordered class authority; do not copy its roster into this header. Classes are
@@ -17,9 +17,32 @@
  */
 import type { PlacedProjectTapeResult } from "@shared/types/placed-executor";
 import { recordCronFailure, type CronProgressReporter } from "../lib/cron-logger";
-import { TAPE_PROJECTOR_JOBS } from "../lib/tape-projectors/registry";
-import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
+import { TAPE_PROJECTOR_JOBS, type ProjectTapeJob } from "../lib/tape-projectors/registry";
+import { D1_RESOURCE_WINDOW_MS, d1RetryDisposition, isD1ResourceWindowError } from "../lib/d1-overload-retry";
+import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../lib/abort";
+import { getCache, setCache } from "../lib/db-cache";
 import { createD1CostTracker } from "../lib/d1-cost";
+
+// Only guarded upserts and first-observation catalogs are replay-safe after
+// partial success. Score, PSI, DEWS and yield can INSERT OR REPLACE a committed
+// event before the watermark lands, changing its ingestion id and created_at.
+const REPLAY_SAFE_CLASSES = new Set([
+  "depeg.opened", "depeg.resolved", "depeg.peak_worsened",
+  "freeze.blocked", "freeze.unblocked", "freeze.destroyed", "mint_burn.large_flow",
+  "methodology.bumped", "cemetery.entry.added", "lifecycle.tracked.frozen",
+]);
+
+const FULL_SWEEP_KEY = "tape:last-full-reconcile-at";
+
+async function readLastFullSweep(db: D1Database, signal?: AbortSignal): Promise<number | null> {
+  try {
+    const last = Number((await getCache(db, FULL_SWEEP_KEY, signal))?.value);
+    return Number.isSafeInteger(last) && last > 0 ? last : null;
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    return null;
+  }
+}
 
 export async function projectTape(
   db: D1Database,
@@ -33,6 +56,10 @@ export async function projectTape(
   let total = 0;
   let advancedAny = false;
   const startedMs = Date.now();
+  const startedAt = Math.floor(startedMs / 1000);
+  const lastSweep = await readLastFullSweep(db, signal);
+  const fullSweep = lastSweep == null || lastSweep > startedAt || startedAt - lastSweep >= 86_400;
+  const reconciliationWindow = fullSweep ? "90d" : "7d";
   const publishProgress = async (
     stage: string,
     className: string | null,
@@ -54,6 +81,22 @@ export async function projectTape(
     });
   };
 
+  let remainingWindowWaits = 2;
+  const runProjector = async (job: ProjectTapeJob) => {
+    throwIfAborted(signal);
+    try {
+      return await job.run(db, { fullSweep });
+    } catch (err) {
+      rethrowIfAborted(err, signal);
+      if (remainingWindowWaits === 0 || !REPLAY_SAFE_CLASSES.has(job.name)
+        || !isD1ResourceWindowError(err) || d1RetryDisposition(err) !== "rejected") throw err;
+      remainingWindowWaits--;
+      await sleepWithSignal(D1_RESOURCE_WINDOW_MS + Math.round(Math.random() * 1_000), signal);
+      throwIfAborted(signal);
+      return job.run(db, { fullSweep });
+    }
+  };
+
   // Serialize classes to keep the run cheap on D1 and zero outbound
   // connections; the projector shares the 26,56 lane with compute-dews and
   // stability-index.
@@ -62,7 +105,8 @@ export async function projectTape(
     throwIfAborted(signal);
     await publishProgress("projecting-class", job.name, index);
     try {
-      const result = await job.run(db);
+      const result = await runProjector(job);
+      throwIfAborted(signal);
       perClass[job.name] = result.projected;
       total += result.projected;
       if (result.advanced != null) advancedAny = true;
@@ -83,6 +127,7 @@ export async function projectTape(
   }
 
   const hasFailure = Object.values(perClass).some((projected) => projected === -1);
+  if (fullSweep && !hasFailure) await setCache(db, FULL_SWEEP_KEY, String(startedAt), signal);
   return {
     status: hasFailure ? "degraded" : "ok",
     itemCount: total,
@@ -92,6 +137,6 @@ export async function projectTape(
       productive: !hasFailure,
       reason: hasFailure ? "tape-projector-failed" : "tape-projection-current",
     },
-    metadata: JSON.stringify({ reason: hasFailure ? "tape-projector-failed" : "tape-projection-completed", perClass, ...(hasFailure ? { classFailures } : {}), watermarkAdvanced: advancedAny, d1Cost: d1Cost.snapshot() }),
+    metadata: JSON.stringify({ reason: hasFailure ? "tape-projector-failed" : "tape-projection-completed", reconciliationWindow, perClass, ...(hasFailure ? { classFailures } : {}), watermarkAdvanced: advancedAny, d1Cost: d1Cost.snapshot() }),
   };
 }

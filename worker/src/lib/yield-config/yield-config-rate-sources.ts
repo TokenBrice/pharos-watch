@@ -19,6 +19,7 @@ function erc4626Rate(
   shareDecimals: 6 | 18,
   assetDecimals: number,
   tvlDecimals: number | null,
+  tvlAsset?: { assetCoinId: string; expectedAssetAddress: string },
 ): OnChainRateConfig {
   const config: OnChainRateConfig = {
     stablecoinId,
@@ -28,8 +29,19 @@ function erc4626Rate(
     decimals: assetDecimals,
     inputAmount: ONE_SHARE_INPUT[shareDecimals],
   };
-  if (tvlDecimals != null) config.tvlRead = { kind: "erc4626-total-assets", decimals: tvlDecimals };
+  if (tvlDecimals != null) config.tvlRead = { kind: "erc4626-total-assets", decimals: tvlDecimals, ...tvlAsset };
   return config;
+}
+
+function stakingVault(
+  id: string, chain: string, contract: string, expectedAssetAddress: string,
+  decimals: 6 | 18, venueProtocol: string, yieldSource: string, returnDenomination?: string,
+): OnChainRateConfig {
+  return {
+    ...erc4626Rate(id, chain, contract, decimals, decimals, decimals, { assetCoinId: id, expectedAssetAddress }),
+    wrapper: { venueProtocol, yieldSource },
+    ...(returnDenomination ? { returnDenomination } : {}),
+  };
 }
 
 /**
@@ -49,8 +61,23 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("susn-noon", "ethereum", "0xE24a3DC889621612422A64E6388927901608B91D", 18, 18, 18),
   // ERC-4626 over USD T-bill exposure; no pinned DL pool.
   erc4626Rate("thbill-theo", "ethereum", "0x5FA487BCa6158c64046B2813623e20755091DA0b", 6, 6, 6),
-  // sthUSD ERC-4626 vault over thUSD (convertToAssets(1e6) = 1017821 at block 26088438); no pinned DL pool.
-  erc4626Rate("thusd-theo", "ethereum", "0xa808bc9775cb41c52c7842f8b50427fe7a770326", 6, 6, 6),
+  // Non-holder receipts. asset(), one share, totalAssets() and deposit access
+  // reviewed 2026-12-18 at Ethereum 26658845-6 and BSC 140108271.
+  stakingVault("thusd-theo", "ethereum", "0xa808bc9775cb41c52c7842f8b50427fe7a770326",
+    "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3", 6, "theo-network-thusd", "Theo staking (sthUSD)"),
+  stakingVault("satusd-river", "bsc", "0x03d9c4e4bc5d3678a9076cac50db0251d8676872",
+    "0xb4818bb69478730ef4e33cc068dd94278e2766cb", 18, "river-omni-cdp", "River staking (satUSD+)"),
+  stakingVault("tbrl-tenbin", "ethereum", "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+    "0x4c1b46adb8877e389171ec6ef67b385094c0afad", 18, "tenbin", "Tenbin staking (stBRL)", "BRL"),
+  // Yearn 3.0.4 disallows a zero receiver. Nonzero maxDeposit is unlimited.
+  stakingVault("usg-tangent", "ethereum", "0xf17d6f98a5c6eaa99d149079984119e0a4ef6900",
+    "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1", 18, "tangent-finance", "Tangent savings (sUSG)"),
+  // Savings V3 only. V2 has a different exchange-rate history.
+  stakingVault("deuro-deuro", "ethereum", "0x75beb37a3c86ee4c38931e2a9319e078da612979",
+    "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea", 18, "deuro", "dEURO Savings V3 (svDEURO)", "EUR"),
+  // Reviewed 2026-12-18 at BSC 140108218; 7-day cooldownDuration, paused() reverts.
+  stakingVault("usdu-unitas", "bsc", "0x385c279445581a186a4182a5503094ebb652ec71",
+    "0xea953ea6634d55dac6697c436b1e81a679db5882", 18, "unitas", "Unitas savings (sUSDu)"),
   erc4626Rate("susdc-spark", "ethereum", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 6, null),
   erc4626Rate("susdt-spark", "ethereum", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 6, null),
   erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, null),
@@ -85,6 +112,23 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("senpyusdprimev2-sentora", "ethereum", "0xc21b08c16458202593d4d9b26b9984ee67b38bbd", 18, 6, 6),
   erc4626Rate("sdai-gnosis", "gnosis", "0xaf204776c7245bf4147c2612bf6e5972ee483701", 18, 18, 18),
   erc4626Rate("senpyusdmain-sentora", "ethereum", "0xb576765fb15505433af24fee2c0325895c559fb2", 18, 6, 6),
+  // Ethereum block 26658438: fixed share quantities track holder rebases.
+  {
+    stablecoinId: "stbt-matrixdock",
+    chain: "ethereum",
+    contract: "0x530824da86689c9c17cdc2871ff29b058345b44a",
+    selector: "0x60588f9d", // getAmountByShares(1e18)
+    decimals: 18,
+    inputAmount: ONE_SHARE_INPUT[18],
+  },
+  {
+    stablecoinId: "usdn-smardex",
+    chain: "ethereum",
+    contract: "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2",
+    selector: "0x85906256", // convertToTokens(1e36)
+    decimals: 18,
+    inputAmount: `0x${encodeUint256(10n ** 36n)}`,
+  },
   {
     stablecoinId: "susdx-axis",
     chain: "ethereum",
@@ -112,7 +156,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   },
   erc4626Rate("hyperusdca-hyperithm", "monad", "0x78999cc96d2ba0341588c60ccb0e91c6c33cf371", 18, 6, 6),
   erc4626Rate("gusdcq-galaxy", "ethereum", "0x91600e31fbedc72433d4a57f16639cfe661be7d8", 18, 6, 6),
-  erc4626Rate("susdc-spark-v1", "ethereum", "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe", 18, 6, 6),
+  erc4626Rate("susdc-spark-v1", "ethereum", "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe", 18, 6, 6, {
+    assetCoinId: "usdc-circle", expectedAssetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  }),
   // EURCV-denominated totalAssets is not USD TVL.
   erc4626Rate("steakeurcv-steakhouse", "ethereum", "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f", 18, 18, null),
   erc4626Rate("bbqusdc-steakhouse-v2", "ethereum", "0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757", 18, 6, 6),
@@ -125,7 +171,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("sparkusdc-spark", "base", "0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a", 18, 6, 6),
   erc4626Rate("kpkusdcyield-kpk", "ethereum", "0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13", 18, 6, 6),
   // USDat-denominated credit-vault NAV includes preferred-note gains and losses.
-  erc4626Rate("susdat-saturn", "ethereum", "0xd166337499e176bbc38a1fbd113ab144e5bd2df7", 18, 6, 6),
+  erc4626Rate("susdat-saturn", "ethereum", "0xd166337499e176bbc38a1fbd113ab144e5bd2df7", 18, 6, 6, {
+    assetCoinId: "usdat-saturn", expectedAssetAddress: "0x23238f20b894f29041f48d88ee91131c395aaa71",
+  }),
   erc4626Rate("fliteusd-fluid", "ethereum", "0x273da948aca9261043fbdb2a857bc255ecc29012", 18, 6, 6),
   // ZCHF-denominated totalAssets is not USD TVL.
   erc4626Rate("svzchf-frankencoin", "ethereum", "0xe5f130253ff137f9917c0107659a4c5262abf6b0", 18, 18, null),
@@ -169,12 +217,13 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // no rate selector; the Aster Earn wrapper (the reserve adapter's earnAddress,
   // whose asUSDF() returns the tracked share) reports exchangePrice() as USDF
   // per asUSDF in 18 decimals: exact and padded calls both returned
-  // 1073245009786282940 (1.073245). No totalAssets, so no USD TVL read.
+  // 1073245009786282940 (1.073245). TVL excludes the unvested USDF balance.
   {
     stablecoinId: "asusdf-astherus",
     chain: "bsc",
     contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
     selector: "0x9e65741e",
+    tvlRead: { kind: "astherus-net-usdf", decimals: 18, assetCoinId: "usdf-astherus" },
     decimals: 18,
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
@@ -229,12 +278,10 @@ export const RATE_DERIVED_CONFIGS: RateDerivedConfig[] = [
   { stablecoinId: "buidl-blackrock", spreadBps: 20, label: "T-bill proxy (net of 0.20% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "cgusd-cygnus-finance", spreadBps: 35, label: "T-bill proxy (net of 0.35% protocol fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "ylds-figure", spreadBps: 50, label: "T-bill proxy (net of 0.50% fee)", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "susd-solayer", spreadBps: 0, label: "T-bill proxy", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "wtgxx-wisdomtree", spreadBps: 25, label: "T-bill proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "ustbl-spiko", spreadBps: 10, label: "T-bill proxy (net of 0.10% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "eutbl-spiko", spreadBps: 15, label: "EUR T-bill proxy (net of 0.15% fee)", benchmarkCurrency: "EUR", benchmarkOverrideKey: "EUR" },
   { stablecoinId: "fusd-finchain", spreadBps: 0, label: "Tokenized T-bill/MMF reserve-yield proxy", benchmarkOverrideKey: "USD_EFFR" },
-  { stablecoinId: "witry-brix", spreadBps: 0, label: "BIST TLREF overnight proxy (TRY)", benchmarkCurrency: "TRY" },
   { stablecoinId: "a7a5-old-vector", spreadBps: 100, label: "CBR key-rate reserve-yield proxy (net of 1.00pp)", benchmarkCurrency: "RUB", benchmarkOverrideKey: "RUB" },
   { stablecoinId: "cetes-etherfuse", spreadBps: 0, label: "Banxico CETES 28-day proxy (MXN)", benchmarkCurrency: "MXN", benchmarkOverrideKey: "MXN" },
 ];
@@ -266,13 +313,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-09-27",
     note: "Rebasing holder yield is not price appreciation; no reviewed rebasing-return adapter is wired",
   },
-  // https://yields.llama.fi/chart/f51bb9f9-0a01-4aa2-9c62-b9ef6b55d109
-  "usdn-smardex": {
-    code: "no-public-yield-source",
-    since: "2026-11-07",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. The native DeFiLlama pool is still absent and its chart still ends on 2026-08-26. SmarDex distributes yield through rebases. Revisit when a current holder-rate feed or reviewed rebase reader is available.",
-  },
   "brd-volpon": {
     code: "pre-launch",
     since: "2026-04-14",
@@ -289,12 +329,6 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-05-19",
     note: "pre-launch stability-pool yield with no reliable runtime APY source yet",
   },
-  "hbd-hive": {
-    code: "source-family-adapter-unimplemented",
-    since: "2026-06-21",
-    nextReviewAt: "2027-01-05",
-    note: "Reviewed 2026-12-06. Hive RPC returned a protocol-set savings rate (hbd_interest_rate) of 800 bps at head block 112290226, and DefiLlama lists no HBD pool. Coverage awaits a reviewed Hive savings-rate reader with a freshness check against the observed head block.",
-  },
   "pusd-polaris": {
     code: "no-public-yield-source",
     since: "2026-04-14",
@@ -306,27 +340,17 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     nextReviewAt: "2027-02-26",
     note: "Reviewed 2026-11-28. Aave AIP-507 ended stkGHO.v1 emissions on 2026-07-26. The position remains slashable and subject to a withdrawal cooldown. Reopen on verified emissions reactivation.",
   },
+  "susd-solayer": {
+    code: "accrual-ended",
+    since: "2026-12-18",
+    nextReviewAt: "2027-01-02",
+    evidenceUrl: "https://x.com/solayer_labs/status/2080010441087222114",
+    note: "Solayer ended sUSD yield accrual on 2026-09-30 and set 2026-12-31 as the last day for self-serve withdrawals.",
+  },
   "thgold-theo": {
     code: "pre-launch",
     since: "2026-09-29",
     note: "pre-launch yield-bearing gold asset with no published token contract or runtime yield source yet",
-  },
-  "trusd-tori": {
-    code: "pre-launch",
-    since: "2026-04-14",
-    note: "pre-launch asset with no reliable runtime yield source yet",
-  },
-  // https://www.matrixdock.com/stbt
-  "stbt-matrixdock": {
-    code: "issuer-distributed-yield",
-    since: "2026-10-03",
-    note: "STBT distributes Treasury income through daily rebasing; no maintained rebase-return reader or exact native yield pool is established, and $1 price growth is not holder yield",
-  },
-  // https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm
-  "jltxx-jpmorgan": {
-    code: "issuer-distributed-yield",
-    since: "2026-10-03",
-    note: "JLTXX reinvests daily dividends in same-class shares; the stable $1 NAV feed does not measure distributions, and no reviewed dividend-return adapter consumes the issuer's quoted fund yield",
   },
   "wylds-hastra": {
     code: "pre-launch",

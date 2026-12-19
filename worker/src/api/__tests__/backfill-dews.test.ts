@@ -434,19 +434,19 @@ describe("handleBackfillDEWS", () => {
 
   it("deletes only the requested DEWS history window on POST prune repair", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-04-08T12:00:00.000Z"));
+    vi.setSystemTime(new Date("2026-03-15T12:00:00.000Z"));
 
     try {
     const db = mockD1([
       {
         match: "SELECT COUNT(*) as cnt FROM stress_signal_history WHERE snapshot_date >= ? AND snapshot_date <= ?",
-        matchBinds: [1_773_014_400, 1_775_606_400],
+        matchBinds: [1_773_014_400, 1_773_532_800],
         rows: [],
         first: { cnt: 4 },
       },
       {
         match: "ORDER BY snapshot_date ASC, stablecoin_id ASC",
-        matchBinds: [1_773_014_400, 1_775_606_400],
+        matchBinds: [1_773_014_400, 1_773_532_800],
         rows: [
           { stablecoin_id: "usdt-tether", snapshot_date: 1_773_014_400 },
           { stablecoin_id: "usdc-circle", snapshot_date: 1_773_100_800 },
@@ -460,17 +460,19 @@ describe("handleBackfillDEWS", () => {
       },
       {
         match: "SELECT MIN(snapshot_date) as min_day FROM stress_signal_history WHERE snapshot_date > ?",
-        matchBinds: [1_775_606_400],
+        matchBinds: [1_773_532_800],
         rows: [],
         first: { min_day: null },
       },
       {
         match: "DELETE FROM stress_signal_history WHERE snapshot_date >= ? AND snapshot_date <= ?",
-        matchBinds: [1_773_014_400, 1_775_606_400],
+        matchBinds: [1_773_014_400, 1_773_532_800],
         rows: [],
         runMeta: { changes: 4 },
       },
     ]);
+    const wide = makeApiRequest("/api/backfill-dews?repair=prune-history&endDay=2026-03-16", { adminKey: "secret", method: "POST" });
+    expect((await backfill(mockD1([]), wide)).status).toBe(400);
     const request = makeApiRequest("/api/backfill-dews?repair=prune-history", {
       adminKey: "secret",
       method: "POST",

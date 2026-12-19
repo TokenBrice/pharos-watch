@@ -2,9 +2,10 @@
   "id": "dai-makerdao",
   "mintAuthority": {
     "mintPath": "user-collateralized-governed",
-    "authorityPosture": "unbounded-operationally-governed",
+    "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Discretionary native expansion and operational-envelope changes require public token governance through the 48-hour Chief/Pause route. Formula interest and funded activity compensation may execute immediately within reviewed envelopes. The system remains economically unbounded; own locked-token concentration and downstream strategy/custody dependencies are disclosed.",
+    "headline": "On December 19, 2026, one delegate could cast over half the SKY deposited in Chief, while discretionary execution still required a 48-hour delay.",
+    "summary": "On 2026-12-19 at Ethereum block 26664583 (13:03:23 UTC), one delegate could cast 54.621577% of the SKY deposited in Chief. That voting power came from 19 active Lockstake positions across 17 on-chain owner addresses. The previously reviewed Safe required 3 of 5 signatures, up from 2 of 3 in October. Beneficial ownership and affiliations remain unresolved. The separate 48-hour Pause delay still applies to discretionary execution. Native issuance remains economically unbounded. Formula interest and funded activity payments can execute without that delay.",
     "controls": [
       {
         "chain": "ethereum",
@@ -15501,6 +15502,186 @@
           "sourceLocation": "agents/2026-10-04-v1005/contracts/v1005-calibration.json#/skyRepeat/usdsTotalSupplyRead",
           "statement": "Pinned result: \"6850954764554790064995059073\".",
           "artificial": false
+        },
+        {
+          "id": "e411",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0x56072c95faa701256059aa122697b133aded9279",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "balanceOf(address)",
+          "selector": "0x70a08231",
+          "calldata": "0x70a08231000000000000000000000000929d9a1435662357f54adcf64dcee4d6b867a6f9",
+          "rawResult": "0x000000000000000000000000000000000000000021075653788d174bcc52648f",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T13:28:13.960Z",
+          "statement": "SKY balance of Chief, the denominator for deposited voting power.",
+          "artificial": false
+        },
+        {
+          "id": "e412",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0x929d9a1435662357f54adcf64dcee4d6b867a6f9",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "deposits(address)",
+          "selector": "0xfc7e286d",
+          "calldata": "0xfc7e286d00000000000000000000000011a1bfb94234d79355c154a677da2fbe216510b5",
+          "rawResult": "0x0000000000000000000000000000000000000000120a704430cc6112c024cfa2",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T13:28:13.960Z",
+          "statement": "Chief deposit of the VoteDelegate contract.",
+          "artificial": false
+        },
+        {
+          "id": "e413",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0x11a1bfb94234d79355c154a677da2fbe216510b5",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "delegate()",
+          "selector": "0xc89e4361",
+          "calldata": "0xc89e4361",
+          "rawResult": "0x0000000000000000000000000431d97962d348d298e869855cbd3c4405e1ab57",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T13:28:13.960Z",
+          "statement": "Immutable address authorized to cast the delegated votes.",
+          "artificial": false
+        },
+        {
+          "id": "e414",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0x929d9a1435662357f54adcf64dcee4d6b867a6f9",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "approvals(address)",
+          "selector": "0x5d0341ba",
+          "calldata": "0x5d0341ba0000000000000000000000008c7ee657fcbeda789f45a6660dc592a6e30fe88c",
+          "rawResult": "0x000000000000000000000000000000000000000012203c429553a70a4222cdc6",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T13:28:13.960Z",
+          "statement": "Approvals for the leading proposal supported by this delegate.",
+          "artificial": false
+        },
+        {
+          "id": "e415",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0xf65475e74c1ed6d004d5240b06e3088724dfda5d",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "getThreshold()",
+          "selector": "0xe75235b8",
+          "calldata": "0xe75235b8",
+          "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000003",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T13:28:13.960Z",
+          "statement": "The previously identified Safe required three signatures.",
+          "artificial": false
+        },
+        {
+          "id": "e416",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0xf65475e74c1ed6d004d5240b06e3088724dfda5d",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "getOwners()",
+          "selector": "0xa0e67e2b",
+          "calldata": "0xa0e67e2b",
+          "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000500000000000000000000000035a02b411ef929578fee6bf4ba329e4e822f41590000000000000000000000001e86ae226b6764e856b4474ec4cdbfe2925795ab0000000000000000000000001b820b1d06c56c707b8aec76c0ac4ddc282cc1ec0000000000000000000000008da250b89c07b22e516350b0430cf4db22c5ae55000000000000000000000000a9b441515bf707a85e28f15e6ffe47797acb2df3",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T13:28:13.960Z",
+          "statement": "The previously identified Safe returned five owners.",
+          "artificial": false
+        },
+        {
+          "id": "e417",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0x11a1bfb94234d79355c154a677da2fbe216510b5",
+          "kind": "verified-source",
+          "readType": null,
+          "function": "vote",
+          "selector": null,
+          "calldata": null,
+          "rawResult": null,
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/1/0x11a1bfb94234d79355c154a677da2fbe216510b5?fields=sources,abi",
+          "sourceLocation": "VoteDelegate.sol, delegate and vote",
+          "statement": "Only the immutable delegate can cast the votes attached to this deposit.",
+          "artificial": false
+        },
+        {
+          "id": "e418",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0x11a1bfb94234d79355c154a677da2fbe216510b5",
+          "kind": "controller-attribution",
+          "readType": null,
+          "function": "Chief votes, slates and approvals, Lockstake positions and Vat collateral",
+          "selector": null,
+          "calldata": null,
+          "rawResult": null,
+          "sourceUrl": "https://api-ethereum-mainnet.n.dwellir.com",
+          "sourceLocation": "Pinned Ethereum reads at block 26664583, observed 2026-12-19 13:14:37 to 13:25:53 UTC",
+          "statement": "The delegate backed only the leading proposal. The Lockstake Engine stake matched the Chief deposit. Collateral in 19 active positions across 17 on-chain owner addresses accounted for that stake. None of those addresses matched the immutable delegate. Beneficial ownership, affiliations and full replacement rights remain unresolved.",
+          "artificial": false
+        },
+        {
+          "id": "e419",
+          "pin": {
+            "chain": "ethereum",
+            "position": "26664583",
+            "hash": "0xcf240eed033b7543adf0251eafd13082da6d5190c1b13af79b876abe6ae69b05",
+            "timestamp": "2026-12-19T13:03:23Z"
+          },
+          "deployment": "ethereum:0xbe286431454714f511008713973d3b053a2d38f3",
+          "kind": "onchain-read",
+          "readType": "evm-call",
+          "function": "delay()",
+          "selector": "0x6a42b8f8",
+          "calldata": "0x6a42b8f8",
+          "rawResult": "0x000000000000000000000000000000000000000000000000000000000002a300",
+          "sourceUrl": "https://eth-mainnet.g.alchemy.com",
+          "sourceLocation": "eth_call at Ethereum block 26664583, observed 2026-12-19T14:49:43.186Z and independently confirmed with Dwellir at 2026-12-19T14:49:43.598Z",
+          "statement": "The Sky Pause delay was 172,800 seconds at the voting observation. This limits discretionary execution without establishing who owns the votes.",
+          "artificial": false
         }
       ],
       "proofs": [
@@ -16957,6 +17138,22 @@
             "e399",
             "e400",
             "e401"
+          ]
+        },
+        {
+          "id": "p334",
+          "conclusion": "open",
+          "statement": "The October controller census omitted VoteDelegate 0x11a1bfb94234d79355c154a677da2fbe216510b5. At Ethereum block 26664583 its 5583349597921328083537022882 raw SKY represented 54.621577% of 10221875468125599450107372687 raw SKY deposited in Chief. It backed only the leading proposal. Withdrawing that support would leave 26350775324759927862197796 raw approvals, below the weight it could cast on a fresh proposal. The 3-of-5 Safe also differs from the October graph. Reconcile the full caster and replacement census before restoring qualification.",
+          "evidenceRefIds": [
+            "e411",
+            "e412",
+            "e413",
+            "e414",
+            "e415",
+            "e416",
+            "e417",
+            "e418",
+            "e419"
           ]
         }
       ],
@@ -74491,7 +74688,7 @@
       "decisionRule": "affirmative-vote",
       "governorControlRef": "ethereum:0x929d9a1435662357f54adcf64dcee4d6b867a6f9",
       "votingPower": "lock-escrowed",
-      "votingPowerEvidence": "Chief locks SKY deposited tokens and weights approvals by deposits; free removes approval weight and cannot follow lift in the same block. No mandatory voting duration is added to the actual public 172800-second Pause delay. Safe-owned stake is4999bps rounded up, with unknown affiliation, exact own-position proof and explicit immutable current caster partition; other-holder key control is not labeled own voting.",
+      "votingPowerEvidence": "Chief weights approvals by deposited SKY. The balances, slates and routes below describe Ethereum block 26118754 only. At block 26664583, one immutable delegate could redirect enough delegated voting power to exceed the remaining approvals for the leading proposal. The 172800-second Pause delay remains separate from the vote.",
       "votingControl": {
         "id": "sky-voting",
         "governorNodeId": "n5j",
@@ -74515,7 +74712,7 @@
           "raw": "7158544734138970437333922836",
           "proofRef": "p320"
         },
-        "controllerCensusProofRef": "p320",
+        "controllerCensusProofRef": "p334",
         "holderCensus": [
           {
             "id": "h1",
@@ -84859,9 +85056,17 @@
         {
           "label": "Public calldata-bound DSPause clock",
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe286431454714f511008713973d3b053a2d38f3"
+        },
+        {
+          "label": "Ethereum voting snapshot, December 19, 2026",
+          "url": "https://etherscan.io/block/26664583"
+        },
+        {
+          "label": "Sky VoteDelegate source and ABI",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x11a1bfb94234d79355c154a677da2fbe216510b5?fields=sources,abi"
         }
       ],
-      "evidence": "Reviewed at Ethereum26118754. Complete class, member, census and typed authority/provenance bindings replace signer-prose rooting. Sky reference screens: effective annual500000ppm, keeper coefficient1000ppm, max fixed300DAI below10ppm native supply, funded minimum repeat4800s; one-day repeat upper78970497DAI≈6895.9809ppm, conservative integer6896.48-hour exposure2740+13792=16532ppm≤50000. Current LockstakeClipper stopped3/Mom ward0 is governor-only latent;legacy Mom ward1 is distinct. D3M positive suck-to-Vow/+grab is paired fee/donation accounting, not atomic heal or loss replacement; Compound residual250692566wei and allfive zero-line/Art ilks remain visible. External D3M reported-asset truth/upgrade and allocator strategy valuation, Teleport remote13-of24authentication, PSM pocket custody-key preimage and Spotter oracle provenance remain Backing/strategy trust diagnostics, not missing chosen-recipient issuance or cap-raise gates. Supplemental Vat.hope authority moves existing credit only, not new supply. Safe own-stake affiliation remains unknown and its three unsafe urns prevent immediate full redelegation; the conservative feasible own-position route still meets the owner doctrine. Current delegated casters, including all observed secondary spell support, cannot pass alone with other-holder votes. No realized keeper flow, hard total supply ceiling, reserve reconciliation or 48-hour delay for every mint is asserted.",
+      "evidence": "Voting update at Ethereum block 26664583 on 2026-12-19. The VoteDelegate contract 0x11a1bfb94234d79355c154a677da2fbe216510b5 held enough delegated votes to move its support from the leading proposal to a new one and exceed the remaining approvals, assuming other votes stayed fixed. Chief still enforces its lift clock. The Safe identified in October changed from 2 of 3 to 3 of 5. The earlier controller census no longer supports governance qualification for DAI or USDS. A new census must reconcile all active casters, replacement rights and competing proposals at one block. Historical review at Ethereum block 26118754 on 2026-10-04. Complete class, member, census and typed authority/provenance bindings replace signer-prose rooting. Sky reference screens: effective annual500000ppm, keeper coefficient1000ppm, max fixed300DAI below10ppm native supply, funded minimum repeat4800s; one-day repeat upper78970497DAI≈6895.9809ppm, conservative integer6896.48-hour exposure2740+13792=16532ppm≤50000. At that block the current LockstakeClipper was stopped (3) with Mom ward 0. The legacy instance retained Mom ward 1. D3M positive suck-to-Vow/+grab is paired fee/donation accounting, not atomic heal or loss replacement; Compound residual250692566wei and allfive zero-line/Art ilks remain visible. External D3M reported-asset truth/upgrade and allocator strategy valuation, Teleport remote13-of24authentication, PSM pocket custody-key preimage and Spotter oracle provenance remain Backing/strategy trust diagnostics, not missing chosen-recipient issuance or cap-raise gates. Supplemental Vat.hope authority moves existing credit only, not new supply. No realized keeper flow, hard total supply ceiling, reserve reconciliation or 48-hour delay for every mint is asserted.",
       "reviewer": "Sol v10.05 operational-governance campaign (SkyData)",
       "reviewedAt": "2026-10-04",
       "disposition": "scoreable"

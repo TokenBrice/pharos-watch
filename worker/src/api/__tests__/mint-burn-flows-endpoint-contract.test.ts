@@ -51,14 +51,18 @@ describe("handleMintBurnFlows contract tests", () => {
     expect(body).toHaveProperty("hourly");
     expect(Array.isArray(body.coins)).toBe(true);
     expect(body).not.toHaveProperty("stablecoinId");
-    expect(parsed.data?.publication).toMatchObject({ legsScope: "non-admitted", admittedCount: 119, pendingAdmissionCount: 6 });
-    expect(parsed.data?.publication?.legs).toContainEqual(expect.objectContaining({
-      stablecoinId: "stt-silvertimes", chainId: "ethereum", status: "pending-admission",
-    }));
-    expect(parsed.data?.coins.some((coin) => coin.stablecoinId === "stt-silvertimes")).toBe(false);
-    expect(parsed.data?.publication?.legs).toContainEqual(expect.objectContaining({
-      stablecoinId: "meusd-mezo", chainId: "ethereum", status: "disabled", reason: "operator-disabled",
-    }));
+    expect(parsed.data?.publication).toMatchObject({ legsScope: "non-admitted", admittedCount: 118, pendingAdmissionCount: 11 });
+    for (const stablecoinId of ["stt-silvertimes", "sofid-sofi", "usdx-axis", "pyusdx-moonpay"]) {
+      const legs = parsed.data?.publication?.legs.filter((leg) => leg.stablecoinId === stablecoinId && leg.status === "pending-admission");
+      expect(legs?.map((leg) => leg.chainId).sort()).toEqual(stablecoinId === "pyusdx-moonpay" ? ["arbitrum", "base", "ethereum"] : ["ethereum"]);
+      expect(parsed.data?.coins.some((coin) => coin.stablecoinId === stablecoinId)).toBe(false);
+    }
+    for (const stablecoinId of ["meusd-mezo", "xauh-herculis"]) {
+      expect(parsed.data?.publication?.legs).toContainEqual(expect.objectContaining({
+        stablecoinId, chainId: "ethereum", status: "disabled", reason: "operator-disabled",
+      }));
+      expect(parsed.data?.coins.some((coin) => coin.stablecoinId === stablecoinId)).toBe(false);
+    }
     expect(parsed.data?.publication?.legs.every((leg) => leg.status !== "admitted")).toBe(true);
     const cached = (db as MockD1Database).getHistory().find((entry) => entry.sql.includes("INSERT INTO cache")
       && entry.binds[0] === aggregateFlowCacheKey(24));
@@ -109,7 +113,7 @@ describe("handleMintBurnFlows contract tests", () => {
     expect(events).toMatchObject({ total: 1, events: [expect.objectContaining({ id: "historical" })] });
   }));
 
-  it.each(["tbill-openeden"])("keeps disabled %s detail available without exposing stored hourly values", (id) => withoutActiveMintBurn(id, async () => {
+  it.each(["tbill-openeden", "xauh-herculis"])("keeps disabled %s detail available without exposing stored hourly values", (id) => withoutActiveMintBurn(id, async () => {
     const { sqlite, db } = fixtures.open();
     const configs = getMintBurnConfigsForStablecoin(id);
     sqlite.prepare(`INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, burn_count,

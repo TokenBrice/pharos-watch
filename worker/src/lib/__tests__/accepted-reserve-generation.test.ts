@@ -4,6 +4,7 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
+import { runWithOverloadRetry } from "../d1-overload-retry";
 import { beginLiveReserveCheckpoint } from "../reserve-checkpoint";
 import { ACCEPTED_RESERVE_GENERATION_KEY, acceptedReserveMetadataMap, assessConsumedRedemptionReserves, CONSUMED_RESERVE_CARRY_FORWARD_SEC, consumedReserveInput, loadAcceptedReserveGeneration, sealAcceptedReserveGeneration } from "../accepted-reserve-generation";
 import { assessReserveSnapshotFreshness, evaluateLiveReserveAdmission } from "../live-reserves/store-snapshot-state";
@@ -43,7 +44,8 @@ async function harness(slot = CLOCK, fetchedAt = CLOCK - 60) {
     status: Parameters<typeof sealAcceptedReserveGeneration>[4]["status"],
     completedAt = CLOCK,
     checkpoint = identity,
-  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt);
+    options?: Parameters<typeof sealAcceptedReserveGeneration>[6],
+  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt, options);
   return { sqlite, db, ids, seal };
 }
 
@@ -64,6 +66,39 @@ function consumedBinding(generation: Parameters<typeof consumedReserveInput>[0],
 
 describe("producer-owned accepted reserve generations", () => {
   afterEach(() => { for (const sqlite of openDatabases.splice(0)) sqlite.close(); });
+
+  it("checks a lost seal acknowledgement before replay", async () => {
+    const h = await harness();
+    const batch = h.db.batch.bind(h.db);
+    const spy = vi.spyOn(h.db, "batch").mockImplementationOnce(async (statements) => {
+      await batch(statements);
+      throw Error("Network connection lost");
+    });
+    expect(await h.seal("ok")).toEqual(await loadAcceptedReserveGeneration(h.db));
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("only schedules waits that fit the D1 budget", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const ms of [20_000, 5_000, 10]) {
+        const error = Error("resources consumed within a 10 second window");
+        const fn = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(1);
+        const onRetryWait = vi.fn();
+        const pending = runWithOverloadRetry(fn, 1, undefined, {
+          waitOutResourceWindow: true, deadlineMs: Date.now() + ms, onRetryWait,
+        });
+        if (ms === 10) {
+          await expect(pending).rejects.toBe(error);
+          expect(onRetryWait).not.toHaveBeenCalled();
+        } else {
+          await vi.runAllTimersAsync();
+          expect(await pending).toBe(1);
+          expect(onRetryWait.mock.calls[0][1].waitedOutWindow).toBe(ms === 20_000);
+        }
+      }
+    } finally { vi.useRealTimers(); }
+  });
 
   it("seals a complete metadata census with retained successes and explicit absence", async () => {
     const h = await harness();
@@ -135,6 +170,12 @@ describe("producer-owned accepted reserve generations", () => {
     }));
     const accepted = await h.seal("degraded");
     expect(accepted?.members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(0);
+  });
+
+  it("tags deadline expiry as reseal-eligible reserve-seal-deadline", async () => {
+    const h = await harness();
+    await expect(h.seal("ok", CLOCK, undefined, { deadlineMs: Date.now() - 1 }))
+      .rejects.toMatchObject({ code: "reserve-seal-deadline:load-cohort" });
   });
 
   it.each([
@@ -391,9 +432,12 @@ describe("producer-owned accepted reserve generations", () => {
 const accountable = "primary:http-json: Accountable ";
 const http = "primary:http-html: HTTP 403 for https://www.fidelitydigitalassets.com/stablecoin?timestamp=changed";
 // Independent fixtures: the stored primary-endpoint 403s the StraitsX reviews acknowledge (#2353).
-const reviewedHttp = Object.fromEntries(["xsgd", "xusd"].map((product) => [
-  `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
-]));
+const reviewedHttp: Record<string, string> = {
+  ...Object.fromEntries(["xsgd", "xusd"].map((product) => [
+    `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
+  ])),
+  "reusd-re-protocol": "primary:http-html: HTTP 429 for https://app.re.xyz/metrics",
+};
 // The Worker-side Cloudflare block of the xgld dashboard answers HTTP 200 with a JSON `err` envelope (#2353).
 const reviewedXgld = `${accountable}dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)`;
 function state(r = review, overrides: Partial<State> = {}): State {
@@ -424,17 +468,20 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("pins the #2353 cohort and keeps each reviewed failure bound to its own endpoint", async () => {
-    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
-    const { activeById, expiredIds, invalidIds } = resolveReviews(xgld.reviewedAt, RESERVE_FEED_REVIEWS);
-    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]]);
+    const [xsgd, xusd, xgld, reusd] = RESERVE_FEED_REVIEWS;
+    const { activeById, expiredIds, invalidIds } = resolveReviews(reusd.reviewedAt, RESERVE_FEED_REVIEWS);
+    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol"]]);
     expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes, r.expiresAt])).toEqual([
       ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
       ["xusd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
       ["xgld-unitas", "accountable", null, "schema-shape", [], xgld.reviewedAt + 14 * 86400],
+      ["reusd-re-protocol", "re-metrics", "http-429", "upstream-http", [], reusd.reviewedAt + 14 * 86400],
     ]);
     expect(resolveReviews(xsgd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx"]);
     expect(resolveReviews(xgld.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]);
-    expect(resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS).invalidIds).toEqual(["xgld-unitas"]);
+    expect(resolveReviews(reusd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "reusd-re-protocol"]);
+    expect(resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS).invalidIds).toEqual(["xgld-unitas", "reusd-re-protocol"]);
+    await check(state(reusd, { lastError: reviewedHttp["reusd-re-protocol"].replace("429", "403") }), reusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);
@@ -555,7 +602,7 @@ describe("reserve feed review policy", () => {
     await check(s, review, null, history(review, {}, true));
     const r = { ...review, warningCodes: ["same"] };
     for (const effect of ["degraded", "fatal", "invalid"]) {
-      const db = history(r, { warnings: JSON.stringify([{ code: "same", effect }]) });
+      const db = history(r, { warning_count: 1, warnings: JSON.stringify([{ code: "same", message: "same", effect }]) });
       await check(s, r, effect === "degraded" ? r : null, db);
     }
   });

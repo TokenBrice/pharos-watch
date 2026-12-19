@@ -41,6 +41,22 @@
   "notices": [
     {
       "type": "warning",
+      "title": "CoinGecko counts all 12 million minted fUSD as circulating",
+      "message": "Pharos uses CoinGecko's market cap as a fallback. Freedom Dollar reports about 5.4 million fUSD circulating after excluding tokens in its public audit wallet and the Freedom Swap balance. Pharos cannot independently verify the roughly 6.6 million excluded tokens on Zano's privacy network.",
+      "asOf": "2026-12-19",
+      "sources": [
+        {
+          "label": "Freedom Dollar: supply",
+          "url": "https://www.freedomdollar.com/en"
+        },
+        {
+          "label": "CoinGecko: fUSD supply",
+          "url": "https://api.coingecko.com/api/v3/coins/freedom-dollar"
+        }
+      ]
+    },
+    {
+      "type": "warning",
       "title": "Zano inflation exploit lacks formal reconciliation",
       "message": "Freedom Dollar has published no reimbursement accounting or formal resumption report since its September 27, 2026 Zano inflation-bug disclosure, when counterfeit tokens were swapped against reserves and users were asked to pause activity. Zano rolled back the bug and the site shows live swaps.",
       "asOf": "2026-11-26",

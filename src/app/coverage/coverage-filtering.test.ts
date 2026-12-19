@@ -217,6 +217,8 @@ describe("coverage filtering", () => {
     row.statuses[feature] = status(feature === "reserves" ? "live" : "covered", true);
     expect(matchesCoverageFilter(row, filter)).toBe(false);
     if (feature === "reserves") {
+      row.statuses[feature] = status("checking", false);
+      expect(matchesCoverageMatrixFilter(row, filter)).toBe(false);
       row.statuses[feature] = status("curated", true);
       expect(matchesCoverageFilter(row, filter)).toBe(true);
     }

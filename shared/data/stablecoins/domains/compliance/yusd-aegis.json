@@ -3,7 +3,7 @@
   "genius": {
     "applicability": "unclear",
     "applicabilityBasis": {
-      "summary": "YUSD is marketed as a 1:1 USD digital dollar and is integrated with wallets, exchanges, and card infrastructure, but it is BTC-backed, yield-bearing, and rewards holders through a delta-neutral funding strategy. Whether that synthetic yield product is a GENIUS payment stablecoin remains unresolved. The reviewed public materials do not establish a token-specific legal issuer obligation to redeem YUSD for a fixed amount of monetary value, as required by Section 2(22).",
+      "summary": "YUSD targets one dollar. Its terms condition redemption and establish neither a fixed redemption right nor contractual yield.",
       "references": [
         {
           "label": "Aegis YUSD product presentation",
@@ -29,6 +29,19 @@
           "url": "https://aegis.im/mint",
           "sourceKind": "issuer-disclosure",
           "accessedAt": "2026-10-07"
+        },
+        {
+          "label": "Aegis YUSD terms",
+          "url": "https://docs.aegis.im/legal/terms-of-service-yusd-aeg",
+          "sourceKind": "issuer-disclosure",
+          "sourceDate": "2026-06-22",
+          "accessedAt": "2026-12-18"
+        },
+        {
+          "label": "Aegis disclosure on BVI regulation",
+          "url": "https://docs.aegis.im/legal/fsc-regulatory-notice",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-18"
         }
       ]
     },
@@ -38,7 +51,7 @@
     "daspOfferSaleStatus": "not-yet-restricted",
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD",
-    "notes": "Aegis describes YUSD as a BTC-backed, delta-neutral, yield-bearing dollar product. Public mint access requires KYC and onboarding and accepts USDT, USDC and DAI. The opened current product and mint pages do not establish an issuer obligation to redeem YUSD for fixed monetary value. The working Accountable endpoint discloses collateral, liabilities and cryptographically signed reserve snapshots; those snapshots do not establish a monthly independent reserve attestation. Redemption-policy and monthly-attestation booleans are omitted because a complete current disclosure review could not be established while issuer documentation and legal pages were blocked. Archived service terms last updated December 10, 2024 identify Aegis Vault Ltd. in the British Virgin Islands and distinguish Aegis DAO Foundation in the Cayman Islands; these generic historical terms do not establish current token-specific attribution, so issuerEntity and issuerDomicile remain omitted. No public token-specific GENIUS approval, official application, state qualification or foreign registration was found in the dated, bounded sources checked. The enforcement enum is omitted because unresolved current legal issuer identity limits an entity-wide negative conclusion. The DASP value concerns GENIUS timing, not issuer access restrictions or other applicable law.",
+    "notes": "Aegis Vault Ltd. (BVI 2163500) issues YUSD. The Cayman foundation governs the protocol. US persons face restrictions. The issuer reports no FSC-regulated activity.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3: GENIUS Act proposed rules",
@@ -113,20 +126,14 @@
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "OCC Bulletin 2026-3 (February 25, 2026 proposed rules; reopened October 7, 2026)",
-        "OCC Digital Assets Licensing Applications pending table (opened October 7, 2026; no Aegis, Aegis Vault or YUSD entry)",
-        "Federal Register exact YUSD or Aegis Vault document query through 2026-10-07; count 0",
-        "NYDFS regulated virtual-currency entities and approved stablecoin list (opened October 7, 2026; no Aegis or YUSD entry)",
-        "GENIUS Act enacted Public Law 119-27",
-        "Treasury FinCEN/OFAC April 8, 2026 proposed rule announcement",
-        "Treasury August 17, 2026 issuance/foreign-issuer proposal announcement and future effective-date expectations",
-        "Current Aegis product, yield-infrastructure and mint pages; public Accountable YUSD dashboard",
-        "Archived June 13, 2025 Aegis legal terms; live legal portal blocked by HTTP 403",
-        "October 7, 2026 public searches for Aegis/YUSD GENIUS approval, application and enforcement; exact Aegis Vault name with GENIUS across OCC, Federal Reserve, FDIC, NCUA, Treasury and NYDFS domains; Aegis/YUSD enforcement searches across SEC, OCC, CFTC, DOJ and NYDFS. No matching token-specific approval, official application, foreign registration or action was located."
+        "OCC licensing table and Bulletin 2026-65",
+        "Federal Register search for Aegis Vault",
+        "NYDFS directory",
+        "Aegis terms and FSC notice"
       ],
-      "summary": "No public Aegis/YUSD PPSI approval, state-qualified approval, official GENIUS application or registered/comparable foreign-issuer exception was located as of October 7, 2026 in the bounded regulator records and searches above. The OCC pending charter table and NYDFS licensing list do not constitute complete GENIUS authorization registers; their negative results are limited to those publications. Archived generic terms identify a BVI company, but current token-specific issuer attribution and a fixed monetary redemption obligation remain unresolved. No token-specific GENIUS enforcement action was found in the reviewed records or targeted searches. These negative findings do not establish illegality, a legal exemption, or absence from every possible regulatory record.",
+      "summary": "No GENIUS approval, application, foreign registration or action surfaced for Aegis Vault Ltd. or YUSD.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "OCC Digital Assets Licensing Applications",
@@ -170,6 +177,9 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18",
+    "issuerEntity": "Aegis Vault Ltd.",
+    "issuerDomicile": "British Virgin Islands",
+    "enforcementStatus": "no-public-action-found"
   }
 }

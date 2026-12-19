@@ -300,7 +300,9 @@ describe("syncStablecoins", () => {
     const db = makeSyncDb();
     const writes = trackCacheWrites(db);
     mockFetchWithRetry(defaultSyncRoutes(data));
-    await syncStablecoins(db);
+    const result = await syncStablecoins(db);
+    expect(JSON.parse(result.metadata!).rejectedSevereQuotes).toEqual([{ stablecoinId: "usdt-tether", price: 0.15,
+      referencePrice: 1, deviationBps: 8500, volume24hUsd: null, observedAt: null, reason: "severe_downside_requires_corroboration" }]);
     const asset = publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether");
     expect(asset).toMatchObject({ price: 0.9998, priceSource: "defillama", priceConfidence: "single-source", consensusSources: ["defillama"], agreeSources: ["defillama"] });
   });

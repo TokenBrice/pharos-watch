@@ -2,7 +2,7 @@
   "id": "iusd-initia",
   "name": "Initia iUSD",
   "symbol": "iUSD",
-  "oneLiner": "Initia's appchain dollar, backed 1:1 on-chain by Injective-bridged Circle USDC (USDC.inj) via IBC channel-113 after switching from Agora AUSD.",
+  "oneLiner": "Initia's iUSD wraps USDC bridged from Injective. The December 16, 2026 chain halt left current backing and redemption unverified.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent"
@@ -51,8 +51,8 @@
       }
     ]
   },
-  "collateral": "1:1 Circle USDC bridged from Injective to Initia over IBC channel-113 as USDC.inj. Circle backs the underlying USDC with Treasuries, repos, and cash.",
-  "pegMechanism": "Users deposit registered USDC.inj into Initia's iusd-vault for 1:1 iUSD minting. Initia's FAQ still describes the legacy AUSD and LayerZero route. Live redemption remains unverified.",
+  "collateral": "At Initia block 24,024,871 on November 28, 2026, the vault held one USDC.inj per iUSD outstanding. USDC.inj represents Circle USDC bridged from Injective over IBC channel-113. Current vault coverage is unverified.",
+  "pegMechanism": "The vault is designed to exchange iUSD and USDC.inj one for one. Minting and redemption require Initia to process transactions. The USDC price shown for iUSD cannot confirm vault balances or whether holders can redeem.",
   "mechanismArchetype": "fiat-cash",
   "implementationLaunchDate": "2026-01-19",
   "mechanismArchetypeReview": {
@@ -143,10 +143,19 @@
   "notices": [
     {
       "type": "warning",
-      "title": "USDC.inj backing verified on-chain, redemption unverified",
-      "message": "Initia relaunched November 20, 2026 after two chain halts and switched iUSD vault collateral from AUSD0 to USDC.inj (Injective USDC over IBC channel-113). On-chain vault reads confirm 1:1 USDC.inj backing, but Initia's FAQ still cites AUSD and Pharos has not verified live iUSD redemption.",
-      "asOf": "2026-11-29",
+      "title": "Initia halt leaves iUSD backing and redemption unverified",
+      "message": "Initia halted on December 16, 2026 at 12:56:45 UTC. On December 19, Polkachu still showed block 24,692,814. Pharos last checked the vault successfully at 12:14:10 UTC on December 16, before the halt. That snapshot is stale. Pharos cannot verify how much USDC.inj backs iUSD or whether holders can redeem.",
+      "kind": "paused",
+      "asOf": "2026-12-19",
       "sources": [
+        {
+          "label": "Initia: December 16 halt",
+          "url": "https://x.com/initia/status/2133209890445463918"
+        },
+        {
+          "label": "Polkachu: Initia node",
+          "url": "https://initia-rpc.polkachu.com/status"
+        },
         {
           "label": "Initia: Nov 20 relaunch",
           "url": "https://x.com/initia/status/2123806230296858754"

@@ -119,7 +119,7 @@ export function LiquidityClient() {
   const logos = logosById;
   const { getParam, setParam } = useUrlFilters();
   const { state: { peg: pegFilter, tier: triageFilter }, patchState } = useUrlState(
-    LIQUIDITY_URL_SCHEMA, { clear: { key: "peg" } },
+    LIQUIDITY_URL_SCHEMA, { normalize: "tier" },
   );
   const [routeFilter, setRouteFilter] = useState<LiquidityRouteFilter | null>(null);
   const setPegFilter = useCallback(

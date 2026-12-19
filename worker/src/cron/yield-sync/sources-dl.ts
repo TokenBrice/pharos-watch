@@ -20,7 +20,7 @@ import {
   logWorkerEvent,
 } from "../../lib/structured-log";
 import {
-  isYieldRelevantDlPool,
+  createYieldRelevantDlPoolPredicate,
   filterValidDlPools,
   parseDlStablecoinPoolsCache,
 } from "./cache";
@@ -96,7 +96,7 @@ export async function loadDlStablecoinPools(
         });
         fallbackMode = "cache-too-old";
       } else {
-        dlPools = parsed.pools.filter(isYieldRelevantDlPool);
+        dlPools = parsed.pools.filter(createYieldRelevantDlPoolPredicate());
         envelopeRejectedCount = parsed.envelopeRejectedCount;
         envelopeRejectedPoolIds = parsed.envelopeRejectedPoolIds;
         rejectedPoolIds = parsed.rejectedPoolIds;
@@ -172,7 +172,7 @@ export async function loadDlStablecoinPools(
         envelopeRejectedCount = validated.envelopeRejectedCount;
         envelopeRejectedPoolIds = validated.envelopeRejectedPoolIds;
         rejectedPoolIds = validated.rejectedPoolIds;
-        dlPools = validated.pools.filter(isYieldRelevantDlPool);
+        dlPools = validated.pools.filter(createYieldRelevantDlPoolPredicate());
         if (dlPools.length === 0) {
           logWorkerEvent({
             scope: "lib",

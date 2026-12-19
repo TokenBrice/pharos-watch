@@ -26,6 +26,7 @@ import {
   type ReserveSyncStateRecord,
 } from "./store-shared";
 import {
+  type ReserveCompositionPayloadRow,
   buildReserveAttemptAuthoritativeReadbackStatement,
   buildReserveCompositionHistoryInsertStatement,
   buildReserveCompositionFinalizeSuccessStatement,
@@ -38,12 +39,6 @@ import {
 } from "./store-statements";
 
 const LIVE_RESERVE_ARTIFACT_DELETE_CHUNK_SIZE = D1_SAFE_IN_CLAUSE_BIND_LIMIT;
-
-interface ReserveCompositionPayloadRow {
-  slices: string;
-  metadata: string;
-  warnings: string | null;
-}
 
 function reserveCompositionPayloadJson(payload: ReserveCompositionPayloadRow): string {
   return JSON.stringify(payload);
@@ -172,20 +167,20 @@ export async function finalizeReserveSyncSuccess(
   const config = WORKER_TRACKED_META_BY_ID.get(composition.stablecoinId)?.liveReservesConfig;
   const configFingerprint = composition.configFingerprint ?? (config ? computeLiveReserveConfigFingerprint(config) : null);
   composition = await retainFreshLenderBook(db, composition, configFingerprint);
-  const payloadSha256 = await sha256Hex(
-    reserveCompositionPayloadJson(reserveCompositionPayloadFromRecord(composition)),
-  );
+  const payload = reserveCompositionPayloadFromRecord(composition);
+  const payloadSha256 = await sha256Hex(reserveCompositionPayloadJson(payload));
   let compositionApplied = false;
   let finalized = false;
 
   try {
     // One clock decision for both success statements: composition can never
     // commit while its sync linkage is gated off by a later per-statement read.
-    const finalizeNowMs = Date.now();
-    const [compositionRes, finalizeRes] = await executeAtomicBatch(db, [
+    const [compositionRes, finalizeRes] = await executeAtomicBatch(db, () => {
+      const finalizeNowMs = Date.now();
+      return [
         buildReserveCompositionFinalizeSuccessStatement(db, { ...composition, configFingerprint }, finalizeDeadlineMs, finalizeNowMs),
         buildReserveSyncFinalizeSuccessStatement(db, { ...syncState, configFingerprint }, finalizeDeadlineMs, finalizeNowMs),
-        buildReserveCompositionHistoryInsertStatement(db, composition, payloadSha256),
+        buildReserveCompositionHistoryInsertStatement(db, composition, payloadSha256, payload),
         buildReserveSyncAttemptHistoryInsertStatement(db, {
           stablecoinId: syncState.stablecoinId,
           attemptedAt: syncState.lastAttemptedAt ?? composition.fetchedAt,
@@ -198,7 +193,8 @@ export async function finalizeReserveSyncSuccess(
           metadata: syncState.metadata,
           attemptId: syncState.lastAttemptId ?? null,
         }, "success"),
-      ], { returnResults: true });
+      ];
+    }, { returnResults: true });
     compositionApplied = ((compositionRes as D1Result).meta.changes ?? 0) > 0;
     finalized = ((finalizeRes as D1Result).meta.changes ?? 0) > 0;
   } catch (error) {

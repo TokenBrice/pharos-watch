@@ -66,6 +66,7 @@ async function filterNewBlacklistRows(
         .all<{ id: string }>(),
       3,
       signal,
+      { waitOutResourceWindow: true },
     );
     throwIfAborted(signal);
     for (const row of result.results ?? []) {
@@ -130,6 +131,7 @@ async function fetchLatestKnownRepairRows(
       () => db.batch<BlacklistRow>(statements.slice(i, i + D1_BATCH_SIZE)),
       3,
       signal,
+      { waitOutResourceWindow: true },
     ));
     throwIfAborted(signal);
   }

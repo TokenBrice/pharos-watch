@@ -840,7 +840,9 @@ describe("syncBlacklist", () => {
       emptyOk();
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog()]));
       const nowSec = Math.floor(Date.now() / 1000);
-      const { result, meta } = await runSync({ db });
+      const pending = runSync({ db });
+      await vi.runAllTimersAsync();
+      const { result, meta } = await pending;
 
       expect(result.status).toBe("degraded");
       expect(result.itemCount).toBe(1);

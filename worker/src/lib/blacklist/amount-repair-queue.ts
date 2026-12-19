@@ -1,3 +1,5 @@
+import { runWithOverloadRetry } from "../d1-overload-retry";
+
 const MAX_RETRY_DELAY_SEC = 6 * 60 * 60;
 const BASE_RETRY_DELAY_SEC = 5 * 60;
 export const MAX_LEGACY_EVM_REVIEW_ATTEMPTS = 3;
@@ -9,8 +11,12 @@ const PARKED_RETRY_DELAY_SEC = 7 * 24 * 60 * 60;
 
 export type BlacklistAmountRepairQueueOutcome = "resolved" | "retry" | "park" | "unrecoverable";
 
-export async function refreshBlacklistAmountRepairQueue(db: D1Database, now: number): Promise<void> {
-  await db
+export async function refreshBlacklistAmountRepairQueue(
+  db: D1Database,
+  now: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  await runWithOverloadRetry(() => db
     .prepare(
       `/* blacklist-amount-repair-queue-enqueue */
        INSERT OR IGNORE INTO blacklist_amount_repair_queue
@@ -46,9 +52,9 @@ export async function refreshBlacklistAmountRepairQueue(db: D1Database, now: num
          )`,
     )
     .bind(now, now)
-    .run();
+    .run(), 3, signal, { waitOutResourceWindow: true });
 
-  await db
+  await runWithOverloadRetry(() => db
     .prepare(
       `/* blacklist-amount-repair-queue-reconcile-resolved */
        UPDATE blacklist_amount_repair_queue
@@ -70,7 +76,7 @@ export async function refreshBlacklistAmountRepairQueue(db: D1Database, now: num
          )`,
     )
     .bind(now, now)
-    .run();
+    .run(), 3, signal, { waitOutResourceWindow: true });
 }
 
 export function buildBlacklistAmountRepairQueueUpdate(

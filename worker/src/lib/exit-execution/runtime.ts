@@ -1,10 +1,11 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { getPublishedLegacyPegReference } from "@shared/lib/current-peg-observations";
 import type { ExitExecutionCanonicalAttempt, ExitExecutionCertificate, ExitExecutionModelReview, ExitExecutionRouteFailure, ExitRouteObservation } from "@shared/types/exit-route";
 import { ExitRouteObservationSchema } from "@shared/types/exit-route";
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
-import { admitExitExecutionCertificate, exitExecutionEurVaultReviewDigest, exitExecutionInKindReviewDigest, exitExecutionInputGenerationId, exitExecutionReviewDigest, resolveExitExecutionPriceLegBudget, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
+import { CHF_INTRADAY_REFERENCE_SUFFIX, admitExitExecutionCertificate, exitExecutionEurVaultReviewDigest, exitExecutionInKindReviewDigest, exitExecutionInputGenerationId, exitExecutionReviewDigest, resolveExitExecutionPriceLegBudget, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import reviewedModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { observeSecuritizeOffRampExit } from "./securitize-offramp";
@@ -19,6 +20,23 @@ import { EUR_VAULT_PAYOUT_REFERENCE_PREFIX, hasCurrentPegAdmission } from "../sa
 type ExitExecutionRuntimeFailure = ExitExecutionRouteFailure & {
   canonicalAttempt?: ExitExecutionCanonicalAttempt;
 };
+
+// Reviews run inside concurrent route resolvers. Count overlapping intervals
+// once so the nested wall time stays comparable to the resolution stage.
+const reviewTiming = new AsyncLocalStorage<() => () => void>();
+
+export async function withExitExecutionTiming<T>(run: () => Promise<T>) {
+  let active = 0;
+  let startedAt = 0;
+  let elapsedMs = 0;
+  const value = await reviewTiming.run(() => {
+    if (active++ === 0) startedAt = Date.now();
+    return () => {
+      if (--active === 0) elapsedMs += Date.now() - startedAt;
+    };
+  }, run);
+  return { value, elapsedMs };
+}
 
 export async function observeReviewedExitExecutionRoutes(args: {
   assetId: string;
@@ -62,6 +80,7 @@ export async function observeReviewedExitExecutionRoutes(args: {
   let fxRateState = args.fxRateState;
   for (const review of reviews) {
     if (args.signal?.aborted) throw args.signal.reason;
+    const finishTiming = reviewTiming.getStore()?.();
     try {
       const policy = envelope.policy.semantic.exit.executionModels[review.modelId];
       if (!policy || policy.admission !== "enabled") { failures.push({ modelId: review.modelId, reason: "execution-model-unreviewed", responsibility: "method-unsupported" }); continue; }
@@ -87,56 +106,75 @@ export async function observeReviewedExitExecutionRoutes(args: {
         };
         if (!outputReference && output?.price && output.priceObservedAt != null && output.priceObservedAt <= args.clockSec && isObservedPrice(output)) {
           let expectedUnitValueUsd = output.pegType === "peggedUSD" ? 1 : null;
+          const fxPeg = output.pegType === "peggedEUR" || output.pegType === "peggedCHF" ? output.pegType : null;
+          let sourceId = output.priceSource!;
+          let sourceGenerationId = `stablecoins:${cache.updatedAt}`;
           let fxObservedAtSec: number | null = null;
           const peg = output.currentPeg;
           const legacyPayoutReference = getPublishedLegacyPegReference(output, cache.payload, cache.updatedAt);
-          if (output.pegType === "peggedEUR" && isVault && !externalShares && referenceAdmissionActive && !legacyPayoutReference) {
-            // The certificate leg is market-to-market. The optional route
-            // evidence fields carry an independent reference for retention.
-            expectedUnitValueUsd = output.price;
-            eurVaultPayout = null;
+          if (fxPeg && isVault && !externalShares && referenceAdmissionActive && !legacyPayoutReference) {
+            if (fxPeg === "peggedEUR") {
+              // EUR receipts carry an optional independent retention basis on the route.
+              expectedUnitValueUsd = output.price;
+              eurVaultPayout = null;
+            }
             const reference = peg?.pegReference;
             const parsed = ReferenceAdmissionSchema.safeParse(peg && "referenceAdmission" in peg ? peg.referenceAdmission : undefined);
             const admission = parsed.data;
             if (reference && !cache.missingPriceObservedAtIds?.has(output.id) &&
                 admission?.status === "admitted" && admission.reason === "live-reference" &&
                 admission.kind === "fx" && admission.cadence === "intraday" &&
-                hasCurrentPegAdmission("EUR", admission, output.priceObservedAt, reference.source, args.clockSec)) {
-              eurVaultPayout = {
-                expectedUsd: reference.valueUsd,
-                observedAtSec: admission.referenceObservedAtSec,
-                sourceId: `${EUR_VAULT_PAYOUT_REFERENCE_PREFIX}${admission.source}:${admission.generation ??
-                  domainDigest("safety-score-v10.eur-vault-reference.v1", { admission, reference })}`,
-              };
+                hasCurrentPegAdmission(fxPeg === "peggedCHF" ? "CHF" : "EUR", admission, output.priceObservedAt, reference.source, args.clockSec)) {
+              if (fxPeg === "peggedCHF") {
+                // In-kind costs use market value. Bind retention to the independent
+                // CHF print on the leg itself, never to the EUR-only sidecar.
+                expectedUnitValueUsd = reference.valueUsd;
+                fxObservedAtSec = admission.referenceObservedAtSec;
+                sourceId += CHF_INTRADAY_REFERENCE_SUFFIX;
+                sourceGenerationId = domainDigest("safety-score-v10.chf-vault-reference.v1", {
+                  stablecoinsUpdatedAt: cache.updatedAt, admission, reference,
+                });
+              } else {
+                eurVaultPayout = {
+                  expectedUsd: reference.valueUsd,
+                  observedAtSec: admission.referenceObservedAtSec,
+                  sourceId: `${EUR_VAULT_PAYOUT_REFERENCE_PREFIX}${admission.source}:${admission.generation ??
+                    domainDigest("safety-score-v10.eur-vault-reference.v1", { admission, reference })}`,
+                };
+              }
             }
-          } else if (output.pegType === "peggedEUR") {
+          } else if (fxPeg) {
             if (fxRateState === undefined) fxRateState = args.db ? await loadFxRateState(args.db) : null;
-            const sourceTime = fxRateState?.sourceUpdatedAtByPeg.peggedEUR;
+            const sourceTime = fxRateState?.sourceUpdatedAtByPeg[fxPeg];
+            sourceId += `+fx-rates:${fxPeg}`;
             const fxLegBudget = sourceTime != null
               ? resolveExitExecutionPriceLegBudget(
-                  { sourceId: `${output.priceSource!}+fx-rates:peggedEUR`, observedAtSec: sourceTime },
+                  { sourceId, observedAtSec: sourceTime },
                   args.clockSec,
                   policy.priceMaxAgeSec,
                   args.clockSec,
                 )
               : null;
-            if (fxLegBudget &&
-                getFxReferenceTypeFromState(fxRateState ?? null, "peggedEUR", fxLegBudget.budgetSec, args.clockSec) === "fresh" &&
-                (!legacyPayoutReference || fxRateState?.rates.peggedEUR === legacyPayoutReference.valueUsd) &&
+            if (fxRateState && fxLegBudget &&
+                getFxReferenceTypeFromState(fxRateState, fxPeg, fxLegBudget.budgetSec, args.clockSec) === "fresh" &&
+                (!legacyPayoutReference || fxRateState.rates[fxPeg] === legacyPayoutReference.valueUsd) &&
                 sourceTime != null && sourceTime <= args.clockSec && args.clockSec - sourceTime <= fxLegBudget.budgetSec) {
-              expectedUnitValueUsd = fxRateState!.rates.peggedEUR!;
+              expectedUnitValueUsd = fxRateState.rates[fxPeg]!;
               fxObservedAtSec = sourceTime;
-              outputFxObservedAtSec = sourceTime;
+              sourceGenerationId = domainDigest(fxPeg === "peggedCHF"
+                ? "safety-score-v10.exit-execution-chf-reference.v1"
+                : "safety-score-v10.exit-execution-eur-reference.v1", {
+                stablecoinsUpdatedAt: cache.updatedAt, fxUpdatedAt: fxRateState.usableSyncAt,
+                expectedUnitValueUsd, fxObservedAtSec, sourceDate: fxRateState.sourceDateByPeg[fxPeg],
+              });
             }
           }
-          if (expectedUnitValueUsd !== null) outputReference = {
+          outputFxObservedAtSec = fxObservedAtSec;
+          const missingChfQuote = fxPeg === "peggedCHF" && (!output.priceSource || cache.missingPriceObservedAtIds?.has(output.id));
+          if (expectedUnitValueUsd !== null && !missingChfQuote) outputReference = {
             assetKey: review.identity.outputAssetKeys[0]!, deployment: `${review.producer.chain}:${review.producer.outputToken.toLowerCase()}`,
             rawUnits: "0", decimals: review.producer.outputDecimals, unitValueUsd: output.price, expectedUnitValueUsd,
-            sourceId: fxObservedAtSec === null ? output.priceSource! : `${output.priceSource!}+fx-rates:peggedEUR`,
-            sourceGenerationId: fxObservedAtSec === null ? `stablecoins:${cache.updatedAt}` : domainDigest("safety-score-v10.exit-execution-eur-reference.v1", {
-              stablecoinsUpdatedAt: cache.updatedAt, fxUpdatedAt: fxRateState!.usableSyncAt,
-              expectedUnitValueUsd, fxObservedAtSec, sourceDate: fxRateState!.sourceDateByPeg.peggedEUR,
-            }),
+            sourceId, sourceGenerationId,
             observedAtSec: fxObservedAtSec === null ? output.priceObservedAt : Math.min(output.priceObservedAt, fxObservedAtSec),
           };
         }
@@ -286,6 +324,8 @@ export async function observeReviewedExitExecutionRoutes(args: {
       if (args.signal?.aborted) throw error;
       failures.push({ modelId: review.modelId, reason: error instanceof Error && error.message ? error.message : "execution-producer-failed", responsibility: "producer-failed",
         ...(error instanceof Erc4626CanonicalAttemptError ? { canonicalAttempt: error.canonicalAttempt } : {}) });
+    } finally {
+      finishTiming?.();
     }
   }
   return { observations, failures };

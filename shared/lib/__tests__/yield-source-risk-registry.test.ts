@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import YIELD_RISK_RATIONALES from "@shared/data/yield-source-risk-rationales.json";
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import YIELD_RISK_EVIDENCE from "@shared/data/yield-source-risk-evidence.json";
 import {
+  YIELD_DEPENDENCY_CONCENTRATION,
   YIELD_RISK_CONFIG,
   YIELD_RISK_CONFIG_PROTOCOLS,
   YIELD_VARIANT_CHILD_VENUE_PROTOCOLS,
@@ -26,7 +29,8 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
         expect(score, `${protocol}.${category}`).toBeGreaterThanOrEqual(1);
         expect(score, `${protocol}.${category}`).toBeLessThanOrEqual(5);
       }
-      expect(config.rationale?.length ?? 0, protocol).toBeGreaterThan(0);
+      expect(config).not.toHaveProperty("rationale");
+      expect(YIELD_RISK_RATIONALES[protocol].trim().length, protocol).toBeGreaterThan(0);
       expect("evidence" in config, protocol).toBe(false);
       expect("reviewCadence" in config, protocol).toBe(false);
     }
@@ -202,6 +206,18 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
     expect(yvusdc?.severity).toBe("low");
     expect(resolveDependencyConcentration("usdc-circle")).toBeNull();
     expect(resolveDependencyConcentration(null)).toBeNull();
+  });
+
+  it("requires real, non-future UTC review dates for both registries", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const registry of [YIELD_RISK_CONFIG, YIELD_DEPENDENCY_CONCENTRATION]) {
+      for (const [id, { reviewedAt }] of Object.entries(registry)) {
+        expect(isValidIsoDateOnly(reviewedAt) && reviewedAt <= today, id).toBe(true);
+      }
+    }
+    for (const reviewedAt of ["2026-02-29", "2026-1-01", "2026-01-01T00:00:00Z"]) {
+      expect(() => findStaleVenueRiskScoresByEntries({ test: { reviewedAt } }, Date.now())).toThrow(/review date/);
+    }
   });
 
   it("flags entries strictly older than the quarterly 90-day bound, most-stale first", () => {

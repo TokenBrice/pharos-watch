@@ -106,9 +106,14 @@ const UnknownRecordSchema: z.ZodType<Record<string, unknown>> = /* @__PURE__ */ 
 export const ReserveSyncStatusSchema = /* @__PURE__ */ (() => z.enum(["ok", "degraded", "error", "skipped"]))();
 export type ReserveSyncStatus = z.output<typeof ReserveSyncStatusSchema>;
 
+const ReserveFailureShareSchema = /* @__PURE__ */ (() => z.strictObject({
+  count: z.number().int().nonnegative(),
+  rate: z.number().finite().nonnegative().max(1).nullable(),
+}))();
+
 export const ReserveSyncAdapterReliabilitySchema = /* @__PURE__ */ (() => z.object({
   adapterKey: z.string(),
-  attempts: z.number().int().nonnegative(),
+  attempts: ReserveFailureShareSchema.shape.count,
   ok: z.number().int().nonnegative(),
   degraded: z.number().int().nonnegative(),
   /** Subset of `degraded` whose only degraded warnings are structural by design; absent on pre-split snapshots. */
@@ -116,7 +121,14 @@ export const ReserveSyncAdapterReliabilitySchema = /* @__PURE__ */ (() => z.obje
   error: z.number().int().nonnegative(),
   skipped: z.number().int().nonnegative(),
   /** `(ok + degradedByDesign) / attempts`; pre-split snapshots carry `ok / attempts`. */
-  successRate: z.number().finite().nonnegative().max(1).nullable(),
+  successRate: ReserveFailureShareSchema.shape.rate,
+  /** Absent on older rollups. Rates use all attempts as the denominator. */
+  failureBreakdown: z.strictObject({
+    transport: ReserveFailureShareSchema,
+    evidence: ReserveFailureShareSchema,
+    staleness: ReserveFailureShareSchema,
+    other: ReserveFailureShareSchema,
+  }).optional(),
 }))();
 export type ReserveSyncAdapterReliability = z.infer<typeof ReserveSyncAdapterReliabilitySchema>;
 

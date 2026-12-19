@@ -4,6 +4,7 @@ import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import { YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
 import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { PlacedProjectTapeResultSchema as TapeResult } from "@shared/types/placed-executor";
+import * as abort from "../../lib/abort";
 import { projectTape } from "../project-tape";
 import { TAPE_PROJECTOR_JOBS } from "../../lib/tape-projectors/registry";
 import { mockTapeD1, tapeInsertBinds, tapeInsertBindsForType } from "../../lib/tape-projectors/__tests__/test-support";
@@ -12,7 +13,6 @@ import { projectLifecycleFrozen } from "../../lib/tape-projectors/lifecycle";
 import { projectMethodologyBumps } from "../../lib/tape-projectors/methodology";
 import { queryTapeEvents } from "../../lib/tape-event-store";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { SOURCE_RECONCILIATION_LOOKBACK_SEC } from "../../lib/tape-projectors/types";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { observeMockD1Cost } from "../../lib/__tests__/d1-cost.test-support";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
@@ -28,7 +28,7 @@ afterEach(() => {
 
 const SEC = 1_700_000_000;
 beforeEach(() => vi.spyOn(Date, "now").mockReturnValue(SEC * 1000));
-const RECONCILIATION_SINCE = SEC - SOURCE_RECONCILIATION_LOOKBACK_SEC;
+
 
 const MATCH_DEPEG_OPEN_PEAK = "ended_at IS NULL";
 const MATCH_DEPEG_OPENED = "started_at > ?";
@@ -63,7 +63,7 @@ function dbWithOverride(override: MockTableConfig): MockD1Database {
     { match: "FROM cache WHERE key", rows: [] },
     override,
     ...baseTables().filter((entry) => entry.match !== override.match && entry.match !== "FROM cache WHERE key"),
-  ]) as MockD1Database;
+  ]);
 }
 
 function depegRow(overrides: Record<string, unknown>) {
@@ -86,10 +86,29 @@ function safetyRow(overrides: Record<string, unknown>) {
 }
 
 describe("projectTape", () => {
+  it("retries only replay-safe window refusals, once per class and twice per run", async () => {
+    const sleep = vi.spyOn(abort, "sleepWithSignal").mockResolvedValue();
+    const window = Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+    const calls = Object.fromEntries(TAPE_PROJECTOR_JOBS.map(job =>
+      [job.name, vi.spyOn(job, "run").mockResolvedValue({ projected: 0, advanced: null })]));
+    calls["depeg.opened"].mockRejectedValueOnce(Error("D1 DB is overloaded"));
+    calls["depeg.resolved"].mockRejectedValueOnce(window);
+    calls["score.upgraded"].mockRejectedValueOnce(window);
+    calls["mint_burn.large_flow"].mockRejectedValue(window);
+    calls["methodology.bumped"].mockRejectedValueOnce(window);
+    const result = await projectTape(mockTapeD1([]));
+    expect(Object.keys(calls).filter(name => calls[name].mock.calls.length > 1))
+      .toEqual(["depeg.resolved", "mint_burn.large_flow"]);
+    expect(calls["mint_burn.large_flow"]).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe("degraded");
+  });
+
   it("emits binding-call costs while preserving SQL rows and projector failures", async () => {
     const rows = [{ id: "observed" }];
     const failure = new Error("original SQL failure Bearer test-secret");
     const db = mockD1([
+      { match: "FROM cache", rows: [] },
       { match: "SELECT id", rows },
       { match: "UPDATE tape", rows: [] },
       { match: "SELECT failed", rows: [], throwError: failure },
@@ -115,7 +134,7 @@ describe("projectTape", () => {
       const result = TapeResult.parse(await projectTape(db));
       expect(result).toMatchObject({ status: "degraded", itemCount: 1,
         productivity: { productive: false, reason: "tape-projector-failed" } });
-      expect(assertCost(result)).toMatchObject({ queries: 4, bindingCalls: 3, batchCalls: 1 });
+      expect(assertCost(result)).toMatchObject({ queries: 5, bindingCalls: 4, batchCalls: 1 });
       expect(JSON.parse(result.metadata)).toMatchObject({ reason: "tape-projector-failed",
         perClass: { "test.sql": 1, "test.failure": -1 },
         classFailures: { "test.failure": { name: "Error", message: "original SQL failure Bearer [redacted]" } } });
@@ -192,81 +211,48 @@ describe("projectTape", () => {
       { match: MATCH_BLACKLIST, rows: [] },
       { match: MATCH_SAFETY, rows: [] },
       ...baseTables(),
-    ]) as MockD1Database;
+    ]);
     await projectTape(dbWorsened);
     const worsened = tapeInsertBindsForType(dbWorsened, "depeg.peak_worsened");
     expect(worsened).toHaveLength(1);
     expect(worsened[0]![2]).toBe("critical");
   });
 
-  it("projects freeze.destroyed with severity scaled by USD amount", async () => {
+  it.each([
+    ["destroy", "opened", "destroyed", 250_000_000, "critical", 1],
+    ["unblacklist", "resolved", "unblocked", null, "info", 2],
+  ] as const)("projects %s with the expected severity", async (event_type, transition, type, amount_usd_at_event, severity, rowid) => {
     const db = dbWithOverride({
       match: "AND event_type = ?",
-      matchBinds: [RECONCILIATION_SINCE, "destroy", "opened", 500],
-      rows: [
-        {
-          id: "be-1",
-          stablecoin: "USDC",
-          chain_id: "ethereum",
-          chain_name: "Ethereum",
-          event_type: "destroy",
-          amount_usd_at_event: 250_000_000, // critical (>=100M)
-          timestamp: SEC,
-          methodology_version: "3.1",
-          rowid: 1,
-        },
-      ],
+      matchBinds: [SEC - 90 * 86400, event_type, transition, 500],
+      rows: [{ id: `be-${rowid}`, stablecoin: "USDC", chain_id: "ethereum", chain_name: "Ethereum",
+        event_type, amount_usd_at_event, timestamp: SEC, methodology_version: "3.1", rowid }],
     });
     await projectTape(db);
-    const inserts = tapeInsertBindsForType(db, "freeze.destroyed");
+    const inserts = tapeInsertBindsForType(db, `freeze.${type}`);
     expect(inserts).toHaveLength(1);
-    expect(inserts[0]![2]).toBe("critical");
+    expect(inserts[0]![2]).toBe(severity);
   });
 
-  it("projects freeze.unblocked as severity=info", async () => {
-    const db = dbWithOverride({
-      match: "AND event_type = ?",
-      matchBinds: [RECONCILIATION_SINCE, "unblacklist", "resolved", 500],
-      rows: [
-        {
-          id: "be-2",
-          stablecoin: "USDC",
-          chain_id: "ethereum",
-          chain_name: "Ethereum",
-          event_type: "unblacklist",
-          amount_usd_at_event: null,
-          timestamp: SEC,
-          methodology_version: "3.1",
-          rowid: 2,
-        },
-      ],
-    });
+  it.each([
+    ["downgraded", "F", 10, "B", 70, "critical"],
+    ["upgraded", "A-", 88, "B+", 81, "info"],
+  ] as const)("projects score.%s with the expected severity", async (type, grade, score, prev_grade, prev_score, severity) => {
+    const db = dbWithOverride({ match: MATCH_SAFETY, rows: [safetyRow({ grade, score, prev_grade, prev_score })] });
     await projectTape(db);
-    const inserts = tapeInsertBindsForType(db, "freeze.unblocked");
+    const inserts = tapeInsertBindsForType(db, `score.${type}`);
     expect(inserts).toHaveLength(1);
-    expect(inserts[0]![2]).toBe("info");
+    expect(inserts[0]![2]).toBe(severity);
   });
 
-  it("projects score.downgraded landing on F as severity=critical", async () => {
-    const db = dbWithOverride({
-      match: MATCH_SAFETY,
-      rows: [safetyRow({ grade: "F", score: 10, prev_grade: "B", prev_score: 70 })],
-    });
-    await projectTape(db);
-    const inserts = tapeInsertBindsForType(db, "score.downgraded");
-    expect(inserts).toHaveLength(1);
-    expect(inserts[0]![2]).toBe("critical");
-  });
-
-  it("projects score.upgraded as severity=info", async () => {
-    const db = dbWithOverride({
-      match: MATCH_SAFETY,
-      rows: [safetyRow({ grade: "A-", score: 88, prev_grade: "B+", prev_score: 81 })],
-    });
-    await projectTape(db);
-    const inserts = tapeInsertBindsForType(db, "score.upgraded");
-    expect(inserts).toHaveLength(1);
-    expect(inserts[0]![2]).toBe("info");
+  it("retries failed sweeps and persists successful ones for 24 hours", async () => {
+    const { db } = fixtures.open();
+    for (const job of TAPE_PROJECTOR_JOBS) vi.spyOn(job, "run").mockResolvedValue({ projected: 0, advanced: null });
+    vi.mocked(TAPE_PROJECTOR_JOBS[0]!.run).mockRejectedValueOnce(Error("failed"));
+    for (const [age, expected] of [[0, "90d"], [1, "90d"], [86400, "7d"], [86401, "90d"]] as const) {
+      vi.mocked(Date.now).mockReturnValue((SEC + age) * 1000);
+      expect(JSON.parse((await projectTape(db)).metadata).reconciliationWindow).toBe(expected);
+    }
   });
 
   it("keeps one durable event identity when the same source is replayed", async () => {
@@ -284,16 +270,12 @@ describe("projectTape", () => {
   });
 
   it("emits no relational-class events when the source tables are empty", async () => {
-    const db = mockTapeD1(baseTables()) as MockD1Database;
+    const db = mockTapeD1(baseTables());
     await projectTape(db);
-    expect(tapeInsertBindsForType(db, "depeg.opened")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "depeg.resolved")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "depeg.peak_worsened")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "freeze.blocked")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "freeze.unblocked")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "freeze.destroyed")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "score.upgraded")).toHaveLength(0);
-    expect(tapeInsertBindsForType(db, "score.downgraded")).toHaveLength(0);
+    for (const type of ["depeg.opened", "depeg.resolved", "depeg.peak_worsened", "freeze.blocked",
+      "freeze.unblocked", "freeze.destroyed", "score.upgraded", "score.downgraded"]) {
+      expect(tapeInsertBindsForType(db, type)).toHaveLength(0);
+    }
   });
 
   it.each([
@@ -377,16 +359,10 @@ describe("projectTape", () => {
     }
   });
 
-  it("emits cemetery.entry.added on first observation", async () => {
-    const db = mockTapeD1(baseTables()) as MockD1Database;
+  it.each(["cemetery.entry.added", "lifecycle.tracked.frozen"])("emits %s on first observation", async type => {
+    const db = mockTapeD1(baseTables());
     await projectTape(db);
-    expect(tapeInsertBindsForType(db, "cemetery.entry.added").length).toBeGreaterThan(0);
-  });
-
-  it("emits lifecycle.tracked.frozen on first observation", async () => {
-    const db = mockTapeD1(baseTables()) as MockD1Database;
-    await projectTape(db);
-    expect(tapeInsertBindsForType(db, "lifecycle.tracked.frozen").length).toBeGreaterThan(0);
+    expect(tapeInsertBindsForType(db, type).length).toBeGreaterThan(0);
   });
 
   it("logs and skips cemetery entries with invalid curated dates", async () => {
@@ -400,7 +376,7 @@ describe("projectTape", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     try {
-      const db = mockTapeD1(baseTables()) as MockD1Database;
+      const db = mockTapeD1(baseTables());
       await projectCemeteryEntries(db);
 
       expect(tapeInsertBinds(db).some((binds) => binds[13] === id)).toBe(false);
@@ -422,7 +398,7 @@ describe("projectTape", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     try {
-      const db = mockTapeD1(baseTables()) as MockD1Database;
+      const db = mockTapeD1(baseTables());
       await projectLifecycleFrozen(db);
 
       expect(tapeInsertBinds(db).some((binds) => binds[13] === id)).toBe(false);

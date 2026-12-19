@@ -25,7 +25,7 @@ import { recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
 import { getFxReferenceTypeFromState, hasVerifiedLegacyRate } from "../../lib/fx-rate-state";
 import { prepareStablecoinsGenerationCompanion } from "../../lib/stablecoins-cache";
 import { savePriceCache, type PriceCacheWriteEntry } from "../../lib/price-cache";
-import type { PeggedAsset } from "./enrich-prices";
+import { readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
 import { returnIfAborted } from "./runtime";
 import {
   getStablecoinsCacheAgeSec,
@@ -96,11 +96,11 @@ function admitPublishableAssets(payload: StablecoinsPayload, fxReferenceObservat
   const duplicateIds = new Set<string>();
   payload.peggedAssets.forEach((row, index) => {
     const parsed = StablecoinDataSchema.safeParse(row);
-    if (!parsed.success) {
+    if (!parsed.success || (parsed.data.nativeChainPartition && !readNativeChainPartition(parsed.data))) {
       quarantinedIndexes.add(index);
       quarantined.push({
         id: typeof row?.id === "string" ? row.id : null,
-        issues: formatSchemaLikeIssues(parsed.error.issues),
+        issues: parsed.success ? "nativeChainPartition does not match observed supply rows" : formatSchemaLikeIssues(parsed.error.issues),
       });
       return;
     }

@@ -66,7 +66,7 @@
     "reserveDisclosureUrl": "https://reserve.mento.org/",
     "redemptionPolicyPresent": false,
     "monthlyAttestationPresent": false,
-    "notes": "Reviewed 2026-10-07. GBPm is minted by borrowers against USDm collateral. The published CDP documentation describes collateral redemption and FX market-hour restrictions. The reviewed materials do not establish a named legal issuer obligated to redeem at par in the referenced national currency or a national-currency bank deposit. redemptionPolicyPresent is false for such an issuer 1:1 monetary-value policy; public protocol USDm swap or collateral-redemption mechanics are documented. The live Mento Reserve dashboard is self-published reserve and CDP collateral disclosure. No independent monthly reserve attestation was located. Mento Labs GmbH is identified as a technical and reserve-operations provider, and the Cayman Mento Protocol Foundation privacy notice identifies a data controller; neither role alone establishes token issuance or a holder redemption obligation. MGP-19 is a governance proposal, not verified evidence of completed control transfers. The expected GENIUS effective date is January 18, 2027; foreign-issuer lawful-order conditions and the July 18, 2028 general DASP licensed-issuer rule have distinct clocks. No token-specific authorization, registered foreign exception or enforcement source was found in the bounded public review. Applicability and foreign-exception posture remain unresolved. issuerEntity is Mento Protocol as a factual protocol-family descriptor for the documented GBPm issuance system and Safety Score issuer attribution. It does not identify a legal entity or establish the statutory issuer or a holder-facing monetary redemption obligation. Mento Labs GmbH is not established by these disclosures as GBPm's legal issuer. The descriptor preserves the Mento-family issuer key mento.",
+    "notes": "GBPm is borrower-minted against USDm collateral; CDP docs cover collateral redemption and FX market hours. No named legal issuer obligated to redeem at par is established, so redemptionPolicyPresent is false for that 1:1 policy; protocol swap/redemption mechanics documented. Reserve dashboard self-published; no independent monthly attestation. MGP-19 passed Mento Governance 2026-09-08; 2026-11-18 Celo follow-up reports completed issuance-governance transfer for all 15 Mento stables including GBPm to Celo Governance, confirms AP Reserve Foundation as steward, and says Mento Labs GmbH is an independent contractor not issuing/owning/governing/backing them; Mento Liquidity and Mento Protocol Foundations wind down. No legal issuer/holder-facing redemption obligation identified. GENIUS expected 2027-01-18; OCC opened PPSI/waiver intake 2026-12-14 with no public Mento filing; DASP rule 2028-07-18 separate. No token-specific authorization, exception or enforcement; applicability/foreign posture unresolved. issuerEntity 'Mento Protocol' is a protocol-family descriptor and Safety Score issuer key mento, not a legal entity/statutory issuer.",
     "references": [
       {
         "label": "GENIUS Act statutory text",
@@ -142,10 +142,24 @@
       },
       {
         "label": "MGP-19 proposal: governance, reserve stewardship and operating roles",
-        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "url": "https://forum.celo.org/t/mgp-19-bringing-mento-stable-asset-issuance-home-to-celo-governance/13750",
         "sourceKind": "issuer-disclosure",
         "sourceDate": "2026-08-21",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "State of Stablecoins on Celo: MGP-19 Follow-Up",
+        "url": "https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-11-18",
+        "accessedAt": "2026-12-18"
+      },
+      {
+        "label": "CGP-253: Proxy Vote for MGP-19",
+        "url": "https://raw.githubusercontent.com/celo-org/governance/main/CGPs/cgp-0253.md",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-08-24",
+        "accessedAt": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
@@ -198,7 +212,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "issuerEntity": "Mento Protocol"
   }
 }

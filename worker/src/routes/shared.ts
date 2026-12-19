@@ -21,9 +21,11 @@ export interface RouteContext {
   db: D1Database;
   execCtx: ExecutionContext;
   request: Request;
+  representationUrl?: string;
   trustedAdmin: boolean;
   requestLane?: "public-api" | "site-api" | null;
   apiKey?: AuthenticatedApiKey | null;
+  publicSnapshotArchiveBucket?: R2Bucket;
   /** Set by in-process probers so canonical operator audit is skipped. */
   internalProbe?: InternalRouteProbe;
 }

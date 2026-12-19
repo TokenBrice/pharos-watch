@@ -5,11 +5,11 @@
     "references": [
       {
         "label": "Pareto exact Ethereum FalconX LP token address",
-        "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults.md"
+        "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults/"
       },
       {
         "label": "Pareto integrator guide: variable tranche prices and accrued-interest valuation",
-        "url": "https://docs.pareto.credit/developers/integrators/smart-contract.md"
+        "url": "https://docs.pareto.credit/developers/integrators/smart-contract/"
       }
     ]
   },
@@ -20,15 +20,15 @@
       "references": [
         {
           "label": "Pareto exact FalconX vault token addresses",
-          "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults.md",
+          "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults/",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07"
+          "accessedAt": "2026-12-18"
         },
         {
           "label": "Pareto Credit Vault lending and redemption mechanics",
-          "url": "https://docs.pareto.credit/product/credit-vaults.md",
+          "url": "https://docs.pareto.credit/product/credit-vaults/",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07"
+          "accessedAt": "2026-12-18"
         },
         {
           "label": "Pareto FalconX structured credit disclosure",
@@ -43,7 +43,7 @@
     "issuerPathway": "not-applicable",
     "foreignExceptionStatus": "not-applicable",
     "daspOfferSaleStatus": "not-applicable",
-    "notes": "The tracked address is an Ethereum LP share, not the newer/other Optimism facility, Falcon Finance USDf, or a MEV Capital token. FalconX is described as borrower and M11 Credit as curator, neither establishing an exact legal token issuer or a GENIUS route. issuerEntity is omitted. The token accrues lending performance and repayment risk; USDC reserve attestations or Circle authorizations do not apply to this vault receipt. This scope call does not adjudicate separate securities law.",
+    "notes": "Ethereum LP share, not Base/Optimism, Falcon Finance USDf, or a MEV Capital token; Pareto's 2026-11-25 changelog adds a Base facility while Ethereum LP remains listed. FalconX (borrower) and M11 Credit (curator) do not establish a legal issuer or GENIUS route. issuerEntity omitted; USDC attestations do not apply; securities law not adjudicated.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3 GENIUS proposed rule",
@@ -61,15 +61,15 @@
       },
       {
         "label": "Pareto exact FalconX vault token addresses",
-        "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults.md",
+        "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults/",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-18"
       },
       {
         "label": "Pareto Credit Vault lending and redemption mechanics",
-        "url": "https://docs.pareto.credit/product/credit-vaults.md",
+        "url": "https://docs.pareto.credit/product/credit-vaults/",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-18"
       },
       {
         "label": "Pareto FalconX structured credit disclosure",
@@ -80,6 +80,6 @@
       }
     ],
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18"
   }
 }

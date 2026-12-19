@@ -1,5 +1,5 @@
 import type { RedemptionBackstopConfig } from "./shared";
-import { defineRecordEntries, finalizeBackstopRegistry } from "./factory";
+import { createRedemptionConfigBuilders, defineRecordEntries, finalizeBackstopRegistry } from "./factory";
 import {
   cloneRedemptionBackstopConfig,
   documentedBoundSupplyFull,
@@ -27,9 +27,10 @@ const REVIEWED_WRAPPER_QUEUE_AT = REVIEWED_WRAPPER_WAVE_AT;
 const REVIEWED_PHASE_4_COVERAGE_AT = "2026-05-10";
 const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 
-function defineQueueRedeemConfig(overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig { return { ...queueRedeemBase, ...overrides }; }
-
-function defineReviewedQueueRedeemConfig(reviewedAt: string, overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig { return { ...queueRedeemBase, ...documentedBoundSupplyFull(reviewedAt), ...overrides }; }
+const {
+  define: defineQueueRedeemConfig,
+  reviewed: defineReviewedQueueRedeemConfig,
+} = createRedemptionConfigBuilders(queueRedeemBase);
 
 /** syrupUSDC and syrupUSDT share this 3-element docs[]; their cost/notes prose
  *  diverges and stays inline at each entry. */
@@ -614,38 +615,32 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementConstraint: "the FIFO queue",
   }),
   "reusd-re-protocol": defineQueueRedeemConfig({
+    accessModel: "whitelisted-onchain",
     outputAssetType: "stable-basket",
     outputAssets: ["usdc-circle", "dai-makerdao", "susde-ethena", "usde-ethena"],
-    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.2, confidence: "documented-bound" },
-    reviewedAt: "2026-10-07",
+    capacityModel: { kind: "unquantified" },
+    reviewedAt: "2026-12-18",
     costModel: documentedVariableFee(
-      "Re Protocol publishes 6 bps (0.06%) for the instant redemption branch only. The quarterly queue refers to the current fee schedule without a numeric queued-path rate, so the combined route has no generic fee maximum; gas and third-party charges remain separate.",
+      "Re Protocol publishes a 6 bps redemption fee. Gas and third-party charges remain separate, leaving the all-in cost unbounded.",
       "formula",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["cost", "settlement"],
-      reviewedAt: "2026-10-07",
-      rationale: "The 6 bps fee is limited to funded instant redemptions, not the quarterly fallback. Queued payouts depend on available reserves and proportional allocation; neither queued pricing nor a guaranteed request-to-final-payout maximum is published.",
+      missingScoringFields: ["capacity", "settlement", "cost"],
+      reviewedAt: "2026-12-18",
+      rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of 1,000,000 reUSD per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
       docs: [
-        sourceRef("Re Protocol about reUSD (reviewed 2026-10-07)", "https://docs.re.xyz/products/about-reusd", ["route", "fees", "settlement"]),
-        sourceRef("Re Protocol redemptions guide (reviewed 2026-10-07)", "https://docs.re.xyz/minting-and-redemptions/redemptions", ["route", "fees", "settlement"]),
+        sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
+        sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
       ],
     },
     docs: [
-      sourceRef("Re Protocol about reUSD (reviewed 2026-10-07)", "https://docs.re.xyz/products/about-reusd", [
-        "route",
-        "settlement",
-        "capacity",
-        "fees",
-      ]),
-      sourceRef("Re Protocol redemptions guide (reviewed 2026-10-07)", "https://docs.re.xyz/minting-and-redemptions/redemptions", ["route", "fees", "settlement"]),
-      sourceRef("Re Protocol transparency", "https://app.re.xyz/transparency", ["capacity"]),
+      sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
+      sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
     ],
     notes: [
-      "Tracked metadata describes atomic redemption when instant liquidity is available and queue settlement otherwise",
-      "Fresh Re Metrics reserve telemetry reads the current instant redemption vault balances as the direct bounded capacity; if that payload is unavailable, the reviewed 20% fallback matches the prior tracked instant-redemption buffer rather than assuming the full reUSD reserve stack is immediately withdrawable",
-      "Instant-buffer access and quarterly queue settlement are distinct branches; the published instant 6 bps must not price the queued fallback or imply a guaranteed quarterly completion date.",
+      "Eligible KYC-approved holders can redeem instantly subject to available liquidity and chain, wallet and transaction limits. Aggregate vault balances do not establish executable capacity.",
+      "When the buffer falls below 1% of reUSD supply, requests enter a pro rata queue with no guaranteed payout date.",
     ],
   }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
@@ -828,8 +823,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "witry-brix": defineQueueRedeemConfig({
     reviewedAt: "2026-10-05",
     capacityModel: { kind: "unquantified" },
-    unresolvedOutputAssetKeys: ["asset:itry"],
-    unresolvedOutputDisposition: "reviewed-external",
+    outputAssets: ["itry-brix"],
     accessModel: "whitelisted-onchain",
     settlementModel: "queued",
     executionModel: "rules-based-nav",
@@ -850,7 +844,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Canonical Ethereum cooldownShares/unstake releases iTRY subject to the request-specific cooldownEnd and sender/receiver restrictions. At reviewed block 26122489 cooldownDuration was 300 seconds and MAX_COOLDOWN_DURATION is 90 days; neither is an unconditional final USD completion SLA. A new cooldown resets the accumulated request deadline.",
       "iTRY redemption is whitelist-gated and serviced first by the FastAccessVault DLF liquidity buffer, with custodian-managed redemption when immediate DLF liquidity is insufficient.",
-      "The exact wrapper output remains unresolved for scoring because iTRY has no tracked Pharos stablecoin id; asset:itry is retained as a diagnostic identity.",
+      "The tracked iTRY payout is TRY-denominated. USD capacity requires a same-path valuation and executable liquidity.",
       "MegaETH redemption additionally requires the Ethereum composer and return bridge; canonical cooldown release does not bound cross-chain completion.",
     ],
   }),
@@ -1078,7 +1072,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       reviewedAt: "2026-10-09",
-      rationale: "The documented holder route does not require Saturn address whitelisting, but still depends on a validated M0 route, supported wallet and applicable eligibility restrictions. M0 OrderBook escrows USDat and approved solvers may fill orders partially. No completion maximum, funded same-notional USDC throughput or wallet-gas-inclusive cost bound is disclosed; the PYUSDx backing balance cannot substitute for these route facts.",
+      rationale: "The documented holder route does not require Saturn address whitelisting, but still depends on a validated M0 route, supported wallet and applicable eligibility restrictions. M0 OrderBook escrows USDat and approved solvers may fill orders partially. No completion maximum, funded same-notional USDC throughput or wallet-gas-inclusive cost bound is disclosed. Neither PYUSDx nor USDC in the MultiMint hub establishes those route facts.",
       docs: [
         sourceRef("Saturn USDat mint and redeem (reviewed 2026-10-09)", "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md", ["route", "access", "fees", "settlement"]),
       ],

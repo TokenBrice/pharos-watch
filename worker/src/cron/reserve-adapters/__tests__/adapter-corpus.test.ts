@@ -25,7 +25,6 @@ import {
 import type { AdapterResult } from "../types";
 import m0SolanaCapture from "./fixtures/m0-solana-local-2026-10-21.json";
 // Keep numeric-contract source ownership explicit alongside registered replay.
-import "../blast-usdb-yield-manager";
 import "../custody-inventory";
 import "../liquity-v1";
 import "../kava-cdp";
@@ -52,6 +51,18 @@ interface NumericAdapterCorpusCase extends NumericCorpusFixture {
 }
 
 const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
+  "saturn-pyusdx": {
+    ...NUMERIC_CORPUS_FIXTURES["saturn-pyusdx"],
+    expected: {
+      slices: [
+        expect.objectContaining({ coinId: "pyusd-paypal", depType: "collateral", pct: expect.closeTo(97.46857202855615, 10),
+          intermediary: expect.objectContaining({ label: "MoonPay PYUSDx" }) }),
+        expect.objectContaining({ coinId: "usdc-circle", depType: "collateral", pct: expect.closeTo(2.531427971443842, 10) }),
+      ],
+      metadata: { sourceTimestamp: 1797667967, collateralizationRatio: 1, details: { deficitRaw: "0" } },
+      warnings: [], absentMetadata: ["redemption"],
+    },
+  },
   "saturn-susdat": { ...NUMERIC_CORPUS_FIXTURES["saturn-susdat"], expected: SATURN_SUSDAT_EXPECTED },
   "monolith-lender": {
     ...NUMERIC_CORPUS_FIXTURES["monolith-lender"],
@@ -118,32 +129,6 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
       },
       warnings: [{ code: "m0-local-wrapper-scope", effect: "info", severity: "info" }],
       absentMetadata: ["redemption"],
-    },
-  },
-  // Synthetic RPC values retained from blast-usdb-yield-manager.test.ts.
-  "blast-usdb-yield-manager": {
-    ...NUMERIC_CORPUS_FIXTURES["blast-usdb-yield-manager"],
-    expected: {
-      slices: [{
-        sourceKey: "blast-usdb-yield-manager:dai",
-        name: "MakerDAO DSR / DAI yield manager",
-        pct: 100,
-        risk: "low",
-        coinId: "dai-makerdao",
-        depType: "mechanism",
-      }],
-      metadata: {
-        freshnessMode: "not-applicable",
-        totalReserveUsd: 120,
-        supplyUsd: 100,
-        details: {
-          proofKind: "blast-usdb-yield-manager-total-value",
-          supplyChain: "blast",
-          sharePrice: 1.2,
-        },
-      },
-      warnings: [],
-      absentMetadata: ["collateralizationRatio"],
     },
   },
   "megausd-custody": {
@@ -277,6 +262,7 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
         sourceTimestamp: 1_757_000_000,
         freshnessMode: "verified",
         redemption: {
+          blockNumber: 23_000_000, sourceTimestamp: 1_757_000_000,
           capacityUsd: 9_310_000,
           capacityKind: "live-direct-bounded",
           freshnessKind: "same-run-onchain",
@@ -285,7 +271,7 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
         },
       },
       warnings: [expect.objectContaining({ code: "por-supply-chain-omitted", effect: "info" })],
-      absentMetadata: ["redemption.sourceTimestamp"],
+      absentMetadata: [],
       requestIncludes: [{ url: SUPERSTATE_LIQUIDITY_URL, method: "GET" }],
     },
   },

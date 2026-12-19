@@ -440,10 +440,13 @@ describe("DDR supply history provenance", () => {
     expect(replaced.resolution.factors.some((factor) => factor.code === "R3_no_supply_anomaly")).toBe(false);
   });
 
-  // Legacy rows written before absorbed migration 0306 carry USD only; native quantity stays NULL.
-  it("keeps legacy USD-only supply inputs and degrades on a failed USD read", async () => {
+  it("keeps USD inputs without the 0306 columns and degrades on a failed USD read", async () => {
     const { sqlite } = fixtures.open();
     try {
+      // Reproduce the legacy reader surface without replaying absorbed migrations.
+      sqlite.exec(`CREATE TEMP TABLE supply_history AS
+        SELECT stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at, supply_provenance
+        FROM main.supply_history`);
       seedResolverInputs(sqlite);
       const event = activeRow();
       const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, ?)");
@@ -467,9 +470,12 @@ describe("DDR supply history provenance", () => {
           }));
         }
       }
+      // Before 0312 the resolver must exclude assets needing the new receipt classifier.
+      sqlite.exec("DROP TABLE mint_burn_writer_epoch_hours");
       const context = await loadContext(db, event, usdt, ousd);
       expect(context.mintBurnCoveredEventIds).toEqual(new Set([usdt.id]));
       expect(context.mintBurnHourlyByCoin.get(usdt.stablecoin_id)?.map((row) => row.netFlowUsd)).toEqual([100]);
+      expect(context.mintBurnHourlyByCoin.has(ousd.stablecoin_id)).toBe(false);
       const snapshots = context.supplyByCoin.get(event.stablecoin_id) ?? [];
       expect(snapshots).toEqual([
         { date: baseline, usd: 1_100_000 },

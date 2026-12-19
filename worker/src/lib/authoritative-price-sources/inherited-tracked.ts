@@ -24,7 +24,6 @@ const USDAI_USD_AI_ID = "usdai-usd-ai";
 const PYUSD_PAYPAL_ID = "pyusd-paypal";
 const M_M0_ID = "m-m0";
 const USDK_KAST_ID = "usdk-kast";
-const XO_EXODUS_ID = "xo-exodus";
 const USDNR_NERONA_ID = "usdnr-nerona";
 const USDN_NOBLE_ID = "usdn-noble";
 const WM_M0_ID = "wm-m0";
@@ -69,11 +68,6 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
   // The tracked M parent quote wins while it is trusted; par only fills the gap
   // that an unusable M quote would otherwise leave as missing.
   [USDK_KAST_ID]: {
-    parentId: M_M0_ID,
-    allowFreshNonReplaySafeParent: true,
-    allowFreshReplaySafeSingleSourceParent: true,
-  },
-  [XO_EXODUS_ID]: {
     parentId: M_M0_ID,
     allowFreshNonReplaySafeParent: true,
     allowFreshReplaySafeSingleSourceParent: true,

@@ -222,6 +222,7 @@ const PERMANENT_TABLE_CLOCKS = [
   ["depeg_resolver_publication_snapshots", "published_at", "DDR publication audit"],
   ["depeg_resolver_publication_snapshots_v2", "published_at", "DDR publication audit"],
   ["mint_burn_scan_coverage", "accepted_at", "finalized scan proof; lossless compaction, no age delete"],
+  ["public_snapshot_archive", "archived_at", "public snapshot archive pointers"],
   ["public_snapshots", "created_at", "public snapshot archive"],
   ["safety_grade_history", "recorded_at", "legacy Safety history"],
   ["safety_score_history_v2", "recorded_at", "versioned Safety history"],

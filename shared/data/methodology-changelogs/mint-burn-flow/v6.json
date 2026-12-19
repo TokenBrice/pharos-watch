@@ -1,5 +1,18 @@
 [
   {
+    "version": "6.53",
+    "title": "Keep audit-only contracts outside measured issuance",
+    "date": "2026-12-19",
+    "effectiveAt": 1797706800,
+    "summary": "A contract disabled in the registry can be checked for supply conservation without starting a scan or admitting a flow.",
+    "impact": [
+      "The XAUH Ethereum audit checks the legacy ZeppelinOS implementation slot at both ends of each window and rejects a window containing an upgrade. The admission tool preserves these guards when replaying the committed review.",
+      "An asset with only disabled registry entries stays outside flight-to-quality classification and retains the existing supply-history test for assets without an hourly feed. XAUH has no published mint or burn amounts."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.52",
     "title": "Keep unresolved decode gaps in issuance coverage",
     "date": "2026-12-11",

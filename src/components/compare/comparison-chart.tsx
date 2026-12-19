@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useUrlFilters } from "@/hooks/use-url-filters";
+import { useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TimeRangeButtons } from "@/components/time-range-buttons";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
@@ -49,7 +50,9 @@ export function ComparisonChart({
   onRangeChange,
   normalizable,
 }: ComparisonChartProps) {
-  const [normalized, setNormalized] = useState(false);
+  const { getParam, setParam } = useUrlFilters();
+  const normalized = getParam("normalized") === "1";
+  const setNormalized = (value: boolean) => setParam("normalized", value ? "1" : "");
   const mergedData = useMemo(
     () => mergeMultiSeriesData(series, (d) => d.value),
     [series],

@@ -29,7 +29,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
 import type { BackingType, PegCurrency } from "@shared/types/core";
-import type { PeggedAsset } from "./enrich-prices-shared";
+import { readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
 import { reviewedGapFillDecision } from "./supply-gap-reviewed-pairs";
 import { projectFxReferenceEvidence, type PriceValidationReferences } from "../../lib/price-validation";
 import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
@@ -131,10 +131,10 @@ export function supplyObservationClock(asset: Pick<PeggedAsset, "supplyObservedA
 
 /** Same refusal applies to fresh, provider and restored rows at final publication. */
 export function reviewedOnchainSupplyHoldFields(asset: Pick<PeggedAsset,
-  "id" | "supplySource" | "supplyObservedAt" | "supplyRestored" | "supplyUnavailableReason" | "supplyPerimeter" | "circulating" | "chainCirculating" | "chainPartition"
+  "id" | "supplySource" | "supplyObservedAt" | "supplyRestored" | "supplyUnavailableReason" | "supplyPerimeter" | "circulating" | "chainCirculating" | "chainPartition" | "nativeChainPartition"
 >, runStartedAt?: number): Pick<PeggedAsset,
   "supplySource" | "supplyUnavailableReason" | "supplyObservedAt" | "supplyObservedAtKind" | "supplyRestored" | "supplyRestoreMode" | "supplyGapFill" | "supplyChainGuard"
-  | "circulating" | "circulatingPrevDay" | "circulatingPrevWeek" | "circulatingPrevMonth" | "chainCirculating" | "chains" | "supplyPerimeter" | "chainPartition"
+  | "circulating" | "circulatingPrevDay" | "circulatingPrevWeek" | "circulatingPrevMonth" | "chainCirculating" | "chains" | "supplyPerimeter" | "chainPartition" | "nativeChainPartition"
   | "circulatingNative" | "valuationPriceUsd" | "valuationObservedAtSec" | "supplyChangeBaselines"
 > | null {
   const assetId = String(asset.id);
@@ -168,6 +168,7 @@ export function reviewedOnchainSupplyHoldFields(asset: Pick<PeggedAsset,
     supplyChainGuard: undefined,
     supplyPerimeter: undefined,
     chainPartition: undefined,
+    nativeChainPartition: undefined,
     circulatingNative: undefined,
     valuationPriceUsd: undefined,
     valuationObservedAtSec: undefined,
@@ -445,7 +446,7 @@ function stampPreviousSupplyObservedAt(asset: PeggedAsset, cacheUpdatedAt: numbe
     return cloned;
   }
   const observedAt = supplyObservationClock(asset);
-  if (observedAt == null && (asset.supplyRestored === true || requiresOriginalSupplyObservedAt(asset))) {
+  if (observedAt == null && (asset.supplyRestored === true || asset.nativeChainPartition !== undefined || requiresOriginalSupplyObservedAt(asset))) {
     // A carried value or clocked/pinned native packet must carry its own
     // original observation clock, never inherit the cache-write timestamp.
     delete cloned.supplyObservedAt;
@@ -459,16 +460,45 @@ function stampPreviousSupplyObservedAt(asset: PeggedAsset, cacheUpdatedAt: numbe
   return cloned;
 }
 
+// Omitted-list restores and upstream failures spend the same two-run allowance.
+const MAX_GAP_FILL_CARRY_RUNS = 2;
+export function nextGapFillCarry(asset: PeggedAsset, nowSec: number) {
+  const fill = asset.supplyGapFill;
+  if (asset.supplySource !== "coingecko-gap-fill" || !fill) return null;
+  const decision = reviewedGapFillDecision(asset.id, fill.missingChainId, nowSec);
+  if (decision !== "eligible") {
+    logWorkerEvent({
+      scope: "lib", job: "sync-stablecoins", level: "warn", event: "tracked-asset-refused-gap-fill-withheld",
+      message: "Previous CoinGecko gap-fill is no longer eligible for carry",
+      metadata: { stablecoinId: asset.id, missingChainId: fill.missingChainId,
+        reason: decision === "refused" ? "missing-chain-refused" : "missing-chain-unreviewed" },
+    });
+    return null;
+  }
+  const runs = fill.carryForwardRuns ?? 0;
+  if (!Number.isInteger(runs) || runs < 0 || runs >= MAX_GAP_FILL_CARRY_RUNS) return null;
+  return { ...fill, carryForwardRuns: runs + 1 };
+}
+
 /** Carries a prior observation, or refuses when it cannot name that observation. */
 function markRestoredSupply(asset: PeggedAsset, nowSec: number): PeggedAsset | null {
   const observedAt = supplyObservationClock(asset);
   if (observedAt == null) return null;
   const restored = cloneCachedAsset(asset);
+  if (asset.supplySource === "coingecko-gap-fill" || asset.supplyGapFill) {
+    const fill = nextGapFillCarry(asset, nowSec);
+    if (!fill) return null;
+    restored.supplyGapFill = fill;
+  }
   restored.supplyRestored = true;
   // Routine restores stay unmarked; the outage fallback tags its own carries.
   delete restored.supplyRestoreMode;
   restored.supplyObservedAt = observedAt;
-  if (asset.chainPartition || (asset.supplySource === "coingecko-fallback" && isOnchainSupplyPartitionExcluded(String(asset.id)))) {
+  if (asset.nativeChainPartition !== undefined) {
+    const proof = readNativeChainPartition(asset);
+    if (!proof || proof.observedAt > nowSec) return null;
+    restored.nativeChainPartition = { ...proof, admission: "carried" };
+  } else if (asset.chainPartition || (asset.supplySource === "coingecko-fallback" && isOnchainSupplyPartitionExcluded(String(asset.id)))) {
     const partition = restoreCuratedAggregateChainPartition({ ...restored, chainCirculating: {} }, asset, nowSec, true);
     restored.chainCirculating = partition && !partition.expired ? partition.asset.chainCirculating : {};
     if (partition && !partition.expired) restored.chainPartition = partition.asset.chainPartition;
@@ -610,7 +640,7 @@ export function restorePreferredNativeSupply(
     (previous?.supplySource === "onchain-total-supply" || previous?.supplySource === "onchain-circulating-supply")
     && isAdmittedCanonicalNativeSupplySource(previous, previous.supplySource)
   ) || legacyBootstrap;
-  const restored = restorableSource && !previous.supplyUnavailableReason
+  const restored = restorableSource && previous.id === asset.id && !previous.supplyUnavailableReason
     && getCirculatingRawOrNull(previous) !== null && isWithinRestoreCeiling(previous, nowSec)
     ? markRestoredSupply(previous, nowSec) : null;
   const unavailable = reviewedOnchainSupplyHoldFields({
@@ -631,6 +661,8 @@ export function restorePreferredNativeSupply(
       circulatingPrevWeek: restored.circulatingPrevWeek,
       circulatingPrevMonth: restored.circulatingPrevMonth,
       chainCirculating: restored.chainCirculating,
+      chainPartition: restored.chainPartition,
+      nativeChainPartition: restored.nativeChainPartition,
       chains: restored.chains,
       supplySource: restored.supplySource,
       supplyObservedAt: restored.supplyObservedAt,
@@ -749,7 +781,8 @@ export function restoreCuratedAggregateChainPartition(
   nowSec: number,
   rescaleShares = false,
 ): { asset: PeggedAsset; expired: boolean } | null {
-  if (isOnchainSupplyPartitionExcluded(String(current.id))) return null;
+  if (isOnchainSupplyPartitionExcluded(String(current.id)) ||
+      current.nativeChainPartition !== undefined || previous?.nativeChainPartition !== undefined) return null;
   let expectedChainLabels = CURATED_AGGREGATE_SUPPLY_CHAIN_LABELS_BY_ID.get(String(current.id));
   if (rescaleShares && !expectedChainLabels) {
     const meta = WORKER_ACTIVE_META_BY_ID.get(String(current.id));
@@ -976,17 +1009,6 @@ export function restoreMissingTrackedAssets(
       if (retained.supplyRestored) restoredIds.push(id);
       continue;
     }
-    const refusedFill = previous?.supplyGapFill?.missingChainId;
-    if (refusedFill && reviewedGapFillDecision(id, refusedFill, nowSec) === "refused") {
-      // A reviewed refusal ends the fill on every path: withhold the asset until the list carries it again.
-      logWorkerEvent({
-        scope: "lib", job: "sync-stablecoins", level: "warn", event: "tracked-asset-refused-gap-fill-withheld",
-        message: "Previous packet is a refused CoinGecko gap-fill; withholding instead of restoring it",
-        metadata: { stablecoinId: id, missingChainId: refusedFill, reason: "missing-chain-refused" },
-      });
-      droppedIds.push(id);
-      continue;
-    }
     const previousSupply = getCirculatingRawOrNull(previous);
     if (!previous || previousSupply === null || previousSupply <= 0 || !isWithinRestoreCeiling(previous, nowSec)) {
       droppedIds.push(id);
@@ -1054,6 +1076,8 @@ export function withholdUnclockedCarriedSupply(assets: PeggedAsset[]): string[] 
     delete asset.supplyObservedAt;
     delete asset.supplyObservedAtKind;
     delete asset.supplyGapFill;
+    delete asset.chainPartition;
+    delete asset.nativeChainPartition;
     delete asset.supplyPerimeter;
     delete asset.circulatingNative;
     delete asset.valuationPriceUsd;

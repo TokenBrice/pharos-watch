@@ -88,6 +88,8 @@ export const ReserveBoundedFactsGenerationSchema = z.strictObject({
 export const LiveReserveSnapshotProvenanceShapeSchema = z.strictObject({
   source: CanonicalTextSchema, fetchedAt: UnixSecondsSchema, balanceSheetScope: z.literal("shared-sky-maker").optional(),
   sharedBookAssetIds: z.array(CanonicalTextSchema).optional(), sharedBookMeasuredHoldings: z.record(z.string(), NonNegativeFiniteSchema).optional(),
+  // Original composition attempt id (wall-clock ages omitted so capture digests stay stable).
+  attemptId: CanonicalTextSchema.optional(),
   reserveObservation: ReserveObservationEnvelopeSchema.optional(),
   boundedFactsGeneration: ReserveBoundedFactsGenerationSchema.optional(),
   lenderBookObservation: LenderBookObservationSchema.optional(),

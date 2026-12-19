@@ -1,11 +1,13 @@
+import type { z } from "zod";
 import { LIVE_RESERVE_STRUCTURAL_DEGRADED_WARNING_CODES } from "@shared/lib/live-reserve-reliability";
 import { LIVE_RESERVE_WARNING_EFFECT_VALUES } from "@shared/types/live-reserve-core";
-import { ReserveSyncAdapterReliabilitySchema, type ReserveSyncAdapterReliability, type ReserveSyncStatus } from "@shared/types/live-reserves";
+import { ReserveSyncAdapterReliabilitySchema, ReserveSyncStatusSchema, type ReserveSyncStatus } from "@shared/types/live-reserves";
 import { getCaches, setCache } from "../db-cache";
 import { sleepWithSignal } from "../abort";
 import { D1_RESOURCE_WINDOW_MS, runWithOverloadRetry } from "../d1-overload-retry";
 import { parseJsonObject } from "../json-parse";
 import { logWorkerEvent } from "../structured-log";
+import { parseWarningsStrict } from "./store-row-decoding";
 import { LIVE_RESERVE_HISTORY_RETENTION_SEC } from "./store-shared";
 
 /**
@@ -49,6 +51,10 @@ interface ReliabilityRow {
   degraded_by_design_count: number;
   error_count: number;
   skipped_count: number;
+  transport_count: number;
+  evidence_count: number;
+  staleness_count: number;
+  other_count: number;
 }
 
 
@@ -81,8 +87,11 @@ function parseWarningCodes(value: string | null | undefined): string[] {
   return codes;
 }
 
-function mapTimelineRow(row: AttemptHistoryRow): ReserveSyncAttemptTimelineEntry {
-  const metadata = parseJsonObject(row.metadata, "reserve-sync-attempt-history.metadata") ?? {};
+function mapTimelineRow(
+  row: AttemptHistoryRow,
+  metadata = parseJsonObject(row.metadata, "reserve-sync-attempt-history.metadata") ?? {},
+  warningCodes = parseWarningCodes(row.warnings),
+): ReserveSyncAttemptTimelineEntry {
   return {
     stablecoinId: row.stablecoin_id,
     attemptedAt: row.attempted_at,
@@ -91,7 +100,7 @@ function mapTimelineRow(row: AttemptHistoryRow): ReserveSyncAttemptTimelineEntry
     attemptId: row.attempt_id ?? null,
     status: row.status as ReserveSyncStatus,
     failureCategory: typeof metadata.failureCategory === "string" ? metadata.failureCategory : null,
-    warningCodes: parseWarningCodes(row.warnings),
+    warningCodes,
     lastError: row.last_error ?? null,
     durationMs: parseDiagDurationMs(metadata),
   };
@@ -119,7 +128,7 @@ export async function loadReserveSyncAttemptTimeline(
     )
     .bind(stablecoinId, boundedLimit)
     .all<AttemptHistoryRow>());
-  return (result.results ?? []).map(mapTimelineRow);
+  return (result.results ?? []).map((row) => mapTimelineRow(row));
 }
 
 /** Circuit skips may inherit only the latest actual attempt, never an older matching failure. */
@@ -129,24 +138,18 @@ export async function loadLatestNonSkippedReserveAttempt(
 ): Promise<ReserveSyncAttemptTimelineEntry | null> {
   const row = await db.prepare(
     `SELECT stablecoin_id, attempted_at, adapter_key, breaker_key, attempt_id,
-            status, warnings, last_error, metadata
+            status, warnings, warning_count, last_error, metadata
        FROM reserve_sync_attempt_history
       WHERE stablecoin_id = ? AND status != 'skipped'
       ORDER BY attempted_at DESC, id DESC LIMIT 1`,
-  ).bind(stablecoinId).first<AttemptHistoryRow>();
-  if (!row) return null;
+  ).bind(stablecoinId).first<AttemptHistoryRow & { warning_count: number | null }>();
+  if (!row || row.warning_count === null || !ReserveSyncStatusSchema.safeParse(row.status).success) return null;
   const metadata = parseJsonObject(row.metadata, "reserve-feed-review-attempt.metadata");
-  if (!metadata || metadata.uncertainWrite === true) return null;
-  if (row.warnings) {
-    try {
-      const warnings: unknown = JSON.parse(row.warnings);
-      if (!Array.isArray(warnings) || warnings.some((warning: unknown) =>
-        warning == null || typeof warning !== "object" || !("code" in warning) || typeof warning.code !== "string"
-        || ("effect" in warning && (warning.effect === "fatal"
-          || !LIVE_RESERVE_WARNING_EFFECT_VALUES.some((effect) => effect === warning.effect))))) return null;
-    } catch { return null; }
-  }
-  return mapTimelineRow(row);
+  if (!metadata || (metadata.uncertainWrite != null && metadata.uncertainWrite !== false)
+    || (metadata.failureCategory != null && typeof metadata.failureCategory !== "string")) return null;
+  const parsed = parseWarningsStrict(row.warnings, row.warning_count);
+  if (!parsed.warnings || parsed.warnings.some((warning) => warning.effect === "fatal")) return null;
+  return mapTimelineRow(row, metadata, parsed.warnings.map((warning) => warning.code));
 }
 
 const RESERVE_SYNC_RELIABILITY_ROLLUP_CACHE_KEY = "reserve-sync-reliability-rollup:v1";
@@ -156,7 +159,7 @@ const RESERVE_SYNC_RELIABILITY_ROLLUP_MAX_AGE_SEC = 3_600;
 interface ReliabilityRollupCachePayload {
   computedAt: number;
   windowSec: number;
-  rows: ReserveSyncAdapterReliability[];
+  rows: z.output<typeof ReserveSyncAdapterReliabilitySchema>[];
 }
 
 // Retain observations across invocation-local D1 wrappers, never refresh authority.
@@ -253,7 +256,8 @@ export async function refreshReserveSyncReliabilityRollup(
   }
 }
 
-/** Unchanged 30-day grouped scan; structural-only degraded attempts count as successes. */
+/** Each non-success gets one cause. Transport takes precedence over stale and financial evidence
+ * when several warnings co-occur. Rates use all attempts, like successRate. */
 async function scanReliabilityRollup(
   db: D1Database,
   now: number,
@@ -263,13 +267,15 @@ async function scanReliabilityRollup(
   const cutoff = now - windowSec;
   const result = await runWithOverloadRetry(() => db
     .prepare(
-      // Each warning member mirrors decodeStoredReserveWarnings(): a member that
+      // Each warning member mirrors parseWarningsStrict(): a member that
       // decoder would reject (JS trim() whitespace included) is malformed and
       // disqualifies the attempt, and a missing `effect` defaults to `info` for
       // info severity, otherwise `degraded`. Code/effect vocabularies are bound
       // as JSON arrays (?2, ?3).
       `WITH attempts AS (
-         SELECT id, adapter_key, status, warnings
+         SELECT id, adapter_key, status, warnings, warning_count,
+                CASE WHEN status <> 'ok' AND json_valid(metadata) THEN json_extract(metadata, '$.failureCategory') END AS category,
+                lower(last_error) AS error_text
            FROM reserve_sync_attempt_history
           WHERE attempted_at >= ?1
        ),
@@ -286,10 +292,10 @@ async function scanReliabilityRollup(
                 json_type(a.warnings, w.fullkey || '.effect') AS effect_type,
                 json_extract(a.warnings, w.fullkey || '.effect') AS effect
            FROM attempts a,
-                json_each(CASE WHEN a.status = 'degraded' AND json_valid(a.warnings) THEN a.warnings END) w
+                json_each(CASE WHEN a.status <> 'ok' AND json_valid(a.warnings) THEN a.warnings END) w
        ),
        classified AS (
-         SELECT id,
+         SELECT id, code, effect,
                 (member_type <> 'object'
                   OR COALESCE(code_type <> 'text' OR code_trimmed = '', 1)
                   OR COALESCE(message_type <> 'text' OR message_trimmed = '', 1)
@@ -301,24 +307,54 @@ async function scanReliabilityRollup(
            FROM members
        ),
        verdicts AS (
-         SELECT id,
-                SUM(CASE WHEN malformed OR (degrading AND NOT structural) THEN 1 ELSE 0 END) AS disqualifying,
-                SUM(CASE WHEN NOT malformed AND degrading AND structural THEN 1 ELSE 0 END) AS structural_count
+         SELECT id, COUNT(*) AS warning_total,
+                MAX(malformed) AS malformed,
+                MAX(effect IS 'fatal' OR (degrading AND NOT structural)) AS disqualifying,
+                MAX(degrading AND structural) AS structural,
+                MAX(code LIKE '%rate-limit%' OR code LIKE '%cooldown%' OR code LIKE '%timeout%'
+                    OR code LIKE '%fetch-failed' OR code LIKE '%geo-restricted%' OR code LIKE '%http-%' OR code LIKE '%network%'
+                    OR code IN ('http', 'circuit-open')) AS transport,
+                MAX(code LIKE '%stale%' OR code LIKE '%freshness%' OR code LIKE '%source-timestamp%') AS staleness,
+                MAX(code LIKE '%undercollateralized%' OR code LIKE '%reconcil%' OR code LIKE '%mismatch%'
+                    OR code LIKE '%unmapped%' OR code LIKE '%envelope%' OR code LIKE '%shortfall%'
+                    OR code IN ('self-referential-reserve', 'unknown-exposure')) AS evidence
            FROM classified
           GROUP BY id
+       ),
+       outcomes AS MATERIALIZED (
+         SELECT a.adapter_key, a.status,
+                CASE
+                  WHEN a.status = 'ok' THEN 'ok'
+                  WHEN a.warning_count IS NOT COALESCE(v.warning_total, 0) OR v.malformed
+                    OR (a.warnings IS NOT NULL AND (CASE WHEN json_valid(a.warnings) THEN json_type(a.warnings) END) IS NOT 'array') THEN 'other'
+                  WHEN a.status = 'degraded' AND v.disqualifying = 0 AND v.structural THEN 'structural'
+                  WHEN v.transport OR a.category IN ('upstream-http', 'http', 'network', 'fetch', 'timeout', 'adapter-timeout',
+                    'rate-limit', 'rate-limited', 'cooldown', 'circuit-open', 'geo-restricted-egress')
+                    OR a.error_text GLOB '*http[ /_-][45][0-9][0-9]*'
+                    OR (COALESCE(a.category, 'unknown') = 'unknown' AND (a.error_text LIKE '%network%'
+                      OR a.error_text LIKE '%timed out%' OR a.error_text LIKE '%timeout%' OR a.error_text LIKE '%rate limit%')) THEN 'transport'
+                  WHEN v.staleness OR a.category IN ('source-stale', 'staleness')
+                    OR a.error_text LIKE '%source-date-out-of-bounds%'
+                    OR a.error_text LIKE '%x-stale%' THEN 'staleness'
+                  WHEN v.evidence OR a.category IN ('schema-shape', 'corroboration-mismatch', 'parser-drift', 'parse-failure')
+                    OR a.error_text LIKE '%reconcil%' OR a.error_text LIKE '%envelope%'
+                    OR (a.category = 'validation' AND a.warning_count = 0) THEN 'evidence'
+                  ELSE 'other'
+                END AS outcome
+           FROM attempts a LEFT JOIN verdicts v ON v.id = a.id
        )
        SELECT a.adapter_key,
               COUNT(*) AS attempts,
-              SUM(CASE WHEN a.status = 'ok' THEN 1 ELSE 0 END) AS ok_count,
-              SUM(CASE WHEN a.status = 'degraded' THEN 1 ELSE 0 END) AS degraded_count,
-              SUM(CASE WHEN a.status = 'degraded'
-                        AND (CASE WHEN json_valid(a.warnings) THEN json_type(a.warnings) END) = 'array'
-                        AND v.disqualifying = 0 AND v.structural_count > 0
-                       THEN 1 ELSE 0 END) AS degraded_by_design_count,
-              SUM(CASE WHEN a.status = 'error' THEN 1 ELSE 0 END) AS error_count,
-              SUM(CASE WHEN a.status = 'skipped' THEN 1 ELSE 0 END) AS skipped_count
-         FROM attempts a
-         LEFT JOIN verdicts v ON v.id = a.id
+              SUM(outcome = 'ok') AS ok_count,
+              SUM(status = 'degraded') AS degraded_count,
+              SUM(outcome = 'structural') AS degraded_by_design_count,
+              SUM(status = 'error') AS error_count,
+              SUM(status = 'skipped') AS skipped_count,
+              SUM(outcome = 'transport') AS transport_count,
+              SUM(outcome = 'evidence') AS evidence_count,
+              SUM(outcome = 'staleness') AS staleness_count,
+              SUM(outcome = 'other') AS other_count
+         FROM outcomes a
         GROUP BY a.adapter_key
         ORDER BY attempts DESC, a.adapter_key ASC`,
     )
@@ -330,6 +366,7 @@ async function scanReliabilityRollup(
     .all<ReliabilityRow>(), 3, signal);
   const rows = (result.results ?? []).map((row) => {
     const attempts = row.attempts;
+    const share = (count: number) => ({ count, rate: attempts > 0 ? count / attempts : null });
     return {
       adapterKey: row.adapter_key,
       attempts,
@@ -338,6 +375,10 @@ async function scanReliabilityRollup(
       degradedByDesign: row.degraded_by_design_count,
       error: row.error_count,
       skipped: row.skipped_count,
+      failureBreakdown: {
+        transport: share(row.transport_count), evidence: share(row.evidence_count),
+        staleness: share(row.staleness_count), other: share(row.other_count),
+      },
       successRate: attempts > 0 ? (row.ok_count + row.degraded_by_design_count) / attempts : null,
     };
   });

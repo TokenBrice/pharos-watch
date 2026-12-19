@@ -9,7 +9,7 @@ import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-s
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
 import { computeSafetyScoreV9ReserveExposureKey } from "../../../lib/safety-score-v9/fact-set";
 import { expectValidAdapterOutput, runAdapterWithFakeTimers, type AdapterRpcValue, runAdapter } from "./reserve-adapter.test-support";
-import { persistMorphoRateLimitBackoff } from "../../../lib/morpho-rate-limit";
+import { morphoRateLimitCacheKey, persistMorphoRateLimitBackoff } from "../../../lib/morpho-rate-limit";
 import type { RedemptionCapacityTelemetry } from "../erc4626-capacity-observation";
 import { rpowRay } from "../erc4626-capacity-stusds";
 import {
@@ -168,7 +168,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
   it("separates held collateral from deployed strategy exposure without a reviewed attestation", async () => {
     const balanceOfCalls: Array<{ to?: string; data: string }> = [];
-    installErc4626Network({ extraHandlers: [({ call }) => {
+    const network = installErc4626Network({ extraHandlers: [({ call }) => {
       if (call?.data.startsWith("0x70a08231")) balanceOfCalls.push(call);
       return undefined;
     }] });
@@ -217,6 +217,9 @@ describe("fetchErc4626SingleAssetReserves", () => {
     });
     expect(result.metadata?.unknownExposurePct).toBe(75);
     expect(result.metadata).not.toHaveProperty("deployedPct");
+    const calls = network.rpcCalls;
+    expect(new Set(calls.map(c => c.block)).size).toBe(1);
+    expect(calls[0].block).not.toBe("latest");
     expect(balanceOfCalls).toHaveLength(1);
     expect(balanceOfCalls[0]?.to?.toLowerCase()).toBe("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48");
     expect(balanceOfCalls[0]?.data).toContain("80ac24aa929eaf5013f6436cda2a7ba190f5cc0b");
@@ -323,6 +326,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
         totalAssetsRaw: "100000000",
       });
       if (field === "totalSupply" || field === "convertedAssets") {
+        expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-nav-unavailable" }));
         expect(result.metadata?.details).not.toHaveProperty("navConsistencyRatio");
         expect(result.metadata).not.toHaveProperty("convertToAssetsRaw");
         expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 25 });
@@ -770,23 +774,23 @@ describe("fetchErc4626SingleAssetReserves", () => {
     const first = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache, db });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
     expect(nonInfoWarnings(first.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-rate-limited", effect: "degraded" })]);
-    const saved = JSON.parse(getRow("yield:supplemental-sources:v1:morpho-backoff")!.value) as { backoffUntilSec: number; recordedAtSec: number; source: string };
+    const saved = JSON.parse(getRow(morphoRateLimitCacheKey("reserve-adapter"))!.value) as { backoffUntilSec: number; recordedAtSec: number; source: string };
     expect(saved).toMatchObject({ source: "retry-after", backoffUntilSec: saved.recordedAtSec + 3600 });
 
     // A later or out-of-order shorter 600 s write never shortens the active 3,600 s Retry-After window.
-    const retained = await persistMorphoRateLimitBackoff(db, { backoffSec: 600, source: "default" }, saved.recordedAtSec - 61, "yield-supplemental", saved.recordedAtSec + 1);
+    const retained = await persistMorphoRateLimitBackoff(db, { backoffSec: 600, source: "default" }, saved.recordedAtSec - 61, "reserve-adapter", saved.recordedAtSec + 1);
     expect(retained.backoffUntilSec).toBe(saved.recordedAtSec + 3600);
-    expect((JSON.parse(getRow("yield:supplemental-sources:v1:morpho-backoff")!.value) as { backoffUntilSec: number }).backoffUntilSec).toBe(saved.recordedAtSec + 3600);
+    expect((JSON.parse(getRow(morphoRateLimitCacheKey("reserve-adapter"))!.value) as { backoffUntilSec: number }).backoffUntilSec).toBe(saved.recordedAtSec + 3600);
 
     const second = await runSyrupWith({ source: "morpho-vault-v1", chainId: 1 }, { requestCache, db });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
-    expect(nonInfoWarnings(second.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v1-rate-limited", effect: "degraded" })]);
+    expect(nonInfoWarnings(second.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v1-cooldown-skipped", effect: "degraded" })]);
     expect(second.metadata).not.toHaveProperty("redemptionCapacityRaw");
 
     // Distinct requestCache simulating scheduled continuation still respects the shared Retry-After D1 cooldown.
     const resumed = await runSyrupWith({ source: "morpho-vault-v2", chainId: 1 }, { requestCache: new Map(), db, nowSec: saved.recordedAtSec + 1800 });
     expect(net.requests.filter((r) => r.url.startsWith("https://api.morpho.org"))).toHaveLength(1);
-    expect(nonInfoWarnings(resumed.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-rate-limited", effect: "degraded" })]);
+    expect(nonInfoWarnings(resumed.warnings)).toEqual([expect.objectContaining({ code: "morpho-vault-v2-cooldown-skipped", effect: "degraded" })]);
 
     // Upstream directory outage is negatively cached, while a local attempt deadline never poisons peers.
     const errCache = new Map<string, Promise<unknown>>();
@@ -1424,6 +1428,10 @@ describe("sUSDx registered active-share USDx reader", () => {
 
   it("withholds the snapshot for an asset identity mismatch", async () => {
     await expect(run({ [`${VAULT}:0x38d52e0f`]: "0x1111111111111111111111111111111111111111" })).rejects.toThrow();
+  });
+
+  it.each(["0x01e1d114", "0x18160ddd", CONVERT_SUPPLY])("rejects oversized ABI results for %s", async (key) => {
+    await expect(run({ [VAULT + ":" + key]: TOTAL_ASSETS + "00" })).rejects.toThrow("malformed uint256");
   });
 
   it("withholds unreadable active-share assets instead of importing the full cash balance", async () => {

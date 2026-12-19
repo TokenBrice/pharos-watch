@@ -100,13 +100,6 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
       "0x81b72171642fab457aa815c0b8412a22b63a6af8",
     ], "avusd-avant"),
   },
-  {
-    stablecoinId: "usdz-anzen",
-    dustThreshold: 10_000,
-    bridgeDetection: layerZeroOftBridgeDetection([
-      "0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
-    ], "usdz-anzen", "ethereum", undefined, "0x000000000000000000000000000000000000dead"),
-  },
   { stablecoinId: "tbill-openeden", dustThreshold: 10_000 },
   // --- Top-100 supported expansion (Ethereum only) ---
   {
@@ -495,6 +488,63 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
 
+  // Archive eth_getCode bisection, 2026-12-18: no code at each preceding block.
+  {
+    chain: ETHEREUM,
+    stablecoinId: "sofid-sofi",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 23_973_115,
+    tier: "extended",
+    startBlockSource: "archive-ethereum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: ETHEREUM,
+    stablecoinId: "usdx-axis",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 25_597_984,
+    tier: "extended",
+    startBlockSource: "archive-ethereum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: ETHEREUM,
+    stablecoinId: "pyusdx-moonpay",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 25_232_728,
+    tier: "extended",
+    startBlockSource: "archive-ethereum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: ARBITRUM,
+    stablecoinId: "pyusdx-moonpay",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 469_436_026,
+    tier: "extended",
+    startBlockSource: "archive-arbitrum-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: BASE,
+    stablecoinId: "pyusdx-moonpay",
+    contractSource: "primary",
+    dustThreshold: 10_000,
+    startBlock: 50_744_702,
+    tier: "extended",
+    startBlockSource: "archive-base-code-deployment-reviewed-2026-12-18",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+
   // Open USD (Bridge), distinct from Origin Dollar. Archive eth_getCode
   // bisection reviewed 2026-09-30: absent at startBlock - 1, present at startBlock.
   // Both deployments emit zero-address Transfers; do not double-count issuer events.
@@ -531,6 +581,21 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     startBlock: 25_913_715,
     tier: "extended",
     startBlockSource: "alchemy-ethereum-coverage-floor-2026-09-05-reviewed-2026-12-12",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+
+  // XAUH Ethereum only. Keep the reviewed law available to the admission audit
+  // while historical mint prices and extended-lane capacity remain unresolved.
+  {
+    chain: ETHEREUM,
+    stablecoinId: "xauh-herculis",
+    contractSource: "primary",
+    enabled: false,
+    dustThreshold: 10,
+    startBlock: 25_904_429,
+    tier: "extended",
+    startBlockSource: "alchemy-ethereum-coverage-floor-2026-09-04-reviewed-2026-12-19",
     startBlockConfidence: "high",
     events: transferMintBurn(),
   },

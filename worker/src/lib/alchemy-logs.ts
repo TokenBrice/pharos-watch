@@ -281,8 +281,9 @@ export async function getAlchemyBlockNumber(
   budget.count++;
   try {
     const rpc = await jsonRpcCall<string>(alchemyUrl, "eth_blockNumber", [], signal);
-    if (!rpc.result || !rpc.result.startsWith("0x")) return null;
-    return parseInt(rpc.result, 16);
+    if (typeof rpc.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(rpc.result)) return null;
+    const block = Number(rpc.result);
+    return Number.isSafeInteger(block) ? block : null;
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEvent({

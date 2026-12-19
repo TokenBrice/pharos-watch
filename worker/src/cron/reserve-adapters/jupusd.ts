@@ -24,17 +24,20 @@ import {
 
 const ADAPTER_KEY = "jupusd";
 
-interface JupUsdHolding {
-  amount?: string;
-  decimals?: number | null;
-  name?: string;
-  type?: string;
-}
+const JupUsdBookSchema = z.object({
+  totalSupply: z.string(),
+  decimals: z.literal(6).optional(),
+  holdings: z.array(z.object({
+    name: z.string().trim().min(1).optional(),
+    mint: z.string().min(1).optional(),
+    address: z.string().min(1).optional(),
+    type: z.string().min(1).optional(),
+    amount: z.string().optional(),
+    decimals: z.number().nullish(),
+  })),
+});
 
-interface JupUsdDataPayload {
-  holdings?: JupUsdHolding[];
-  totalSupply?: string;
-}
+type JupUsdDataPayload = Partial<z.output<typeof JupUsdBookSchema>>;
 
 const JupUsdOraclePayloadSchema = z.object({
   ripcord: z.boolean(),
@@ -45,11 +48,7 @@ type JupUsdOraclePayload = z.output<typeof JupUsdOraclePayloadSchema>;
 
 // `/api/snapshots` lists dated (epoch-ms) copies of the `/api/data` book.
 const JupUsdSnapshotsPayloadSchema = z.object({
-  snapshots: z.array(z.object({
-    timestamp: z.number().int(),
-    totalSupply: z.string(),
-    holdings: z.array(z.object({ amount: z.string(), decimals: z.number().nullable().optional() }).passthrough()),
-  }).passthrough()).min(1),
+  snapshots: z.array(JupUsdBookSchema.extend({ timestamp: z.number().int() })).min(1),
 });
 
 /** A dated snapshot may date `/api/data` only while both books agree within this share. */
@@ -118,15 +117,29 @@ function parseAmount(amount: string | undefined, decimals: number | null | undef
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function sumHoldings(holdings: JupUsdHolding[] | undefined): number | null {
-  if (!Array.isArray(holdings)) return null;
-  let total = 0;
-  for (const holding of holdings) {
-    const value = parseAmount(holding.amount, holding.decimals);
-    if (value == null) return null;
-    total += value;
+function holdingsByIdentity(book: JupUsdDataPayload): Map<string, number> | null {
+  if (!book.holdings?.length) return null;
+  const totals = new Map<string, number>();
+  for (const { name, mint, address, type, decimals, amount } of book.holdings) {
+    const value = parseAmount(amount, decimals);
+    if (!name || value == null) return null;
+    const key = JSON.stringify([name, mint, address, type, decimals]);
+    const total = (totals.get(key) ?? 0) + value;
+    if (!Number.isFinite(total)) return null;
+    totals.set(key, total);
   }
-  return total;
+  return totals;
+}
+
+function holdingsMatch(snapshot: JupUsdDataPayload, live: JupUsdDataPayload): boolean {
+  const dated = holdingsByIdentity(snapshot);
+  const current = holdingsByIdentity(live);
+  if (!dated || !current || dated.size !== current.size) return false;
+  for (const [key, amount] of current) {
+    const previous = dated.get(key);
+    if (previous == null || (amount === 0 ? previous !== 0 : !withinParity(previous, amount))) return false;
+  }
+  return true;
 }
 
 function withinParity(snapshot: number | null, live: number | null): boolean {
@@ -158,9 +171,9 @@ function resolveJupUsdSnapshotFreshness(
   }
   if (
     !withinParity(parseAmount(latest.totalSupply, 6), parseAmount(data.totalSupply, 6))
-    || !withinParity(sumHoldings(latest.holdings), sumHoldings(data.holdings))
+    || !holdingsMatch(latest, data)
   ) {
-    return { reason: `JupUSD latest snapshot diverges from /api/data by more than ${JUPUSD_SNAPSHOT_PARITY_TOLERANCE * 100}%` };
+    return { reason: `JupUSD latest snapshot diverges from /api/data in holding identity, scale or amounts (tolerance ${JUPUSD_SNAPSHOT_PARITY_TOLERANCE * 100}%)` };
   }
   return { sourceTimestamp };
 }
@@ -309,14 +322,18 @@ function readParams(config: LiveReservesConfig): JupUsdParams {
 export async function fetchJupUsdReserves(
   _coin: ReserveAdapterCoin,
   config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
+  parentSignal: AbortSignal,
+  parentCtx?: AdapterContext,
 ): Promise<AdapterResult> {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const { oracleUrl, snapshotsUrl } = readParams(config);
   const extraWarnings: LiveReserveWarning[] = [];
-  const [payload, oracle, snapshots] = await Promise.all([
-    fetchJupUsdJson<JupUsdDataPayload>("transparency data", input.url, signal, JUPUSD_DATA_BUDGET, ctx),
+  const siblings = new AbortController();
+  const signal = AbortSignal.any([parentSignal, siblings.signal]);
+  const ctx = { ...parentCtx, abortSignal: signal };
+  const reads = [
+    fetchJupUsdJson<unknown>("transparency data", input.url, signal, JUPUSD_DATA_BUDGET, ctx)
+      .then((data) => JupUsdBookSchema.parse(data)),
     oracleUrl
       ? fetchJupUsdJson<unknown>(
           "oracle",
@@ -340,7 +357,13 @@ export async function fetchJupUsdReserves(
             return new Error(toErrorMessage(error));
           })
       : Promise.resolve(new Error("JupUSD snapshotsUrl is not configured")),
-  ]);
+  ] as const;
+  const [payload, oracle, snapshots] = await Promise.all(reads).catch(async (error: unknown) => {
+    siblings.abort(error);
+    await Promise.allSettled(reads);
+    throw parentSignal.aborted ? parentSignal.reason : error;
+  });
+  if (parentSignal.aborted) throw parentSignal.reason;
   const freshness: JupUsdFreshness = snapshots instanceof Error
     ? { reason: `JupUSD snapshots unavailable: ${snapshots.message}` }
     : resolveJupUsdSnapshotFreshness(snapshots, payload, ctx?.nowSec ?? Math.floor(Date.now() / 1000));

@@ -289,6 +289,7 @@ export function buildSupplementalAsset(input: {
   supplyObservedAt?: number | null;
   supplyObservedAtKind?: PeggedAsset["supplyObservedAtKind"];
   supplyPerimeter?: PeggedAsset["supplyPerimeter"];
+  nativeChainPartition?: PeggedAsset["nativeChainPartition"];
   chainCirculating?: PeggedAsset["chainCirculating"];
   circulatingPrevDay?: number | null;
   circulatingPrevWeek?: number | null;
@@ -324,6 +325,7 @@ export function buildSupplementalAsset(input: {
     circulatingPrevWeek: input.circulatingPrevWeek != null ? { [pKey]: input.circulatingPrevWeek } : null,
     circulatingPrevMonth: input.circulatingPrevMonth != null ? { [pKey]: input.circulatingPrevMonth } : null,
     chainCirculating: input.chainCirculating ?? {},
+    ...(input.nativeChainPartition ? { nativeChainPartition: input.nativeChainPartition } : {}),
     chains: input.chainLabels ?? getSupplementalChainLabels(input.meta),
     commodityOunces: input.meta.commodityOunces,
   } as PeggedAsset;
@@ -349,6 +351,7 @@ export async function resolveCuratedAggregateSupplementalSupply(
   supplyObservedAt: number | null;
   supplyObservedAtKind?: PeggedAsset["supplyObservedAtKind"];
   chainCirculating: PeggedAsset["chainCirculating"];
+  nativeChainPartition?: PeggedAsset["nativeChainPartition"];
 } & SupplyQuantityFields | null> {
   // GLDT's ICP ledger is the canonical stock. Use its own timestamped quote
   // only for valuation when neither CoinGecko lane can supply a usable price.
@@ -370,6 +373,7 @@ export async function resolveCuratedAggregateSupplementalSupply(
     supplyObservedAt: aggregate.observedAt ?? null,
     ...(aggregate.observedAtKind ? { supplyObservedAtKind: aggregate.observedAtKind } : {}),
     chainCirculating: toPublicChainCirculating(aggregate.chainCirculating),
+    nativeChainPartition: aggregate.nativeChainPartition,
   };
 }
 
@@ -389,6 +393,7 @@ export async function fetchCommodityTokens(
       supplyObservedAt?: number | null;
       supplyObservedAtKind?: PeggedAsset["supplyObservedAtKind"];
       chainCirculating?: PeggedAsset["chainCirculating"];
+      nativeChainPartition?: PeggedAsset["nativeChainPartition"];
     } & SupplyQuantityFields>;
   },
 ): Promise<PeggedAsset[]> {

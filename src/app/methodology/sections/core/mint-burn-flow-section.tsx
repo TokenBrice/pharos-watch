@@ -185,7 +185,8 @@ export function MintBurnFlowMethodologySection() {
                   valuation keeps it pending; incomplete classification does too. A proven zero-event baseline can qualify without prices.
                   Supported new legs keep catching up, with their reason and progress disclosed, while the coin&apos;s
                   admitted legs keep publishing. Pending or operator-disabled legs contribute neither totals nor
-                  gauge weights. Existing contracts sharing a chain bucket must be disabled together; a new
+                  gauge weights. A contract registered only for an offline audit supplies no hourly flow data
+                  and cannot enter flight-to-quality calculations. Existing contracts sharing a chain bucket must be disabled together. A new
                   sibling contract waits for independently attributable history. The frozen 137 pre-gate config keys are grandfathered for membership;
                   source-field edits retain that membership, while current-fingerprint coverage remains required.
                   An active leg with a durable admission or prior native scan evidence, but missing proof or a

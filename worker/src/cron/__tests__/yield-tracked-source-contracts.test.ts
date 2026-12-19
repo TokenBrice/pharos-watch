@@ -46,7 +46,7 @@ import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { buildPreviewYieldRankingsArtifacts, publishYieldCoordinatorResults } from "../yield-sync/publication";
 import { FIXED_NOW, makeBenchmarkMeta, makeBenchmarkRegistry, makeSafetySnapshotMeta, makeYieldSourceMeta } from "./yield-publication.test-support";
 import { TRACKED_OPTIONAL_SOURCE_REGISTRY, TRACKED_OPTIONAL_SOURCE_REGISTRY_BY_ID } from "../yield-sync/sources-optional";
-import { MORPHO_RATE_LIMIT_CACHE_KEY, parseMorphoRateLimitBackoff } from "../../lib/morpho-rate-limit";
+import { morphoRateLimitCacheKey, parseMorphoRateLimitBackoff, persistMorphoRateLimitBackoff } from "../../lib/morpho-rate-limit";
 import * as fetchRetry from "../../lib/fetch-retry";
 import type { YieldOptionalSourceOutcome } from "../yield-sync/sources-rpc";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
@@ -99,17 +99,20 @@ describe("tracked holder source contracts", () => {
       new Response("slow down", { status: 429, headers: { "Retry-After": "604800" } }));
     try {
       const onOutcome = vi.fn();
+      for (const origin of ["reserve-adapter", "yield-supplemental"] as const) {
+        await persistMorphoRateLimitBackoff(db, { backoffSec: 600, source: "default" }, startSec, origin);
+      }
       const readers = Object.values(MORPHO_NET_YIELD_SOURCES).map(({ sourceKey }) =>
         TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === sourceKey)!);
       for (const reader of readers) await expect(reader.run({ db, startSec, onOutcome })).resolves.toBeNull();
       expect(request).toHaveBeenCalledTimes(1);
       expect(onOutcome).toHaveBeenCalledTimes(readers.length);
-      const row = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(MORPHO_RATE_LIMIT_CACHE_KEY).first<{ value: string }>();
+      const row = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(morphoRateLimitCacheKey("yield-direct")).first<{ value: string }>();
       expect(parseMorphoRateLimitBackoff(row?.value, startSec)).toMatchObject({
-        origin: "yield-direct", source: "retry-after", backoffUntilSec: startSec + 604800,
+        origin: "yield-direct", source: "retry-after", backoffUntilSec: startSec + 21_600,
       });
-      clock.mockReturnValue((startSec + 604800) * 1000);
-      await readers[0]!.run({ db, startSec: startSec + 604800 });
+      clock.mockReturnValue((startSec + 21_600) * 1000);
+      await readers[0]!.run({ db, startSec: startSec + 21_600 });
       expect(request).toHaveBeenCalledTimes(2);
     } finally {
       request.mockRestore();

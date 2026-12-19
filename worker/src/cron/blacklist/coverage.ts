@@ -40,6 +40,7 @@ export async function publishBlacklistEventCoverage(
       .first<string>("value"),
     3,
     signal,
+    { waitOutResourceWindow: true },
   );
   const prior = CoverageProgressSchema.safeParse(tryParseJson(old)).data;
   const spans = prior?.generation === generation && prior.rosterFingerprint === rosterFingerprint ? { ...prior.spans } : {};
@@ -129,7 +130,7 @@ export async function publishBlacklistEventCoverage(
         BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY, old,
         JSON.stringify(states.map((state) => [state.configKey, state.attemptGeneration, state.cursorValue])));
   if (receipt == null && retainsPrior) {
-    await runWithOverloadRetry(() => writeProgress.run(), 3, signal);
+    await runWithOverloadRetry(() => writeProgress.run(), 3, signal, { waitOutResourceWindow: true });
     return;
   }
   // The receipt statement chains on the progress write's changes(); keep both atomic in one batch.
@@ -139,5 +140,5 @@ export async function publishBlacklistEventCoverage(
           SELECT ?, ?, ? WHERE changes() = 1
           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
         .bind(BLACKLIST_EVENT_COVERAGE_KEY, receipt, now),
-  ]), 3, signal);
+  ]), 3, signal, { waitOutResourceWindow: true });
 }

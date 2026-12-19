@@ -240,17 +240,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     allowedRouteFamilyIfProven: null,
   }),
   reviewed({
-    id: "nusd-nexus",
-    disposition: "hard-reject",
-    reasonCode: "route-status-unverified",
-    blocker:
-      "The Synapse documentation endpoint could not be fetched on 2026-10-01. The current website documents bridging but no maintained NUSD holder redemption terms; the earlier unverified-route assessment remains, without treating a failed fetch as proof of nonexistence.",
-    rationale: "Legacy token history and secondary bridge liquidity are insufficient to model a current backstop.",
-    evidenceNeeded: "New maintained issuer or protocol documentation plus live callable route evidence.",
-    evidenceUrls: ["https://docs.synapseprotocol.com/", "https://synapseprotocol.com/"],
-    allowedRouteFamilyIfProven: null,
-  }),
-  reviewed({
     id: "nxusd-nereus",
     disposition: "defer",
     reasonCode: "borrower-repay-only",
@@ -260,27 +249,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     evidenceNeeded: "Official redemption docs or audited callable route for ordinary holders.",
     evidenceUrls: ["https://nereus.finance/"],
     allowedRouteFamilyIfProven: "collateral-redeem",
-  }),
-  reviewedOn("2026-12-07", {
-    id: "stusd-stoneyield",
-    disposition: "defer",
-    reasonCode: "route-status-unverified",
-    blocker:
-      "No public STUSD burn-to-USDC redeem function is deployed on BSC: at block 137855068 the tracked stUSD token, its wrapper and the upgradeable sUSDC core expose no holder-callable redeem, unwrap or payout function, and every USDC exit is restricted to the owner or operator.",
-    rationale:
-      "Re-read 2026-12-07 against the contract-design and token-lifecycle pages, the repository source at commit ef8dcb7 and pinned BSC reads. Tracked stUSD 0x806dd21af6de051fb811760a5768d04a99160eb9 is an AccessControl ERC-20 whose only mint/burn path is issueFromWrapper(address,uint256) gated by MINTER_ROLE; wrapper 0xb4d3c1bb59be7b419af4e10e9b240f425782b22a exposes no unwrap; and the sUSDC proxy 0xad66385c6db496258771b5fd8ac376e3dd0d1536 routes USDC payouts only through owner/operator functions (adminUnlock, maintenanceUnlock, processWithdraw, burnFromAccount, sweepUSDC). The documented owner-only earlyRedeem() is absent from both the released source and the deployed implementation's selector table. Holder unlock() lifts transfer restrictions without paying out, so the only holder exit is a market sale. The proxy-admin upgrade path keeps a future public redeem possible but unverified; the homepage audit claim still names no auditor or report.",
-    evidenceNeeded:
-      "Reopen only when a verified, independently audited public burn-to-USDC redeem contract for the tracked stUSD is deployed on BSC with its exact USDC output, holder eligibility, lock or queue terms, fees, pause state and live executable capacity readable on-chain.",
-    evidenceUrls: [
-      "https://docs.stoneyield.io/",
-      "https://docs.stoneyield.io/docs/protocol/contract-design",
-      "https://docs.stoneyield.io/docs/whitepaper/token-lifecycle",
-      "https://docs.stoneyield.io/docs/protocol/stusd-wrapper",
-      "https://github.com/stoneyield-org/stoneyield-contracts/blob/ef8dcb7065053df103634e1aa5a0e20e7cfa9b3d/contracts/SUSDC.sol",
-      "https://github.com/stoneyield-org/stoneyield-contracts/blob/ef8dcb7065053df103634e1aa5a0e20e7cfa9b3d/contracts/STUSDWrapper.sol",
-      "https://bscscan.com/block/137855068",
-    ],
-    allowedRouteFamilyIfProven: "queue-redeem",
   }),
   reviewed({
     id: "usda-alpha-partner",
@@ -294,16 +262,21 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     evidenceUrls: ["https://alphapartner.vip/", "https://ap-organization-1.gitbook.io/alpha-partners"],
     allowedRouteFamilyIfProven: null,
   }),
-  reviewed({
+  reviewedOn("2026-12-18", {
     id: "usdu-usdu-finance",
-    disposition: "hard-reject",
-    reasonCode: "secondary-market-only",
+    disposition: "defer",
+    reasonCode: "capacity-unpublished",
     blocker:
-      "USDU materials describe DAO adapter issuance and Curve conversion, not a contractual holder redemption into USDC.",
-    rationale: "A Curve trade is already part of market liquidity and is not a separate redemption backstop.",
-    evidenceNeeded: "New protocol redemption mechanics with deterministic output, capacity, fees, and route status.",
-    evidenceUrls: ["https://usdu.gitbook.io/docs/", "https://usdu.finance/"],
-    allowedRouteFamilyIfProven: null,
+      "At Ethereum block 26658459 (2026-12-18T16:34:23Z), both SwapBridgeMorphoV1 modules passed checkValidModule. Their totalAssets were 1.223623 and 1.010305 nominal units respectively, but both Morpho vaults returned zero maxWithdraw for their module.",
+    rationale:
+      "Permissionless swapOut burns USDU for USDC or USDT independently of Curve. Neither module accounting nor a one-time withdrawal limit proves current executable depth.",
+    evidenceNeeded: "Bind each module and its current authorization to a same-block vault withdrawal, exact swapOut payout, fee, gas and fresh output valuation.",
+    evidenceUrls: [
+      "https://sourcify.dev/server/v2/contract/1/0x6b6893d82edbc8d6769ba3c407102d33da2b623f?fields=sources,abi,compilation",
+      "https://sourcify.dev/server/v2/contract/1/0xd9141f634ef9e871a5fe4f64195747db77a13f3e?fields=sources,abi,compilation",
+      "https://api-ethereum-mainnet.n.dwellir.com",
+    ],
+    allowedRouteFamilyIfProven: "stablecoin-redeem",
   }),
   reviewed({
     id: "usdx-kava",

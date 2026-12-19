@@ -1,6 +1,6 @@
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
-import type { IndependentAssuranceProfile } from "./independent-assurance-types";
+import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 
 const ADAPTER_KEY = "agora-independent-assurance";
@@ -63,7 +63,8 @@ async function prepareAgoraIndexHtml(html: string): Promise<string> {
   return rewritten;
 }
 
-export const AGORA_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
+export const AGORA_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
+  discovery: "html-anchor",
   adapterName: ADAPTER_KEY,
   product: "AUSD",
   profile: "ausd-v1",

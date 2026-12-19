@@ -1,7 +1,8 @@
+import { observerFields, guardedPreviewCapacity } from "./executable-redemption-observer-helpers";
 import { keccak256, parseAbi, stringToHex } from "viem/utils";
 import { REDEMPTION_EXIT_CURVE_REQUESTS_USD } from "@shared/lib/exit-route-capacity-point";
 import { EXIT_ROUTE_SCORING_TABLES } from "@shared/lib/exit-route-scoring";
-import { abiObservation, type AnyEvmObservationField } from "../../reserve-observation/evm-observation-plan";
+import type { AnyEvmObservationField } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionObserverDescriptor } from "./executable-redemption-read-client";
 
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
@@ -38,9 +39,7 @@ const ABI = parseAbi([
   "function reserveLossArm() view returns (uint256,uint256,bytes32,bool)",
   "function activeReserveLossIncident() view returns (uint256,bytes32)",
 ]);
-function field(label: string, contract: string, functionName: string, args?: readonly unknown[]) {
-  return abiObservation({ label, contract, abi: ABI, functionName, args });
-}
+const field = observerFields(ABI);
 function requireFact(condition: boolean, reason: string): asserts condition {
   if (!condition) throw new Error(`USDfr par observer: ${reason}`);
 }
@@ -100,17 +99,16 @@ export const observeForestRoadUsdfr: ExecutableRedemptionObserverDescriptor["obs
     }
   }
   return {
-    capacityRaw: adverse ? 0n : bound, capacityState: adverse ? "closed" : "measured",
     capacitySource: "usdfr-par-controller-guarded-usdc", underlyingDecimals: 6,
     settlementDelaySec: 0,
-    capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatusSource: "onchain",
-    routeStatus: adverse ? "paused" : "open", routeStatusReason: adverse ?? "Guarded par USDC inventory for the documented KYC-approved holder cohort",
+    ...guardedPreviewCapacity(adverse, bound, "Guarded par USDC inventory for the documented KYC-approved holder cohort"),
     feeBps: 0, allInFeeBps: null, holderEligibility: "whitelisted-primary", outputAssetKeys: ["usdc-circle"],
     blockNumber, sourceTimestamp: blockTimestamp,
     sourceUrls: ["https://forestroadvault.com/docs/how-to", "https://forestroadvault.com/docs/roles-and-governance", ...IDENTITIES.map(i => `https://eth.blockscout.com/api/v2/smart-contracts/${i.implementationAddress}`)],
     diagnostics: { controller: CONTROLLER, payingReserve: RESERVE, outputAssetAddress: USDC,
       recordedIdleRaw: idle.toString(), physicalUsdcRaw: physical.toString(), effectiveSupplyRaw: supply.toString(),
       quotes, anyHolderCertified: false, walletEligibilityVerified: false, gasCostVerified: false,
-      reserveCompositionUsedAsCapacity: false, parOnly: true },
+      // previewRedeem skips the controller's caller KYC check. It cannot price a holder transaction.
+      gasCostReason: "kyc-holder-redemption-gas-unobserved", reserveCompositionUsedAsCapacity: false, parOnly: true },
   };
 };

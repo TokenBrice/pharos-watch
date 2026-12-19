@@ -43,6 +43,11 @@
       "chain": "celo",
       "address": "0xd2ab3c9a02dbbab236bfec45d1d755df4267f771",
       "decimals": 6
+    },
+    {
+      "chain": "avalanche",
+      "address": "0x9a5926fd88f747c357738b1e82afb46ab80f0a6b",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-regulated",

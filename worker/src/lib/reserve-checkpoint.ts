@@ -415,15 +415,21 @@ export async function setLiveReserveCheckpointChildDisposition(
 export async function continueLiveReserveCheckpoint(
   db: D1Database,
   identity: ScheduledCheckpointIdentity,
+  resealReason: string | null = null,
 ): Promise<void> {
   await requireChanged(runWithOverloadRetry(() => db.prepare(
     `UPDATE worker_scheduled_checkpoints
-        SET state = 'ready', recovery_owner = NULL, recovery_lease_until = NULL, updated_at = ?
+        SET state = 'ready', recovery_owner = NULL, recovery_lease_until = NULL, updated_at = ?,
+            error = ?,
+            child_dispositions_json = CASE WHEN ? IS NULL THEN child_dispositions_json
+              ELSE json_set(child_dispositions_json, '$."sync-live-reserves"', 'continuation_pending') END
       WHERE ${identityWhereSql()}
         AND state IN ('running', 'recovering')
+        AND (? IS NULL OR (error IS NULL AND items_done = items_total AND next_item_key IS NULL
+          AND json_extract(child_dispositions_json, '$."sync-live-reserves"') = 'failed'))
         AND current_item_key IS NULL AND current_domain_attempt_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM json_each(child_dispositions_json) WHERE value = 'running')`,
-  ).bind(nowSec(), ...identityBinds(identity)).run()), identity);
+  ).bind(nowSec(), resealReason, resealReason, ...identityBinds(identity), resealReason).run()), identity);
 }
 
 export async function finishLiveReserveCheckpoint(
@@ -636,10 +642,10 @@ async function prepareCheckpointAttemptForRecovery(
          schedule_key, slot_started_at, job, attempt_no, execution_generation,
          invocation_id, worker_version, queue_hash, state, next_item_key,
          current_item_key, current_domain_attempt_id, items_done, items_total,
-         child_dispositions_json, source_attempt_no, created_at, updated_at
+         child_dispositions_json, source_attempt_no, error, created_at, updated_at
        )
        SELECT schedule_key, slot_started_at, job, ?, ?, ?, worker_version, queue_hash,
-              'ready', ?, NULL, current_domain_attempt_id, ?, items_total, ?, attempt_no, ?, ?
+              'ready', ?, NULL, current_domain_attempt_id, ?, items_total, ?, attempt_no, ?, ?, ?
          FROM worker_scheduled_checkpoints
         WHERE ${identityWhereSql()}
           AND state = 'platform_abandoned'`,
@@ -651,6 +657,7 @@ async function prepareCheckpointAttemptForRecovery(
       recoveryNextItem,
       checkpoint.itemsDone,
       JSON.stringify(recoveryChildDispositions),
+      checkpoint.error,
       timestamp,
       timestamp,
       ...identityBinds(checkpoint),

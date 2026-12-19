@@ -6,7 +6,7 @@ import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../lib/abort"
 import type { ChainRpcConfig } from "../lib/chain-registry";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
-import { buildNativeSafetyScoreV9Capture, loadNativeSafetyScoreV9CaptureSources } from "../lib/safety-score-v9/capture";
+import { buildNativeSafetyScoreV9Capture, loadNativeSafetyScoreV9CaptureSources, summarizeRedemptionGenerationSkew } from "../lib/safety-score-v9/capture";
 import { summarizeV9MeasuredRouteOverlay } from "../lib/safety-score-v9/measured-route-overlay";
 import { admitDexMeasuredQuoteForReuse, loadDexMeasuredExecutionJoinEvidence } from "./measured-execution/join";
 import { buildNativeV9InputCacheEntry } from "../lib/safety-score-v9/native-input";
@@ -384,6 +384,7 @@ export async function prepareSafetyScoreV9Input(
       ),
       liquidityStale: input.liquidityStale,
       redemptionStale: input.redemptionStale,
+      redemptionGenerationSkew: summarizeRedemptionGenerationSkew(input),
       fixedInputCacheBytes: inputEntry.storedBytes,
       fixedInputUncompressedBytes: inputEntry.uncompressedBytes,
       supplyAttributionSourceBytes:

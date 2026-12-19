@@ -44,7 +44,7 @@ export async function reconcileBlacklistIdentities(db: D1Database, signal?: Abor
               THEN COALESCE(suppression_reason, 'duplicate_log_identity') ELSE suppression_reason END
             WHERE id = ? AND (address IS NOT ? OR (suppression_reason IS NULL AND ${duplicateSql}))`)
             .bind(address, identity, row.id, row.id, address, identity, row.id);
-        }), { signal });
+        }), { signal, waitOutResourceWindow: true });
       } else {
         for (const row of page) {
           throwIfAborted(signal);
@@ -67,12 +67,12 @@ export async function reconcileBlacklistIdentities(db: D1Database, signal?: Abor
     if (cursors.length > 0 && !signal?.aborted) {
       if (threw) {
         try {
-          await batchExecute(db, cursors, { signal });
+          await batchExecute(db, cursors, { signal, waitOutResourceWindow: true });
         } catch {
           // Preserve the primary exception from the try block.
         }
       } else {
-        await batchExecute(db, cursors, { signal });
+        await batchExecute(db, cursors, { signal, waitOutResourceWindow: true });
       }
     }
   }

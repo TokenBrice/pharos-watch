@@ -10,10 +10,19 @@ import {
   buildPhysicalToUsdExitObservation,
   deriveSupplyModelExitRouteObservation,
   usesPrimaryRedemptionReviewTerms,
+  UNPROVEN_ATOMIC_SUPPLY_ROUTES,
 } from "../redemption-exit-route-observations";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
+
+it("limits unproven atomic exceptions to full-supply atomic routes", () => {
+  for (const id of UNPROVEN_ATOMIC_SUPPLY_ROUTES) {
+    const route = getRedemptionBackstopConfig(id);
+    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind: "supply-full" } });
+    expect(route?.v9RouteReviewTerms?.settlementModel ?? route?.settlementModel, id).toBe("atomic");
+  }
+});
 
 function trackedOutput(trackedAssetIds: string[]) {
   return { kind: "tracked-stablecoin" as const, trackedAssetIds };
@@ -36,6 +45,8 @@ describe("physical-to-USD modelled capacity", () => {
     const clockSec = Date.UTC(2026, 9, 1, 12) / 1000;
     const physicalConfig = structuredClone(getRedemptionBackstopConfig("paxg-paxos")!);
     const terms = physicalConfig.physicalToUsd!;
+    terms.reviewedAt = "2026-09-01";
+    terms.reviewExpiresAt = "2027-01-01";
     terms.fees = { issuerFeeBps: 0, issuerFixedUsd: 0, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: 0, conversionBps: 0 };
     terms.settlementLegs = [{ leg: "issuer-release", maximumBusinessDays: 1 }];
     delete terms.throughput;
@@ -223,7 +234,6 @@ describe("issuer payout identity", () => {
   });
 
   it.each([
-    ["witry-brix", ["asset:itry"]],
     ["srusde-strata", ["usde-ethena", "susde-ethena"]],
     ["dllr-sovryn", ["asset:zusd", "doc-money-on-chain"]],
     ["gldy-streamex", ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"]],
@@ -687,6 +697,15 @@ describe("derived supply-model route observations", () => {
     });
   });
 
+  it.each(["xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "usbd-bima"])(
+    "does not project eventual %s supply into an atomic fill", async (id) => {
+      const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!,
+        100_000_000, null, Date.UTC(2026, 11, 18) / 1000, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
+      expect(entry.capacityProfile?.eventualUsd).toBe(100_000_000);
+      expect(entry.capacityProfile?.exitRouteObservations ?? []).toEqual([]);
+    },
+  );
+
   it("publishes slower settlement models as diagnostic eventual redemption evidence", () => {
     for (const settlementModel of ["immediate", "same-day", "days", "queued"] as const) {
       const observation = deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel }, now);
@@ -938,10 +957,9 @@ describe("derived supply-model route observations", () => {
       allInCostBps: 25,
       scoreEligible: true,
     });
-    expect(buildConfigured("witry-brix")?.output).toEqual({
-      kind: "unresolved-asset",
-      assetKeys: ["asset:itry"],
-    });
+    const witry = buildConfigured("witry-brix");
+    expect(witry?.output).toEqual(trackedOutput(["itry-brix"]));
+    expect(witry).not.toHaveProperty("outputUnitValueUsd");
     expect(buildConfigured("aznd-mu-digital")?.output).toEqual(trackedOutput(["usdc-circle"]));
     expect(buildConfigured("zys-zephyr-protocol")?.output).toEqual(trackedOutput(["zsd-zephyr-protocol"]));
 
@@ -1047,13 +1065,13 @@ describe("derived supply-model route observations", () => {
 
 describe("reserve-sync observations with tiny live capacity", () => {
   it("publishes a fail-closed observation when scoring capacity is a near-zero USDC payout", () => {
-    const anzenConfig = getRedemptionBackstopConfig("usdz-anzen");
-    expect(anzenConfig).toBeDefined();
-    expect(anzenConfig?.outputAssets).toEqual(["usdc-circle"]);
+    const originConfig = getRedemptionBackstopConfig("ousd-origin-protocol");
+    expect(originConfig).toBeDefined();
+    expect(originConfig?.outputAssets).toEqual(["usdc-circle"]);
 
     const observation = build({
-      stablecoinId: "usdz-anzen",
-      config: anzenConfig!,
+      stablecoinId: "ousd-origin-protocol",
+      config: originConfig!,
       capacityProfile: {
         scoringUsd: 0.006695,
         scoringHorizon: "immediate",
@@ -1072,7 +1090,7 @@ describe("reserve-sync observations with tiny live capacity", () => {
     });
 
     expect(observation).toMatchObject({
-      routeId: "redemption:usdz-anzen:stablecoin-redeem",
+      routeId: "redemption:ousd-origin-protocol:stablecoin-redeem",
       routeFamily: "protocol-redemption",
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
       evidenceKind: "onchain-contract-state",

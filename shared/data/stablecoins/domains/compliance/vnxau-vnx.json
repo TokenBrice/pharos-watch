@@ -70,7 +70,7 @@
     ],
     "notes": "The current VNXAU case study identifies VNX Commodities AG as the Liechtenstein-incorporated Token Generator and describes holder ownership of allocated gold. Token cancellation and the corresponding gold action are subject to the applicable contractual arrangement. These gold rights do not establish fixed national-currency monetary redemption under GENIUS sections 2(17) and 2(22). Payment-stablecoin authorization and offering restrictions are therefore not applicable. The FMA physical-metals notice is general context, not a token-specific action or authorization. The optional licensingRegulator field is omitted because the live FMA registration details could not be independently recovered in this adjudication.",
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "daspOfferSaleStatus": "not-applicable"
   }
 }

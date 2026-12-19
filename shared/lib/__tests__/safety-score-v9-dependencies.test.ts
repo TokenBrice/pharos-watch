@@ -1,3 +1,6 @@
+import saturn from "../../data/stablecoins/domains/reserves/usdat-saturn.json";
+import staked from "../../data/stablecoins/coins/susdat-saturn.json";
+import { ReserveSliceSchema } from "../../types/reserves";
 import { describe, expect, it } from "vitest";
 import {
   type V9DependencyEconomicRole,
@@ -131,6 +134,21 @@ describe("buildV9DependencyEvaluationPlan", () => {
     expect(distinctV9RootLiabilityIds(["alpha", "beta"], plan.serialPaths)).toEqual(["alpha", "beta"]);
   });
 
+  it("keeps sUSDat serial and admits the two USDat claims only as a basket", () => {
+    const reserves = saturn.reserves.map(s => ReserveSliceSchema.parse(s));
+    const liveReserveSlices = reserves.slice(0, 2).map((s, i) => ({ ...s, pct: i ? 2.531427971443842 : 97.46857202855615 }));
+    const legs = deriveEffectiveDependencies({ reserves }, { liveReserveSlices });
+    const plan = dependencyPlan([saturn.id, staked.id, "pyusd-paypal", "usdc-circle"], [
+      asset("pyusd-paypal"), asset("usdc-circle"), asset(staked.id, [edge(staked.variantOf, "wrapper")]),
+      asset(saturn.id, legs.map(l => edge(l.id, l.type!, l.weight))),
+    ]);
+    expect(plan.serialPaths).toMatchObject([{ upstreamAssetId: saturn.id }]);
+    expect(plan.basketPaths).toMatchObject([
+      { upstreamAssetId: "pyusd-paypal", weight: expect.closeTo(0.97468572028556, 12) },
+      { upstreamAssetId: "usdc-circle", weight: expect.closeTo(0.02531427971444, 12) },
+    ]);
+  });
+
   it("suppresses a duplicate basket role when the same upstream is serial", () => {
     const plan = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [edge("parent", "collateral", 0.8), edge("parent", "wrapper")])]);
     expect(plan.serialPaths).toHaveLength(1);
@@ -155,7 +173,12 @@ describe("buildV9DependencyEvaluationPlan", () => {
     ]);
     expect(plan.cyclicComponents).toEqual([["a", "b"]]);
     expect(plan.serialBlockedDescendants).toEqual(["serial"]);
-    const resolved = resolveV9DependencyInputs(plan, [{ assetId: "a", score: null, backingScore: null }, { assetId: "b", score: null, backingScore: null }]);
+    const resolved = resolveV9DependencyInputs(plan, [{
+      assetId: "a", score: null, backingScore: null, partialEvidence: {
+        reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["exit"], excludedComponentKeys: [], causes: ["A"], causeGapIds: ["gap"],
+      },
+    }, { assetId: "b", score: null, backingScore: null }]);
+    expect(resolved.find((item) => item.assetId === "serial")?.serial[0]?.partialEvidence).toBeNull();
     expect(resolved.find((item) => item.assetId === "serial")?.cycleBlocked).toBe(true);
     expect(resolved.find((item) => item.assetId === "basket")?.cycleBlocked).toBe(false);
     expect(resolved.find((item) => item.assetId === "basket")?.basket[0]?.boundedUnknown).toBe(true);

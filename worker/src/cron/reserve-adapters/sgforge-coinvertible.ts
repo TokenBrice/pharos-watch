@@ -21,16 +21,19 @@ interface SgForgeAdaptOptions {
   nowSec?: number;
 }
 
-function normalizeLocalizedNumber(raw: string): number {
-  const compact = raw.replace(/\s+/g, "").trim();
-  const normalized = compact.includes(",")
-    ? compact.replace(/\./g, "").replace(",", ".")
-    : compact;
-  const value = Number.parseFloat(normalized);
-  if (!Number.isFinite(value) || value <= 0) {
-    throw htmlParseError("sgforge-coinvertible", `could not parse localized number "${raw}"`);
+function normalizeLocalizedNumber(raw: string, coinType: SgForgeCoinType): number {
+  const suffix = coinType === "eur" ? /(?:EUR|\u20ac)$/i : /(?:USD|\$)$/i;
+  const amount = raw.trim().replace(suffix, "").trim().replace(/\s+/g, " ");
+  for (const [decimal, thousands] of [[".", ","], [",", "."]] as const) {
+    const parts = amount.split(decimal);
+    if (parts.length > 2 || (parts.length === 2 && !/^\d+$/.test(parts[1]))) continue;
+    const groups = parts[0].split(parts[0].includes(" ") ? " " : thousands);
+    if (!/^\d+$/.test(groups[0]) || (groups.length > 1 && groups[0].length > 3)) continue;
+    if (groups.slice(1).some((group) => !/^\d{3}$/.test(group))) continue;
+    const value = Number(groups.join("") + (parts.length === 2 ? "." + parts[1] : ""));
+    if (Number.isFinite(value) && value > 0) return value;
   }
-  return value;
+  throw htmlParseError("sgforge-coinvertible", `could not parse localized number "${raw}"`);
 }
 
 function readCoinType(config: LiveReservesConfig): SgForgeCoinType {
@@ -138,14 +141,14 @@ export function adaptSgForgeCoinvertible(
     const bankText = stripTags(bankBlock[1] ?? "").replace(/\s+/g, " ").trim();
     return [...bankText.matchAll(/(?:^|\|)\s*([^:|]+?)\s*:\s*([\d.,]+)%/g)].map((match) => ({
       bankName: match[1]?.replace(/\s+/g, " ").trim() ?? "",
-      bankPct: Number.parseFloat((match[2] ?? "").replace(",", ".")),
+      bankPct: Number((match[2] ?? "").replace(",", ".")),
     }));
   });
   const cashBlockStart = disclosureBlock.search(/class="coinvertible_cash"/i);
   const cashRows = cashBlockStart === -1
     ? []
     : [...disclosureBlock.slice(cashBlockStart).matchAll(
-      /class="number">\s*([^<\u20ac$]+?)\s*[\u20ac$]/gi,
+      /class="number">([^<]*)<\/div>/gi,
     )];
 
   if (
@@ -157,11 +160,11 @@ export function adaptSgForgeCoinvertible(
     throw htmlLayoutChangedError("sgforge-coinvertible", "incomplete reserve-bank metadata");
   }
 
-  const circulationAmount = normalizeLocalizedNumber(numberAndLastUpdate.amount);
+  const circulationAmount = normalizeLocalizedNumber(numberAndLastUpdate.amount, coinType);
   const lastUpdate = numberAndLastUpdate.lastUpdate;
   const bankBreakdown = bankRows.map((bank, index) => ({
     ...bank,
-    cashAmount: normalizeLocalizedNumber(cashRows[index]?.[1] ?? ""),
+    cashAmount: normalizeLocalizedNumber(cashRows[index]?.[1] ?? "", coinType),
   }));
   const bankPctTotal = bankBreakdown.reduce((sum, bank) => sum + bank.bankPct, 0);
   const cashAmount = bankBreakdown.reduce((sum, bank) => sum + bank.cashAmount, 0);

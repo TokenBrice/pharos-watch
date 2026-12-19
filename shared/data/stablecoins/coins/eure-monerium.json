@@ -94,6 +94,13 @@
       "decimals": 8
     }
   ],
+  "tradedContracts": [
+    {
+      "chain": "gnosis",
+      "address": "0xcb444e90d8198415266c6a2724b7900fb12fc56e",
+      "decimals": 18
+    }
+  ],
   "custodyModel": "institutional-top",
   "governanceQuality": "regulated-entity",
   "liveReservesConfig": {

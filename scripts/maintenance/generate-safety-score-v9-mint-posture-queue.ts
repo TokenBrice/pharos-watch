@@ -1,3 +1,5 @@
+import { resolveV9PublicWitnessTexts, type V9PublicWitnessTextTable } from "@shared/types/safety-score-v9-public-witness-texts";
+import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
 import { readFileSync } from "node:fs";
 import {
   buildV9CuratedMintPostureQueue,
@@ -44,10 +46,10 @@ const DEFAULT_IO: V9MintPostureQueueIo = {
   stdout: process.stdout,
 };
 
-interface PublishedCard {
+interface PublishedCard extends V9PublicWitnessTextTable {
   id?: unknown;
   ratingStatus?: V9RatingStatus;
-  breakdowns?: { control?: { components?: { kind?: unknown; posture?: unknown }[] } | null } | null;
+  breakdowns?: { control?: { components?: { key?: string; kind: string; posture?: unknown }[] } | null } | null;
 }
 
 /** Cards live under the replay pipeline or directly on a publication payload. */
@@ -67,7 +69,7 @@ export function buildV9MintPostureQueueFromCards(cards: readonly PublishedCard[]
   for (const card of cards) {
     const assetId = typeof card.id === "string" ? card.id : null;
     if (assetId === null) continue;
-    const mint = card.breakdowns?.control?.components?.find((component) => component.kind === "mint");
+    const mint = findV9NativeMintComponent(resolveV9PublicWitnessTexts(card).breakdowns?.control?.components);
     inputs.push({
       assetId,
       ratingStatus: card.ratingStatus,

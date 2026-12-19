@@ -19,6 +19,7 @@ import {
 import type {
   YieldOptionalSourceOutcome,
 } from "./sources-rpc";
+import { parseJsonObject } from "../../lib/json-parse";
 import { repairPublishedYieldGenerationFromCache } from "./publication-generation";
 import { buildPreviewYieldRankingsArtifacts, publishYieldCoordinatorResults } from "./publication";
 import { loadPreviousYieldPublicationSnapshot } from "./publication-admission";
@@ -78,6 +79,7 @@ export interface YieldCoordinatorNormalizeStageParams {
 }
 
 export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinatorNormalizeStageParams) {
+  const resolutionStarted = Date.now();
   const { fetched } = params;
   await fetched.reportYieldProgress("source-resolution", "Resolving yield source candidates", "yield", {
     itemsDone: 0,
@@ -100,6 +102,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
     sevenDaysAgoSec: fetched.sevenDaysAgoSec,
     dlPools: fetched.dlPools,
     onChainRates: fetched.onChainRates,
+    prices: fetched.prices,
     safetyScores: fetched.safetyScores,
     safetySnapshotAvailable: fetched.safetySnapshotAvailable,
     riskFreeRates: fetched.riskFreeRates,
@@ -137,6 +140,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
     },
   });
 
+  const historyStarted = Date.now();
   const resolvedSourceKeysByCoin = new Map<string, Set<string>>();
   for (const entry of resolvedWithYield) {
     const resolvedYield = entry.yield;
@@ -218,6 +222,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
     },
   });
 
+  const evaluationStarted = Date.now();
   await fetched.reportYieldProgress("evaluation", "Evaluating best yield sources and source risk", "yield", {
     itemsDone: 0,
     metadata: { countTotals: { resolvedSources: resolvedWithYield.length, resolvedCoins: resolvedIds.length } },
@@ -271,6 +276,12 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
   });
 
   return {
+    stageMs: {
+      ...fetched.stageMs,
+      resolution: historyStarted - resolutionStarted,
+      history: evaluationStarted - historyStarted,
+      evaluation: Date.now() - evaluationStarted,
+    },
     resolvedWithYield,
     anchorOnlySources,
     resolvedYieldBearingIds,
@@ -293,7 +304,9 @@ export interface YieldCoordinatorFetchStageParams {
 }
 
 export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetchStageParams) {
-  const startSec = Math.floor(Date.now() / 1000);
+  const startedMs = Date.now();
+  const startSec = Math.floor(startedMs / 1000);
+  const fetchTiming = () => ({ fetch: Date.now() - startedMs });
   const sevenDaysAgoSec = startSec - 7 * DAY_SECONDS;
   const yieldCoins = ACTIVE_YIELD_BEARING_STABLECOINS;
   const yieldCoinIdSet = new Set(yieldCoins.map((coin) => coin.id));
@@ -315,6 +328,7 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
       event: "yield-sync-no-yield-bearing-coins",
       job: "sync-yield-data",
       message: "Yield sync has no active yield-bearing coins; publication skipped",
+      metadata: { stageMs: fetchTiming() },
     });
     return {
       ok: false as const,
@@ -347,6 +361,7 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
         itemCount: 0,
         metadata: {
           reason: "yield-writer-paused",
+          stageMs: fetchTiming(),
           writerPaused: true,
           pauseReason: writerPause.reason,
           pauseOperator: writerPause.operator,
@@ -504,6 +519,7 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
         productivity: { productive: false, reason: "safety-snapshot-unavailable" },
         metadata: {
           reason,
+          stageMs: fetchTiming(),
           safetySnapshotSource: loadedState.safetySnapshot.source,
           safetyScoresComputed: loadedState.safetySnapshot.coveredCount,
           safetyScoresExpected: loadedState.safetySnapshot.trackedCount,
@@ -528,6 +544,7 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
       reportYieldProgress,
       riskFreeRate,
       ...loadedState,
+      stageMs: fetchTiming(),
     },
   };
 }
@@ -546,6 +563,7 @@ export interface YieldCoordinatorHealthTelemetryStageParams {
 export async function runYieldCoordinatorHealthTelemetryStage(
   params: YieldCoordinatorHealthTelemetryStageParams,
 ) {
+  const startedMs = Date.now();
   const { fetched, normalized } = params;
   const onChainHealth = await computeDeterministicOnChainHealth({
     db: params.db,
@@ -615,6 +633,7 @@ export async function runYieldCoordinatorHealthTelemetryStage(
       methodologyVersion: previousYieldPublicationSnapshot.methodologyVersion ?? null,
     },
   });
+  inputDiagnostics.stageMs = { ...normalized.stageMs, health: Date.now() - startedMs };
   const publishedCoverageGuard = await guardPublishedYieldCoverage({
     previousYieldPublicationSnapshot,
     previewRankingsPayload,
@@ -671,6 +690,7 @@ export async function runYieldCoordinatorHealthTelemetryStage(
     ok: true as const,
     context: {
       ...onChainHealth,
+      stageMs: { ...normalized.stageMs, health: Date.now() - startedMs },
       safetySnapshotMeta,
       previewRankingsPayload,
       publicationViews,
@@ -703,6 +723,7 @@ export interface YieldCoordinatorPersistStageParams {
 export async function runYieldCoordinatorPersistStage(
   params: YieldCoordinatorPersistStageParams,
 ): Promise<CronResult> {
+  const startedMs = Date.now();
   const { fetched, normalized, health } = params;
   const loadedSafetyIdentity = health.safetySnapshotMeta.safetyScoreIdentity ?? null;
   let safetyIdentityChangedBeforePublish: YieldSafetyIdentityChangeMeta | null = null;
@@ -757,6 +778,15 @@ export async function runYieldCoordinatorPersistStage(
     sourceSwitches: normalized.sourceSwitches,
     previousYieldPublicationSnapshot: health.previousYieldPublicationSnapshot,
   });
+  const publicationApplied = publicationResult.ok && !publicationResult.cacheWriteSkipped;
+  const telemetry = {
+    stageMs: { ...health.stageMs, persist: Date.now() - startedMs },
+    candidateRankings: health.previewRankingsPayload.rankings.length,
+    publishedRankings: publicationApplied ? health.currentPublishedRankingCount : 0,
+    largestPayloadBytes: publicationResult.ok ? publicationResult.publicationStats?.largestPayloadBytes : undefined,
+    optionalFailures: normalized.optionalSourceFailures.filter(({ outcome }) => outcome === "failed").length,
+    optionalTimeouts: normalized.optionalSourceFailures.filter(({ outcome }) => outcome === "timeout").length,
+  };
   if (!publicationResult.ok) {
     await fetched.reportYieldProgress(
       "publication-blocked",
@@ -770,10 +800,10 @@ export async function runYieldCoordinatorPersistStage(
         },
       },
     );
-    return publicationResult.result;
+    const result = publicationResult.result;
+    return { ...result, metadata: JSON.stringify({ ...parseJsonObject(result.metadata), ...telemetry }) };
   }
 
-  const publicationApplied = !publicationResult.cacheWriteSkipped;
   if (publicationApplied) {
     logWorkerEvent({
       scope: "lib",
@@ -782,6 +812,7 @@ export async function runYieldCoordinatorPersistStage(
       job: "sync-yield-data",
       message: "Yield source rows and rankings publication completed",
       metadata: {
+        ...telemetry,
         updatedCount: publicationResult.updatedCount,
         yieldBearingCoins: fetched.yieldCoins.length,
       },
@@ -796,6 +827,7 @@ export async function runYieldCoordinatorPersistStage(
       job: "sync-yield-data",
       message: "Yield publication skipped; the previous published generation is retained",
       metadata: {
+        ...telemetry,
         reason: publicationResult.skipReason,
         cacheWriteSkipped: true,
         casSkipped: publicationResult.casSkipped,
@@ -815,7 +847,7 @@ export async function runYieldCoordinatorPersistStage(
       metadata: {
         countTotals: {
           rowsWritten: publicationResult.updatedCount,
-          publishedRankingCount: health.currentPublishedRankingCount,
+          publishedRankingCount: telemetry.publishedRankings,
           previousPublishedRankingCount: health.previousPublishedRankingCount,
         },
         degradationReasons: publicationResult.degradationReasons,
@@ -825,6 +857,9 @@ export async function runYieldCoordinatorPersistStage(
     },
   );
   const status = publicationApplied ? "ok" : "degraded";
+  const publicationStats = publicationResult.publicationStats
+    ? { ...publicationResult.publicationStats, ...telemetry }
+    : null;
   return {
     itemCount: publicationResult.updatedCount,
     status,
@@ -891,7 +926,7 @@ export async function runYieldCoordinatorPersistStage(
         startSec: fetched.startSec,
       }),
       previousTvlRowsTruncated: normalized.historySnapshots.previousTvlRowsTruncated,
-      publicationStats: publicationResult.publicationStats,
+      publicationStats,
       safetyIdentityChangedBeforePublish,
     }),
   };

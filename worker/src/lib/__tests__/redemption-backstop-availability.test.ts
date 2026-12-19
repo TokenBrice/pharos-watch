@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import {
@@ -9,6 +9,7 @@ import {
   type ActiveDepegAvailabilityRow,
   type EvaluatedOpenIncident,
 } from "../redemption-backstop/availability";
+import { mergeRedemptionRouteStatus } from "../redemption-backstop/route-status";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import type { ReserveSnapshotMetadataRecord } from "../live-reserves/store";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
@@ -242,15 +243,38 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     expect(result.has("susds-sky")).toBe(false);
   });
 
-  it("prefers the wrapper's own direct depeg over the inherited parent entry", async () => {
+  it.each([true, false])("retains both incidents despite live-open evidence (own price known: %s)", async (known) => {
     const result = await incidentAvailability([
       { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
       { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
-    ], [["usds-sky", -3100], ["susds-sky", -4200]]);
-    const variant = result.get("susds-sky");
-    expect(variant?.activeDepegBps).toBe(4200);
-    expect(variant?.activeDepegStartedAt).toBe(2_000_000);
-    expect(variant?.routeStatusReason).toContain("fresh authoritative current deviation");
+    ], known ? [["usds-sky", -3100], ["susds-sky", -4200]] : [["usds-sky", -3100]]);
+    const variant = result.get("susds-sky")!;
+    expect(variant).toMatchObject({
+      outputImpairedDependencyId: "usds-sky", activeDepegBps: 3100,
+      ownAssetIncident: { activeDepegStartedAt: 2_000_000, routeStatus: known ? "degraded" : "unknown" },
+    });
+    expect(mergeRedemptionRouteStatus({
+      staticEvidence: { routeStatus: "unknown", routeStatusSource: "static-config" },
+      liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" },
+      severeMarketImplied: variant, allowSevereMarketOpenException: true,
+    })).toMatchObject({ impaired: true, routeStatus: "degraded", notes: [variant.ownAssetIncident!.routeStatusReason, variant.routeStatusReason] });
+  });
+
+  it("keeps severe own-asset verdict over uncertain output while still blocking live-open", async () => {
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
+      { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
+    ], [["susds-sky", -4200]]);
+    const variant = result.get("susds-sky")!;
+    expect(variant).toMatchObject({ routeStatus: "degraded", activeDepegBps: 4200, outputImpairedDependencyId: "usds-sky" });
+    expect(mergeRedemptionRouteStatus({
+      staticEvidence: { routeStatus: "unknown", routeStatusSource: "static-config" },
+      liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" },
+      severeMarketImplied: variant, allowSevereMarketOpenException: true,
+    })).toMatchObject({
+      impaired: true, routeStatus: "degraded", capsApplied: ["market-implied-depeg-impairment"],
+      notes: [expect.stringMatching(/-4200 bps.*Output asset uncertainty: parent USDS/)],
+    });
   });
 
   it("does not impair routes for severe upside depegs", async () => {
@@ -312,6 +336,30 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     expect(honey?.routeStatusReason).toContain("share is unquantified");
   });
 
+  it.each(["zero", "positive", "stale", "incomplete", "malformed", "rejected"])("admits unpriced dEURO inventory (%s)", async (state) => {
+    const id = "deuro-deuro", dependency = "eurr-stablr", now = 1_780_000_000;
+    const db = mockD1Strict([activeDepegQuery([{ stablecoin_id: dependency, direction: "below", started_at: now - 3600 }])]);
+    const weight = state === "positive" ? 0.25 : 0;
+    const basketWeights = getRedemptionBackstopConfig(id)!.unresolvedOutputAssetKeys!.map((assetId) => ({
+      assetId, weight: assetId === dependency ? weight : assetId === "eurc-circle" ? 1 - weight : 0,
+    }));
+    if (state === "incomplete") basketWeights.pop();
+    if (state === "malformed") basketWeights[0]!.weight = 1;
+    const snapshot = liveSnapshot(id, {
+      freshnessMode: "not-applicable",
+      redemption: { capacityUsd: weight ? undefined : 100, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", basketWeights },
+    }, { fetchedAt: state === "stale" ? now - 1801 : now, ...(state === "rejected" ? { admission: {
+      eligible: false, reasons: ["config-mismatch"], freshness: null,
+    } } : {}) });
+    const result = await loadSevereActiveDepegAvailabilityMap(db, REVIEW_DATE, observations([[dependency, -3000]]),
+      { now, metadataById: new Map([[id, snapshot]]) });
+    if (state === "zero") expect(result.has(id)).toBe(false);
+    else {
+      expect(result.get(id)?.outputImpairedDependencyId).toBe(dependency);
+      expect(result.get(id)?.outputImpairedShare).toBe(weight || undefined);
+    }
+  });
+
   it.each(["fresh", "stale", "future", "mismatched", "rejected"] as const)(
     "quantifies only the admitted complete current payout basket (%s)", async (state) => {
       const now = 1_780_000_000;
@@ -334,9 +382,11 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
       }, { fetchedAt: now - 60, ...(state === "rejected" ? { admission: {
         eligible: false, reasons: ["config-mismatch"], freshness: null,
       } } : {}) });
+      const metadataById = new Map([["cusd-cap", snapshot]]);
+      const read = vi.spyOn(metadataById, "get");
       const result = await loadSevereActiveDepegAvailabilityMap(db, REVIEW_DATE,
-        observations([["usdc-circle", -3000]]),
-        { metadataById: new Map([["cusd-cap", snapshot]]), now });
+        observations([["usdc-circle", -3000]]), { metadataById, now });
+      expect(read).not.toHaveBeenCalledWith("reusd-re-protocol");
       expect(result.get("cusd-cap")).toMatchObject({
         routeStatus: "degraded", outputImpairedDependencyId: "usdc-circle",
       });
@@ -586,22 +636,34 @@ describe("wave2 redemption exit-route embeds", () => {
     });
   });
 
+  it.each([[undefined], [["usdc-circle", "dai-makerdao"]]])("rejects unbound Frax inventory (%j)", async (outputAssetKeys) => {
+    const id = "frxusd-frax";
+    const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!, 1e6, 0, now, {
+      reserveSnapshotMetadata: weakProbeSnapshot(id, "frax-balance-sheet", {
+        outputAssetKeys, capacityUsd: 1e6, capacityKind: "live-proxy-validated", freshnessKind: "same-run-onchain",
+        routeStatus: "open", routeStatusSource: "onchain", feeBps: 0,
+      }),
+    });
+    expect(entry).toMatchObject({ immediateCapacityUsd: null, score: null, routeStatus: "unknown", feeBps: null });
+  });
+
   it.each([
     { feeCase: "a measured zero fee", feeBps: 0 },
     { feeCase: "an unquantified formula fee", feeBps: undefined },
-  ])("publishes an observation for successful Anzen reserve-sync with near-zero scoring capacity and $feeCase", async ({ feeBps }) => {
-    const config = getRedemptionBackstopConfig("usdz-anzen");
+  ])("publishes an observation for successful reserve-sync with near-zero scoring capacity and $feeCase", async ({ feeBps }) => {
+    const config = getRedemptionBackstopConfig("frxusd-frax");
     expect(config).toBeDefined();
 
     const entry = await buildRedemptionBackstopEntry(
       mockD1Strict([]),
-      "usdz-anzen",
+      "frxusd-frax",
       config!,
       806_422.8,
       0,
       now,
       {
-        reserveSnapshotMetadata: weakProbeSnapshot("usdz-anzen", "anzen-usdz", {
+        reserveSnapshotMetadata: weakProbeSnapshot("frxusd-frax", "frax-balance-sheet", {
+          outputAssetKeys: ["usdc-circle"],
           capacityUsd: 0.006695,
           capacityKind: "live-direct",
           freshnessKind: "same-run-onchain",
@@ -610,7 +672,7 @@ describe("wave2 redemption exit-route embeds", () => {
           routeStatus: "open",
           routeStatusSource: "onchain",
           ...(feeBps !== undefined ? { feeBps } : {}),
-          sourceUrls: ["https://docs.anzen.finance/usdz-101/overview"],
+          sourceUrls: ["https://docs.frax.com/frxusd/mint-and-redeem-overview"],
         }),
       },
     );
@@ -619,7 +681,7 @@ describe("wave2 redemption exit-route embeds", () => {
     expect(entry.immediateCapacityUsd).toBe(0.006695);
     expect(entry.capacityProfile?.scoringUsd).toBe(0.006695);
     expect(entry.capacityProfile?.exitRouteObservations?.[0]).toMatchObject({
-      routeId: "redemption:usdz-anzen:stablecoin-redeem",
+      routeId: "redemption:frxusd-frax:stablecoin-redeem",
       routeFamily: "protocol-redemption",
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
       evidenceKind: "onchain-contract-state",

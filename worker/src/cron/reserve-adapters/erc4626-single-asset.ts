@@ -4,6 +4,7 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import {
   parseLiveReserveAdapterParams,
+  type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
@@ -14,7 +15,7 @@ import {
   encodeUint256,
 } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word, strictUint256Decoder } from "../../lib/evm-abi-codec";
 import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { resolveCoinContractAddress } from "./evm";
 import {
@@ -64,11 +65,29 @@ import {
   hasExecutableRedemptionObserver,
   observeExecutableRedemptionRoute,
 } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
-import type { ExecutableRedemptionObservation } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
 import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
+
+type Erc4626WrapperProfile = Pick<LiveReserveAdapterParamsByKey["erc4626-single-asset"],
+  "redemptionLiquidity" | "redemptionRoute" | "walletCashAccounting">;
+
+function wrapperCapacityProfile(coinId: string, params: Erc4626WrapperProfile) {
+  const configured = params.redemptionLiquidity;
+  const usesInfiniFiUnstake = params.redemptionRoute === "infinifi-unstake";
+  const usesExecutableRedemptionRoute = !usesInfiniFiUnstake && hasExecutableRedemptionObserver(coinId);
+  const usesSfrxusdCrosschainRoute = configured?.source === "fraxtal-hop-withdrawable";
+  return {
+    configured,
+    usesInfiniFiUnstake,
+    usesExecutableRedemptionRoute,
+    usesSfrxusdCrosschainRoute,
+    usesGenericBatch: !usesExecutableRedemptionRoute && !usesSfrxusdCrosschainRoute,
+    probesYearnShutdown: configured?.source === "yearn-v3-withdrawable",
+    excludesWalletCash: params.walletCashAccounting?.mode === "excluded" || configured?.source === "morpho-vault-v1",
+  };
+}
 
 // Underlying units count as USD only for a tracked, non-NAV USD stablecoin.
 function isTrackedParUsdContract(chain: string, address: string): boolean {
@@ -103,26 +122,36 @@ export async function fetchErc4626SingleAssetReserves(
     fallbackRpcUrl: params.fallbackRpcUrl,
     timeoutMs: timeout,
   };
-  const call = makeContractRawCaller({
-    ...rpcOptions,
-    contractAddress,
-    rpcMode: primaryInput.rpcMode,
-  });
-  const usesSfrxusdCrosschainRoute =
-    params.redemptionLiquidity?.source === "fraxtal-hop-withdrawable";
-  const usesInfiniFiUnstake = params.redemptionRoute === "infinifi-unstake";
+  const {
+    configured, usesInfiniFiUnstake, usesExecutableRedemptionRoute, usesSfrxusdCrosschainRoute,
+    usesGenericBatch, probesYearnShutdown, excludesWalletCash,
+  } = wrapperCapacityProfile(coin.id, params);
   if (usesInfiniFiUnstake && (coin.id !== "siusd-infinifi" || primaryInput.chain !== "ethereum")) {
     throw new Error("InfiniFi unstake observation requires the Ethereum siUSD vault");
   }
-  const pin = usesInfiniFiUnstake ? await pinnedBlockPlan({ ...rpcOptions, requireHash: true }) : null;
-  const batchOptions = pin
-    ? { ...rpcOptions, ctx: pin.ctx, stateBlockHash: pin.observedBlock.blockHash }
-    : rpcOptions;
+  // Reserve-backed observers already resolve a lagged block. Use their clock
+  // for the vault too, so the capacity numerator and supply share one state.
+  const executableObservation = usesExecutableRedemptionRoute ? await observeExecutableRedemptionRoute(
+    coin.id, contractAddress, signal, _ctx,
+    { extraRpcUrls: [params.rpcUrl, params.fallbackRpcUrl].filter((url): url is string => Boolean(url)) },
+  ) : null;
+  const observedBlock = executableObservation ? {
+    chain: primaryInput.chain, number: executableObservation.blockNumber, timestamp: executableObservation.sourceTimestamp,
+  } : _ctx?.observedBlock;
+  if (observedBlock && _ctx?.observedBlock && (observedBlock.number !== _ctx.observedBlock.number
+    || observedBlock.chain !== _ctx.observedBlock.chain || observedBlock.timestamp !== _ctx.observedBlock.timestamp)) {
+    throw new Error(`ERC-4626 executable observation block mismatch for ${coin.id}`);
+  }
+  const pin = await pinnedBlockPlan({
+    ...rpcOptions, ctx: { ..._ctx, observedBlock }, requireHash: usesInfiniFiUnstake,
+  });
+  const batchOptions = {
+    ...rpcOptions,
+    ctx: pin.ctx,
+    ...(usesInfiniFiUnstake ? { stateBlockHash: pin.observedBlock.blockHash } : {}),
+  };
+  const call = makeContractRawCaller({ ...batchOptions, contractAddress, rpcMode: primaryInput.rpcMode });
   const usesVaultRedemption = !usesInfiniFiUnstake;
-  const usesExecutableRedemptionRoute = usesVaultRedemption && hasExecutableRedemptionObserver(coin.id);
-  const usesGenericBatch = !usesExecutableRedemptionRoute && !usesSfrxusdCrosschainRoute;
-  const probesYearnShutdown =
-    params.redemptionLiquidity?.source === "yearn-v3-withdrawable";
 
   let pauseProbe: Erc4626CapacityPauseProbe = { paused: null, shutdown: null };
   let assetResult: string | null;
@@ -201,7 +230,8 @@ export async function fetchErc4626SingleAssetReserves(
   if (!totalAssetsResult) {
     throw new Error(`ERC-4626 totalAssets() call failed for ${coin.id}`);
   }
-  const totalAssetsRaw = BigInt(totalAssetsResult);
+  const decodeAmount = strictUint256Decoder(`ERC-4626 ${coin.id}`);
+  const totalAssetsRaw = decodeAmount(totalAssetsResult, "totalAssets()");
   if (totalAssetsRaw <= 0n) {
     throw new Error(`ERC-4626 totalAssets() is zero for ${coin.id}`);
   }
@@ -225,8 +255,8 @@ export async function fetchErc4626SingleAssetReserves(
 
   // NAV cross-check: totalSupply() shares valued through convertToAssets() vs totalAssets()
   let totalSupplyRaw: bigint | undefined;
-  if (totalSupplyResult) {
-    totalSupplyRaw = BigInt(totalSupplyResult);
+  if (totalSupplyResult != null) {
+    totalSupplyRaw = decodeAmount(totalSupplyResult, "totalSupply()");
   }
   const stateWord = (label: string) => multicallResultOrNull(stateResults, label);
   const yieldSharing = decodeNonZeroAddressWord(stateWord("gateway-yield-sharing"));
@@ -262,6 +292,7 @@ export async function fetchErc4626SingleAssetReserves(
     ...batchOptions,
   });
   const convertResult = multicallResultOrNull(dependentResults, "convert-to-assets");
+  if (convertResult != null) decodeAmount(convertResult, "convertToAssets()");
   const navCheck = computeErc4626NavConsistencyFromResult({
     totalAssetsRaw,
     totalSupplyRaw,
@@ -276,10 +307,9 @@ export async function fetchErc4626SingleAssetReserves(
   warnings.push(...navCheck.warnings);
 
   let redemptionCapacity: RedemptionCapacityTelemetry | null = null;
-  let executableObservation: ExecutableRedemptionObservation | null = null;
   let configuredCapacity: Erc4626CapacityObservation | null = null;
   let unstakeUnavailableReason: string | undefined;
-  if (pin) {
+  if (usesInfiniFiUnstake) {
     const { number: blockNumber, timestamp: sourceTimestamp } = pin.observedBlock;
     const gatewayPaused = decodeStrictBoolWord(stateWord("gateway-paused"));
     const unaccruedYield = decodeInt256Word(multicallResultOrNull(dependentResults, "unaccrued-yield"));
@@ -341,17 +371,6 @@ export async function fetchErc4626SingleAssetReserves(
     }
   } else if (assetAddress && usesVaultRedemption) {
     const supplyAssetsRaw = convertToAssetsRaw ?? totalAssetsRaw;
-    executableObservation = usesExecutableRedemptionRoute ? await observeExecutableRedemptionRoute(
-      coin.id,
-      contractAddress,
-      signal,
-      _ctx,
-      {
-        extraRpcUrls: [params.rpcUrl, params.fallbackRpcUrl].filter(
-          (url): url is string => Boolean(url),
-        ),
-      },
-    ) : null;
     if (executableObservation) {
       redemptionCapacity = buildExecutableRedemptionCapacityTelemetry(
         executableObservation,
@@ -367,13 +386,13 @@ export async function fetchErc4626SingleAssetReserves(
         coinId: coin.id,
         contractAddress,
         assetAddress,
-        configured: params.redemptionLiquidity,
+        configured,
         idleCapacityRaw: params.walletCashAccounting ? null : idleUnderlyingBalanceRaw,
         underlyingDecimalsRaw,
         supplyAssetsRaw,
         call,
         signal,
-        ctx: _ctx,
+        ctx: usesSfrxusdCrosschainRoute ? _ctx : pin.ctx,
         rpcMode: primaryInput.rpcMode,
         chain: primaryInput.chain,
         rpcUrl: params.rpcUrl,
@@ -458,8 +477,6 @@ export async function fetchErc4626SingleAssetReserves(
   }
   // MetaMorpho V1 excludes skimmable donations; an explicit reviewed exclusion
   // also covers vaults whose accounting and burn path omit wallet balances.
-  const excludesWalletCash = params.walletCashAccounting?.mode === "excluded"
-    || params.redemptionLiquidity?.source === "morpho-vault-v1";
   // A reviewed idle/deployed split cannot be published from a clamped share:
   // when the wallet holds more than `totalAssets()` (donation, skim or stale
   // NAV accounting) the split is unknown, and clamping would report the
@@ -612,7 +629,6 @@ export async function fetchErc4626SingleAssetReserves(
           ? projectErc4626RedemptionTelemetry(redemptionCapacity)
           : usesInfiniFiUnstake ? {}
             : { capacityKind: unboundedCrosschainRoute ? "documented-bound" as const : "documented-eventual" as const }),
-        ...(usesInfiniFiUnstake && redemptionCapacity ? { outputAssetKeys: redemptionCapacity.outputAssetKeys } : {}),
         ...(unboundedCrosschainRoute ? {
           settlementBoundUnproven: true,
           freshnessKind: unboundedCrosschainRoute.freshnessKind,

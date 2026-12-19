@@ -83,7 +83,7 @@ describe("adapter registry completeness", () => {
   });
 
   it("retires C17 executable keys without removing archives or static research", () => {
-    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report"]) {
+    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager"]) {
       expect(Object.keys(LIVE_RESERVE_ADAPTER_FETCHERS)).not.toContain(key);
       expect([...LIVE_RESERVE_ADAPTER_KEYS]).not.toContain(key);
       expect(LiveReservesConfigSchema.safeParse({

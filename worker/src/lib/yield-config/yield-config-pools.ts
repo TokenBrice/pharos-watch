@@ -16,6 +16,8 @@ export const YIELD_POOL_RESTRICTED_REWARD_IDS: ReadonlySet<string> = new Set([
 ]);
 
 export const YIELD_POOL_MAP: Record<string, string> = {
+  // Brix reports the Ethereum iTRY deposit asset for the wiTRY receipt.
+  "witry-brix": "da8c4ac9-733d-4a98-85a5-83b76b7e84d1",
   // USD3 - 3Jane senior credit tranche, Ethereum, native NAV appreciation
   "usd3-3jane": "f8cd444e-d99f-4132-b234-fd3482bf8806",
   // VBILL - VanEck Treasury Fund, BSC; distributed holder yield, not NAV appreciation.
@@ -84,8 +86,6 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "siusd-infinifi": "8fa2e60e-365a-41fc-8d50-fadde5041f94",
   // Tracked Falcon sUSDf owns native savings yield, not its USDf parent.
   "susdf-falcon": "0f67a08c-3f24-4a4b-963e-541f5a5c0364",
-  // Unitas -> sUSDu - unitas native savings, Solana, $49M TVL, ~12.9% APY
-  "usdu-unitas": "7f980c43-5b87-4690-a11a-b0e8a5e37a63",
   // GAIB sAID - gaib native savings, Ethereum, $15M TVL, ~10.5% APY
   "said-gaib": "e575606e-5642-4f87-b9ad-3e53d6f83c82",
   // sUSDai - usd-ai native savings, Arbitrum, $217M TVL, ~7.7% APY

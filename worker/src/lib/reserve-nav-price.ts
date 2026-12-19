@@ -1,3 +1,4 @@
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "./live-reserve-policy";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { NavTelemetryQuote } from "./primary-price-collector";
@@ -80,14 +81,22 @@ export function decodeReserveNavPrice(
     return null;
   }
   const navPerToken = parsePositiveNumber(metadata.navPerToken);
-  const sourceTimestamp = parsePositiveNumber(metadata.sourceTimestamp) ?? parsePositiveNumber(metadata.oracleUpdatedAt);
+  const details = metadata.details as Record<string, unknown> | null | undefined;
+  const jltxx = row.source === "jpmorgan-nav";
+  let sourceTimestamp = parsePositiveNumber(metadata.sourceTimestamp) ?? (jltxx ? null : parsePositiveNumber(metadata.oracleUpdatedAt));
+  if (jltxx && metadata.navObservedAt != null) {
+    const nav = metadata.navObservedAt;
+    if (typeof nav !== "number" || sourceTimestamp == null || sourceTimestamp > nav || nav > row.fetched_at
+        || !isValidIsoDateOnly(details?.dealingDate) || Date.parse(details.dealingDate) / 1000 !== nav
+        || ((sourceTimestamp !== nav || metadata.newestSourceTimestamp != null) && metadata.newestSourceTimestamp !== nav)) return null;
+    sourceTimestamp = nav;
+  }
   if (navPerToken == null || sourceTimestamp == null) return null;
   const freshness = validatePricingSourceFreshness({
     source: row.source, observedAt: sourceTimestamp, observedAtMode: "upstream", nowSec, maxAgeSec,
     ...(maxAgeSec !== undefined ? { maxFutureSkewSec: MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } : {}),
   });
   if (!freshness.accepted) return null;
-  const details = metadata.details as Record<string, unknown> | null | undefined;
   const classAssetsUsd = row.source === "jpmorgan-nav" && metadata.freshnessMode === "verified" &&
     details?.cusip === "46655R119" && details.shareClassNumber === "4397" && details.ticker === "JLTXX" &&
     typeof details.dealingDate === "string" &&

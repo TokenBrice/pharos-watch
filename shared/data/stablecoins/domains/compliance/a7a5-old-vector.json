@@ -26,9 +26,9 @@
         },
         {
           "label": "A7A5 user agreement: Old Vector issuance and U.S. exclusion",
-          "url": "https://www.a7a5.kg/User%20agreement%20en.pdf",
+          "url": "https://docs-en.a7a5.tech/legal/user-agreement.md",
           "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-10-07"
+          "accessedAt": "2026-12-18"
         }
       ]
     },
@@ -82,9 +82,9 @@
       },
       {
         "label": "A7A5 user agreement: Old Vector issuance and U.S. exclusion",
-        "url": "https://www.a7a5.kg/User%20agreement%20en.pdf",
+        "url": "https://docs-en.a7a5.tech/legal/user-agreement.md",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-10-07"
+        "accessedAt": "2026-12-18"
       },
       {
         "label": "A7A5 issuer FAQ: RUB peg and agent redemption",
@@ -137,7 +137,7 @@
     },
     "notes": "Old Vector LLC is preserved as the issuer. Treasury explicitly calls A7A5 a blocked token on October 1, 2026, following the August 14, 2025 issuer designation. enforcementStatus and daspOfferSaleStatus reflect the independent U.S. sanctions prohibition, subject to OFAC authorization or exemption; no GENIUS revocation is claimed. The Act remains pre-effective in the checked implementation materials; the expected January 18, 2027 issuer/foreign-lawful-order timing and July 18, 2028 general DASP licensing restriction do not override sanctions. The issuer FAQ describes daily bank-interest distributions, which are not evidence of GENIUS compliance. Foreign-exception status remains unknown because no registration or qualification evidence was located.",
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "daspOfferSaleStatus": "restricted"
   }
 }

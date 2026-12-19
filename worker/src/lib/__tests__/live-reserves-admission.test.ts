@@ -1,7 +1,7 @@
 import { readNewestReserveTimestamp } from "../live-reserves/source-clocks";
 import { describe, expect, it } from "vitest";
 import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
-import { TRACKED_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { TRACKED_META_BY_ID, ACTIVE_STABLECOINS, TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { computeReserveCompositionOverview, loadFreshIndependentLiveReserveMap, loadReserveSnapshotMetadataMap } from "../live-reserves/store";
 import { resolveReserveResult } from "../live-reserves/store-views";
@@ -97,6 +97,25 @@ describe("live reserve admission", () => {
     expect((await capacity(["invalid-freshness"])).immediateCapacityUsd).toBeNull();
   });
 
+  it("retains Saturn v3 across a failed attempt without renewing either clock", async () => {
+    const id = "usdat-saturn", source = "saturn-pyusdx";
+    const slices = TRACKED_META_BY_ID.get(id)!.reserves!.slice(0, 2).map((s, i) => ({ ...s, pct: i ? 2 : 98 }));
+    const db = makeReservesDb({
+      composition: reserveCompositionRow({ stablecoin_id: id, source, slices: JSON.stringify(slices), attempt_id: "ok",
+        adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent", warnings: "[]",
+        metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: 990 }) }),
+      syncState: { stablecoin_id: id, adapter_key: source, last_success_attempt_id: "ok", last_attempted_at: 1100,
+        last_status: "error", last_error: "unreconciled-alternatives", warning_count: 1,
+        warnings: JSON.stringify([{ code: "failed", message: "unreconciled alternatives", severity: "warning", effect: "degraded" }]) },
+    });
+    const result = await resolveReserveResult(db, id, 1200);
+    expect(result).toMatchObject({ liveAt: 1000, reserves: slices, metadata: { sourceTimestamp: 990 },
+      provenance: { scoringEligible: true }, sync: { status: "error", lastSuccessAt: 1000, lastAttemptedAt: 1100,
+        warnings: ["unreconciled alternatives"] } });
+    expect(StablecoinReservesResponseSchema.safeParse({ stablecoinId: id, ...result }).success).toBe(true);
+    expect((await resolveReserveResult(db, id, 1001 + 48 * 3600))?.provenance?.scoringEligible).toBe(false);
+  });
+
   it("counts HBD's retained clean snapshot despite its later failed attempt", async () => {
     const db = fixture("hbd-hive", { freshnessMode: "not-applicable" }, undefined, "error");
     expect((await resolveReserveResult(db, "hbd-hive", 1_200))?.provenance?.scoringEligible).toBe(true);
@@ -137,6 +156,27 @@ describe("live reserve admission", () => {
     expect((await resolveReserveResult(db, "iusd-infinifi", 1_200))?.provenance?.scoringEligible).toBe(false);
   });
 
+  it("excludes retained XO vault slices and provenance from new captures under suspension", async () => {
+    const id = "xo-exodus";
+    const { suspended, ...old } = TRACKED_SOURCE_COINS.find(coin => coin.id === id)!.liveReservesConfig!;
+    expect(suspended).toBeDefined();
+    const composition = reserveCompositionRow({
+      stablecoin_id: id, source: old.adapter, config_fingerprint: computeLiveReserveConfigFingerprint(old),
+      slices: JSON.stringify([{ name: "Indexed M", pct: 100, risk: "low", coinId: "m-m0", depType: "wrapper" }]),
+      metadata: JSON.stringify({ freshnessMode: "not-applicable" }),
+      adapter_source_model: "single-bucket", adapter_evidence_class: "independent", attempt_id: "success", warnings: "[]",
+    });
+    const sync = reserveSyncRow({ stablecoin_id: id, adapter_key: old.adapter, last_success_attempt_id: "success" });
+    const db = mockReserveD1([
+      { match: "reserve_composition", rows: [composition] }, { match: "reserve_sync_state", rows: [sync] },
+    ]);
+    const retained = (await loadReserveSnapshotMetadataMap(db, [id], 1_200)).get(id);
+    expect(retained?.admission?.reasons).toEqual(["unconfigured"]);
+    const map = await loadFreshIndependentLiveReserveMap(db, 1_200);
+    expect(map.has(id)).toBe(false);
+    expect(map.provenanceById.has(id)).toBe(false);
+  });
+
   it("rejects an explicitly suspended current configuration", async () => {
     const coin = TRACKED_META_BY_ID.get("hbd-hive")!;
     const runtimeCoin = WORKER_TRACKED_META_BY_ID.get(coin.id)!;
@@ -167,28 +207,47 @@ describe("live reserve admission", () => {
     expect((await computeReserveCompositionOverview(db, 1_200, resolveScheduledSlotPolicy("fourHourlyReserveSync"))).independentFreshEligible).toBe(0);
   });
 
-  it("accepts explicit verified timestamps through the future-skew boundary", async () => {
-    const db = fixture("hbd-hive", { freshnessMode: "verified", sourceTimestamp: 1_800 });
-    expect((await resolveReserveResult(db, "hbd-hive", 1_200))?.provenance?.scoringEligible).toBe(true);
+  it("checks source skew at fetch and requires a permitted mode even without warnings", async () => {
+    const id = "sbc-brale";
+    const eligible = async (metadata: Record<string, unknown>) =>
+      (await loadFreshIndependentLiveReserveMap(fixture(id, metadata), 2_100)).has(id);
+    expect(await eligible({ freshnessMode: "verified", sourceTimestamp: 1_600 })).toBe(true);
+    expect(await eligible({ freshnessMode: "verified", sourceTimestamp: 2_000 })).toBe(false);
+    expect(await eligible({ freshnessMode: "not-applicable" })).toBe(false);
   });
 
   it("rejects a changed config before detail, scoring, or redemption metadata use", async () => {
     const db = fixture("hbd-hive", { freshnessMode: "not-applicable" }, "old-config");
-    expect((await resolveReserveResult(db, "hbd-hive", 1_200))?.mode).not.toBe("live");
-    expect((await loadFreshIndependentLiveReserveMap(db, 1_200)).has("hbd-hive")).toBe(false);
-    expect((await loadReserveSnapshotMetadataMap(db, ["hbd-hive"], 1_200)).has("hbd-hive")).toBe(false);
+    await expectBindingRejected(db, "hbd-hive");
   });
 
-  it.each([2, 3, 4])("rejects retained crvUSD v%s books without renewing their original evidence", async (version) => {
-    const coin = TRACKED_META_BY_ID.get("crvusd-curve")!;
+  async function expectBindingRejected(db: D1Database, id: string) {
+    expect((await resolveReserveResult(db, id, 1_200))?.mode).not.toBe("live");
+    expect((await loadFreshIndependentLiveReserveMap(db, 1_200)).has(id)).toBe(false);
+    expect((await loadReserveSnapshotMetadataMap(db, [id], 1_200)).has(id)).toBe(false);
+  }
+
+  function currentBinding(id: string, version: number) {
+    const coin = TRACKED_META_BY_ID.get(id)!;
     const config = coin.liveReservesConfig!;
-    expect(config.version).toBe(5);
-    expect(WORKER_TRACKED_META_BY_ID.get(coin.id)?.liveReservesConfig?.version).toBe(5);
-    expect(getLiveReserveAdapterDefinition(config.adapter)?.configValidation.allowedVersions).toEqual([5]);
+    const adapter = getLiveReserveAdapterDefinition(config.adapter)!;
+    expect(config.version).toBe(version);
+    expect(WORKER_TRACKED_META_BY_ID.get(id)?.liveReservesConfig?.version).toBe(version);
+    expect(adapter.configValidation.allowedVersions).toEqual([version]);
     expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, version }).success).toBe(false);
+    return { coin, config, adapter };
+  }
+
+  function legacyFingerprint(config: NonNullable<StablecoinMeta["liveReservesConfig"]>, version: number) {
+    const legacy = { ...config, version };
+    expect(LiveReservesConfigSchema.safeParse(legacy).success).toBe(false);
+    return computeLiveReserveConfigFingerprint(legacy);
+  }
+
+  it.each([2, 3, 4])("rejects retained crvUSD v%s books without renewing their original evidence", async (version) => {
+    const { coin, config } = currentBinding("crvusd-curve", 5);
     const metadata = { freshnessMode: "not-applicable" as const };
-    const fingerprint = computeLiveReserveConfigFingerprint({ ...config, version });
+    const fingerprint = legacyFingerprint(config, version);
     const record = {
       stablecoinId: coin.id, source: config.adapter, fetchedAt: 1_000,
       slices: [{ name: "Retained collateral", pct: 100, risk: "medium" as const }],
@@ -197,28 +256,20 @@ describe("live reserve admission", () => {
     };
     expect(evaluateLiveReserveAdmission(record, { lastSuccessAt: 1_000, lastSuccessAttemptId: null }, coin, 1_200).reasons)
       .toContain("config-mismatch");
-    const db = fixture(coin.id, metadata, fingerprint);
-    expect((await resolveReserveResult(db, coin.id, 1_200))?.mode).not.toBe("live");
-    expect((await loadFreshIndependentLiveReserveMap(db, 1_200)).has(coin.id)).toBe(false);
-    expect((await loadReserveSnapshotMetadataMap(db, [coin.id], 1_200)).has(coin.id)).toBe(false);
+    await expectBindingRejected(fixture(coin.id, metadata, fingerprint), coin.id);
     const currentDb = fixture(coin.id, metadata, computeLiveReserveConfigFingerprint(config));
     expect((await resolveReserveResult(currentDb, coin.id, 1_200))?.provenance?.scoringEligible).toBe(true);
   });
 
   it.each([
     { id: "usdai-usd-ai", version: 2, legacyVersions: [1] },
-    { id: "usdat-saturn", version: 2, legacyVersions: [1] },
+    { id: "usdat-saturn", version: 3, legacyVersions: [1, 2] },
     { id: "dai-makerdao", version: 3, legacyVersions: [1, 2] },
     { id: "usds-sky", version: 3, legacyVersions: [1, 2] },
     { id: "usdp-parallel", version: 2, legacyVersions: [1] },
     { id: "satusd-river", version: 2, legacyVersions: [1] },
   ])("rejects retained mixed-head $id packets without renewing their clocks", async ({ id, version, legacyVersions }) => {
-    const coin = TRACKED_META_BY_ID.get(id)!;
-    const config = coin.liveReservesConfig!;
-    const adapter = getLiveReserveAdapterDefinition(config.adapter)!;
-    expect(config.version).toBe(version);
-    expect(adapter.configValidation.allowedVersions).toEqual([version]);
-    expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
+    const { coin, config, adapter } = currentBinding(id, version);
     const record = {
       stablecoinId: id, source: config.adapter, fetchedAt: 1_100,
       slices: [{ name: "Retained reserve observation", pct: 100, risk: "low" as const }],
@@ -229,15 +280,13 @@ describe("live reserve admission", () => {
     };
     const sync = { lastSuccessAt: 1_100, lastSuccessAttemptId: null };
     expect(evaluateLiveReserveAdmission(record, sync, coin, 1_200).reasons).not.toContain("config-mismatch");
+    expect(evaluateLiveReserveAdmission({ ...record, source: "wrong-adapter" }, sync, coin, 1_200).reasons)
+      .toContain("config-mismatch");
     for (const legacyVersion of legacyVersions) {
-      const legacyConfig = { ...config, version: legacyVersion };
-      expect(LiveReservesConfigSchema.safeParse(legacyConfig).success).toBe(false);
-      const fingerprint = computeLiveReserveConfigFingerprint(legacyConfig);
+      const fingerprint = legacyFingerprint(config, legacyVersion);
       expect(evaluateLiveReserveAdmission({ ...record, configFingerprint: fingerprint }, sync, coin, 1_200).reasons)
         .toContain("config-mismatch");
-      const db = fixture(id, record.metadata, fingerprint);
-      expect((await resolveReserveResult(db, id, 1_200))?.mode).not.toBe("live");
-      expect((await loadReserveSnapshotMetadataMap(db, [id], 1_200)).has(id)).toBe(false);
+      await expectBindingRejected(fixture(id, record.metadata, fingerprint), id);
     }
     expect(record.fetchedAt).toBe(1_100);
     expect(record.metadata.sourceTimestamp).toBe(1_000);
@@ -249,24 +298,12 @@ describe("live reserve admission", () => {
     { id: "jupusd-jupiter", version: 2, legacyVersions: [1] },
     { id: "usdx-kava", version: 2, legacyVersions: [1] },
   ])("rejects retained incomplete-scope $id bindings before detail or metadata use", async ({ id, version, legacyVersions }) => {
-    const coin = TRACKED_META_BY_ID.get(id)!;
-    const config = coin.liveReservesConfig!;
-    const adapter = getLiveReserveAdapterDefinition(config.adapter)!;
-    expect(config.version).toBe(version);
-    expect(WORKER_TRACKED_META_BY_ID.get(id)?.liveReservesConfig?.version).toBe(version);
-    expect(adapter.configValidation.allowedVersions).toEqual([version]);
-    expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
+    const { config } = currentBinding(id, version);
     const metadata = { freshnessMode: "not-applicable" as const };
     const current = await resolveReserveResult(fixture(id, metadata), id, 1_200);
     expect(current?.mode).toBe("live");
     for (const legacyVersion of legacyVersions) {
-      const oldConfig = { ...config, version: legacyVersion };
-      expect(LiveReservesConfigSchema.safeParse(oldConfig).success).toBe(false);
-      const fingerprint = computeLiveReserveConfigFingerprint(oldConfig);
-      const db = fixture(id, metadata, fingerprint);
-      expect((await resolveReserveResult(db, id, 1_200))?.mode).not.toBe("live");
-      expect((await loadFreshIndependentLiveReserveMap(db, 1_200)).has(id)).toBe(false);
-      expect((await loadReserveSnapshotMetadataMap(db, [id], 1_200)).has(id)).toBe(false);
+      await expectBindingRejected(fixture(id, metadata, legacyFingerprint(config, legacyVersion)), id);
     }
   });
 
@@ -334,7 +371,7 @@ describe("live reserve admission", () => {
   });
 });
 
-function row(slices: unknown[]) {
+function row(slices: unknown[] = [{ name: "Cash", pct: 100, risk: "low" }]) {
   return {
     stablecoin_id: "iusd-infinifi",
     slices: JSON.stringify(slices),
@@ -385,11 +422,14 @@ describe("stored live reserve slice integrity", () => {
     expect(parsed.issue?.code).toBe(code);
   });
 
-  it("falls back to the adapter definition for source model and evidence class, failing closed on unknown adapters", () => {
-    const stored = { ...row([{ name: "Cash", pct: 100, risk: "low" }]), adapter_source_model: null, adapter_evidence_class: "nope" };
+  it("inherits missing provenance only, rejecting malformed values and unknown adapters", () => {
+    const stored = { ...row(), adapter_source_model: null, adapter_evidence_class: null };
     const parsed = parseReserveCompositionRow(stored, null);
     expect(parsed.issue).toBeNull();
     expect(parsed.record).toMatchObject({ adapterSourceModel: expect.any(String), adapterEvidenceClass: expect.any(String) });
+    for (const key of ["adapter_evidence_class", "adapter_source_model"]) {
+      expect(parseReserveCompositionRow({ ...stored, [key]: "nope" }, null).record).toBeNull();
+    }
 
     const unknown = { ...stored, stablecoin_id: "not-tracked", source: "no-such-adapter" };
     expect(parseReserveCompositionRow(unknown, null).issue?.code).toBe("unknown-adapter-source");
@@ -398,9 +438,9 @@ describe("stored live reserve slice integrity", () => {
   it("decodes supported legacy warning severity and effect defaults without dropping members", () => {
     const coin = WORKER_TRACKED_META_BY_ID.get("iusd-infinifi")!;
     const parsed = parseReserveCompositionRow(
-      { ...row([{ name: "Cash", pct: 100, risk: "low" }]),
+      { ...row(),
         config_fingerprint: computeLiveReserveConfigFingerprint(coin.liveReservesConfig!),
-        metadata: JSON.stringify({ freshnessMode: "not-applicable" }),
+        metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: 1_700_000_000 }),
         warnings: JSON.stringify([
           { code: "stale", message: "source lagging", effect: "fatal" },
           { code: "note", message: "fyi", severity: "info" },
@@ -422,19 +462,21 @@ describe("stored live reserve slice integrity", () => {
     ['[{"code":"gap","message":"gap","effect":"bogus"}]', 1], ["[]", 1],
     ['[{"code":"gap","message":"gap"}]', 0],
   ])("rejects warning corruption %s with a named integrity reason", (warnings, warning_count) => {
-    const parsed = parseReserveCompositionRow({ ...row([{ name: "Cash", pct: 100, risk: "low" }]), warnings, warning_count }, null);
+    const parsed = parseReserveCompositionRow({ ...row(), warnings, warning_count }, null);
     expect(parsed.record).toBeNull();
     expect(parsed.issue?.code).toBe("invalid-warnings");
   });
 
   it.each([null, "[]"])("accepts legitimate empty warnings %s", (warnings) => {
-    expect(parseReserveCompositionRow({ ...row([{ name: "Cash", pct: 100, risk: "low" }]), warnings }, null).issue).toBeNull();
+    expect(parseReserveCompositionRow({ ...row(), warnings }, null).issue).toBeNull();
   });
 });
 
 describe("stored live reserve snapshot metadata normalization", () => {
+  const decodeMetadata = (metadata: Record<string, unknown>) => parseSnapshotMetadata(JSON.stringify(metadata));
+
   it("quarantines the whole malformed telemetry claim rather than salvaging positive capacity", () => {
-    const metadata = parseSnapshotMetadata(JSON.stringify({
+    const metadata = decodeMetadata({
       freshnessMode: "verified",
       details: { note: "kept" },
       redemption: {
@@ -456,7 +498,7 @@ describe("stored live reserve snapshot metadata normalization", () => {
           7,
         ],
       },
-    }));
+    });
 
     expect(metadata.freshnessMode).toBe("verified");
     expect(metadata.details).toEqual({ note: "kept" });
@@ -468,18 +510,18 @@ describe("stored live reserve snapshot metadata normalization", () => {
   });
 
   it("treats a non-object redemption block as malformed and drops invalid top-level fields", () => {
-    const metadata = parseSnapshotMetadata(JSON.stringify({
+    const metadata = decodeMetadata({
       freshnessMode: "bogus",
       details: ["not", "an", "object"],
       redemption: "bad",
-    }));
+    });
 
     expect(metadata.freshnessMode).toBeUndefined();
     expect(metadata.details).toBeUndefined();
     expect(Object.keys(metadata.redemption ?? {})).toEqual([]);
     expect(decodeLiveReserveRedemptionTelemetry(metadata).status).toBe("invalid");
 
-    const clean = parseSnapshotMetadata(JSON.stringify({ capacityUsd: 5 }));
+    const clean = decodeMetadata({ capacityUsd: 5 });
     expect(clean.redemption).toBeUndefined();
     // Malformed JSON cannot establish freshness, so it is flagged as
     // invalid-freshness rather than silently dropped.
@@ -487,12 +529,12 @@ describe("stored live reserve snapshot metadata normalization", () => {
   });
 
   it("maps legacy flat capacity and fee fields into the nested redemption shape at decode time", () => {
-    const metadata = parseSnapshotMetadata(JSON.stringify({
+    const metadata = decodeMetadata({
       freshnessMode: "not-applicable",
       immediateRedeemableUsd: 500_000,
       immediateRedeemableRatio: 0.25,
       redemptionFeeBps: 50,
-    }));
+    });
 
     expect(metadata.immediateRedeemableUsd).toBeUndefined();
     expect(metadata.immediateRedeemableRatio).toBeUndefined();
@@ -505,19 +547,19 @@ describe("stored live reserve snapshot metadata normalization", () => {
   });
 
   it("treats null legacy fields as unavailable while retaining valid legacy measured zero", () => {
-    const absent = parseSnapshotMetadata(JSON.stringify({
+    const absent = decodeMetadata({
       immediateRedeemableUsd: null, immediateRedeemableRatio: null, redemptionFeeBps: null,
-    }));
+    });
     expect(decodeLiveReserveRedemptionTelemetry(absent).status).toBe("absent");
     expect(absent.redemption).toBeUndefined();
-    const measured = parseSnapshotMetadata(JSON.stringify({
+    const measured = decodeMetadata({
       immediateRedeemableUsd: 0, immediateRedeemableRatio: null, redemptionFeeBps: null,
-    }));
+    });
     expect(decodeLiveReserveRedemptionTelemetry(measured)).toEqual({ status: "valid", telemetry: { capacityUsd: 0 } });
   });
 
   it("lets a nested redemption block win over legacy flat fields", () => {
-    const metadata = parseSnapshotMetadata(JSON.stringify({
+    const metadata = decodeMetadata({
       freshnessMode: "not-applicable",
       immediateRedeemableUsd: 500_000,
       redemptionFeeBps: 50,
@@ -526,7 +568,7 @@ describe("stored live reserve snapshot metadata normalization", () => {
         capacityKind: "live-direct-bounded",
         feeBps: 42,
       },
-    }));
+    });
 
     expect(metadata.immediateRedeemableUsd).toBeUndefined();
     expect(metadata.redemptionFeeBps).toBeUndefined();
@@ -538,12 +580,12 @@ describe("stored live reserve snapshot metadata normalization", () => {
   });
 
   it("quarantines malformed legacy flat fields without fabricating usable telemetry", () => {
-    const metadata = parseSnapshotMetadata(JSON.stringify({
+    const metadata = decodeMetadata({
       freshnessMode: "not-applicable",
       immediateRedeemableUsd: "not-a-number",
       immediateRedeemableRatio: Number.NaN,
       redemptionFeeBps: "not-a-fee",
-    }));
+    });
 
     expect(metadata.immediateRedeemableUsd).toBeUndefined();
     expect(metadata.immediateRedeemableRatio).toBeUndefined();
@@ -552,7 +594,7 @@ describe("stored live reserve snapshot metadata normalization", () => {
   });
 
   it.each([null, "0", -1])("preserves invalid supplied raw deviation %s but rejects the scoring row", (rawSumDeviation) => {
-    const stored = { ...row([{ name: "Cash", pct: 100, risk: "low" }]),
+    const stored = { ...row(),
       metadata: JSON.stringify({ diag: { rawSumDeviation, sourceDetail: "retained" } }) };
     expect(parseSnapshotMetadata(stored.metadata).diag).toEqual({ rawSumDeviation, sourceDetail: "retained" });
     const decoded = parseReserveCompositionRow(stored, null);
@@ -562,11 +604,11 @@ describe("stored live reserve snapshot metadata normalization", () => {
 
   it("preserves zero, extensions, and invalid nested precedence over a valid legacy claim", () => {
     const v9RouteAttempt = { status: "accepted", state: { observed: 0 } };
-    expect(parseSnapshotMetadata(JSON.stringify({ redemption: { capacityUsd: 0, v9RouteAttempt } })).redemption)
+    expect(decodeMetadata({ redemption: { capacityUsd: 0, v9RouteAttempt } }).redemption)
       .toEqual({ capacityUsd: 0, v9RouteAttempt });
-    const invalid = parseSnapshotMetadata(JSON.stringify({
+    const invalid = decodeMetadata({
       immediateRedeemableUsd: 1_000_000, redemption: { capacityUsd: 1_000, dailyLimitUsd: -1 },
-    }));
+    });
     expect(invalid.redemption?.capacityUsd).toBeUndefined();
     expect(decodeLiveReserveRedemptionTelemetry(invalid).status).toBe("invalid");
   });
@@ -575,18 +617,18 @@ describe("stored live reserve snapshot metadata normalization", () => {
     for (const adapter_source_model of LIVE_RESERVE_SOURCE_MODEL_VALUES) {
       for (const adapter_evidence_class of LIVE_RESERVE_EVIDENCE_CLASS_VALUES) {
         const decoded = parseReserveCompositionRow({
-          ...row([{ name: "Cash", pct: 100, risk: "low" }]), adapter_source_model, adapter_evidence_class,
+          ...row(), adapter_source_model, adapter_evidence_class,
         }, null);
         expect(decoded.record).toMatchObject({ adapterSourceModel: adapter_source_model, adapterEvidenceClass: adapter_evidence_class });
       }
     }
     for (const effect of LIVE_RESERVE_WARNING_EFFECT_VALUES) {
-      const decoded = parseReserveCompositionRow({ ...row([{ name: "Cash", pct: 100, risk: "low" }]),
+      const decoded = parseReserveCompositionRow({ ...row(),
         warning_count: 1, warnings: JSON.stringify([{ code: "source", message: "source issue", effect }]) }, null);
       expect(decoded.record?.warnings[0].effect).toBe(effect);
     }
     for (const freshnessMode of LIVE_RESERVE_FRESHNESS_MODE_VALUES) {
-      expect(parseSnapshotMetadata(JSON.stringify({ freshnessMode })).freshnessMode).toBe(freshnessMode);
+      expect(decodeMetadata({ freshnessMode }).freshnessMode).toBe(freshnessMode);
     }
     for (const [field, values] of [
       ["capacityKind", LIVE_RESERVE_REDEMPTION_CAPACITY_KIND_VALUES],
@@ -595,10 +637,10 @@ describe("stored live reserve snapshot metadata normalization", () => {
       ["routeStatusSource", LIVE_RESERVE_REDEMPTION_ROUTE_STATUS_SOURCE_VALUES],
     ] as const) {
       for (const value of values) {
-        expect(parseSnapshotMetadata(JSON.stringify({ redemption: { [field]: value } })).redemption?.[field]).toBe(value);
+        expect(decodeMetadata({ redemption: { [field]: value } }).redemption?.[field]).toBe(value);
       }
       expect(decodeLiveReserveRedemptionTelemetry(
-        parseSnapshotMetadata(JSON.stringify({ redemption: { [field]: "unknown-value" } })),
+        decodeMetadata({ redemption: { [field]: "unknown-value" } }),
       ).status).toBe("invalid");
     }
   });
@@ -711,8 +753,8 @@ describe("reserve freshness assessment publishes the budgets its verdict used", 
 describe("resolveReserveResult publishes the evaluator's freshness beside its verdicts", () => {
   const fetchBudget = 300;
 
-  function db(fetchAgeSec: number, sourceAgeSec: number) {
-    return makeReservesDb({
+  function resolveSnapshot(fetchAgeSec: number, sourceAgeSec: number) {
+    return resolveReserveResult(makeReservesDb({
       composition: {
         fetched_at: now - fetchAgeSec,
         attempt_id: "attempt-7",
@@ -724,12 +766,12 @@ describe("resolveReserveResult publishes the evaluator's freshness beside its ve
         last_attempt_id: "attempt-7",
         last_success_attempt_id: "attempt-7",
       },
-    });
+    }), "iusd-infinifi", now, fetchBudget);
   }
 
   it("serves exactly the evaluated budgets, clock, and generation at both boundaries", async () => {
     const adapterCap = INFINIFI_ADAPTER_CAP!;
-    const fresh = await resolveReserveResult(db(fetchBudget, adapterCap), "iusd-infinifi", now, fetchBudget);
+    const fresh = await resolveSnapshot(fetchBudget, adapterCap);
     expect(fresh?.mode).toBe("live");
     expect(fresh?.sync?.stale).toBe(false);
     expect(fresh?.sync?.freshness).toEqual({
@@ -750,7 +792,7 @@ describe("resolveReserveResult publishes the evaluator's freshness beside its ve
     expect(fresh?.provenance?.scoringRejectionReasons).not.toContain("stale");
     expect(() => StablecoinReservesResponseSchema.parse({ stablecoinId: "iusd-infinifi", ...fresh })).not.toThrow();
 
-    const fetchExpired = await resolveReserveResult(db(fetchBudget + 1, adapterCap), "iusd-infinifi", now, fetchBudget);
+    const fetchExpired = await resolveSnapshot(fetchBudget + 1, adapterCap);
     expect(fetchExpired?.mode).toBe("live-stale");
     expect(fetchExpired?.sync).toMatchObject({
       stale: true,
@@ -758,7 +800,7 @@ describe("resolveReserveResult publishes the evaluator's freshness beside its ve
     });
     expect(fetchExpired?.provenance?.scoringRejectionReasons).toContain("stale");
 
-    const sourceExpired = await resolveReserveResult(db(fetchBudget, adapterCap + 1), "iusd-infinifi", now, fetchBudget);
+    const sourceExpired = await resolveSnapshot(fetchBudget, adapterCap + 1);
     expect(sourceExpired?.mode).toBe("live-stale");
     expect(sourceExpired?.sync?.freshness).toMatchObject({
       stale: true, staleReasons: ["source-age"], sourceAgeSec: adapterCap + 1, sourceAgeBudgetSec: adapterCap,
@@ -767,11 +809,22 @@ describe("resolveReserveResult publishes the evaluator's freshness beside its ve
   });
 
   it("presents a future retained Worker fetch as live-stale and score-ineligible", async () => {
-    const result = await resolveReserveResult(db(-1, 60), "iusd-infinifi", now, fetchBudget);
+    const result = await resolveSnapshot(-1, 60);
     expect(result?.mode).toBe("live-stale");
     expect(result?.provenance?.scoringEligible).toBe(false);
     expect(result?.provenance?.scoringRejectionReasons).toEqual(expect.arrayContaining(["stale", "invalid-freshness"]));
     expect(result?.sync?.freshness).toMatchObject({ fetchAgeSec: -1, staleReasons: ["invalid-fetch-clock"] });
+  });
+
+  it("keeps xGLD's upstream error alongside the retained snapshot rejection", async () => {
+    const id = "xgld-unitas";
+    const error = "primary:http-json: Accountable dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)";
+    const result = await resolveReserveResult(makeReservesDb({
+      composition: { stablecoin_id: id, source: "accountable" },
+      syncState: { stablecoin_id: id, adapter_key: "accountable", last_attempted_at: 1_100, last_status: "error", last_error: error },
+    }), id, 1_200);
+    expect(result?.sync?.lastError).toContain("snapshot rejected");
+    expect(result?.sync?.lastError).toContain(error);
   });
 
   it("describes the rejected generation on fallback responses with a null legacy attempt", async () => {

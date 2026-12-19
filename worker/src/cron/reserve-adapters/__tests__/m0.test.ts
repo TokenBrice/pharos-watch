@@ -1,3 +1,4 @@
+import { LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ctusdReserves from "@shared/data/stablecoins/domains/reserves/ctusd-citrea.json";
@@ -73,15 +74,21 @@ describe("adaptM0Collateral", () => {
       },
     });
 
-    expect(usdat?.reserves).toEqual([
-      expect.objectContaining({
-        name: "PYUSDx held by Saturn USDat",
-        pct: 100,
-        coinId: "pyusd-paypal",
-        depType: "wrapper",
-      }),
+    expect(usdat?.reserves).toMatchObject([
+      { coinId: "pyusd-paypal", pct: 0, depType: "collateral", intermediary: { label: "MoonPay PYUSDx" } },
+      { coinId: "usdc-circle", pct: 0, depType: "collateral" },
+      { unclassifiedResidual: true, pct: 100 },
     ]);
-    expect(usdat?.liveReservesConfig).toMatchObject({ adapter: "saturn-pyusdx", breakerScope: "usdat-saturn" });
+    expect(usdat?.liveReservesConfig).toMatchObject({ adapter: "saturn-pyusdx", version: 3, semantics: "collateral-mix", breakerScope: "usdat-saturn" });
+  });
+
+  it("rejects alternate Saturn identities, duplicate legs and non-collateral semantics", () => {
+    const config = usdatCoin.liveReservesConfig, p = config.params;
+    for (const patch of [{ usdcToken: p.underlyingToken }, { usdcToken: "0x1234" }, { decimals: 18 },
+      { tokens: [p.usdcToken, p.usdcToken] }, { slice: { ...p.slice, depType: "wrapper" } },
+      { usdcSlice: p.slice }, { usdcCapRaw: "0" }]) {
+      expect(LiveReservesConfigSchema.safeParse({ ...config, params: { ...p, ...patch } }).success).toBe(false);
+    }
   });
 
   it("normalizes 6-decimal units and reconciles the per-minter sum in metadata", () => {

@@ -73,6 +73,12 @@ describe("Telegram delivery SLI rollup (delivery v2)", () => {
 
     const prepare = vi.spyOn(db, "prepare");
     const rollup = await loadTelegramDeliverySliRollup(db, { nowSec: NOW });
+    const windows = prepare.mock.calls.slice(1).filter(([sql]) => sql.includes("created_at >= ?"));
+    expect(windows).toHaveLength(5);
+    for (const [query] of windows) {
+      const plan = sqlite.prepare("EXPLAIN QUERY PLAN " + query).all().map(row => row.detail).join();
+      expect(plan).toContain("SEARCH telegram_deliveries USING INDEX idx_telegram_deliveries_created_alert");
+    }
     const sql = prepare.mock.calls[0][0];
     const read = (query: string) => sqlite.prepare(query).get(NOW - 86400, NOW);
     expect(read(sql)).toEqual(read(sql.replace("CROSS JOIN", "JOIN")));

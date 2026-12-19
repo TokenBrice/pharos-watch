@@ -235,8 +235,19 @@ async function loadExistingSnapshot(
   return runWithOverloadRetry(
     () =>
       db
-        .prepare("SELECT content_hash, byte_size, created_at FROM public_snapshots WHERE snapshot_date = ?")
-        .bind(snapshotDate)
+        .prepare(
+          `SELECT /* pharos:snapshot-public-dataset:existing */
+                  content_hash, byte_size, created_at
+             FROM (
+               SELECT content_hash, byte_size, created_at
+                 FROM public_snapshots WHERE snapshot_date = ?
+               UNION ALL
+               SELECT content_hash, byte_size, created_at
+                 FROM public_snapshot_archive WHERE snapshot_date = ?
+             )
+            LIMIT 1`,
+        )
+        .bind(snapshotDate, snapshotDate)
         .first<ExistingSnapshotRow>(),
     3,
     signal,
@@ -383,11 +394,12 @@ export async function snapshotPublicDataset(
   let stressRows: StressSignalRow[] = [];
   const publishedDews = await loadPublishedStressSignalGeneration(db, nowSec);
   throwIfAborted(signal);
-  if (publishedDews.status === "ok") {
+  if (publishedDews.status === "ok" && publishedDews.exactCoverageVerified) {
     stressRows = publishedDews.rows;
   } else {
-    recordCronFailure("snapshot-public-dataset", publishedDews.reason, { metadata: { stage: "read-dews" } });
-    sectionReadFailures.push({ section: "dews", error: publishedDews.reason.slice(0, 200) });
+    const reason = publishedDews.status === "ok" ? "dews-coverage-unverified" : publishedDews.reason;
+    recordCronFailure("snapshot-public-dataset", reason, { metadata: { stage: "read-dews" } });
+    sectionReadFailures.push({ section: "dews", error: reason.slice(0, 200) });
   }
 
   // --- 5. DEX liquidity (latest per coin) ---
@@ -429,7 +441,7 @@ export async function snapshotPublicDataset(
   // quarter-hourly catch-up can never repair.
   const sectionFindings: SnapshotSectionFinding[] = [];
   const publishedDewsComputedAt = publishedDews.status === "ok" ? publishedDews.computedAt : null;
-  if (publishedDews.status === "ok") {
+  if (publishedDews.status === "ok" && publishedDews.exactCoverageVerified) {
     const dewsAgeSec = nowSec - publishedDews.computedAt;
     if (dewsAgeSec > DEWS_GENERATION_CONSUMER_MAX_AGE_SEC) {
       sectionFindings.push({

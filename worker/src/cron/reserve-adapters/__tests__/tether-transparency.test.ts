@@ -53,6 +53,10 @@ const XAUT_PARAMS: TetherTransparencyParams = {
   slices: [{ name: "Physical gold bars (LBMA Good Delivery, Swiss vaults)", pct: 100, risk: "very-low" }],
 };
 
+function warning(code: string, effect: "degraded" | "info" | "fatal") {
+  return expect.objectContaining({ code, effect });
+}
+
 function withChains(blockChains: unknown): TetherTransparencyResponse {
   return {
     data_formatted: TETHER_TRANSPARENCY_FIXTURE.data_formatted!.map((entry) => ({ ...entry, blockChains })),
@@ -60,13 +64,32 @@ function withChains(blockChains: unknown): TetherTransparencyResponse {
 }
 
 describe("adaptTetherTransparency", () => {
+  type ReportRows = typeof USDT_PARAMS.reviewedComposition.rows;
+  const reduceFirstRow = (amount: number) => (rows: ReportRows) =>
+    rows.map((row, index) => index === 0 ? { ...row, dollars: row.dollars - amount } : row);
+
+  function expectNoBalanceSheet(metadata: unknown) {
+    for (const key of ["totalAssetsUsd", "totalLiabilitiesUsd", "shareholderEquityUsd"]) {
+      expect(metadata).not.toHaveProperty(key);
+    }
+  }
+
+  function adaptCapture(params: Record<string, unknown>, now?: number) {
+    return adaptTetherTransparency(structuredClone(TETHER_TRANSPARENCY_FIXTURE), params, now);
+  }
+
+  function adaptUsdt(patch: Record<string, unknown>) {
+    const entries = structuredClone(TETHER_TRANSPARENCY_FIXTURE.data_formatted!);
+    return adaptTetherTransparency({
+      data_formatted: entries.map((entry) => entry.iso === "usdt" ? { ...entry, ...patch } : entry),
+    }, USDT_PARAMS);
+  }
+
   it("omits MXNT token-count totals as reserve coverage for the detail-only binding", () => {
     const params = parseLiveReserveAdapterParams("tether-transparency-mxnt", mxnt.liveReservesConfig.params);
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, params);
+    const result = adaptCapture(params);
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");
-    expect(result.metadata).not.toHaveProperty("totalAssetsUsd");
-    expect(result.metadata).not.toHaveProperty("totalLiabilitiesUsd");
-    expect(result.metadata).not.toHaveProperty("shareholderEquityUsd");
+    expectNoBalanceSheet(result.metadata);
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
       sourceTimestamp: FIXTURE_NOW_SEC - 3_600,
@@ -78,7 +101,7 @@ describe("adaptTetherTransparency", () => {
     const packet = USDT_PARAMS.reviewedComposition;
     expect(packet.rows.map((row) => row.dollars)).toEqual(REPORT_DOLLARS);
     expect(packet.rows.reduce((sum, row) => sum + row.dollars, 0)).toBe(REPORT_TOTAL_ASSETS);
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, USDT_PARAMS);
+    const result = adaptCapture(USDT_PARAMS);
     expect(result.slices).toHaveLength(11);
     for (const slice of result.slices) {
       const row = packet.rows.find((row) => row.sourceKey === slice.sourceKey)!;
@@ -88,14 +111,14 @@ describe("adaptTetherTransparency", () => {
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBe(100);
     expect(result.slices.reduce((sum, slice) => sum + slice.pct / 100, 0)).toBe(1);
     expect(result.metadata?.diag?.rawSumDeviation).toBe(0);
-    const reordered = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, {
+    const reordered = adaptCapture({
       ...USDT_PARAMS, reviewedComposition: { ...packet, rows: [...packet.rows].reverse() },
     });
     expect(reordered.slices).toEqual(result.slices);
   });
 
   it.each([0, 0.5, 1.5])("reports source drift %s while preserving unrounded gold percentages", (drift) => {
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, {
+    const result = adaptCapture({
       ...XAUT_PARAMS, slices: [{ ...XAUT_PARAMS.slices[0], pct: 100 - drift }],
     });
     expect(result.metadata?.diag?.rawSumDeviation).toBe(drift);
@@ -103,7 +126,7 @@ describe("adaptTetherTransparency", () => {
   });
 
   it("keeps the signed composition denominator and clock separate from live totals", () => {
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, USDT_PARAMS);
+    const result = adaptCapture(USDT_PARAMS);
     expect(result.metadata?.details).toMatchObject({
       compositionSource: "reviewed-report-dollars",
       compositionAsOf: "2026-09-30",
@@ -112,9 +135,7 @@ describe("adaptTetherTransparency", () => {
       compositionRows: USDT_PARAMS.reviewedComposition.rows.map(({ sourceKey, dollars }) => ({ sourceKey, dollars })),
     });
     expect(result.metadata?.sourceTimestamp).toBe(1783555140);
-    expect(result.metadata).not.toHaveProperty("totalAssetsUsd");
-    expect(result.metadata).not.toHaveProperty("totalLiabilitiesUsd");
-    expect(result.metadata).not.toHaveProperty("shareholderEquityUsd");
+    expectNoBalanceSheet(result.metadata);
     const changedTotals = {
       data_formatted: TETHER_TRANSPARENCY_FIXTURE.data_formatted!.map((entry) => ({
         ...entry, total_assets: 200_000_000_000, id: 1783558740,
@@ -124,34 +145,31 @@ describe("adaptTetherTransparency", () => {
     expect(changed.slices).toEqual(result.slices);
     expect(changed.metadata?.sourceTimestamp).toBe(1783558740);
     expect(changed.metadata?.details?.compositionAsOf).toBe("2026-09-30");
-    const xaut = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, XAUT_PARAMS);
+    const xaut = adaptCapture(XAUT_PARAMS);
     expect(xaut.metadata?.details?.compositionAsOf).toBeUndefined();
     expect(xaut.metadata?.sourceTimestamp).toBeDefined();
   });
 
   it.each([
-    ["missing category", (rows: typeof USDT_PARAMS.reviewedComposition.rows) => rows.slice(1)],
-    ["duplicate identity", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
+    ["missing category", (rows: ReportRows) => rows.slice(1)],
+    ["duplicate identity", (rows: ReportRows) =>
       rows.map((row, index) => index === 1 ? { ...row, sourceKey: rows[0].sourceKey } : row)],
-    ["missing dollars", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
+    ["missing dollars", (rows: ReportRows) =>
       rows.map(({ dollars, ...row }, index) => index === 0 ? row : { ...row, dollars })],
-    ["genuine partial book", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
-      rows.map((row, index) => index === 0 ? { ...row, dollars: row.dollars - 1_000_000 } : row)],
-    ["one-dollar mismatch", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
-      rows.map((row, index) => index === 0 ? { ...row, dollars: row.dollars - 1 } : row)],
-    ["balanced redistribution", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
+    ["genuine partial book", reduceFirstRow(1_000_000)],
+    ["one-dollar mismatch", reduceFirstRow(1)],
+    ["balanced redistribution", (rows: ReportRows) =>
       rows.map((row, index) => ({ ...row, dollars: row.dollars + (index === 0 ? 1 : index === 1 ? -1 : 0) }))],
-    ["all Treasury", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
+    ["all Treasury", (rows: ReportRows) =>
       rows.map((row) => ({ ...row, dollars: row.sourceKey === "tether:usdt:treasury-bills" ? REPORT_TOTAL_ASSETS : 0 }))],
-    ["fractional dollars", (rows: typeof USDT_PARAMS.reviewedComposition.rows) =>
-      rows.map((row, index) => index === 0 ? { ...row, dollars: row.dollars - 0.5 } : row)],
+    ["fractional dollars", reduceFirstRow(0.5)],
   ])("rejects %s instead of normalizing a partial book", (_label, changeRows) => {
     const params = {
       ...USDT_PARAMS,
-      reviewedComposition: { ...USDT_PARAMS.reviewedComposition, rows: changeRows(USDT_PARAMS.reviewedComposition.rows) },
+      reviewedComposition: { ...USDT_PARAMS.reviewedComposition, rows: changeRows(structuredClone(USDT_PARAMS.reviewedComposition.rows)) },
     };
     expect(() => parseLiveReserveAdapterParams("tether-transparency", params)).toThrow();
-    expect(() => adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, params)).toThrow();
+    expect(() => adaptCapture(params)).toThrow();
   });
 
   it.each([
@@ -163,11 +181,11 @@ describe("adaptTetherTransparency", () => {
     { sourceUrl: "https://tether.to/en/transparency" },
   ])("rejects signed-report denominator, source or date mismatch %j", (change) => {
     const params = { ...USDT_PARAMS, reviewedComposition: { ...USDT_PARAMS.reviewedComposition, ...change } };
-    expect(() => adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, params)).toThrow();
+    expect(() => adaptCapture(params)).toThrow();
   });
 
   it("does not admit the old rounded USDT packet or reinterpret it as full dollars", () => {
-    expect(() => adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, {
+    expect(() => adaptCapture({
       currencyIso: "usdt", compositionAsOf: "2026-06-30",
       slices: [{ name: "Partial Treasury book", pct: 99, risk: "very-low" }],
     })).toThrow();
@@ -175,7 +193,7 @@ describe("adaptTetherTransparency", () => {
 
   it.each([149, 151])("degrades USDT's reviewed mix %i days past its as-of date while keeping chain telemetry (A2)", (days) => {
     const now = Math.floor(Date.parse("2026-09-30T00:00:00Z") / 1000) + days * 86_400;
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, USDT_PARAMS, now);
+    const result = adaptCapture(USDT_PARAMS, now);
     const expired = (result.warnings ?? []).filter((warning) => warning.code === "stale-source-data");
     expect(expired).toEqual(days > 150 ? [expect.objectContaining({ effect: "degraded", message: expect.stringContaining("2026-09-30") })] : []);
     // Slices and chain details stay stored: empty slices fail validation and decoding.
@@ -183,7 +201,7 @@ describe("adaptTetherTransparency", () => {
     expect(result.metadata?.details).toHaveProperty("chains");
     expect(validateAdapterOutput(result, { adapter: getReserveAdapter("tether-transparency")!, now }).valid).toBe(true);
     // XAUT's undated reviewed-config mix is not gated.
-    expect(adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, XAUT_PARAMS, now).warnings ?? [])
+    expect(adaptCapture(XAUT_PARAMS, now).warnings ?? [])
       .not.toContainEqual(expect.objectContaining({ code: "stale-source-data" }));
   });
 
@@ -194,16 +212,14 @@ describe("adaptTetherTransparency", () => {
   });
 
   it("withholds the non-report-dated live balance sheet instead of publishing it as USDT coverage", () => {
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, USDT_PARAMS);
+    const result = adaptCapture(USDT_PARAMS);
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
       sourceTimestamp: 1783555140,
       ratioUnavailableReason: "not-comparable",
     });
-    expect(result.metadata).not.toHaveProperty("totalAssetsUsd");
-    expect(result.metadata).not.toHaveProperty("totalLiabilitiesUsd");
-    expect(result.metadata).not.toHaveProperty("shareholderEquityUsd");
+    expectNoBalanceSheet(result.metadata);
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");
     expect(result.metadata?.details).toMatchObject({
       compositionSource: "reviewed-report-dollars",
@@ -220,7 +236,7 @@ describe("adaptTetherTransparency", () => {
   });
 
   it("emits an info warning for the nonzero quarantined balance on Solana", () => {
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, USDT_PARAMS);
+    const result = adaptCapture(USDT_PARAMS);
 
     expect(result.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({
@@ -236,7 +252,7 @@ describe("adaptTetherTransparency", () => {
   });
 
   it("withholds the xaut ratio when total_assets equals total_liabilities", () => {
-    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, XAUT_PARAMS);
+    const result = adaptCapture(XAUT_PARAMS);
 
     expect(result.slices).toEqual([
       { name: "Physical gold bars (LBMA Good Delivery, Swiss vaults)", pct: 100, risk: "very-low" },
@@ -244,11 +260,9 @@ describe("adaptTetherTransparency", () => {
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");
     expect(result.metadata?.ratioUnavailableReason).toBe("not-comparable");
     expect(result.warnings).toEqual([
-      expect.objectContaining({ code: "tether-self-referential-ratio", effect: "info" }),
+      warning("tether-self-referential-ratio", "info"),
     ]);
-    expect(result.metadata).not.toHaveProperty("totalAssetsUsd");
-    expect(result.metadata).not.toHaveProperty("totalLiabilitiesUsd");
-    expect(result.metadata).not.toHaveProperty("shareholderEquityUsd");
+    expectNoBalanceSheet(result.metadata);
   });
 
   describe.each([USDT_PARAMS, XAUT_PARAMS])("$currencyIso chain availability", (params) => {
@@ -270,12 +284,11 @@ describe("adaptTetherTransparency", () => {
               : field === "notIssued" ? "not-issued-unavailable" : null,
           }],
         });
-        const clean = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, params);
+        const clean = adaptCapture(params);
         expect(result.slices).toEqual(clean.slices);
-        expect(result.metadata?.collateralizationRatio).toBe(clean.metadata?.collateralizationRatio);
-        expect(result.metadata?.sourceTimestamp).toBe(clean.metadata?.sourceTimestamp);
-        expect(result.metadata?.totalAssetsUsd).toBe(clean.metadata?.totalAssetsUsd);
-        expect(result.metadata?.totalLiabilitiesUsd).toBe(clean.metadata?.totalLiabilitiesUsd);
+        for (const key of ["collateralizationRatio", "sourceTimestamp", "totalAssetsUsd", "totalLiabilitiesUsd"] as const) {
+          expect(result.metadata?.[key]).toBe(clean.metadata?.[key]);
+        }
       }
     });
 
@@ -319,7 +332,7 @@ describe("adaptTetherTransparency", () => {
         chains: [{ quarantined: null, quarantinedReason: "missing" }, { quarantined: 5, quarantinedReason: null }],
       });
       expect(result.warnings).toEqual(expect.arrayContaining([
-        expect.objectContaining({ code: "quarantined-balance", effect: "info" }),
+        warning("quarantined-balance", "info"),
       ]));
     });
   });
@@ -339,39 +352,19 @@ describe("adaptTetherTransparency", () => {
   });
 
   it("throws when total_assets/total_liabilities are malformed", () => {
-    const malformed: TetherTransparencyResponse = {
-      data_formatted: TETHER_TRANSPARENCY_FIXTURE.data_formatted!.map((entry) =>
-        entry.iso === "usdt" ? { ...entry, total_assets: "not-a-number" } : entry,
-      ),
-    };
-
-    expect(() => adaptTetherTransparency(malformed, USDT_PARAMS)).toThrow(
-      /invalid total_assets\/total_liabilities/,
-    );
+    expect(() => adaptUsdt({ total_assets: "not-a-number" })).toThrow(/invalid total_assets\/total_liabilities/);
   });
 
   it("throws when the id timestamp is unreadable", () => {
-    const noId: TetherTransparencyResponse = {
-      data_formatted: TETHER_TRANSPARENCY_FIXTURE.data_formatted!.map((entry) =>
-        entry.iso === "usdt" ? { ...entry, id: undefined } : entry,
-      ),
-    };
-
-    expect(() => adaptTetherTransparency(noId, USDT_PARAMS)).toThrow("unreadable id timestamp");
+    expect(() => adaptUsdt({ id: undefined })).toThrow("unreadable id timestamp");
   });
 
   it("is degraded-but-valid under validateAdapterOutput when the id timestamp is stale", () => {
     const staleSeconds = Math.floor((Date.now() - 10 * 24 * 60 * 60 * 1000) / 1000);
-    const stale: TetherTransparencyResponse = {
-      data_formatted: TETHER_TRANSPARENCY_FIXTURE.data_formatted!.map((entry) =>
-        entry.iso === "usdt" ? { ...entry, id: staleSeconds } : entry,
-      ),
-    };
-
-    const result = adaptTetherTransparency(stale, USDT_PARAMS);
+    const result = adaptUsdt({ id: staleSeconds });
     const report = expectValidAdapterOutput("tether-transparency", result);
     expect(report.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "stale-source-data", effect: "degraded" })]),
+      expect.arrayContaining([warning("stale-source-data", "degraded")]),
     );
   });
 });
@@ -457,8 +450,18 @@ const CASH_PAYLOAD: BridgeTransparencyPayload = {
 
 
 describe("adaptBridgeTransparency", () => {
+  function adaptSui(patch: BridgeTransparencyPayload = {}) {
+    return adaptBridgeTransparency(structuredClone({ ...USDSUI_PAYLOAD, ...patch }), "usd_sui");
+  }
+
+  function itemizedSui(assets: number | string, liabilities: number | string, cash: number | string, treasury?: number | string) {
+    const reserves = [{ type: "cash", amount: cash }];
+    if (treasury !== undefined) reserves.push({ type: "treasury", amount: treasury });
+    return adaptSui({ total_reserve_amount: assets, total_onchain_amount: liabilities, reserves });
+  }
+
   it("maps cash and treasury components into slices and publishes the issuer liability ratio", () => {
-    const result = adaptBridgeTransparency(USDSUI_PAYLOAD, "usd_sui");
+    const result = adaptSui();
 
     expect(result.slices).toEqual([
       { sourceKey: "bridge-transparency:treasury", name: "Treasury", pct: expect.closeTo(89.77121726416358, 8), risk: "very-low", assetClass: "treasury-bill", issuerOrObligor: "United States Treasury" },
@@ -496,10 +499,7 @@ describe("adaptBridgeTransparency", () => {
   });
 
   it("accepts materially overcollateralized assets when every asset is disclosed", () => {
-    const result = adaptBridgeTransparency({
-      ...USDSUI_PAYLOAD,
-      total_onchain_amount: "37055580.785",
-    }, "usd_sui");
+    const result = adaptSui({ total_onchain_amount: "37055580.785" });
 
     expectWarnings(result, []);
     expect(result.metadata?.collateralizationRatio).toBe(2);
@@ -511,12 +511,7 @@ describe("adaptBridgeTransparency", () => {
     { drift: 1.01, codes: ["bridge-component-excess"] },
     { drift: -1.01, codes: ["bridge-unitemized-reserve-surplus"] },
   ])("preserves the exact $1 asset tolerance for drift $drift", ({ drift, codes }) => {
-    const result = adaptBridgeTransparency({
-      ...USDSUI_PAYLOAD,
-      total_reserve_amount: 100,
-      total_onchain_amount: 50,
-      reserves: [{ type: "cash", amount: 100 + drift }],
-    }, "usd_sui");
+    const result = itemizedSui(100, 50, 100 + drift);
 
     // Components below published assets are an info surplus; components above
     // $100 assets exceed the 0.01% rounding bound and degrade.
@@ -528,12 +523,7 @@ describe("adaptBridgeTransparency", () => {
 
   it("degrades an impossible itemized composition above published gross assets", () => {
     // Review repro: $200 itemized against $100 assets/$100 liabilities.
-    const result = adaptBridgeTransparency({
-      ...USDSUI_PAYLOAD,
-      total_reserve_amount: 100,
-      total_onchain_amount: 100,
-      reserves: [{ type: "cash", amount: 10 }, { type: "treasury", amount: 190 }],
-    }, "usd_sui");
+    const result = itemizedSui(100, 100, 10, 190);
 
     expectWarnings(result, ["bridge-component-excess"]);
     expect(result.warnings?.[0]).toMatchObject({ severity: "warning", effect: "degraded" });
@@ -541,12 +531,7 @@ describe("adaptBridgeTransparency", () => {
   });
 
   it("reports pathUSD-scale component excess within the 0.01% rounding bound as info", () => {
-    const result = adaptBridgeTransparency({
-      ...USDSUI_PAYLOAD,
-      total_reserve_amount: "42160000",
-      total_onchain_amount: "42150000",
-      reserves: [{ type: "cash", amount: "4216002.93" }, { type: "treasury", amount: "37944026.39" }],
-    }, "usd_sui");
+    const result = itemizedSui("42160000", "42150000", "4216002.93", "37944026.39");
 
     expectWarnings(result, ["bridge-unitemized-reserve-surplus"]);
     expect(result.warnings?.[0]).toMatchObject({ effect: "info" });
@@ -558,12 +543,7 @@ describe("adaptBridgeTransparency", () => {
     { shortfall: 1.01, degraded: true },
   ])("degrades only when itemized components fall short of liabilities by more than $1 ($shortfall)", ({ shortfall, degraded }) => {
     // Published reserves cover the liability, but the itemized book does not.
-    const result = adaptBridgeTransparency({
-      ...USDSUI_PAYLOAD,
-      total_reserve_amount: 200,
-      total_onchain_amount: 100,
-      reserves: [{ type: "cash", amount: 100 - shortfall }],
-    }, "usd_sui");
+    const result = itemizedSui(200, 100, 100 - shortfall);
 
     expectWarnings(result, degraded ? ["bridge-itemized-backing-shortfall"] : ["bridge-unitemized-reserve-surplus"]);
     expect(result.warnings?.[0]).toMatchObject(degraded
@@ -573,19 +553,14 @@ describe("adaptBridgeTransparency", () => {
   });
 
   it("degrades components above published assets and the reserve shortfall separately", () => {
-    const drifted: BridgeTransparencyPayload = {
-      ...USDSUI_PAYLOAD,
-      total_reserve_amount: "73111161.57",
-    };
-
-    const result = adaptBridgeTransparency(drifted, "usd_sui");
+    const result = adaptSui({ total_reserve_amount: "73111161.57" });
 
     // Itemized components match the liability but exceed the published reserve
     // total by $1M, which also leaves the liability undercollateralized.
     expectWarnings(result, ["bridge-component-excess", "reserve-undercollateralized"]);
     expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "bridge-component-excess", effect: "degraded" }),
-      expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }),
+      warning("bridge-component-excess", "degraded"),
+      warning("reserve-undercollateralized", "degraded"),
     ]));
     expect(result.slices).toHaveLength(2);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(73_111_161.57, 4);
@@ -612,18 +587,15 @@ describe("adaptBridgeTransparency", () => {
   });
 
   it("degrades-warns and buckets an unmapped reserve component instead of failing closed", () => {
-    const withUnknown: BridgeTransparencyPayload = {
-      ...USDSUI_PAYLOAD,
+    const result = adaptSui({
       reserves: [...USDSUI_PAYLOAD.reserves!, { type: "repo", amount: "1000000" }],
-    };
-
-    const result = adaptBridgeTransparency(withUnknown, "usd_sui");
+    });
 
     // A material unmapped component is published as a high-risk slice; its
     // excess over the published total also degrades.
     expect(result.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "unknown-component", severity: "warning", effect: "degraded" }),
-      expect.objectContaining({ code: "bridge-component-excess", effect: "degraded" }),
+      warning("bridge-component-excess", "degraded"),
     ]));
     expect(result.slices).toContainEqual(
       expect.objectContaining({ name: "repo (unmapped)", risk: "high" }),
@@ -631,42 +603,34 @@ describe("adaptBridgeTransparency", () => {
   });
 
   it("throws when last_updated is missing or unreadable", () => {
-    expect(() => adaptBridgeTransparency({ ...USDSUI_PAYLOAD, last_updated: undefined }, "usd_sui"))
-      .toThrow("unreadable last_updated");
-    expect(() => adaptBridgeTransparency({ ...USDSUI_PAYLOAD, last_updated: "" }, "usd_sui"))
-      .toThrow("unreadable last_updated");
+    for (const last_updated of [undefined, ""]) {
+      expect(() => adaptSui({ last_updated })).toThrow("unreadable last_updated");
+    }
   });
 
   it("throws when reserves is missing or empty", () => {
-    expect(() => adaptBridgeTransparency({ ...USDSUI_PAYLOAD, reserves: undefined }, "usd_sui"))
-      .toThrow("missing reserves");
-    expect(() => adaptBridgeTransparency({ ...USDSUI_PAYLOAD, reserves: [] }, "usd_sui"))
-      .toThrow("missing reserves");
+    for (const reserves of [undefined, []]) {
+      expect(() => adaptSui({ reserves })).toThrow("missing reserves");
+    }
   });
 
   it("throws on malformed or negative amounts instead of silently reading them as zero", () => {
-    const garbage = { ...USDSUI_PAYLOAD, reserves: [{ type: "cash", amount: "not-a-number" }] };
-    expect(() => adaptBridgeTransparency(garbage, "usd_sui"))
-      .toThrow("reserves entry 0 amount is not a finite number");
-    const negative = { ...USDSUI_PAYLOAD, reserves: [{ type: "cash", amount: -5 }] };
-    expect(() => adaptBridgeTransparency(negative, "usd_sui"))
-      .toThrow("reserves entry 0 has a negative amount");
-    expect(() => adaptBridgeTransparency({ ...USDSUI_PAYLOAD, total_reserve_amount: "NaN" }, "usd_sui"))
-      .toThrow("total_reserve_amount is not a finite number");
-    expect(() => adaptBridgeTransparency({ ...USDSUI_PAYLOAD, total_onchain_amount: 0 }, "usd_sui"))
-      .toThrow("invalid total_onchain_amount");
+    const cashOnly = (amount: number | string) => adaptSui({ reserves: [{ type: "cash", amount }] });
+    expect(() => cashOnly("not-a-number")).toThrow("reserves entry 0 amount is not a finite number");
+    expect(() => cashOnly(-5)).toThrow("reserves entry 0 has a negative amount");
+    expect(() => adaptSui({ total_reserve_amount: "NaN" })).toThrow("total_reserve_amount is not a finite number");
+    expect(() => adaptSui({ total_onchain_amount: 0 })).toThrow("invalid total_onchain_amount");
   });
 
   it.each(["0x10", "0b10", "0o10", "", " ", "1,00", "1e309"])(
     "rejects malformed decimal amount %j in every issuer amount field",
     (amount) => {
-      expect(() => adaptBridgeTransparency({ ...CASH_PAYLOAD, total_reserve_amount: amount }, "cash")).toThrow();
-      expect(() => adaptBridgeTransparency({ ...CASH_PAYLOAD, total_onchain_amount: amount }, "cash")).toThrow();
-      expect(() => adaptBridgeTransparency({
-        ...CASH_PAYLOAD,
-        reserves: [{ type: "cash", amount }],
-      }, "cash")).toThrow();
-      expect(() => adaptBridgeTransparency({ ...CASH_PAYLOAD, collateralization_ratio: amount }, "cash")).toThrow();
+      for (const patch of [
+        { total_reserve_amount: amount }, { total_onchain_amount: amount },
+        { reserves: [{ type: "cash", amount }] }, { collateralization_ratio: amount },
+      ]) {
+        expect(() => adaptBridgeTransparency(structuredClone({ ...CASH_PAYLOAD, ...patch }), "cash")).toThrow();
+      }
     },
   );
 
@@ -686,11 +650,22 @@ describe("adaptBridgeTransparency", () => {
 });
 
 describe("fetchBridgeTransparencyReserves", () => {
-  it("fetches the configured stablecoin endpoint and adapts the payload", async () => {
-    const { result, network } = await runAdapter("bridge-transparency", "usdsui-sui", {
-      network: { json: { [USDSUI_ENDPOINT]: USDSUI_PAYLOAD } },
-      nowSec: NOW_SEC,
+  function runBridge(coin: string, url: string, body: unknown, nowSec: number) {
+    return runAdapter("bridge-transparency", coin, {
+      network: { json: { [url]: structuredClone(body) } }, nowSec,
     });
+  }
+
+  function runCash(patch: BridgeTransparencyPayload = {}, options: { validate?: false; params?: { slug: string } } = {}) {
+    return runAdapter("bridge-transparency", "cash-phantom", {
+      network: { json: { [CASH_ENDPOINT]: structuredClone({ ...CASH_PAYLOAD, ...patch }) } },
+      nowSec: CASH_NOW_SEC,
+      ...options,
+    });
+  }
+
+  it("fetches the configured stablecoin endpoint and adapts the payload", async () => {
+    const { result, network } = await runBridge("usdsui-sui", USDSUI_ENDPOINT, USDSUI_PAYLOAD, NOW_SEC);
 
     expect(network.requests.map((request) => request.url)).toEqual([USDSUI_ENDPOINT]);
     expect(result.slices.find((slice) => slice.name === "Cash")).toMatchObject({ risk: "very-low" });
@@ -699,10 +674,7 @@ describe("fetchBridgeTransparencyReserves", () => {
   });
 
   it("accepts pathUSD's rounded component totals through the registered binding", async () => {
-    const { result } = await runAdapter("bridge-transparency", "pathusd-bridge", {
-      network: { json: { [PATHUSD_ENDPOINT]: PATHUSD_PAYLOAD } },
-      nowSec: CASH_NOW_SEC,
-    });
+    const { result } = await runBridge("pathusd-bridge", PATHUSD_ENDPOINT, PATHUSD_PAYLOAD, CASH_NOW_SEC);
 
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(70_562_384.18, 4);
     expect(result.metadata?.details).toMatchObject({
@@ -721,10 +693,7 @@ describe("fetchBridgeTransparencyReserves", () => {
       reserves: [{ type: "cash", amount: "177153989.87" }, { type: "treasury", amount: "1318913963.33" }],
       collateralization_ratio: "1.0013",
     };
-    const { result } = await runAdapter("bridge-transparency", "ousd-open-standard", {
-      network: { json: { [OUSD_ENDPOINT]: payload } },
-      nowSec: Date.parse(payload.last_updated) / 1000,
-    });
+    const { result } = await runBridge("ousd-open-standard", OUSD_ENDPOINT, payload, Date.parse(payload.last_updated) / 1000);
     expectWarnings(result, []);
     expect(result.slices.map((slice) => slice.sourceKey)).toEqual(["bridge-transparency:treasury", "bridge-transparency:cash"]);
     expect(result.metadata).toMatchObject({
@@ -752,10 +721,7 @@ describe("fetchBridgeTransparencyReserves", () => {
   });
 
   it("publishes Open USD's non-itemized remainder as one unclassified residual slice", async () => {
-    const { result, network } = await runAdapter("bridge-transparency", "ousd-open-standard", {
-      network: { json: { [OUSD_ENDPOINT]: OUSD_PAYLOAD } },
-      nowSec: CASH_NOW_SEC,
-    });
+    const { result, network } = await runBridge("ousd-open-standard", OUSD_ENDPOINT, OUSD_PAYLOAD, CASH_NOW_SEC);
 
     expect(network.requests.map((request) => request.url)).toEqual([OUSD_ENDPOINT]);
     expect(result.slices).toHaveLength(3);
@@ -788,10 +754,7 @@ describe("fetchBridgeTransparencyReserves", () => {
   });
 
   it("measures CASH's single combined Treasury/MMF bucket without inventing instrument weights", async () => {
-    const { result, report, config } = await runAdapter("bridge-transparency", "cash-phantom", {
-      network: { json: { [CASH_ENDPOINT]: CASH_PAYLOAD } },
-      nowSec: CASH_NOW_SEC,
-    });
+    const { result, report, config } = await runCash();
 
     expectWarnings(result, []);
     expectWarnings(report, []);
@@ -870,10 +833,7 @@ describe("fetchBridgeTransparencyReserves", () => {
       { type: "constructor", amount: "118956857.26" },
     ] }, warnings: ["unknown-component"] },
   ])("keeps CASH $label degraded", async ({ overrides, warnings }) => {
-    const { result, report } = await runAdapter("bridge-transparency", "cash-phantom", {
-      network: { json: { [CASH_ENDPOINT]: { ...CASH_PAYLOAD, ...overrides } } },
-      nowSec: CASH_NOW_SEC,
-    });
+    const { result, report } = await runCash(overrides);
 
     expectWarnings(result, warnings);
     expect(result.warnings).toEqual(expect.arrayContaining([
@@ -883,10 +843,7 @@ describe("fetchBridgeTransparencyReserves", () => {
   });
 
   it("reports CASH's unitemized published-reserve surplus as info", async () => {
-    const { result, report } = await runAdapter("bridge-transparency", "cash-phantom", {
-      network: { json: { [CASH_ENDPOINT]: { ...CASH_PAYLOAD, total_reserve_amount: "128551084.54" } } },
-      nowSec: CASH_NOW_SEC,
-    });
+    const { result, report } = await runCash({ total_reserve_amount: "128551084.54" });
 
     expectWarnings(result, ["bridge-unitemized-reserve-surplus"]);
     expect(result.warnings?.[0]).toMatchObject({ effect: "info" });
@@ -895,64 +852,56 @@ describe("fetchBridgeTransparencyReserves", () => {
   });
 
   it("rejects a CASH binding whose URL identifies a different product", async () => {
-    await expect(runAdapter("bridge-transparency", "cash-phantom", {
-      network: { json: { [CASH_ENDPOINT]: CASH_PAYLOAD } },
-      params: { slug: "ousd" },
-      nowSec: CASH_NOW_SEC,
-    })).rejects.toThrow();
+    await expect(runCash({}, { params: { slug: "ousd" } })).rejects.toThrow();
   });
 
   it("keeps stale CASH source clocks degraded and future source clocks fatal", async () => {
-    const stale = await runAdapter("bridge-transparency", "cash-phantom", {
-      network: { json: { [CASH_ENDPOINT]: { ...CASH_PAYLOAD, last_updated: "2026-10-01T21:00:15Z" } } },
-      nowSec: CASH_NOW_SEC,
-    });
+    const stale = await runCash({ last_updated: "2026-10-01T21:00:15Z" });
     expect(stale.report.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "stale-source-data", effect: "degraded" }),
+      warning("stale-source-data", "degraded"),
     ]));
 
-    const future = await runAdapter("bridge-transparency", "cash-phantom", {
-      network: { json: { [CASH_ENDPOINT]: { ...CASH_PAYLOAD, last_updated: "2026-10-08T21:00:15Z" } } },
-      nowSec: CASH_NOW_SEC,
-      validate: false,
-    });
+    const future = await runCash({ last_updated: "2026-10-08T21:00:15Z" }, { validate: false });
     expect(future.report.valid).toBe(false);
     expect(future.report.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "future-source-timestamp", effect: "fatal" }),
+      warning("future-source-timestamp", "fatal"),
     ]));
   });
 
   it.each([undefined, "", "not-a-date", "2026-02-30T21:00:15Z"])(
     "withholds CASH composition when last_updated is %j",
     async (last_updated) => {
-      await expect(runAdapter("bridge-transparency", "cash-phantom", {
-        network: { json: { [CASH_ENDPOINT]: { ...CASH_PAYLOAD, last_updated } } },
-        nowSec: CASH_NOW_SEC,
-      })).rejects.toThrow();
+      await expect(runCash({ last_updated })).rejects.toThrow();
     },
   );
 
   it("fails the attempt when the endpoint errors instead of publishing a partial mix", async () => {
-    await expect(runAdapter("bridge-transparency", "usdsui-sui", {
-      network: { json: { [USDSUI_ENDPOINT]: { status: 500, json: {} } } },
-      nowSec: NOW_SEC,
-    })).rejects.toThrow(/500/);
+    await expect(runBridge("usdsui-sui", USDSUI_ENDPOINT, { status: 500, json: {} }, NOW_SEC)).rejects.toThrow(/500/);
   });
 });
 
 describe("adaptSolsticeAttestation", () => {
+  type Dashboard = NonNullable<Parameters<typeof adaptSolsticeAttestation>[0]["data"]>;
+  type Reserves = NonNullable<Dashboard["reserves"]>;
+
+  function attest(timeline: Reserves["timeline"], data: Omit<Dashboard, "reserves"> = {}, totals: Reserves = {}) {
+    return adaptSolsticeAttestation({ res: "ok", data: { ...data, reserves: { ...totals, timeline } } });
+  }
+
+  function headline(reserves: number, supply: number) {
+    return { total_reserves: { value: reserves }, total_supply: { value: supply } };
+  }
+
+  function withHeadline(value: number) {
+    return attest([{ reserves: 1000, supply: 900 }], {}, headline(value, 900));
+  }
+
   it("selects the newest unsorted point and computes rather than trusts the published ratio", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        collateralization: 9,
-        reserves: { timeline: [
-          { ts: 1_776_000_000, reserves: 90, supply: 100 },
-          { ts: 1_778_000_000, reserves: 120, supply: 100 },
-          { ts: 1_777_000_000, reserves: 110, supply: 100 },
-        ] },
-      },
-    });
+    const result = attest([
+      { ts: 1_776_000_000, reserves: 90, supply: 100 },
+      { ts: 1_778_000_000, reserves: 120, supply: 100 },
+      { ts: 1_777_000_000, reserves: 110, supply: 100 },
+    ], { collateralization: 9 });
     expect(result.metadata).toMatchObject({
       sourceTimestamp: 1_778_000_000, totalReserveUsd: 120, supplyUsd: 100,
       collateralizationRatio: 1.2, publishedCollateralizationRatio: 9,
@@ -960,53 +909,33 @@ describe("adaptSolsticeAttestation", () => {
   });
 
   it("does not reuse older reserves when the newest point is malformed", () => {
-    expect(() => adaptSolsticeAttestation({
-      res: "ok",
-      data: { reserves: { timeline: [
-        { ts: 1_776_000_000, reserves: 100, supply: 90 },
-        { ts: 1_778_000_000, supply: 100 },
-      ] } },
-    })).toThrow(/missing reserve\/supply/);
+    expect(() => attest([
+      { ts: 1_776_000_000, reserves: 100, supply: 90 },
+      { ts: 1_778_000_000, supply: 100 },
+    ])).toThrow(/missing reserve\/supply/);
   });
 
   it("publishes zero backing with ratio zero and reconciles an observed zero headline", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: { reserves: {
-        total_reserves: { value: 0 }, total_supply: { value: 100 },
-        timeline: [{ ts: 1_778_000_000, reserves: 0, supply: 100 }],
-      } },
-    });
+    const result = attest([{ ts: 1_778_000_000, reserves: 0, supply: 100 }], {}, headline(0, 100));
     expect(result.metadata).toMatchObject({ totalReserveUsd: 0, supplyUsd: 100, collateralizationRatio: 0 });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expect(result.warnings).toContainEqual(warning("reserve-undercollateralized", "degraded"));
     expect(result.warnings).not.toContainEqual(expect.objectContaining({ code: "solstice-timeline-total-mismatch" }));
   });
 
   it.each([undefined, null, -1, NaN, Infinity])("rejects unavailable or invalid reserves (%s)", (reserves) => {
-    expect(() => adaptSolsticeAttestation({
-      res: "ok", data: { reserves: { timeline: [{ reserves: reserves as number, supply: 100 }] } },
-    })).toThrow(/missing reserve\/supply/);
+    expect(() => attest([{ reserves: reserves as number, supply: 100 }])).toThrow(/missing reserve\/supply/);
   });
 
   it("preserves zero liabilities without a ratio and still detects a mismatched headline", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: { reserves: {
-        total_reserves: { value: 1 }, total_supply: { value: 0 },
-        timeline: [{ ts: 1_778_000_000, reserves: 0, supply: 0 }],
-      } },
-    });
+    const result = attest([{ ts: 1_778_000_000, reserves: 0, supply: 0 }], {}, headline(1, 0));
     expect(result.metadata).toMatchObject({ totalReserveUsd: 0, supplyUsd: 0 });
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-zero-supply", effect: "degraded" }));
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-timeline-total-mismatch", effect: "degraded" }));
+    expect(result.warnings).toContainEqual(warning("solstice-zero-supply", "degraded"));
+    expect(result.warnings).toContainEqual(warning("solstice-timeline-total-mismatch", "degraded"));
   });
 
   it("uses the selected point date when neither envelope nor point has a timestamp", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: { reserves: { timeline: [{ date: "2026-04-15", reserves: 120, supply: 100 }] } },
-    });
+    const result = attest([{ date: "2026-04-15", reserves: 120, supply: 100 }]);
     expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-04-15") / 1000);
   });
 
@@ -1016,7 +945,7 @@ describe("adaptSolsticeAttestation", () => {
       ? { ts: Date.parse("2026-10-08"), reserves: 50, supply: 100 }
       : { date: "2026-10-08", reserves: 50, supply: 100 };
     const timeline = order === "descending" ? [newer, older] : [older, newer];
-    const result = adaptSolsticeAttestation({ res: "ok", data: { reserves: { timeline } } });
+    const result = attest(timeline);
     expect(result.metadata).toMatchObject({
       totalReserveUsd: 50,
       supplyUsd: 100,
@@ -1071,10 +1000,7 @@ describe("adaptSolsticeAttestation", () => {
   });
 
   it("does not date an undated selected point with a fresh envelope", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: { ts: 1_778_000_000, reserves: { timeline: [{ reserves: 120, supply: 100 }] } },
-    });
+    const result = attest([{ reserves: 120, supply: 100 }], { ts: 1_778_000_000 });
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
     expect(result.metadata?.details).toMatchObject({ envelopeTimestamp: 1_778_000_000 });
@@ -1102,17 +1028,7 @@ describe("adaptSolsticeAttestation", () => {
 
   it("is rejected by validateAdapterOutput when the source timestamp is in the future", () => {
     const futureMs = (Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60) * 1000;
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        ts: String(futureMs),
-        reserves: {
-          timeline: [
-            { ts: String(futureMs), reserves: 1000, supply: 900 },
-          ],
-        },
-      },
-    });
+    const result = attest([{ ts: String(futureMs), reserves: 1000, supply: 900 }], { ts: String(futureMs) });
     const adapter = getReserveAdapter("solstice-attestation") ?? undefined;
     const report = validateAdapterOutput(result, { adapter });
     expect(report.valid).toBe(false);
@@ -1120,44 +1036,30 @@ describe("adaptSolsticeAttestation", () => {
 
   it("accepts within the 14-day cap but degrades a proof past it", () => {
     const sourceTimestamp = 1_788_341_462;
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        ts: String(sourceTimestamp * 1000),
-        reserves: { timeline: [{ ts: sourceTimestamp, reserves: 1000, supply: 900 }] },
-      },
-    });
+    const result = attest([{ ts: sourceTimestamp, reserves: 1000, supply: 900 }], { ts: String(sourceTimestamp * 1000) });
     const adapter = getReserveAdapter("solstice-attestation")!;
     expect(adapter.evidenceClass).toBe("weak-live-probe");
     const fresh = validateAdapterOutput(result, { adapter, now: sourceTimestamp + 1_209_600 });
     const stale = validateAdapterOutput(result, { adapter, now: sourceTimestamp + 1_209_601 });
     expect(fresh.valid).toBe(true);
     expect(fresh.warnings).not.toContainEqual(expect.objectContaining({ code: "stale-source-data" }));
-    expect(stale.warnings).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
+    expect(stale.warnings).toContainEqual(warning("stale-source-data", "degraded"));
   });
 
   it("emits the attestations evidence basis from the same payload without warnings", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        collateralization: 1.004,
-        ts: "1788944462773",
-        attestations: {
-          sev: { addr: "0x9F6745D25E4cc6ad6A0a96F37721Fb495108F794" },
-          merkle_root: { rootHash: "GoShEX4gMDc9Y63zmyo6V51wx6uXWq7dXxfoALWSgWz2", ts: 1788968394288 },
-          snapshot: { ts: 1788967832500 },
-          zkp: {
-            liabilities: { params: JSON.stringify({ dataHash: "7CwrfdDDyytZfKucpRmXBGLb41LQwhTEjumFDyBVkhy3" }) },
-            collateral: { params: JSON.stringify({ dataHash: "DjrDyfVkAkW7KevtLuE5CbxNr2hAiFfEyAytDTUjuKe5" }) },
-          },
-        },
-        reserves: {
-          total_reserves: { value: 1000 },
-          total_supply: { value: 900 },
-          timeline: [{ ts: "1788944462773", reserves: 1000, supply: 900 }],
+    const result = attest([{ ts: "1788944462773", reserves: 1000, supply: 900 }], {
+      collateralization: 1.004,
+      ts: "1788944462773",
+      attestations: {
+        sev: { addr: "0x9F6745D25E4cc6ad6A0a96F37721Fb495108F794" },
+        merkle_root: { rootHash: "GoShEX4gMDc9Y63zmyo6V51wx6uXWq7dXxfoALWSgWz2", ts: 1788968394288 },
+        snapshot: { ts: 1788967832500 },
+        zkp: {
+          liabilities: { params: JSON.stringify({ dataHash: "7CwrfdDDyytZfKucpRmXBGLb41LQwhTEjumFDyBVkhy3" }) },
+          collateral: { params: JSON.stringify({ dataHash: "DjrDyfVkAkW7KevtLuE5CbxNr2hAiFfEyAytDTUjuKe5" }) },
         },
       },
-    });
+    }, headline(1000, 900));
     expect(result.metadata?.details).toEqual({
       envelopeTimestamp: 1_788_944_462,
       evidenceBasis: {
@@ -1173,47 +1075,20 @@ describe("adaptSolsticeAttestation", () => {
   });
 
   it("degrades when headline totals diverge from the timeline beyond 0.5% and stays quiet within it", () => {
-    const mismatched = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        reserves: {
-          total_reserves: { value: 990 },
-          total_supply: { value: 900 },
-          timeline: [{ reserves: 1000, supply: 900 }],
-        },
-      },
-    });
+    const mismatched = withHeadline(990);
     expect(mismatched.warnings).toContainEqual(expect.objectContaining({
       code: "solstice-timeline-total-mismatch",
       severity: "warning",
       effect: "degraded",
     }));
-    const quiet = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        reserves: {
-          total_reserves: { value: 996 },
-          total_supply: { value: 900 },
-          timeline: [{ reserves: 1000, supply: 900 }],
-        },
-      },
-    });
+    const quiet = withHeadline(996);
     expect(quiet.warnings).not.toContainEqual(
       expect.objectContaining({ code: "solstice-timeline-total-mismatch" }),
     );
   });
 
   it("warns info instead of failing when the attestations block is missing", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        reserves: {
-          total_reserves: { value: 1000 },
-          total_supply: { value: 900 },
-          timeline: [{ reserves: 1000, supply: 900 }],
-        },
-      },
-    });
+    const result = withHeadline(1000);
     expect(result.warnings).toContainEqual(expect.objectContaining({
       code: "solstice-attestations-unavailable",
       severity: "info",
@@ -1225,14 +1100,10 @@ describe("adaptSolsticeAttestation", () => {
   });
 
   it("reports a partial evidence basis when proof fields are missing", () => {
-    const result = adaptSolsticeAttestation({
-      res: "ok",
-      data: {
-        ts: "1776264425730",
-        attestations: {
-          merkle_root: { rootHash: "GoShEX4gMDc9Y63zmyo6V51wx6uXWq7dXxfoALWSgWz2" },
-        },
-        reserves: { timeline: [{ ts: "1776264425730", reserves: 1000, supply: 900 }] },
+    const result = attest([{ ts: "1776264425730", reserves: 1000, supply: 900 }], {
+      ts: "1776264425730",
+      attestations: {
+        merkle_root: { rootHash: "GoShEX4gMDc9Y63zmyo6V51wx6uXWq7dXxfoALWSgWz2" },
       },
     });
     expect(result.metadata?.details).toEqual({
@@ -1255,53 +1126,42 @@ describe("adaptSolsticeAttestation", () => {
 
 describe("fetchSolsticeAttestationReserves", () => {
   const url = "https://attestation-api.solstice.finance/dashboard";
-  const fixture = {
-    res: "ok",
-    data: {
-      collateralization: 1.2,
-      reserves: { timeline: [{ ts: 1_778_000_000, reserves: 120, supply: 100 }] },
-    },
-  };
-  const nowSec = 1_778_000_100;
+  function runSolstice(data: Record<string, unknown> = {}, validate?: false) {
+    const fixture = {
+      res: "ok",
+      data: { collateralization: 1.2, reserves: { timeline: [point()] }, ...data },
+    };
+    return runAdapter("solstice-attestation", "usx-solstice", {
+      network: installAdapterNetwork({ json: { [url]: fixture } }),
+      nowSec: 1_778_000_100,
+      ...(validate === false ? { validate } : {}),
+    });
+  }
+
+  function point() {
+    return { ts: 1_778_000_000, reserves: 120, supply: 100 };
+  }
 
   it("fetches the attestation payload through the shared network harness", async () => {
-    const { result, network } = await runAdapter("solstice-attestation", "usx-solstice", {
-      network: installAdapterNetwork({ json: { [url]: fixture } }),
-      nowSec,
-    });
+    const { result, network } = await runSolstice();
     expect(result.metadata).toMatchObject({ totalReserveUsd: 120, supplyUsd: 100 });
     expect(network.requests).toEqual([{ url, method: "GET" }]);
   });
 
   it("rejects a renamed latest timeline field instead of reusing an older point", async () => {
-    const drifted = {
-      ...fixture,
-      data: { ...fixture.data, reserves: { timeline: [{ ts: 1_778_000_000, supply: 100 }] } },
-    };
-    await expect(runAdapter("solstice-attestation", "usx-solstice", {
-      network: installAdapterNetwork({ json: { [url]: drifted } }),
-      nowSec,
-      validate: false,
-    })).rejects.toThrow("missing reserve/supply");
+    const reserves = { timeline: [{ ts: 1_778_000_000, supply: 100 }] };
+    await expect(runSolstice({ reserves }, false)).rejects.toThrow("missing reserve/supply");
   });
 
   it("publishes with partial-evidence warnings when attestation proof blocks omit optional fields", async () => {
-    const partial = {
-      ...fixture,
-      data: {
-        ...fixture.data,
-        attestations: {
-          sev: {},
-          merkle_root: { ts: 1_778_000_000 },
-          snapshot: { ts: 1_778_000_000 },
-          zkp: { liabilities: null, collateral: {} },
-        },
-        reserves: { ...fixture.data.reserves, total_reserves: {}, total_supply: {} },
+    const { result } = await runSolstice({
+      attestations: {
+        sev: {},
+        merkle_root: { ts: 1_778_000_000 },
+        snapshot: { ts: 1_778_000_000 },
+        zkp: { liabilities: null, collateral: {} },
       },
-    };
-    const { result } = await runAdapter("solstice-attestation", "usx-solstice", {
-      network: installAdapterNetwork({ json: { [url]: partial } }),
-      nowSec,
+      reserves: { timeline: [point()], total_reserves: {}, total_supply: {} },
     });
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-evidence-basis-partial" }));
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-attested-total-unavailable" }));
@@ -1326,6 +1186,11 @@ function buckets(payload: WireNode): WireNode {
 }
 
 describe("frnt-ledgerlens", () => {
+  const summary = (p: WireNode) => field(snapshot(p), "summary");
+  const liabilities = (p: WireNode) => field(field(snapshot(p), "balances").a![0], "breakdown").a!;
+  const items = (p: WireNode) => field(field(reserve(p), "breakdown"), "items").a!;
+  const cashValue = (p: WireNode) => field(field(buckets(p), "CASH"), "rawValue");
+
   afterEach(() => vi.unstubAllGlobals());
 
   it("sends the same-origin fetch metadata the upstream server-function guard requires", async () => {
@@ -1380,33 +1245,33 @@ describe("frnt-ledgerlens", () => {
 
   it("publishes a measured net-reserve shortfall without allocating the administrative haircut to cash", () => {
     const payload = structuredClone(capture);
-    const summary = field(snapshot(payload), "summary");
-    field(summary, "fboTrustDueAdminAccount").s = 50000;
-    field(summary, "trustAccountNetFmv").s = 956340.74;
-    field(summary, "totalHedge").s = 956340.74;
+    const totals = summary(payload);
+    field(totals, "fboTrustDueAdminAccount").s = 50000;
+    field(totals, "trustAccountNetFmv").s = 956340.74;
+    field(totals, "totalHedge").s = 956340.74;
     const result = adaptFrntLedgerlens(payload);
     expect(result.slices.find((slice) => slice.sourceKey === "ledgerlens:frnt:cash")?.pct).toBeCloseTo(51230.78 / 1006340.74 * 100, 8);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(956340.74 / 968051.849913, 10);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expect(result.warnings).toContainEqual(warning("reserve-undercollateralized", "degraded"));
   });
 
-  it.each([
-    ["missing bucket", (p: WireNode) => { const b = buckets(p); b.p!.k.pop(); b.p!.v.pop(); }],
-    ["new bucket", (p: WireNode) => { const b = buckets(p); b.p!.k.push("OTHER"); b.p!.v.push(structuredClone(b.p!.v[0])); }],
-    ["unreadable balance", (p: WireNode) => { field(field(buckets(p), "CASH"), "rawValue").s = ""; }],
-    ["negative balance", (p: WireNode) => { field(field(buckets(p), "CASH"), "rawValue").s = "-1"; }],
-    ["inconsistent bucket", (p: WireNode) => { field(field(buckets(p), "CASH"), "rawValue").s = "51231.78"; }],
-    ["missing item", (p: WireNode) => { field(field(reserve(p), "breakdown"), "items").a!.pop(); }],
-    ["new reserve account", (p: WireNode) => { field(field(field(reserve(p), "breakdown"), "items").a![0], "account").s = "LIQUIDITY_FUND"; }],
-    ["unreconciled payable", (p: WireNode) => { field(field(snapshot(p), "summary"), "fboTrustDueAdminAccount").s = 0; }],
-    ["new liquidity scope", (p: WireNode) => { field(field(snapshot(p), "summary"), "liquidityAccountNetFmv").s = 1; }],
-    ["missing chain liability", (p: WireNode) => { field(field(snapshot(p), "balances").a![0], "breakdown").a!.pop(); }],
-    ["wrong token identity", (p: WireNode) => { field(field(field(snapshot(p), "balances").a![0], "breakdown").a![0], "address").s = "0x0000000000000000000000000000000000000001"; }],
-    ["duplicate chain", (p: WireNode) => { const b = field(field(snapshot(p), "balances").a![0], "breakdown"); b.a![1] = structuredClone(b.a![0]); }],
-    ["invalid source date", (p: WireNode) => { field(snapshot(p), "createdAt").s = "today"; }],
-    ["unsupported wire reference", (p: WireNode) => { field(snapshot(p), "summary").t = 11; }],
-    ["ambiguous wire property", (p: WireNode) => { const s = snapshot(p); s.p!.k.push("summary"); s.p!.v.push(field(s, "summary")); }],
-  ] as const)("fails closed on %s", (_label, mutate) => {
+  it.each<[string, (payload: WireNode) => void]>([
+    ["missing bucket", (p) => { const b = buckets(p); b.p!.k.pop(); b.p!.v.pop(); }],
+    ["new bucket", (p) => { const b = buckets(p); b.p!.k.push("OTHER"); b.p!.v.push(structuredClone(b.p!.v[0])); }],
+    ["unreadable balance", (p) => { cashValue(p).s = ""; }],
+    ["negative balance", (p) => { cashValue(p).s = "-1"; }],
+    ["inconsistent bucket", (p) => { cashValue(p).s = "51231.78"; }],
+    ["missing item", (p) => { items(p).pop(); }],
+    ["new reserve account", (p) => { field(items(p)[0], "account").s = "LIQUIDITY_FUND"; }],
+    ["unreconciled payable", (p) => { field(summary(p), "fboTrustDueAdminAccount").s = 0; }],
+    ["new liquidity scope", (p) => { field(summary(p), "liquidityAccountNetFmv").s = 1; }],
+    ["missing chain liability", (p) => { liabilities(p).pop(); }],
+    ["wrong token identity", (p) => { field(liabilities(p)[0], "address").s = "0x0000000000000000000000000000000000000001"; }],
+    ["duplicate chain", (p) => { const rows = liabilities(p); rows[1] = structuredClone(rows[0]); }],
+    ["invalid source date", (p) => { field(snapshot(p), "createdAt").s = "today"; }],
+    ["unsupported wire reference", (p) => { field(snapshot(p), "summary").t = 11; }],
+    ["ambiguous wire property", (p) => { const s = snapshot(p); s.p!.k.push("summary"); s.p!.v.push(field(s, "summary")); }],
+  ])("fails closed on %s", (_label, mutate) => {
     const payload = structuredClone(capture);
     mutate(payload);
     expect(() => adaptFrntLedgerlens(payload)).toThrow();

@@ -172,10 +172,18 @@ function evaluatePreparedV9ContagionScenario(
     },
     projectEvaluatedUpstream(result) {
       let score = projectV9EffectiveBackingPillarScore(result);
+      let inheritableScore = result.trace.inheritableScore;
       for (const shock of scenario.shocks) {
-        if (shock.kind === "score-limit" && shock.dimension === "backing" && shock.assetId === result.assetId && score !== null) {
+        if (shock.kind !== "score-limit" || shock.assetId !== result.assetId) continue;
+        if (shock.dimension === "final" && inheritableScore !== null) {
+          // Concentrated collateral reads the premium-free trace, unlike serial edges.
+          inheritableScore = Math.min(inheritableScore, shock.limit);
+        } else if (shock.dimension === "backing" && score !== null) {
           score = Math.min(score, shock.limit);
         }
+      }
+      if (inheritableScore !== result.trace.inheritableScore) {
+        result = { ...result, trace: { ...result.trace, inheritableScore } };
       }
       if (score === projectV9EffectiveBackingPillarScore(result)) return result;
       return { ...result, scoreInput: { ...result.scoreInput, pillars: {

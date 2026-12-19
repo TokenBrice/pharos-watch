@@ -2,58 +2,58 @@
   "id": "xo-exodus",
   "reserves": [
     {
-      "name": "M0 M held in the XO extension vault",
+      "name": "Unresolved whole-token reserve composition",
       "pct": 100,
-      "risk": "low",
-      "coinId": "m-m0",
-      "depType": "wrapper",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "M0 Foundation permissioned issuers",
-      "riskFactors": ["counterparty", "custody", "liquidity", "smart-contract"],
+      "risk": "high",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "liquidity",
+        "smart-contract"
+      ],
       "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-01",
-    "reviewer": "Pharos reserve research (ODR-C5 fixed-block M extension verification)",
-    "confidence": "probable",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos XO migration review",
+    "confidence": "unknown",
     "sources": [
       {
-        "label": "Exodus XO Cash launch announcement",
-        "url": "https://www.exodus.com/investors/news-events/press-releases/detail/95/exodus-moonpay-and-m0-unveil-a-new-digital-dollar-for-everyday-payments"
+        "label": "XO migration on Solana",
+        "url": "https://solscan.io/tx/49S4fx7dom8CsDBHLQ7JPKxLxcZzEB6xrWSc1fyegRiYSmDjFdn27yf6XVcHiPqa4hGStYbsGexxZex4FNbXky1P"
       },
       {
-        "label": "M0 Dashboard: XO Cash powered by M0",
-        "url": "https://dashboard.m0.org/"
+        "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+        "url": "https://solana-mainnet.g.alchemy.com"
       },
       {
-        "label": "M0 Extensions documentation",
-        "url": "https://docs.m0.org/protocol/extensions"
+        "label": "Exodus Pay guide, December 17",
+        "url": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay"
       },
       {
-        "label": "M0 on Solana documentation",
-        "url": "https://docs.m0.org/protocol/solana"
-      },
-      {
-        "label": "Solana M0 extension transaction (XO ↔ M wrap/unwrap)",
-        "url": "https://solscan.io/tx/2LrRUirVnrcqJTS9LWS4aekoWNkTMLkpcrugS7QCDdpKcWJeJdUFTbTs5F9fcn7rc4EptoX5nmkkyczxUdhWg9ea"
+        "label": "MoonPay Stablecoin Terms",
+        "url": "https://www.moonpay.com/legal/stablecoin_terms"
       },
       {
         "label": "Solana public RPC: XO m_vault $M balance and XO total-supply reads at slot 443400427 (2026-09-01T10:26:09Z)",
         "url": "https://api.mainnet-beta.solana.com"
-      },
-      {
-        "label": "Exact XO extension executable verification status, retrieved 2026-10-20: not verified",
-        "url": "https://verify.osec.io/status/mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C"
       }
     ],
-    "rationale": "Historical Solana slot 443400427 (2026-09-01T10:26:09Z) observed XO vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 holding 2,384,487.692445 principal M units (2,606,906.391188 indexed M) against 2,572,588.650176 XO. A historical Portal transaction also shows M credited to this vault while XO is minted. Those observations identify M in the selected backing account, not every reachable mint, reserve or allocation path. The exact XO extension mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C remains unverified by the executable-verification service when reopened October 20; current M0 technical documentation names a different unified extension program. Withdraw unsupported whole-composition certainty to selected-slices/probable without changing the September 1 pin, the 100% M mix within that selected account, or any other custody safeguard. Generic extension source and a funded vault do not prove executable equivalence or absence of other allocation paths. M's own collateral is not duplicated as direct XO Treasury holdings.",
-    "compositionBasis": "M0 extension and Solana documentation, Exodus launch disclosure, and fixed-slot XO m_vault $M balance and XO total-supply reads",
-    "compositionAsOf": "2026-09-01",
+    "rationale": "Historical Solana slot 443400427 (2026-09-01T10:26:09Z) observed XO vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 holding 2,384,487.692445 principal M units (2,606,906.391188 indexed M) against 2,572,588.650176 XO. At finalized slot 482659991 (2026-12-17T15:43:02Z, jUbi8FsTceWDgByLmwtpVGUaDhhkGb4GTgDC12SkYm1), vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 held 20,215,494,474,797 raw M units. At slot 483362580 (2026-12-19T10:06:07Z, 66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79), the same mint reported 22,232,468.689583 XO under a different authority. The migration transaction supports closure of the former vault. Its empty account read establishes neither a zero balance nor a replacement asset. The old vault mix cannot support a current M weight.",
+    "compositionBasis": "Exodus describes bank deposits, Treasuries and other cash equivalents. Neither the product guide nor the Solana mint and vault comparison establishes dated post-migration weights or reconciles the assets to XO liabilities.",
     "scope": "selected-slices",
-    "scopedWeights": true,
-    "knownUnknownExposure": "The observed vault's reserve asset is identified as M. Complete local allocation, alternate mint paths and whole-liability conservation remain unverified for the exact deployed XO program; zero unknown exposure refers only to the selected historical vault mix, not the whole token. XO-specific custody terms and provider allocation remain undisclosed.",
-    "knownUnknownExposurePct": 0
+    "knownUnknownExposure": "The full allocation remains unknown pending a dated reconciliation of assets held for XO against distinct liabilities. The placeholder measures the evidence gap.",
+    "knownUnknownExposurePct": 100,
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 0,
+        "reserveName": "Unresolved whole-token reserve composition",
+        "pct": 100,
+        "disposition": "insufficient-evidence",
+        "rationale": "No current asset identity or weight supports a tracked reserve link after the mint authority changed."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [
@@ -62,12 +62,12 @@
         "role": "custodian"
       }
     ],
-    "segregation": "segregated",
+    "segregation": "unknown",
     "bankruptcyRemoteness": "contractual-only",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-03",
-    "reviewer": "Pharos unknown-wave W2R17 legal custody and reuse review",
-    "confidence": "probable",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos XO migration and custody review",
+    "confidence": "unknown",
     "sources": [
       {
         "label": "MoonPay XO announcement",
@@ -76,8 +76,16 @@
       {
         "label": "MoonPay stablecoin terms",
         "url": "https://www.moonpay.com/legal/stablecoin_terms"
+      },
+      {
+        "label": "Exodus Pay guide",
+        "url": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay"
+      },
+      {
+        "label": "MoonPay examination portal",
+        "url": "https://www.moonpay.com/business/transparency"
       }
     ],
-    "uncertainty": "MoonPay Stablecoin Terms section 5.1 requires reserve segregation for holders and permits changes to the reserve-management program. The reviewed terms do not identify XO-specific providers, their complete coverage or shares, statutory insolvency protection, or a local reserve-encumbrance and reuse policy. No unknown-exposure percentage or rehypothecation prohibition is inferred. These legal disclosures do not certify the exact XO Solana extension's whole allocation: its mexteGy program remains unverified by the executable-verification service, and the current M0 technical docs identify a different framework deployment. Parent M custody and segregation cannot establish local executable equivalence or an absence of other reachable allocation paths."
+    "uncertainty": "MoonPay’s terms require segregation for holders. After the December 17 Solana authority change, the December 19 review could not verify which accounts secure the migrated XO mint. Provider identities, allocation, statutory insolvency protection and restrictions on reuse remain unresolved. The public examination portal does not expose the underlying report."
   }
 }

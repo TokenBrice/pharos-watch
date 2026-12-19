@@ -5,6 +5,7 @@ import type { FullRouteContext, RouteContext, RouteContextFor } from "../../rout
 
 export function buildRouteContext<const Deps extends readonly EndpointDependency[]>(config: {
   request: Request;
+  representationUrl?: string;
   url: URL;
   env: Env;
   execCtx: ExecutionContext;
@@ -18,7 +19,11 @@ export function buildRouteContext<const Deps extends readonly EndpointDependency
     db: config.env.DB,
     execCtx: config.execCtx,
     request: config.request,
+    representationUrl: config.representationUrl,
     trustedAdmin: config.trustedAdmin,
+    ...(config.env.PUBLIC_SNAPSHOT_ARCHIVE
+      ? { publicSnapshotArchiveBucket: config.env.PUBLIC_SNAPSHOT_ARCHIVE }
+      : {}),
     ...(config.requestLane !== undefined ? { requestLane: config.requestLane } : {}),
     ...(config.apiKey !== undefined ? { apiKey: config.apiKey } : {}),
   };

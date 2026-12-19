@@ -15,26 +15,36 @@ interface TrackedMorphoAsset extends TrackedOptionalAsset {
 
 interface TrackedMorphoFilters {
   assetsByChainAddress: Map<string, TrackedMorphoAsset>;
+  ambiguousChainAddresses: Set<string>;
 }
 
-export function buildMorphoFilters(): TrackedMorphoFilters {
-  const stablecoins = WORKER_ACTIVE_STABLECOINS.filter(
+export function buildMorphoFilters(coins = WORKER_ACTIVE_STABLECOINS): TrackedMorphoFilters {
+  const stablecoins = coins.filter(
     (meta) => meta.flags.pegCurrency !== "GOLD" && meta.flags.pegCurrency !== "SILVER",
   );
   const assetsByChainAddress = new Map<string, TrackedMorphoAsset>();
+  const ambiguousChainAddresses = new Set<string>();
   for (const meta of stablecoins) {
     for (const contract of getTrackedContracts(meta)) {
       const chain = normalizeChainId(contract.chain);
       const address = contract.address?.trim() ?? "";
       if (!chain || !address || !isFixedDecimalDeployment(contract)) continue;
-      assetsByChainAddress.set(buildChainAddressKey(chain, address), {
+      const key = buildChainAddressKey(chain, address);
+      if (ambiguousChainAddresses.has(key)) continue;
+      const existing = assetsByChainAddress.get(key);
+      if (existing && existing.stablecoinId !== meta.id) {
+        ambiguousChainAddresses.add(key);
+        assetsByChainAddress.delete(key);
+        continue;
+      }
+      assetsByChainAddress.set(key, {
         stablecoinId: meta.id,
         symbol: meta.symbol,
         decimals: contract.decimals,
       });
     }
   }
-  return { assetsByChainAddress };
+  return { assetsByChainAddress, ambiguousChainAddresses };
 }
 
 export function resolveMorphoTrackedAsset(

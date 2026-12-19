@@ -84,14 +84,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
-    stablecoinId: "sfrxusd-frax",
-    reason:
-      "Owner decision D8 (#2480): the cross-chain RemoteHop route stays fail-closed while the Ethereum frxUSD/sfrxUSD OFT and both Fraxtal lockbox implementations drift from their pins, so the unquantified route must not consume the withheld reserve telemetry. Restore reserve-sync-metadata and retire this entry once all four contracts are reviewed and re-pinned.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-12-05",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
     stablecoinId: "usdr-rise",
     reason:
       "The M-wrapper producer measures native-M backing and a sampled approved-swapper cohort, not executable wM output through the reviewed same-chain holder route. Native-M telemetry must not be attributed to the configured USDR-to-wM route; exact wM output capacity requires separate producer evidence.",
@@ -115,11 +107,11 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     reviewedAt: "2026-10-30",
   },
   {
-    kind: "unverified-freshness",
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "frxusd-frax",
-    reason: "Frax redemption telemetry is sourced from protocol reserve state but lacks a verified source timestamp.",
+    reason: "The Frax balance sheet aggregates several stablecoins. Only an exact USDC custodian payout can support the Ethereum frxUSD redemption route.",
     owner: POLICY_OWNER,
-    reviewedAt: "2026-05-12",
+    reviewedAt: "2026-12-18",
   },
   {
     kind: "unverified-freshness",
@@ -211,6 +203,14 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
+    stablecoinId: "reusd-re-protocol",
+    reason:
+      "Re Metrics aggregates instant redemption vault balances. Executable reUSD capacity requires chain-specific remaining daily and wallet allowances, transaction limits, holder eligibility and spendable payout inventory.",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-18",
+  },
+  {
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "witry-brix",
     reason:
       "wiTRY's ERC-4626 wrapper feed is reserve evidence only: the TRY-denominated underlying has no same-path USD valuation, so nominal TRY is not emitted as USD capacity. Canonical cooldown terms are reviewed separately and do not price the iTRY output.",
@@ -237,9 +237,9 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     kind: "unused-live-redemption-telemetry",
     stablecoinId: "usdat-saturn",
     reason:
-      "USDat's MultiMint wrapper measures PYUSDx backing, not executable holder throughput through the configured USDC redemption rail. Backing balances, downstream conversion descriptions and unmeasured liquidity cannot establish exact same-notional USDC output capacity; this telemetry remains rejected for that route.",
+      "USDat's MultiMint hub measures PYUSDx and USDC collateral. Hub balances cannot establish same-notional throughput, fees or availability on the separate USDC holder order rail. Reject unbound telemetry while retaining adverse pause signals.",
     owner: POLICY_OWNER,
-    reviewedAt: "2026-10-07",
+    reviewedAt: "2026-12-19",
   },
   {
     kind: "unused-live-redemption-telemetry",
@@ -263,11 +263,18 @@ const LEGACY_FRESHNESS_BRIDGE_APPROVALS = new Set<string>(
   ),
 );
 
+const UNUSED_LIVE_REDEMPTION_TELEMETRY = new Set<string>();
 const DEGRADED_SYNC_WARNING_APPROVALS = new Map<string, RedemptionDegradedSyncWarningPolicyEntry>();
 for (const entry of REDEMPTION_BACKSTOP_POLICY_ENTRIES) {
   if (entry.kind === "degraded-sync-warning-exception") {
     DEGRADED_SYNC_WARNING_APPROVALS.set(`${entry.stablecoinId}:${entry.warningCode}`, entry);
+  } else if (entry.kind === "unused-live-redemption-telemetry") {
+    UNUSED_LIVE_REDEMPTION_TELEMETRY.add(entry.stablecoinId);
   }
+}
+
+export function hasUnusedLiveRedemptionTelemetry(stablecoinId: string): boolean {
+  return UNUSED_LIVE_REDEMPTION_TELEMETRY.has(stablecoinId);
 }
 
 export function isRedemptionFreshnessAllowedByPolicy(args: {

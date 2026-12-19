@@ -174,7 +174,7 @@ describe("buildConfirmationPlan", () => {
         price: 0.98, bps: -200, direction: "below", reason: "large-cap", seenAt, quoteObservedAt: seenAt - 120,
       }).run();
     }
-    const row = readSelectedPending(sqlite);
+    const row = { ...readSelectedPending(sqlite), last_live_event_end_at: now - 1000 };
     const agreeSources = ["bitstamp", "fluid-dex", "balancer-dex"];
     const read = (price: number, priceObservedAt: number | null) => buildConfirmationPlan(makeInput(db, {
       kind: "ready", row, asset: { price, priceObservedAt, priceObservedAtMode: "local_fetch", priceConfidence: "high",
@@ -182,7 +182,7 @@ describe("buildConfirmationPlan", () => {
     }));
     const delayed = read(0.95, latest - 60);
     if (delayed.kind !== "ready") throw new Error("Expected a pending episode");
-    expect.soft(evaluatePromotionDecision({ db, plan: delayed, evidence: delayed.evidence, now })).toHaveLength(0);
+    expect.soft(evaluatePromotionDecision({ db, plan: delayed, evidence: delayed.evidence, now }).statements).toHaveLength(0);
     for (const clock of [null, latest - 60, latest, now + 1]) {
       for (const price of [0.95, 1]) {
         expect.soft(read(price, clock)).toMatchObject({ kind: "ready", primaryStatus: "insufficient", authoritativePrice: null });
@@ -191,7 +191,9 @@ describe("buildConfirmationPlan", () => {
     expect.soft(read(1, latest + 60).kind).toBe("mutate");
     expect(read(0.98, latest)).toMatchObject({ primaryStatus: "confirm", trustedObservationAt: latest });
     expect.soft(read(0.95, latest + 60)).toMatchObject({ primaryStatus: "confirm", trustedObservationAt: latest + 60 });
-    await db.batch(evaluatePromotionDecision({ db, plan: delayed, evidence: { ...delayed.evidence, dexStatus: "confirm" }, now }));
+    await db.batch(evaluatePromotionDecision({ db, plan: delayed, evidence: { ...delayed.evidence, dexStatus: "confirm" }, now }).statements);
+    expect(sqlite.prepare("SELECT first_seen_at FROM depeg_pending_outcomes JOIN depeg_events ON first_seen_at = started_at").get())
+      .toEqual({ first_seen_at: now - 960 });
     expect(sqlite.prepare("SELECT peak_deviation_bps, last_trusted_price_at FROM depeg_events").get())
       .toEqual({ peak_deviation_bps: -200, last_trusted_price_at: latest });
   });
@@ -282,7 +284,7 @@ describe("buildConfirmationPlan", () => {
     expect((await collect({ observedAt: now - 1800 })).poolStatus).toBe("insufficient");
     expect((await collect({ observedAt: now - 25, upstreamKeys: ["venue:coingecko"] })).poolStatus).toBe("insufficient");
     const evidence = await collect({ observedAt: now - 25 });
-    await db.batch(evaluatePromotionDecision({ db, plan, evidence, now }));
+    await db.batch(evaluatePromotionDecision({ db, plan, evidence, now }).statements);
     expect(sqlite.prepare("SELECT peak_deviation_bps, peak_price, peg_reference FROM depeg_events").all())
       .toEqual([{ peak_deviation_bps: -200, peak_price: 1.078, peg_reference: 1.1 }]);
   });
@@ -303,7 +305,7 @@ describe("buildConfirmationPlan", () => {
     const plan = await planWithFx(input, null, refresh ? { [peg]: ref } : {});
     if (plan.kind !== "ready") throw new Error("Expected secondary confirmation against the legacy benchmark");
     const evidence = await collectPlanEvidence(db, plan, now, { poolChallengers: curvePool(meta.id, price, now - 30) });
-    await db.batch(evaluatePromotionDecision({ db, plan, evidence, now }));
+    await db.batch(evaluatePromotionDecision({ db, plan, evidence, now }).statements);
     expect(sqlite.prepare("SELECT peak_deviation_bps, peg_reference FROM depeg_events").all())
       .toEqual([{ peak_deviation_bps: -200, peg_reference: ref }]);
   });
@@ -325,7 +327,7 @@ describe("buildConfirmationPlan", () => {
       const evidence = await collectPlanEvidence(db, plan, NOW_SEC, {
         poolChallengers, cexAllowed: true, cexPrices: new Map([["USDT", 0.98]]),
       });
-      const promotes = evaluatePromotionDecision({ db, plan, evidence, now: NOW_SEC }).length === 3;
+      const promotes = evaluatePromotionDecision({ db, plan, evidence, now: NOW_SEC }).promoted;
       return { keys: [...(plan.pendingSourceKeys ?? [])], confirming: evidence.confirmingSources, promotes };
     };
     expect.soft(await read()).toEqual({ keys: ["binance"], confirming: [], promotes: false });
@@ -353,7 +355,7 @@ describe("buildConfirmationPlan", () => {
     } }));
     if (plan.kind !== "ready") throw new Error("Expected a confirmable pending episode");
     const evidence = await collectPlanEvidence(db, plan, NOW_SEC, { cexAllowed: true, cexPrices: new Map([["USDT", 0.98]]) });
-    await db.batch(evaluatePromotionDecision({ db, plan, evidence, now: NOW_SEC }));
+    await db.batch(evaluatePromotionDecision({ db, plan, evidence, now: NOW_SEC }).statements);
     expect(sqlite.prepare("SELECT started_at, confirmation_sources FROM depeg_events").get())
       .toEqual({ started_at: first, confirmation_sources: expect.stringContaining("cex:binance") });
   });
@@ -386,7 +388,7 @@ describe("buildConfirmationPlan", () => {
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error("Expected a confirmable pending episode");
     expect(plan.pendingState.firstSeenAt).toBe(quote);
-    await db.batch(evaluatePromotionDecision({ db, plan, evidence: { ...plan.evidence, poolStatus: "confirm" }, now }));
+    await db.batch(evaluatePromotionDecision({ db, plan, evidence: { ...plan.evidence, poolStatus: "confirm" }, now }).statements);
     expect(sqlite.prepare("SELECT started_at FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL").get(id))
       .toEqual({ started_at: first });
   });
@@ -403,7 +405,7 @@ describe("buildConfirmationPlan", () => {
     const plan = buildConfirmationPlan(input);
     expect(plan).toMatchObject({ kind: "ready", threshold: 2500 });
     if (plan.kind !== "ready") throw new Error("Expected a weekend confirmation attempt");
-    expect(evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now })).toEqual([]);
+    expect(evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now }).statements).toEqual([]);
     expect(buildConfirmationPlan({ ...input, asset: { ...input.asset!, price: 1.09 } }))
       .toMatchObject({ kind: "wait", reason: "reference-market-closed" });
     const withoutAsset = { ...input, asset: undefined };
@@ -435,7 +437,7 @@ describe("buildConfirmationPlan", () => {
     const terminalAt = (now: number) => {
       const plan = planAt(now);
       if (plan.kind !== "ready") throw new Error("Expected an aged USD candidate");
-      return evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now });
+      return evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now }).statements;
     };
     const expiry = NOW_SEC + DEPEG_PENDING_EXPIRY_SEC;
     expect(terminalAt(expiry)).toHaveLength(0);

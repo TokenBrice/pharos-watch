@@ -2,7 +2,7 @@
 -- Consolidates historical migrations 0001 through 0328 (0250 was never assigned).
 -- Omits objects already removed by completed destructive cleanup operations;
 -- see MANIFEST.md. Existing databases retain their applied-migration ledger and
--- must already record this exact filename; fresh databases apply only this file.
+-- must already record this exact filename; fresh databases apply the active tail next.
 
 CREATE TABLE IF NOT EXISTS admin_action_audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

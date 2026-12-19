@@ -84,11 +84,11 @@ function isKnown(status: V9FactStatusV2): boolean {
 function deriveFreezeExposure(
   controls: readonly V9DeploymentControlFactV2[],
   reviews: readonly V9FreezeAccessReview[],
-): V9FreezeExposure {
+): V9FreezeExposure | null {
   let direct = false;
   let upstream = false;
   let possible = false;
-  let unknown = reviews.length === 0;
+  let unknown = false;
   let reviewedNone = false;
 
   for (const control of controls) {
@@ -117,7 +117,7 @@ function deriveFreezeExposure(
   if (upstream) return "upstream";
   if (possible) return "possible";
   if (unknown) return "unknown";
-  return reviewedNone ? "none-known" : "unknown";
+  return reviewedNone ? "none-known" : null;
 }
 
 /**
@@ -263,8 +263,8 @@ function deriveGovernance(
     const posture: Exclude<V9GovernancePosture, "unknown"> = (() => {
       if (control.authority.model === "none") return "immutable";
       if (control.authority.model === "governance") return "distributed";
-      if (control.authority.weightedQuorum && effectiveAuthoritySignatureRequirement(control.authority) === 1) return "single-entity";
-      if (control.authority.model === "eoa" || control.authority.model === "issuer-backend") {
+      if (effectiveAuthoritySignatureRequirement(control.authority) === 1) return "single-entity";
+      if (control.authority.model === "issuer-backend") {
         return "single-entity";
       }
       // AUTHORITY-LADDER 9.46: `validator-quorum` lands here, with `multisig`,
@@ -305,10 +305,11 @@ export function evaluateV9AccessPosture(args: EvaluateV9AccessPostureArgs): V9Ac
   const freezeLookthrough = args.claimGraph ? evaluateV9AccessLookthrough(args.claimGraph) : null;
   const localExposure = deriveFreezeExposure(controls, args.freezeReviews.filter((review) => review.source !== "upstream"));
   const legacyExposure = deriveFreezeExposure(controls, args.freezeReviews);
-  const freezeExposure: V9FreezeExposure = !freezeLookthrough ? legacyExposure
+  const freezeExposure: V9FreezeExposure = !freezeLookthrough ? legacyExposure ?? "unknown"
     : localExposure === "direct" ? "direct"
     : freezeLookthrough.authorities.some((authority) => authority.reach === "current" && authority.knownReachShare !== 0) ? "upstream"
     : freezeLookthrough.authorities.some((authority) => authority.reach === "possible") || localExposure === "possible" ? "possible"
+    : localExposure === "unknown" ? "unknown"
     : freezeLookthrough.coverageState === "complete" && freezeLookthrough.reviewedNoCurrentReachShare === 1 ? "none-known" : "unknown";
   const primaryExit = derivePrimaryExit(routes, args.facts.exitStatus, args.policy);
   const governanceResult = deriveGovernance(args.facts.controlStatus, controls);

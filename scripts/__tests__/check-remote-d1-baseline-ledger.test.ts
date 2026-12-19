@@ -137,7 +137,11 @@ describe("production deployment baseline gate", () => {
     // Any failed preflight (package or baseline included) exits non-zero, so the unconditional apply never runs.
     expect(steps[preflight].run?.trim().split("\n").at(-1)).toBe('exit "${failed}"');
     expect(steps[apply].if).toBeUndefined();
-    expect(apply).toBe(preflight + 1);
+    // Only the non-D1 Heavy catalog upload may sit between preflight and apply, and it must fail closed.
+    expect(apply).toBe(preflight + 2);
+    expect(steps[preflight + 1]?.run).toContain("generate-worker-stablecoin-catalog.ts --upload");
+    expect(steps[preflight + 1]?.if).toBeUndefined();
+    expect(steps[preflight + 1]?.["continue-on-error"]).not.toBe(true);
     expect(steps.filter((step) => step.run?.includes("d1 migrations apply"))).toHaveLength(1);
     expect(steps[preflight].if).toBeUndefined();
     expect(steps[preflight]["continue-on-error"]).not.toBe(true);

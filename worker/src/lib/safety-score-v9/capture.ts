@@ -12,6 +12,7 @@ import {
 } from "@shared/lib/report-cards-fixed-input-identity";
 import type { DexDeploymentSupplyCoverage } from "../report-cards-fixed-input";
 import { chainSplitRowsSha256, type ChainSplitProvenance } from "./supply-attribution-source-contract";
+import { readNativeChainPartition } from "../pegged-asset";
 import { ChainPartitionProvenanceSchema, type StablecoinData } from "@shared/types/supply";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { PegSummaryCoin } from "@shared/types/peg";
@@ -94,32 +95,39 @@ function captureDexLiquidityQuarantine(args: {
 }
 
 /**
- * Shadow-only split lineage from each accepted stablecoins asset packet: the
+ * Split lineage from each accepted stablecoins asset packet: the
  * original on-chain split read clock and carry state, bound to this packet's
  * generation and exact captured chain rows. Absent provenance stays absent and
  * malformed provenance is withheld by name; an aggregate clock never stands in.
  */
 export function captureChainSplitProvenance(
-  peggedAssets: readonly Pick<StablecoinData, "id" | "chainPartition">[],
+  peggedAssets: readonly (Pick<StablecoinData, "id"> & Partial<StablecoinData>)[],
   chainCirculatingById: Readonly<Record<string, Record<string, { current: number }>>>,
   sourceUpdatedAtSec: number,
+  clockSec: number,
 ): { chainSplitProvenanceById: Record<string, ChainSplitProvenance>; rejectedAssetIds: string[] } {
   const chainSplitProvenanceById: Record<string, ChainSplitProvenance> = {};
   const rejectedAssetIds: string[] = [];
   for (const asset of peggedAssets) {
-    if (asset.chainPartition === undefined) continue;
-    const partition = ChainPartitionProvenanceSchema.safeParse(asset.chainPartition);
+    if (asset.chainPartition === undefined && asset.nativeChainPartition === undefined) continue;
+    const partition = asset.nativeChainPartition !== undefined
+      ? readNativeChainPartition(asset)
+      : asset.supplySource === "coingecko-fallback" && ChainPartitionProvenanceSchema.safeParse(asset.chainPartition).data;
     const rows = chainCirculatingById[asset.id];
-    if (!partition.success || !rows || !Object.keys(rows).length) {
+    const digest = rows && Object.keys(rows).length ? chainSplitRowsSha256(rows) : null;
+    // updatedAt identifies sync start. A genuine leg may have been read later in that run.
+    if (!partition || !digest || !Number.isSafeInteger(clockSec) || !Number.isSafeInteger(sourceUpdatedAtSec) || sourceUpdatedAtSec < 0 ||
+        sourceUpdatedAtSec > clockSec || partition.observedAt > clockSec ||
+        (partition.basis === "onchain-native" && partition.chainRowsSha256 !== digest)) {
       rejectedAssetIds.push(asset.id);
       continue;
     }
     chainSplitProvenanceById[asset.id] = {
-      basis: partition.data.basis,
-      admission: partition.data.admission,
-      originalSplitSec: partition.data.observedAt,
+      basis: partition.basis,
+      admission: partition.admission,
+      originalSplitSec: partition.observedAt,
       sourceUpdatedAtSec,
-      chainRowsSha256: chainSplitRowsSha256(rows),
+      chainRowsSha256: digest,
     };
   }
   return { chainSplitProvenanceById, rejectedAssetIds: rejectedAssetIds.sort(compareCodeUnits) };
@@ -179,6 +187,30 @@ export interface NativeSafetyScoreV9Capture {
   };
   /** Which expired embedded measured DEX routes were replaced by newer verified quotes (Decision A7). */
   measuredRouteOverlay: V9MeasuredRouteOverlay;
+}
+
+/** Diagnostics only. Count consumed rows after quarantine, never lender-book availability markers. */
+export function summarizeRedemptionGenerationSkew(input: NativeSafetyScoreV9Input) {
+  const { updatedAtSec, generationId } = input.v9PublicationInputHealth.redemption;
+  const skewSec = updatedAtSec == null ? null : input.clockSec - updatedAtSec;
+  const rows = Object.values(input.redemptionBackstopMap);
+  let comparedReserveAssets = 0;
+  let differingReserveAttempts = 0;
+  let reserveGenerationId: string | null = null;
+  for (const row of rows) {
+    if (!row.reserveInput) continue;
+    reserveGenerationId = row.reserveInput.generationId;
+    const attemptId = input.liveReserveProvenanceMap[row.stablecoinId]?.attemptId;
+    if (attemptId == null || row.reserveInput.attemptId == null) continue;
+    comparedReserveAssets++;
+    if (attemptId !== row.reserveInput.attemptId) differingReserveAttempts++;
+  }
+  return {
+    captureGenerationId: input.baseInputGenerationId, scoringClockSec: input.clockSec,
+    redemptionGenerationId: generationId, redemptionUpdatedAtSec: updatedAtSec, reserveGenerationId,
+    skewSec, affectedAssetCount: skewSec == null ? null : skewSec === 0 ? 0 : rows.length,
+    comparedReserveAssets, differingReserveAttempts: comparedReserveAssets ? differingReserveAttempts : null,
+  };
 }
 
 function freshnessAtClock(
@@ -688,11 +720,11 @@ export async function buildNativeSafetyScoreV9Capture(
     ]),
   );
   const { chainSplitProvenanceById, rejectedAssetIds: rejectedSplitProvenanceIds } = captureChainSplitProvenance(
-    peggedAssets, chainCirculatingById, stablecoinsCached.updatedAt,
+    peggedAssets, chainCirculatingById, stablecoinsCached.updatedAt, clockSec,
   );
   if (rejectedSplitProvenanceIds.length) {
     logWorkerEvent({ scope: "lib", level: "warn", event: "v9-capture-chain-split-provenance-rejected",
-      message: "Safety Score v9 capture withheld malformed on-chain split provenance (shadow only)",
+      message: "Safety Score v9 capture withheld malformed on-chain split provenance",
       metadata: { assetIds: rejectedSplitProvenanceIds } });
   }
   const input = normalizeNativeV9Input({

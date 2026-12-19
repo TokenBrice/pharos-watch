@@ -1,9 +1,27 @@
 {
   "id": "xo-exodus",
+  "mica": {
+    "status": "out-of-scope",
+    "reviewedAt": "2026-12-18",
+    "references": [
+      {
+        "label": "MoonPay Stablecoin Terms of Use (Last Modified 25 Jan 2026): customers located in the European Economic Area are not permitted to purchase or redeem MoonPay stablecoins (accessed 2026-12-18)",
+        "url": "https://www.moonpay.com/legal/stablecoin_terms"
+      },
+      {
+        "label": "Exodus Pay Rewards Program Terms (effective 28 Sep 2026): XO Cash is issued by MoonPay USA LLC or its applicable affiliate and MoonPay as issuer maintains the U.S. Dollar reserve; EEA auto-conversion unavailable and EEA users may not redeem Points for XO Cash",
+        "url": "https://www.exodus.com/legal/exodus-rewards-tos-20260928-v1.pdf"
+      },
+      {
+        "label": "MoonPay Stablecoin Transparency: XO Cash listed among MoonPay USA LLC-issued stablecoins (accessed 2026-12-18)",
+        "url": "https://www.moonpay.com/business/transparency"
+      }
+    ]
+  },
   "genius": {
     "applicability": "apparent-payment-stablecoin",
     "applicabilityBasis": {
-      "summary": "XO is a MoonPay-issued U.S. dollar payment token using M0 infrastructure with wallet-based consumer distribution.",
+      "summary": "XO is a MoonPay-issued U.S. dollar payment token with wallet-based consumer distribution.",
       "references": [
         {
           "label": "Exodus, MoonPay, and M0 XO announcement",
@@ -32,14 +50,14 @@
     "issuerPathway": "unknown",
     "issuerEntity": "MoonPay USA LLC",
     "issuerDomicile": "United States",
-    "licensingRegulator": "NYDFS and state money-transmitter regulators; FinCEN MSB registration",
+    "licensingRegulator": "NYDFS and other state money transmitter regulators",
     "stateRegulator": "NYDFS",
     "foreignExceptionStatus": "not-applicable",
     "daspOfferSaleStatus": "not-yet-restricted",
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://www.moonpay.com/legal/stablecoin_terms",
     "redemptionPolicyPresent": true,
-    "notes": "Reviewed 2026-10-07. MoonPay stablecoin terms identify MoonPay USA LLC as issuer and provide one-for-one U.S. dollar redemption for eligible onboarded customers. The September 28, 2026 Exodus Rewards terms expressly name MoonPay USA LLC or its applicable affiliate for XO Cash. MoonPay's public transparency token directory includes XO Cash, and its first-party client disclosure identifies MoonPay USA LLC-issued stablecoins. The NYDFS directory separately lists MoonPay USA LLC virtual-currency and money-transmitter licenses and MoonPay Trust Company, LLC's limited-purpose trust charter. The trust affiliate's potential future GENIUS issuance path requires further NYDFS approval and is not a demonstrated XO authorization or an issuer pathway for the USA LLC. ReserveDisclosurePresent refers to the public reserve-management policy in sections 1.2 and 5.1 of the stablecoin terms, not a verified current asset allocation or accountant report. MoonPay's public client disclosure claims monthly independent reserve examinations, while the portal is for approved counterparties and the unauthenticated reports endpoint returned HTTP 401. MonthlyAttestationPresent is omitted because no current XO reserve examination report was inspected; lack of anonymous access does not prove absence of attestations. EnforcementStatus is omitted because this adjudication did not independently complete a comprehensive named-entity enforcement review. DASP posture refers only to the pre-effective GENIUS authorization-based restrictions, not all other applicable laws or sanctions.",
+    "notes": "MoonPay offers eligible customers par redemption. Its reserve policy is public. XO reports require access. No XO-specific GENIUS intent surfaced. Texas order 2024-031 imposed a $30,516.30 penalty on MoonPay USA LLC and Moon Pay Limited over unlicensed transmission. Neither admitted a violation. The order predates GENIUS and imposed no token issuance ban.",
     "references": [
       {
         "label": "Exodus, MoonPay, and M0 XO announcement",
@@ -138,22 +156,25 @@
         "url": "https://www.moonpay.com/business/transparency/api/coins",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "Texas DOB consent order 2024-031",
+        "url": "https://www.dob.texas.gov/sites/default/files/files/Laws-Regulations/orders/2024-031.pdf",
+        "sourceKind": "state-regulator",
+        "sourceDate": "2024-12-12",
+        "accessedAt": "2026-12-18"
       }
     ],
     "negativeEvidenceReview": {
       "sourcesChecked": [
-        "OCC digital-assets licensing applications tracker: full raw active table, nine visible applicants; no MoonPay entry; ordinary charter tracker, not comprehensive PPSI register",
-        "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=%22MoonPay%22&conditions%5Bpublication_date%5D%5Blte%5D=2026-10-07&per_page=100&order=newest",
-        "NYDFS regulated-entity directory and Greenlist: MoonPay USA LLC and distinct MoonPay Trust Company, LLC; no XO GENIUS designation",
-        "MoonPay stablecoin terms, licenses, November 25, 2025 trust-charter announcement, first-party transparency client and public coins directory",
-        "Exodus December 16, 2025 payment announcement, May 8, 2026 XO Cash launch, and September 28, 2026 Rewards terms",
-        "OCC Bulletin 2026-3 substantive raw proposal text; Federal Reserve September 24, 2026 proposals; FDIC April 7, 2026 proposal; NCUA GENIUS implementation FAQ",
-        "Treasury August 17, 2026 section 3 release and September 30, 2026 SCRC Federal Register procedural rule",
-        "Dated 2026-10-07 adjudication searches for MoonPay USA LLC, MoonPay and XO Cash with GENIUS/PPSI/authorization on OCC, Federal Register, FDIC, Federal Reserve, NCUA, Treasury and NYDFS domains; issuer-intent search on moonpay.com and exodus.com"
+        "Texas DOB 2024-031",
+        "NYDFS directory",
+        "OCC licensing table and Bulletin 2026-65",
+        "MoonPay terms and XO directory"
       ],
-      "summary": "Review dated 2026-10-07 found no qualifying public XO-specific PPSI approval, state qualification, official GENIUS application or registered foreign exception. The Federal Register exact MoonPay search through the review date returned count 0. The OCC ordinary banking-applicant table did not name MoonPay. NYDFS lists existing business licenses and a distinct trust affiliate, not XO GENIUS qualification. Reviewed XO disclosures did not explicitly announce an XO GENIUS application or issuer route; the group trust announcement concerns potential future issuance requiring additional approval. Generic implementation proposals and SCRC procedures do not grant issuer approval. This finding is limited to the reviewed public record and does not rule out confidential or unpublished filings.",
+      "summary": "OCC received MoonPay National Trust Bank's charter application on 2026-11-18. No MoonPay USA LLC GENIUS approval or application surfaced in these sources.",
       "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-10-07",
+      "reviewedAt": "2026-12-18",
       "references": [
         {
           "label": "NYDFS virtual-currency licensed entities",
@@ -183,6 +204,7 @@
       ]
     },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07"
+    "reviewedAt": "2026-12-18",
+    "enforcementStatus": "warning-or-notice"
   }
 }

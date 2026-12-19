@@ -9,6 +9,7 @@ import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
 import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import {
   V9_CANDIDATE_POLICY_V1,
   loadV9MethodologyPolicy,
@@ -89,29 +90,40 @@ const XAUT_COMMON_MODE_SIGNAL_CASES = [
   { failureDomainKey: "bridge-route:protocol:xaut0-omnichain" },
 ] as const;
 
-function reviewedXautGroupFixture() {
-  const clockSec = XAUT_FACT_SET_CLOCK_SEC;
-  const fixed = xautFactSetFixedInput({
-    clockSec,
+const xautBaseline = (fixed: ReportCardsFixedInput) =>
+  buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(xautFactSetMeta()) });
+
+const XAUT_AGGREGATE_USD = 2_480_000_000;
+
+function xautAggregateInput() {
+  return xautFactSetFixedInput({
     chainSupplyByChain: {},
-    aggregateCirculating: { peggedGOLD: 2_480_000_000 },
+    aggregateCirculating: { peggedGOLD: XAUT_AGGREGATE_USD },
     omitLiveReserve: true,
   });
+}
+
+function attachXautAttribution(fixed: ReportCardsFixedInput, observation = makeXautObservation({
+  clockSec: fixed.clockSec,
+  blockTimeSec: fixed.clockSec - 2_800,
+  disclosure: { sourceTimestampSec: fixed.clockSec - 2_900, responseSha256: "e".repeat(64) },
+})) {
   const attribution = deriveXautRepresentationGroupSupplyAttribution({
-    aggregateSupplyUsd: 2_480_000_000,
+    aggregateSupplyUsd: XAUT_AGGREGATE_USD,
     registryFingerprint: fixed.registryFingerprint,
     scoringClockSec: fixed.clockSec,
-    observation: makeXautObservation({
-      clockSec,
-      blockTimeSec: clockSec - 2_800,
-      disclosure: { sourceTimestampSec: clockSec - 2_900, responseSha256: "e".repeat(64) },
-    }),
+    observation,
   });
   fixed.safetyScoreV9SupplyAttributionById = { "xaut-tether": attribution! };
   fixed.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixed);
-  const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
-    metaById: new Map([["xaut-tether", xautFactSetMeta()]]),
-  });
+  return attribution;
+}
+
+function reviewedXautGroupFixture() {
+  const fixed = xautAggregateInput();
+  const { clockSec } = fixed;
+  const attribution = attachXautAttribution(fixed);
+  const baseline = xautBaseline(fixed);
   const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
   const xaut = compiled.assets[0]!;
   return {
@@ -124,6 +136,17 @@ function reviewedXautGroupFixture() {
     supplyEvidence: xaut.evidence.find((evidence) => evidence.evidenceId === "xaut-tether:chain-supply"),
     xaut,
   };
+}
+
+const evaluateFirstAsset = (compiled: ReturnType<typeof compileSafetyScoreV9FactSetFromFixedInput>) =>
+  evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
+
+const exitStressRequest = (asset: V9AssetFactsV3) => evaluateV9ExitAssetFacts(asset, V9_CANDIDATE_POLICY_V1).stressRequest;
+
+function mergeSupplyInputs(draft: ReportCardsFixedInput, inputs: ReportCardsFixedInput[]) {
+  for (const key of ["dexLiqMap", "pegDataById", "chainCirculatingById", "aggregateCirculatingById", "resolvedBlacklistStatuses"] as const) {
+    Object.assign(draft[key], ...inputs.map(input => input[key]));
+  }
 }
 
 function compileWm(fixed: ReportCardsFixedInput) {
@@ -248,7 +271,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       sourceId: SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID,
       freshness: { state: "current", maxAgeSec: REVIEWED_DEPLOYMENT_CHAIN_SUPPLY_CEILING_SEC },
     });
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const evaluated = evaluateFirstAsset(compiled);
     expect(evaluated.scoreInput.pillars.control.reasons.map((reason) => reason.code)).not.toContain(
       "runtime-bridge-materiality-unavailable",
     );
@@ -322,7 +345,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
           (left.authority?.authorityKey ?? "").localeCompare(right.authority?.authorityKey ?? "")),
     ).toEqual(XAUT_NON_BRIDGE_CONTROL_CASES);
 
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const evaluated = evaluateFirstAsset(compiled);
     const reasonCodes = evaluated.scoreInput.pillars.control.reasons.map((reason) => reason.code);
     expect(reasonCodes).not.toContain("immaterial-unrecognized-chain-pool");
     expect(reasonCodes).not.toContain("material-bridge-supply-unmatched");
@@ -351,42 +374,18 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
 
   it.each([null, XAUT_FACT_SET_CLOCK_SEC, XAUT_FACT_SET_CLOCK_SEC - 86_400])("ages unattributed chain supply by its asset clock (%s) independently of another packet", (observedAtSec) => {
     const clockSec = XAUT_FACT_SET_CLOCK_SEC;
-    const xautInput = xautFactSetFixedInput({
-      clockSec,
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedGOLD: 2_480_000_000 },
-      omitLiveReserve: true,
-    });
+    const xautInput = xautAggregateInput();
     const alphaInput = exactFixedInput({ clockSec });
     alphaInput.aggregateCirculatingById.alpha!.observedAtSec = observedAtSec;
+    mergeSupplyInputs(xautInput, [alphaInput]);
     const fixed = rebuildFixed({
       ...xautInput,
       activeAssetIds: ["alpha", "xaut-tether"],
-      pegDataById: { ...xautInput.pegDataById, ...alphaInput.pegDataById },
-      dexLiqMap: { ...xautInput.dexLiqMap, ...alphaInput.dexLiqMap },
-      resolvedBlacklistStatuses: {
-        ...xautInput.resolvedBlacklistStatuses,
-        ...alphaInput.resolvedBlacklistStatuses,
-      },
       liveReserveMap: alphaInput.liveReserveMap,
       liveReserveProvenanceMap: alphaInput.liveReserveProvenanceMap,
-      chainCirculatingById: { ...xautInput.chainCirculatingById, ...alphaInput.chainCirculatingById },
-      aggregateCirculatingById: { ...xautInput.aggregateCirculatingById, ...alphaInput.aggregateCirculatingById },
     });
     // Accepted under XAUT's one-hour window but older than the generic chain-supply window.
-    fixed.safetyScoreV9SupplyAttributionById = {
-      "xaut-tether": deriveXautRepresentationGroupSupplyAttribution({
-        aggregateSupplyUsd: 2_480_000_000,
-        registryFingerprint: fixed.registryFingerprint,
-        scoringClockSec: clockSec,
-        observation: makeXautObservation({
-          clockSec,
-          blockTimeSec: clockSec - 2_800,
-          disclosure: { sourceTimestampSec: clockSec - 2_900, responseSha256: "e".repeat(64) },
-        }),
-      })!,
-    };
-    fixed.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixed);
+    attachXautAttribution(fixed);
     const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
       metaById: metaMap(alphaMeta(), xautFactSetMeta()),
     });
@@ -422,11 +421,8 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       chainSupplyByChain: {},
       omitLiveReserve: true,
     });
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
-      metaById: new Map([["xaut-tether", xautFactSetMeta()]]),
-    });
-    const compiled =
-      compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
+    const baseline = xautBaseline(fixed);
+    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
     const xaut = compiled.assets[0]!;
 
     expect(xaut.supply.status.observationState).toBe("missing");
@@ -443,10 +439,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       }),
     );
 
-    const evaluated = evaluateV9FactSet(
-      compiled,
-      V9_CANDIDATE_POLICY_V1,
-    ).assets[0]!;
+    const evaluated = evaluateFirstAsset(compiled);
     expect(evaluated.trace.unresolvedFacts).toContainEqual(
       expect.objectContaining({
         code: "missing-pillar-evidence",
@@ -459,40 +452,30 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
 
   it("fails closed when the circulating denominator makes an unresolved-scope XAUt0 control material", () => {
     const clockSec = XAUT_FACT_SET_CLOCK_SEC;
-    const aggregateSupplyUsd = 2_480_000_000;
     const fixed = xautFactSetFixedInput({
       clockSec,
       liquidityScore: 95,
       chainSupplyByChain: {},
-      aggregateCirculating: { peggedGOLD: aggregateSupplyUsd },
+      aggregateCirculating: { peggedGOLD: XAUT_AGGREGATE_USD },
     });
-    const attribution = deriveXautRepresentationGroupSupplyAttribution({
-      aggregateSupplyUsd,
-      registryFingerprint: fixed.registryFingerprint,
-      scoringClockSec: fixed.clockSec,
-      observation: makeXautObservation({
-        clockSec,
-        canonicalTotalSupplyRaw: "1000000000",
-        treasuryBalanceRaw: "100000000",
-        adapterLockedSupplyRaw: "95000000",
-        blockTimeSec: clockSec - 100,
-        blockHash: `0x${"cd".repeat(32)}`,
-        disclosure: {
-          sourceTimestampSec: clockSec - 200, responseSha256: "f".repeat(64),
-          totalAuthorizedRaw: "1000000000", notIssuedRaw: "100000000", quarantinedRaw: "0",
-        },
-      }),
-    });
+    const attribution = attachXautAttribution(fixed, makeXautObservation({
+      clockSec,
+      canonicalTotalSupplyRaw: "1000000000",
+      treasuryBalanceRaw: "100000000",
+      adapterLockedSupplyRaw: "95000000",
+      blockTimeSec: clockSec - 100,
+      blockHash: `0x${"cd".repeat(32)}`,
+      disclosure: {
+        sourceTimestampSec: clockSec - 200, responseSha256: "f".repeat(64),
+        totalAuthorizedRaw: "1000000000", notIssuedRaw: "100000000", quarantinedRaw: "0",
+      },
+    }));
     expect(attribution).not.toBeNull();
-    const groupShare = attribution!.representationGroup.currentSupplyUsd / aggregateSupplyUsd;
+    const groupShare = attribution!.representationGroup.currentSupplyUsd / XAUT_AGGREGATE_USD;
     expect(95_000_000 / 1_000_000_000).toBeLessThan(0.1);
     expect(groupShare).toBeCloseTo(95_000_000 / 900_000_000, 12);
     expect(groupShare).toBeGreaterThanOrEqual(0.1);
-    fixed.safetyScoreV9SupplyAttributionById = { "xaut-tether": attribution! };
-    fixed.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixed);
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
-      metaById: new Map([["xaut-tether", xautFactSetMeta()]]),
-    });
+    const baseline = xautBaseline(fixed);
     expect(baseline.assets[0]!.supplyReview?.selectedBridgeRoutes.find((route) =>
       route.deploymentRouteKey.startsWith("representation-group:"))).toMatchObject({
       reviewState: "selected-unresolved",
@@ -501,10 +484,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(
       baseline.assets[0]!.economicControlReview?.bridge.status.observationState,
     ).toBe("bounded-unknown");
-    const evaluated = evaluateV9FactSet(
-      compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline),
-      V9_CANDIDATE_POLICY_V1,
-    ).assets[0]!;
+    const evaluated = evaluateFirstAsset(compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline));
     // The measured denominator does not establish deployment-local loss scope.
     // Keep the unresolved material semantics bounded in Control, without
     // reintroducing a missing-data whole-coin ceiling.
@@ -539,10 +519,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(wm.gaps.map((gap) => gap.reasonCode)).toContain(
       "missing-bridge-routes",
     );
-    const evaluated = evaluateV9FactSet(
-      compiled,
-      V9_CANDIDATE_POLICY_V1,
-    ).assets[0]!;
+    const evaluated = evaluateFirstAsset(compiled);
     expect(
       evaluated.scoreInput.pillars.control.reasons.map((reason) => reason.code),
     ).toContain("runtime-bridge-materiality-unavailable");
@@ -649,19 +626,10 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       nullSupplyReviewExtension({ bridge: "required" }),
     );
     const unpartitionedAlpha = unpartitioned.assets[0]!;
-    expect(unpartitionedAlpha.supply.status).toMatchObject({
-      observationState: "known",
-      evidenceRefIds: ["alpha:aggregate-supply"],
-    });
+    expectKnownSupply(unpartitionedAlpha, "alpha:aggregate-supply");
     expect(unpartitionedAlpha.supply.circulatingUsd).toBeCloseTo(35_596_469.1, 6);
     expect(unpartitionedAlpha.supply.selectedBridgeRoutes).toEqual([]);
-    expect(unpartitionedAlpha.evidence).not.toContainEqual(
-      expect.objectContaining({ evidenceId: "alpha:supply-review-outcome" }),
-    );
-    expect(unpartitionedAlpha.gaps).not.toContainEqual(
-      expect.objectContaining({ reasonCode: "runtime-bridge-materiality-unavailable" }),
-    );
-    const evaluated = evaluateV9FactSet(unpartitioned, V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const evaluated = evaluateFirstAsset(unpartitioned);
     expect(evaluated.exit.stressRequest).toMatchObject({
       requestedNotionalUsd: expect.closeTo(1_779_823.455, 6),
       rawSupplyRequestUsd: expect.closeTo(1_779_823.455, 6),
@@ -683,17 +651,18 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       nullSupplyReviewExtension({ bridge: "not-applicable" }),
     ).assets[0]!;
 
-    expect(alpha.supply.status).toMatchObject({
-      observationState: "known",
-      evidenceRefIds: ["alpha:chain-supply"],
-    });
+    expectKnownSupply(alpha, "alpha:chain-supply");
+  });
+
+  function expectKnownSupply(alpha: V9AssetFactsV3, evidenceId: string) {
+    expect(alpha.supply.status).toMatchObject({ observationState: "known", evidenceRefIds: [evidenceId] });
     expect(alpha.evidence).not.toContainEqual(
       expect.objectContaining({ evidenceId: "alpha:supply-review-outcome" }),
     );
     expect(alpha.gaps).not.toContainEqual(
       expect.objectContaining({ reasonCode: "runtime-bridge-materiality-unavailable" }),
     );
-  });
+  }
 
   it("keeps supply missing when no aggregate was observed instead of inferring zero", () => {
     const absent = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput({ chainSupplyByChain: {} }), extension())
@@ -717,7 +686,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(zero.selectedRouteSupplyShare).toBeNull();
     expect(zero.unknownRouteSupplyShare).toBeNull();
     expect(zero.unreviewedRouteSupplyShare).toBeNull();
-    expect(evaluateV9ExitAssetFacts(compiled.assets[0]!, V9_CANDIDATE_POLICY_V1).stressRequest?.requestedNotionalUsd).toBe(25_000_000);
+    expect(exitStressRequest(compiled.assets[0]!)?.requestedNotionalUsd).toBe(25_000_000);
   });
 
   it("ages aggregate supply against the supplemental carry-forward ceiling, not the chain-supply cron window", () => {
@@ -736,15 +705,17 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(evidence.freshness.state).toBe("current");
     expect(alpha.supply.status.observationState).toBe("known");
   });
+  function compileAgedSupply(ageSec: number, chainSupplyByChain: Record<string, ReturnType<typeof supplyPoint>>) {
+    const clockSec = AS_OF_SEC + ageSec;
+    const fixed = exactFixedInput({
+      clockSec, chainSupplyByChain, aggregateCirculating: { peggedUSD: 4_000_000 }, supplyObservedAtSec: AS_OF_SEC,
+    });
+    const alpha = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension({ clockSec })).assets[0]!;
+    return { alpha, fixed };
+  }
+
   it("ages a retained per-asset chain-supply observation against the per-source ceiling and names its budget (v10.38)", () => {
-    const chainSupplyByChain = { Ethereum: supplyPoint(4_000_000) };
-    const compile = (ageSec: number) => {
-      const clockSec = AS_OF_SEC + ageSec;
-      const fixed = exactFixedInput({
-        clockSec, chainSupplyByChain, aggregateCirculating: { peggedUSD: 4_000_000 }, supplyObservedAtSec: AS_OF_SEC,
-      });
-      return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension({ clockSec })).assets[0]!;
-    };
+    const compile = (ageSec: number) => compileAgedSupply(ageSec, { Ethereum: supplyPoint(4_000_000) }).alpha;
     const evidenceOf = (asset: V9AssetFactsV3) =>
       asset.evidence.find((entry) => entry.evidenceId === "alpha:chain-supply")!;
 
@@ -763,24 +734,18 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       maxAgeSec: PROVIDER_CHAIN_SUPPLY_CEILING_SEC,
     });
     expect(atCeiling.supply.status.observationState).toBe("known");
-    expect(evaluateV9ExitAssetFacts(atCeiling, V9_CANDIDATE_POLICY_V1).stressRequest).not.toBeNull();
+    expect(exitStressRequest(atCeiling)).not.toBeNull();
 
     const expired = compile(PROVIDER_CHAIN_SUPPLY_CEILING_SEC + 1);
     expect(evidenceOf(expired).freshness.state).toBe("stale");
-    expect(evaluateV9ExitAssetFacts(expired, V9_CANDIDATE_POLICY_V1).stressRequest?.requestedNotionalUsd).toBe(25_000_000);
+    expect(exitStressRequest(expired)?.requestedNotionalUsd).toBe(25_000_000);
   });
 
   it.each(["chain", "aggregate"] as const)("attributes stale %s supply to A without refreshing or zero-filling it", (name) => {
     const ageSec = name === "chain" ? PROVIDER_CHAIN_SUPPLY_CEILING_SEC + 1
       : 7 * 86400 + 1;
-    const clockSec = AS_OF_SEC + ageSec;
     const observedAtSec = AS_OF_SEC;
-    const chainSupplyByChain = name === "chain" ? { Ethereum: supplyPoint(4_000_000) } : undefined;
-    const fixed = exactFixedInput({
-      clockSec, chainSupplyByChain: chainSupplyByChain ?? {}, aggregateCirculating: { peggedUSD: 4_000_000 },
-      supplyObservedAtSec: observedAtSec,
-    });
-    const alpha = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension({ clockSec })).assets[0]!;
+    const { alpha, fixed } = compileAgedSupply(ageSec, name === "chain" ? { Ethereum: supplyPoint(4_000_000) } : {});
     const gap = alpha.gaps.find((entry) => entry.gapId === "alpha:gap:chain-supply")!;
     expect(gap.causeProof).toMatchObject({
       cause: "A", producerState: "stale-producer", rejectionCode: "chain-supply-observation-stale",
@@ -790,7 +755,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(evidence.observedAtSec).toBe(observedAtSec);
     expect(evidence.freshness.state).toBe("stale");
     expect(alpha.supply.circulatingUsd).toBe(4_000_000);
-    expect(evaluateV9ExitAssetFacts(alpha, V9_CANDIDATE_POLICY_V1).stressRequest).toMatchObject({
+    expect(exitStressRequest(alpha)).toMatchObject({
       requestedNotionalUsd: 25_000_000,
       supplyObservedAtSec: observedAtSec,
       sizingUncertaintyReason: "stale-supply",
@@ -811,13 +776,13 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       reasonCode: "runtime-bridge-materiality-unavailable",
       ownerDomain: "control",
     }));
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const evaluated = evaluateFirstAsset(compiled);
     expect(evaluated.exit.stressRequest).toMatchObject({
       rawSupplyRequestUsd: 5_000_000,
       requestedNotionalUsd: 5_000_000,
     });
     expect(evaluated.stressState.exitPortfolio?.circulatingUsd).toBe(100_000_000);
-    expect(evaluateV9ExitAssetFacts(asset, V9_CANDIDATE_POLICY_V1).stressRequest).toEqual(evaluated.exit.stressRequest);
+    expect(exitStressRequest(asset)).toEqual(evaluated.exit.stressRequest);
     expect(evaluated.scoreInput.pillars.control.reasons.map((reason) => reason.code))
       .toContain("missing-bridge-routes");
   });
@@ -833,8 +798,8 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       reviewExtension,
     );
     const asset = compiled.assets[0]!;
-    expect(evaluateV9ExitAssetFacts(asset, V9_CANDIDATE_POLICY_V1).stressRequest?.requestedNotionalUsd).toBe(25_000_000);
-    expect(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!.exit.stressRequest?.requestedNotionalUsd).toBe(25_000_000);
+    expect(exitStressRequest(asset)?.requestedNotionalUsd).toBe(25_000_000);
+    expect(evaluateFirstAsset(compiled).exit.stressRequest?.requestedNotionalUsd).toBe(25_000_000);
   });
   it.each<Record<string, number>>([{}, { peggedUSD: 20 }, { peggedUSD: 120 }])(
     "preserves captured chain quantities without a reviewed economic plan (%j)",
@@ -880,21 +845,75 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     }));
     const draft = inputs[0]!;
     draft.activeAssetIds = [...ids].sort();
-    for (const key of ["dexLiqMap", "pegDataById", "chainCirculatingById", "aggregateCirculatingById", "resolvedBlacklistStatuses"] as const) {
-      Object.assign(draft[key], ...inputs.map(input => input[key]));
-    }
+    mergeSupplyInputs(draft, inputs);
+    const syrupId = "syrupusdt-maple";
+    const syrup = (a: { assetId: string }) => a.assetId === syrupId;
+    draft.chainSplitProvenanceById = Object.fromEntries(ids.map(id => [id, {
+      basis: "onchain-share", admission: "carried", originalSplitSec: draft.clockSec - 5400,
+      sourceUpdatedAtSec: draft.updatedAt, chainRowsSha256: chainSplitRowsSha256(draft.chainCirculatingById[id]!),
+    }]));
     const fixedInput = rebuildFixed(draft);
-    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixedInput, buildSafetyScoreV9BaselineExtension(fixedInput));
+    const compile = (input: ReportCardsFixedInput) =>
+      compileSafetyScoreV9FactSetFromFixedInput(input, buildSafetyScoreV9BaselineExtension(input));
+    const facts = compile(fixedInput);
+    const metaById = new Map(ACTIVE_META_BY_ID);
+    metaById.set(syrupId, { ...metaById.get(syrupId)!, bridgeRouteRisk: undefined });
+    const replay = buildSafetyScoreV9Candidate({
+      fixedInput, extension: buildSafetyScoreV9BaselineExtension(fixedInput), registry: { metaById },
+      publishedAtSec: fixedInput.clockSec,
+    });
+    expect(replay.quarantines.map(q => q.assetId)).toEqual([syrupId]);
     const compiledFacts = structuredClone(facts);
     const evaluatedSet = structuredClone(evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1));
     const audit = () => auditEconomicProviderPartitions({ fixedInput, compiledFacts, evaluatedSet }).assets;
-    expect(audit()).toEqual(ids.map(assetId => ({ assetId, projectionGap: null, splitProvenance: null, clockGap: "missing-split-clock" })));
-    const split = (i: number, age: number, rows = fixedInput.chainCirculatingById[ids[i]!]!) => ({ basis: "onchain-share" as const,
-      admission: "carried" as const, originalSplitSec: 1797077867 - age, sourceUpdatedAtSec: fixedInput.updatedAt, chainRowsSha256: chainSplitRowsSha256(rows) });
-    fixedInput.chainSplitProvenanceById = { [ids[0]!]: split(0, 5400), [ids[1]!]: split(1, 5401), [ids[2]!]: split(2, 0, {}) };
-    expect(audit().map(a => [a.clockGap, a.splitProvenance?.bound]).slice(0, 4))
-      .toEqual([[null, true], ["split-clock", true], ["unbound-split-provenance", false], ["missing-split-clock", undefined]]);
-    const syrup = (a: { assetId: string }) => a.assetId === "syrupusdt-maple";
+    expect(audit().map(a => [a.projectionGap, a.clockGap, a.splitProvenance?.bound])).toEqual(ids.map(() => [null, null, true]));
+    const split = draft.chainSplitProvenanceById[syrupId]!;
+    expect(facts.assets.find(syrup)?.evidence.find(e => e.evidenceId === `${syrupId}:chain-supply`)?.observedAtSec)
+      .toBe(split.originalSplitSec);
+    const rows = draft.chainCirculatingById[syrupId]!;
+    const blocked = (input: ReportCardsFixedInput) => {
+      const result = evaluateV9FactSet(compile(rebuildFixed(input)), V9_CANDIDATE_POLICY_V1);
+      expect(result.assets.find(syrup)!.trace).toMatchObject({ ratingStatus: "pipeline-gap", finalScore: null });
+      expect(result.assets.filter(a => a.trace.ratingStatus === "pipeline-gap").map(a => a.assetId)).toEqual([syrupId]);
+    };
+    const challenge = structuredClone(draft);
+    const changed = challenge.chainCirculatingById[syrupId]!;
+    const remote = Object.keys(changed).filter(chain => chain !== "ethereum");
+    for (const chain of remote) changed[chain]!.current = 0.01;
+    changed.ethereum!.current = Object.values(rows).reduce((sum, row) => sum + row.current, 0) - remote.length * 0.01;
+    blocked(challenge); // conserved positive rows with the old digest
+    delete challenge.chainSplitProvenanceById![syrupId];
+    blocked(challenge);
+    const rebound = { ...split, chainRowsSha256: chainSplitRowsSha256(changed) };
+    for (const invalid of [{ basis: "onchain-native" as const, admission: "retained" as const },
+      { originalSplitSec: draft.clockSec - 5401 }, { originalSplitSec: draft.clockSec + 1 },
+      { sourceUpdatedAtSec: draft.updatedAt - 1 }]) {
+      challenge.chainSplitProvenanceById![syrupId] = { ...rebound, ...invalid };
+      blocked(challenge);
+    }
+    const { ink: _ink, ...partialRows } = rows;
+    for (const partial of [{}, partialRows, { ...rows, Avalanche: supplyPoint(0) }]) {
+      challenge.chainCirculatingById[syrupId] = partial;
+      challenge.chainSplitProvenanceById![syrupId] = { ...split, chainRowsSha256: chainSplitRowsSha256(partial) };
+      blocked(challenge);
+    }
+    challenge.chainCirculatingById[syrupId] = rows;
+    challenge.chainSplitProvenanceById![syrupId] = split;
+    const aggregate = challenge.aggregateCirculatingById[syrupId]!;
+    const originalClock = aggregate.observedAtSec;
+    aggregate.observedAtSec = draft.clockSec - 1801;
+    blocked(challenge);
+    aggregate.observedAtSec = originalClock;
+    challenge.chainSplitProvenanceById![syrupId] = { ...split, originalSplitSec: draft.clockSec };
+    expect(compile(rebuildFixed(challenge)).assets.find(syrup)?.evidence
+      .find(e => e.evidenceId === `${syrupId}:chain-supply`)?.observedAtSec).toBe(originalClock);
+    challenge.chainSplitProvenanceById![syrupId] = split;
+    expect(compile(rebuildFixed(challenge)).v9FactSetDigest).toBe(facts.v9FactSetDigest);
+    fixedInput.chainSplitProvenanceById![syrupId] = { ...split, sourceUpdatedAtSec: draft.updatedAt - 1 };
+    expect(audit().find(syrup)?.clockGap).toBe("unbound-split-provenance");
+    delete fixedInput.chainSplitProvenanceById![syrupId];
+    expect(audit().find(syrup)?.clockGap).toBe("missing-split-clock");
+    fixedInput.chainSplitProvenanceById![syrupId] = split;
     const signals = evaluatedSet.assets.find(syrup)!.scoreInput.dependencyStructuralSignals;
     const domain = "protocol:chainlink-ccip";
     const target = signals.find(s => s.failureDomainKeys.includes(`bridge-route:${domain}`))!;

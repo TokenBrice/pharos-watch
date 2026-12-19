@@ -1,5 +1,7 @@
+import { chainSplitRowsSha256, ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { v9TestClockSec } from "../../../test-helpers/v9-fixed-input";
 import { createReportCardsFixedInput } from "../../../test-helpers/report-cards-fixed-input";
 import {
@@ -26,7 +28,36 @@ import {
  */
 export const FULL_REGISTRY_CLOCK_SEC = v9TestClockSec();
 const ALL_ACTIVE_ASSET_IDS = ACTIVE_STABLECOINS.map((coin) => coin.id);
+const FIXTURE_SUPPLY_USD = 10_000_000;
 
+function requiresPartition({ id }: Pick<StablecoinMeta, "id">) {
+  return Object.hasOwn(ECONOMIC_PARTITION_V1.inventoryByAsset, id);
+}
+
+/** Keep the synthetic total while exercising every required deployment, even after observer expiry. */
+function registryChainSupply(coin: Pick<StablecoinMeta, "id" | "bridgeRouteRisk">) {
+  const chains = requiresPartition(coin) ? coin.bridgeRouteRisk?.routes?.map(route => route.destinationChain) : ["ethereum"];
+  if (!chains?.length) throw new Error(`Missing fixture deployment inventory for ${coin.id}`);
+  const current = FIXTURE_SUPPLY_USD / chains.length;
+  return Object.fromEntries(chains.map(chain => [chain, {
+    current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current,
+  }]));
+}
+
+/** Bind each complete synthetic deployment split to this fixture's source generation. */
+export function fixtureChainSupply(coins: readonly Pick<StablecoinMeta, "id" | "bridgeRouteRisk">[], clockSec: number) {
+  const partitioned = coins.filter(requiresPartition);
+  const chainCirculatingById = Object.fromEntries(coins.map(coin => [coin.id, registryChainSupply(coin)]));
+  return {
+    chainCirculatingById,
+    aggregateCirculatingById: Object.fromEntries(partitioned.map(({ id }) =>
+      [id, { circulating: { peggedUSD: FIXTURE_SUPPLY_USD }, observedAtSec: clockSec }])),
+    ...(partitioned.length ? { chainSplitProvenanceById: Object.fromEntries(partitioned.map(({ id }) => [id, {
+      basis: "onchain-native" as const, admission: "entered" as const, originalSplitSec: clockSec,
+      sourceUpdatedAtSec: clockSec, chainRowsSha256: chainSplitRowsSha256(chainCirculatingById[id]!),
+    }])) } : {}),
+  };
+}
 
 function resourceRoute(assetId: string, clockSec: number) {
   const dexUpdatedAtSec = clockSec - 100;
@@ -188,19 +219,7 @@ export function createSafetyScoreV9FullRegistryInput(
         { source: "resource-fixture", fetchedAt: dexUpdatedAtSec },
       ]),
     ),
-    chainCirculatingById: Object.fromEntries(
-      coins.map((coin) => [
-        coin.id,
-        {
-          ethereum: {
-            current: 10_000_000,
-            circulatingPrevDay: 10_000_000,
-            circulatingPrevWeek: 10_000_000,
-            circulatingPrevMonth: 10_000_000,
-          },
-        },
-      ]),
-    ),
+    ...fixtureChainSupply(coins, clockSec),
     dexDeploymentSupplyCoverageById: {},
     collateralDriftCoins: [],
     liveToFallbackCoins: [],

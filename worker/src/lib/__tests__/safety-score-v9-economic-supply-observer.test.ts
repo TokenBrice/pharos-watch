@@ -435,6 +435,18 @@ describe("reviewed economic supply observation", () => {
     expect(await f.run(undefined, scoringClockSec)).toMatchObject(reconciliationFailed);
   });
 
+  it("spends no RPC or reference request outside the reviewed observer window", async () => {
+    const f = fixture();
+    f.plan.reviewedAtSec = CLOCK + 1;
+    f.plan.expiresAtSec = CLOCK + 2;
+    for (const at of [CLOCK, CLOCK + 2, CLOCK + 3]) {
+      expect(await f.run(undefined, at)).toMatchObject({ status: "rejected", rejectionCode: "observation-stale" });
+    }
+    expect(rpc.blockNumber).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await f.run(undefined, CLOCK + 1)).status).toBe("accepted");
+  });
+
   it("fails closed when a reviewed deployment observer throws", async () => {
     const f = fixture();
     rpc.blockNumber.mockRejectedValue(new Error("RPC unavailable"));

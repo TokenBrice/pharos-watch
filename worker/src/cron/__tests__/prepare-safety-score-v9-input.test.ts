@@ -266,6 +266,7 @@ describe("prepareSafetyScoreV9Input", () => {
     expect(metadata.activeAssets).toBe(1);
     expect(metadata.pegAnalyticsPublished).toBe(true);
     expect(metadata.dexGenerationId).toBe(DEX_GENERATION_ID);
+    expect(metadata.redemptionGenerationSkew).toMatchObject({ skewSec: null, affectedAssetCount: null });
     expect(metadata.transferMateriality).toMatchObject({
       status: "published", generationId: transferMateriality.generationId, observedAssetCount: 0, acceptedAssetCount: 0,
       rejectedAssetCount: 0,

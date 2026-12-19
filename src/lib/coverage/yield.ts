@@ -1,3 +1,5 @@
+import { CLIENT_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
+import type { YieldAdapterManifestPublicEntry } from "@shared/types/yield";
 import type {
   CoverageBreakdownItem,
   CoverageRow,
@@ -13,6 +15,25 @@ import {
   legendItemsFromPresets,
   type CoverageStatusPreset,
 } from "./shared";
+
+export type YieldStrategy = Pick<YieldAdapterManifestPublicEntry, "stablecoinId" | "lifecycle">;
+
+export function yieldEligibilityFilter(strategies: readonly YieldStrategy[] | undefined) {
+  // The audit treats an explicit intentional gap or an entirely quarantined
+  // strategy set as a reviewed gap. Missing strategy rows prove neither.
+  if (!strategies?.length) return () => false;
+  const gaps = new Set<string>();
+  const held = new Set<string>();
+  const other = new Set<string>();
+  for (const { stablecoinId, lifecycle } of strategies) {
+    if (lifecycle === "intentional-gap") gaps.add(stablecoinId);
+    (lifecycle === "quarantined" ? held : other).add(stablecoinId);
+  }
+  for (const id of held) if (!other.has(id)) gaps.add(id);
+
+  return ({ id, statuses }: CoverageRow) =>
+    statuses.yield.available || (CLIENT_ACTIVE_META_BY_ID.get(id)?.flags.yieldBearing === true && !gaps.has(id));
+}
 
 const YIELD_STATUS_PRESETS = {
   ranked: {

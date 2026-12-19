@@ -1,3 +1,4 @@
+import { chainSplitRowsSha256, economicPartitionInventoryDigest } from "@shared/lib/safety-score-v9/economic-partition";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { fetchEearnSuiSupply } from "./sui-vault-supply";
 import { fetchAptosSupply } from "./usdy-aptos-supply";
@@ -132,6 +133,7 @@ export interface OnChainMcapResult {
   observedAtKind?: SupplyObservedAtKind;
   /** Display-label keys are retained for public compatibility. */
   chainCirculating?: Record<string, OnChainMcapChainRow>;
+  nativeChainPartition?: PeggedAsset["nativeChainPartition"];
   supplyPerimeter?: SfraxStockPerimeterObservation;
 }
 
@@ -1002,6 +1004,15 @@ export async function fetchCuratedAggregateOnChainMcap(
     observedAt,
     ...(requiresOnchainSupplyStateClock(meta.id) && stateClocked ? { observedAtKind: "pinned-state" as const } : {}),
     chainCirculating,
+    // Only this successful all-leg read can date the native split. observedAt
+    // is the oldest leg's own read (or pinned state), before cache publication.
+    ...(economicPartitionInventoryDigest(meta.id) !== undefined &&
+      Object.keys(chainCirculating).length === selectedContracts.length ? {
+        nativeChainPartition: {
+          basis: "onchain-native" as const, admission: "entered" as const,
+          observedAt, onchainUsd: totalMcap, ratio: 1 as const, chainRowsSha256: chainSplitRowsSha256(chainCirculating),
+        },
+      } : {}),
   };
 }
 
@@ -1027,7 +1038,8 @@ export async function fetchOnChainSupplyPartition(
   if (!observation) return { reason: failure, ratio: null };
   const ratio = observation.mcap / total;
   const nowSec = Math.floor(Date.now() / 1000);
-  const retained = previous?.chainPartition?.basis === "onchain-share"
+  const retained = previous?.nativeChainPartition === undefined && previous?.supplySource === "coingecko-fallback"
+    && previous.chainPartition?.basis === "onchain-share"
     && (previous.chainPartition.admission === "entered" || previous.chainPartition.admission === "retained")
     && isSupplyObservationWithinRestoreCeiling(previous.chainPartition.observedAt, nowSec);
   const band = retained ? ONCHAIN_PARTITION_POLICY.retain : ONCHAIN_PARTITION_POLICY.entry;

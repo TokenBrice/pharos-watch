@@ -17,10 +17,14 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-22",
-    "reviewer": "Issue #945 Wave A reserve refresh 2026-11-22",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos reserve review, issue #945, 2026-12-19",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Zephyr Scanner height 932579, previous_height 932578, captured 2026-12-19T12:38:12.788Z. Latest and height-specific reads matched at 2026-12-19T12:59:15Z with x-stale 0 on both",
+        "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?height=932578"
+      },
       {
         "label": "Zephyr reserve snapshot captured 2026-11-22T12:42:30.987Z at height 913184; observed 2026-11-22T15:42:24Z",
         "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc"
@@ -38,9 +42,9 @@
         "url": "https://zephyrprotocol.com/docs/zephyr_whitepaper.pdf"
       }
     ],
-    "rationale": "The newest Zephyr reserve snapshot, captured_at 2026-11-22T12:42:30.987Z at reserve_height 913184 (pricing_record timestamp 1795351227, 2026-11-22T12:40:27Z), was observed fresh (x-stale: 0, total 659 snapshots descending) on 2026-11-22T15:42:24Z. It reports on_chain.zeph_reserve_atoms 5242494971858117907 (5,242,494.971858117907 ZEPH) and zsd_circ_atoms 339523561042720755 (339,523.561042720755 ZSD). The scanner documentation identifies zeph_in_reserve as ZEPH locked in the DJED reserve. The complete single-asset reserve remains one 100% ZEPH slice, unchanged from the October 17 snapshot; the snapshot's reserve_ratio 1.845614 is a coverage observation rather than a composition weight, replacing the October 17 ratio of 3.819930 as reserve amounts, circulating ZSD, and ZEPH spot moved. This review establishes reserve composition from the issuer's itemized native reserve snapshot and documented asset identity. It does not assert an independently pinned daemon read, an independent attestation, a liquidation horizon, or legal custody protection.",
-    "compositionBasis": "Zephyr Protocol single-asset reserve design and complete primary reserve snapshot captured 2026-11-22T12:42:30.987Z at height 913184",
-    "compositionAsOf": "2026-11-22",
+    "rationale": "The scanner reports 5,280,705.275766237485 ZEPH in reserve against 280,601.685122718564 ZSD at height 932579. The raw reserve, stablecoin count and liabilities match the corresponding on_chain atom fields at 10^12 atoms per unit. The scanner documents ZEPH as the asset locked in the DJED reserve. This gives a single 100% ZEPH slice. The reported reserve ratio fell from 1.845614 at height 913184 to 1.541112 at height 932579. It measures coverage and does not enter the allocation. The pricing record is dated 2026-12-19T12:32:35Z. This is a protocol snapshot without independent daemon confirmation or financial assurance.",
+    "compositionBasis": "Zephyr Scanner reserve height 932579 at 2026-12-19T12:38:12.788Z, with ZEPH as the sole DJED reserve asset",
+    "compositionAsOf": "2026-12-19",
     "scope": "full-composition",
     "knownUnknownExposure": "The latest published snapshot identifies the entire reserve as ZEPH and the ZSD liabilities; it does not establish a liquidation horizon or legal custody/insolvency protection, which remain outside composition.",
     "knownUnknownExposurePct": 0,

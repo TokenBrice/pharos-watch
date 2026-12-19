@@ -1,204 +1,135 @@
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, OBSERVED_BLOCK_LAG_SEC } from "@shared/lib/live-reserve-freshness";
+import { decodeStrictAddressWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
+import { fetchEvmStorageAtBlock } from "../../lib/evm-rpc";
 import {
-  DECIMALS_SELECTOR,
-  PAUSED_SELECTOR,
-  TOTAL_SUPPLY_SELECTOR,
-  encodeBalanceOfCallData,
+  DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddressCallData, encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
-import {
-  fetchOnchainMulticall3,
-  notApplicableFreshnessMetadata,
-  requireOnchainInput,
-} from "./helpers";
-import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
-import {
-  readImplementationSlotAddress,
-  requireExpectedAddress,
-} from "./onchain-identity";
+import { runAdapterIo } from "./concurrency";
 import { ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
-import { reserveDegradedWarning } from "./warnings";
-import type { AdapterContext, AdapterResult } from "./types";
-import { readWrapperCoverage, wrapperCoverageResult } from "./wrapper-coverage";
 import {
-  addressObservation,
-  boolObservation,
-  executeEvmObservationPlan,
-  pinnedBlockPlan,
-  uint256Observation,
+  addressObservation, boolObservation, executeEvmObservationPlan, pinnedBlockPlan, uint256Observation,
 } from "./evm-observation-plan";
+import { fetchOnchainMulticall3, requireOnchainInput, verifiedFreshnessMetadata } from "./helpers";
+import { EIP1967_IMPLEMENTATION_SLOT } from "./onchain-identity";
+import { buildRedemptionSnapshotMetadata } from "./redemption";
+import { compositionPctFromRaw } from "./slice-math";
+import type { AdapterFn } from "./types";
+import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
 
-const ADAPTER_KEY = "saturn-pyusdx";
-const PYUSDX_SELECTOR = "0xda6b76b8"; // pyusdx()
+const KEY = "saturn-pyusdx";
+const M = "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b";
+const ASSET_BALANCE = "0x06b3efd6"; // assetBalanceOf(address)
+const ASSET_CAP = "0x98abb5ea"; // assetCap(address)
+const ASSET_DECIMALS = "0xe366da2c"; // assetDecimals(address)
 
-/**
- * Independently measures Saturn USDat's complete PYUSDx reserve on Ethereum.
- *
- * USDat migrated at block 25789911 from its legacy M-backed implementation to
- * a MoonPay/M0 MultiMint extension whose wrap/unwrap is 1:1 against PYUSDx.
- * The adapter fails closed unless the EIP-1967 implementation slot still
- * carries the reviewed MultiMint implementation and `pyusdx()` still resolves
- * to the reviewed PYUSDx token, then reads the wrapper's PYUSDx balance and
- * total supply in one Multicall3 round. MultiMint's totalAssets() counts only
- * non-PYUSDx backing, unlike ERC-4626; it must be zero for this single-asset
- * observation to cover the complete reserve scope. The emitted PYUSDx slice maps to the
- * tracked PayPal USD coin: M0 documents PYUSDx extensions as 1:1 PYUSDx
- * wrappers and PYUSDx as MoonPay's PYUSD-backed tokenization framework, so
- * the wrapper's 1:1 PYUSDx backing extends the claim to PYUSD.
- */
-export async function fetchSaturnPyusdxReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
-  const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
-  const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-  const wrapperAddress = params.wrapperAddress.toLowerCase();
-  const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
-  ctx = plan.ctx;
+export const fetchSaturnPyusdxReserves: AdapterFn = async (coin, config, signal, ctx) => {
+  const { chain } = requireOnchainInput(config.inputs.primary, KEY);
+  const params = parseLiveReserveAdapterParams(KEY, config.params);
+  const { wrapperAddress: hub, underlyingToken: pyusdx, usdcToken: usdc, rpcUrl, fallbackRpcUrl } = params;
+  if (coin.id !== "usdat-saturn" || chain !== "ethereum" || !coin.contracts?.some((c) =>
+    c.chain === chain && c.address.toLowerCase() === hub && c.decimals === params.decimals)) {
+    throw new Error(`${KEY}: unreviewed-deployment`);
+  }
+  const pin = await pinnedBlockPlan({ chain, signal, ctx, rpcUrl, fallbackRpcUrl, requireHash: true });
+  const { number, timestamp, blockHash: stateBlockHash } = pin.observedBlock;
+  const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+  if (!stateBlockHash || !/^0x[0-9a-f]{64}$/i.test(stateBlockHash) || !Number.isSafeInteger(timestamp) ||
+      timestamp <= 0 || timestamp > now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC || now - timestamp > OBSERVED_BLOCK_LAG_SEC) {
+    throw new Error(`${KEY}: invalid-block-pin block=${number} timestamp=${timestamp} now=${now}`);
+  }
+  const slot = await runAdapterIo(pin.ctx, `${KEY}:implementation`, () =>
+    fetchEvmStorageAtBlock(chain, hub, EIP1967_IMPLEMENTATION_SLOT, number, {
+      signal, stateBlockHash, chainRpcs: pin.ctx.chainRpcs, timeoutMs: 10_000,
+      extraRpcUrls: [rpcUrl, fallbackRpcUrl].filter((url): url is string => !!url),
+    }), { signal });
+  const implementation = decodeStrictAddressWord(slot);
+  if (implementation !== params.expectedImplementation) throw new Error(`${KEY}: implementation-mismatch`);
 
-  const [observation, implementation] = await Promise.all([
-    executeEvmObservationPlan({
-      adapterKey: ADAPTER_KEY,
-      fields: [
-        addressObservation({ label: "pyusdx", contract: wrapperAddress, data: PYUSDX_SELECTOR }),
-        uint256Observation({ label: "wrapper-supply", contract: wrapperAddress, data: TOTAL_SUPPLY_SELECTOR }),
-        uint256Observation({ label: "wrapper-decimals", contract: wrapperAddress, data: DECIMALS_SELECTOR }),
-        uint256Observation({
-          label: "underlying-balance",
-          contract: params.underlyingToken,
-          data: encodeBalanceOfCallData(wrapperAddress),
-        }),
-        uint256Observation({ label: "underlying-decimals", contract: params.underlyingToken, data: DECIMALS_SELECTOR }),
-        {
-          ...boolObservation({ label: "wrapper-paused", contract: wrapperAddress, data: PAUSED_SELECTOR, optional: true }),
-          // Unlike required backing, an unreadable pause probe remains a local
-          // degraded route observation, including malformed ABI words.
-          decode: decodeStrictBoolWord,
-        },
-        uint256Observation({ label: "alternative-assets", contract: wrapperAddress, data: ERC4626_TOTAL_ASSETS_SELECTOR }),
-      ],
-      read: async (calls) => {
-        const results = await fetchOnchainMulticall3({
-          calls,
-          chain: input.chain,
-          signal,
-          ctx,
-          rpcUrl: params.rpcUrl,
-          fallbackRpcUrl: params.fallbackRpcUrl,
-          timeoutMs: 12_000,
-        });
-        if (!results) throw new Error(`${ADAPTER_KEY}: Multicall3 state batch unavailable for ${coin.id}`);
-        return results;
-      },
-      onFailure: (label) => { throw new Error(malformedMessage(label)); },
-      onDecodeError: (_error, label) => { throw new Error(malformedMessage(label)); },
+  const balance = encodeBalanceOfCallData(hub);
+  const uint = <const L extends string>(label: L, contract: string, data: string) =>
+    uint256Observation({ label, contract, data });
+  const asset = <const L extends string>(label: L, selector: string, token: string) =>
+    uint(label, hub, encodeAddressCallData(selector, token));
+  const unavailable = (label: string): never => { throw new Error(`${KEY}: required-read-unavailable ${label}`); };
+  const { values: v } = await executeEvmObservationPlan({
+    adapterKey: KEY,
+    fields: [
+      addressObservation({ label: "pyusdx", contract: hub, data: "0xda6b76b8" }), // pyusdx()
+      addressObservation({ label: "legacy", contract: hub, data: "0x3817cf52" }), // M_TOKEN()
+      uint("supply", hub, TOTAL_SUPPLY_SELECTOR), uint("alternatives", hub, ERC4626_TOTAL_ASSETS_SELECTOR),
+      uint("hubDecimals", hub, DECIMALS_SELECTOR), uint("pyusdxDecimals", pyusdx, DECIMALS_SELECTOR),
+      uint("usdcDecimals", usdc, DECIMALS_SELECTOR), asset("registeredDecimals", ASSET_DECIMALS, usdc),
+      uint("pyusdxHeld", pyusdx, balance), uint("usdcHeld", usdc, balance),
+      asset("usdc", ASSET_BALANCE, usdc), asset("usdcCap", ASSET_CAP, usdc),
+      asset("m", ASSET_BALANCE, M), asset("mCap", ASSET_CAP, M), uint("mHeld", M, balance),
+      // A failed pause probe degrades only route evidence, including malformed ABI words.
+      { ...boolObservation({ label: "paused", contract: hub, data: PAUSED_SELECTOR, optional: true }), decode: decodeStrictBoolWord },
+    ],
+    read: (calls) => fetchOnchainMulticall3({
+      chain, calls, stateBlockHash, signal, ctx: pin.ctx, rpcUrl, fallbackRpcUrl, timeoutMs: 12_000,
     }),
-    readImplementationSlotAddress({
-      adapterKey: ADAPTER_KEY,
-      input,
-      contractAddress: params.wrapperAddress,
-      params,
-      signal,
-      ctx,
-    }),
-  ]);
-  function malformedMessage(label: string): string {
-    const reason = label === "alternative-assets" ? "totalAssets() alternative-backing scope unavailable"
-      : label === "pyusdx" ? "pyusdx() returned malformed payload"
-        : label === "wrapper-supply" ? "totalSupply() returned malformed payload"
-          : label === "underlying-balance" ? "PYUSDx balanceOf(wrapper) returned malformed payload"
-            : "decimals returned malformed payload";
-    return `${ADAPTER_KEY}: ${reason} for ${coin.id}`;
-  }
-  requireExpectedAddress(ADAPTER_KEY, implementation, params.expectedImplementation, "EIP-1967 implementation");
-  const {
-    pyusdx: pyusdxAddress,
-    "alternative-assets": alternativeAssetsRaw,
-    "wrapper-supply": totalSupplyRaw,
-    "underlying-balance": underlyingBalanceRaw,
-    "wrapper-decimals": wrapperDecimalsRaw,
-    "underlying-decimals": underlyingDecimalsRaw,
-    "wrapper-paused": paused,
-  } = observation.values;
-  requireExpectedAddress(ADAPTER_KEY, pyusdxAddress, params.underlyingToken, "pyusdx()");
-
-  if (alternativeAssetsRaw !== 0n) {
-    throw new Error(`${ADAPTER_KEY}: non-PYUSDx backing ${alternativeAssetsRaw} requires a reviewed multi-asset reserve scope for ${coin.id}`);
-  }
-
-  if (wrapperDecimalsRaw > 255n || underlyingDecimalsRaw > 255n) {
-    throw new Error(`${ADAPTER_KEY}: decimals returned malformed payload for ${coin.id}`);
-  }
-  const wrapperDecimals = Number(wrapperDecimalsRaw);
-  const underlyingDecimals = Number(underlyingDecimalsRaw);
-
-  const coverage = readWrapperCoverage({
-    underlyingBalanceRaw,
-    underlyingDecimals,
-    totalSupplyRaw,
-    wrapperDecimals,
+    onFailure: unavailable,
+    onDecodeError: (_error, label) => unavailable(label),
   });
+  if (v.pyusdx !== pyusdx || v.legacy !== M) throw new Error(`${KEY}: token-mismatch`);
+  if ([v.hubDecimals, v.pyusdxDecimals, v.usdcDecimals, v.registeredDecimals].some((d) => d !== BigInt(params.decimals))) {
+    throw new Error(`${KEY}: decimals-mismatch`);
+  }
+  const fail = (reason: string): never => {
+    throw new Error(`${KEY}: ${reason} supply=${v.supply} alternatives=${v.alternatives} pyusdx=${v.pyusdxHeld} usdc=${v.usdc} held=${v.usdcHeld} m=${v.m}`);
+  };
+  if (!v.supply) fail("zero-supply");
+  if (v.m || v.mCap) fail("legacy-m-drift");
+  if (v.usdcCap !== BigInt(params.usdcCapRaw) || v.usdc > v.usdcCap) fail("usdc-cap-drift");
+  if (v.alternatives > v.supply || v.alternatives !== v.usdc) fail("unreconciled-alternatives");
+
+  // MultiMint.totalAssets() excludes PYUSDx. Only the remaining liability
+  // belongs to PYUSDx. Surplus in either leg cannot cover a shortfall in the other.
+  const obligation = v.supply - v.alternatives;
+  const admittedPyusdx = v.pyusdxHeld < obligation ? v.pyusdxHeld : obligation;
+  const admittedUsdc = v.usdcHeld < v.usdc ? v.usdcHeld : v.usdc;
+  const excessUsdc = v.usdcHeld - admittedUsdc;
+  const backing = admittedPyusdx + admittedUsdc;
+  if (!backing) fail("empty-backing");
   const warnings = [];
-  if (totalSupplyRaw === 0n) {
-    warnings.push(
-      reserveDegradedWarning(
-        "reserve-undercollateralized",
-        "Saturn USDat totalSupply() returned zero",
-      ),
-    );
-  }
-  if (paused === true) {
-    warnings.push(
-      reserveDegradedWarning("route-paused", "Saturn USDat MultiMint paused() returned true on-chain"),
-    );
-  }
-  if (paused == null) {
-    warnings.push(
-      reserveDegradedWarning(
-        "saturn-pyusdx-route-unverified",
-        "Could not verify Saturn USDat MultiMint paused() route status",
-      ),
-    );
-  }
-  return wrapperCoverageResult({
-    coverage,
-    slice: {
-      sourceKey: "saturn-pyusdx:pyusd",
-      name: params.slice.name,
-      pct: 100,
-      risk: params.slice.risk,
-      coinId: params.slice.coinId,
-      depType: params.slice.depType,
-    },
-    warningMessage: (coveragePct) =>
-      `Saturn USDat PYUSDx balance covers ${coveragePct}% of USDat supply`,
-    warnings,
+  if (backing < v.supply) warnings.push(reserveDegradedWarning("reserve-undercollateralized",
+    `Saturn USDat backing shortfall of ${v.supply - backing} raw units`));
+  if (excessUsdc || v.mHeld) warnings.push(reserveInfoWarning("saturn-unallocated-balances",
+    `Excluded unallocated balances of ${excessUsdc} raw USDC units and ${v.mHeld} raw M units`));
+  const pauseReason = v.paused === true ? "Saturn USDat MultiMint paused() returned true on-chain"
+    : "Could not verify Saturn USDat MultiMint paused() route status";
+  if (v.paused !== false) warnings.push(reserveDegradedWarning(
+    v.paused ? "route-paused" : "saturn-pyusdx-route-unverified", pauseReason,
+  ));
+  return {
+    slices: [
+      { ...params.slice, sourceKey: "saturn-pyusdx:pyusd", assetClass: "stablecoin" as const,
+        pct: compositionPctFromRaw(admittedPyusdx, backing, KEY) },
+      { ...params.usdcSlice, sourceKey: "saturn-pyusdx:usdc", assetClass: "stablecoin" as const,
+        pct: compositionPctFromRaw(admittedUsdc, backing, KEY) },
+    ].filter((slice) => slice.pct > 0),
+    ...(warnings.length ? { warnings } : {}),
     metadata: {
-      ...notApplicableFreshnessMetadata({ proofKind: "saturn-pyusdx-wrapper-balance" }),
-      chain: input.chain,
-      observedBlock: plan.observedBlock,
-      wrapperAddress,
-      implementationAddress: implementation,
-      pyusdxAddress,
-      alternativeAssetsRaw: alternativeAssetsRaw.toString(),
+      ...verifiedFreshnessMetadata(timestamp),
+      observedBlock: pin.observedBlock,
+      collateralizationRatio: compositionPctFromRaw(backing, v.supply, KEY) / 100,
+      details: {
+        proofKind: "saturn-multimint", maxBlockAgeSec: OBSERVED_BLOCK_LAG_SEC, decimals: params.decimals,
+        wrapperAddress: hub, implementationAddress: implementation, pyusdxAddress: pyusdx, usdcAddress: usdc,
+        totalSupplyRaw: v.supply.toString(), alternativeAssetsRaw: v.alternatives.toString(),
+        usdcRecordedRaw: v.usdc.toString(), usdcHeldRaw: v.usdcHeld.toString(), usdcCapRaw: v.usdcCap.toString(),
+        usdcAdmittedRaw: admittedUsdc.toString(), unallocatedUsdcRaw: excessUsdc.toString(),
+        unallocatedMRaw: v.mHeld.toString(),
+        pyusdxHeldRaw: v.pyusdxHeld.toString(), pyusdxObligationRaw: obligation.toString(),
+        pyusdxAdmittedRaw: admittedPyusdx.toString(), unallocatedPyusdxRaw: (v.pyusdxHeld - admittedPyusdx).toString(),
+        backingRaw: backing.toString(), deficitRaw: (v.supply - backing).toString(),
+      },
+      ...v.paused === true ? buildRedemptionSnapshotMetadata({
+        routeStatus: "paused", routeStatusSource: "onchain", routeObserved: true, routeStatusReason: pauseReason,
+      }) : v.paused == null ? buildRedemptionSnapshotMetadata({
+        routeStatus: "unknown", routeStatusSource: "static-config", routeStatusReason: pauseReason,
+      }) : {},
     },
-    redemption: {
-      routeStatus: paused === true
-        ? "paused"
-        : paused === false && coverage.capacityUsd > 0
-          ? "open"
-          : "unknown",
-      routeStatusSource: paused == null ? "static-config" : "onchain",
-      ...(paused === true
-        ? { routeStatusReason: "Saturn USDat MultiMint paused() returned true on-chain" }
-        : paused == null
-          ? { routeStatusReason: "Could not verify Saturn USDat MultiMint paused() route status" }
-          : {}),
-      holderEligibility: "whitelisted-primary",
-      ...(params.sourceUrls ? { sourceUrls: params.sourceUrls } : {}),
-    },
-  });
-}
+  };
+};

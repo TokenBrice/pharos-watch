@@ -279,6 +279,20 @@ describe("exact physical rail precedence", () => {
     expect(result.diversificationBonus).toBe(0);
   });
 
+  it("does not reward losing a vault certificate just below the current ask", () => {
+    const physicalResourceKeys = ["execution-endpoint:ethereum:vault"];
+    const { route: receipt, assetId, clockSec } = certificateRoute({
+      routeKey: "receipt", certification: "exact-complete", requestedNotionalUsd: 999_900, executionCostBps: 0, rawUnits: (999_900n * 10n ** 18n).toString(), physicalResourceKeys,
+    });
+    const fallback = route({ routeId: "stablecoin-redeem", physicalResourceKeys, capacityCurve: [pt(1_000_000, 999_900)] });
+    const before = evalRoutes([receipt, fallback], { assetId, clockSec });
+    expect(before.primaryRouteKey).toBe("receipt");
+    receipt.executionCertificate!.reviewDigest = "0".repeat(64);
+    const after = evalRoutes([receipt, fallback], { assetId, clockSec });
+    expect(after.primaryRouteKey).toBe(fallback.routeKey);
+    expect(after.score!).toBeLessThan(before.score!);
+  });
+
   it("does not treat issuer identity as exact rail identity or independent capacity", () => {
     const left = route({ routeKey: "left", physicalResourceKeys: ["issuer:fixture"], failureDomains: ["issuer:fixture"] });
     const result = evalRoutes([left, { ...left, routeKey: "right" }]);

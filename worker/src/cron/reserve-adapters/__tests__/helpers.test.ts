@@ -507,6 +507,9 @@ describe("unknown exposure helpers", () => {
   it("computes unknown exposure pct defensively", () => {
     expect(computeUnknownExposurePct(25, 100)).toBe(25);
     expect(computeUnknownExposurePct(0, 100)).toBe(0);
+    for (const [amount, total] of [[NaN, 1], [-1, 1], [0, 0], [1, Infinity]]) {
+      expect(() => computeUnknownExposurePct(amount, total)).toThrow();
+    }
   });
 
   it("escalates warning effect when unknown exposure is material", () => {
@@ -772,6 +775,7 @@ describe("fetchJsonWithRetry", () => {
       2,
       {
         timeoutMs: 10_000,
+        maxResponseBytes: 2 * 1024 * 1024,
         returnFinalResponse: true,
         throwOnFinalNetworkError: true,
         onResponse: undefined,
@@ -850,6 +854,7 @@ describe("fetchJsonWithRetry", () => {
       2,
       {
         timeoutMs: 10_000,
+        maxResponseBytes: 2 * 1024 * 1024,
         returnFinalResponse: true,
         throwOnFinalNetworkError: true,
         onResponse: undefined,

@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import * as assurance from "@shared/lib/independent-assurance";
 import { runAdapter, installAdapterNetwork, type AdapterHttpResponse, resolveAdapterCoin } from "./reserve-adapter.test-support";
 import {
-  getIndependentAssuranceManifest,
-  reconcileIndependentAssuranceManifest,
-  independentAssuranceSourceTimestamp,
+  getIndependentAssuranceManifest as getManifest,
+  reconcileIndependentAssuranceManifest as reconcile,
+  independentAssuranceSourceTimestamp as sourceTime,
   IndependentAssuranceManifestSchema,
 } from "@shared/lib/independent-assurance";
 import {
@@ -56,6 +56,9 @@ interface MyrcIndexRow {
 }
 const index = readGzipJsonFixture<MyrcIndexRow[]>(new URL("./fixtures/myrc-index-2026-10-07.json.gz", import.meta.url));
 
+const hash = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
+const unixSeconds = (date: string) => Date.parse(date) / 1000;
+
 const SITE = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
 const MAIN_URL = `${SITE}/script_main.wa79stHA.mjs`;
 // Full captures from script_main.wa79stHA (2026-12-08T14:24Z) except USDG,
@@ -80,13 +83,30 @@ function fixture(product: string): string {
   // https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF/<pageModuleId>.<chunk>.mjs
   const bytes = readGzipBufferFixture(new NodeURL(capture.file, import.meta.url));
   expect(bytes.byteLength).toBe(capture.bytes);
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe(capture.sha256);
+  expect(hash(bytes)).toBe(capture.sha256);
   return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 }
 
 const PDF = "%PDF-1.7 scoped assurance fixture";
-const PDF_SHA = createHash("sha256").update(PDF).digest("hex");
+function expectLiabilityMismatch(original: ReturnType<typeof getManifest>) {
+  const liabilities = original.liabilities.map((row, i) => i === 0 ? { ...row, amount: String(Number(row.amount) - 1) } : row);
+  expect(() => assurance.reconcileIndependentAssuranceManifest({ ...original, liabilities })).toThrow(/liability total/);
+}
+
+function mockManifest(manifest: ReturnType<typeof getManifest>) {
+  vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+}
+
+const PDF_SHA = hash(PDF);
 const NEWER_PDF = "https://framerusercontent.com/assets/September2026Unreviewed.pdf";
+
+function pdfResponse(body: string) {
+  return { body, headers: { "content-type": "application/pdf" } };
+}
+
+function link(url: string, label: string) {
+  return `<a href="${url}">${label}</a>`;
+}
 
 describe("Paxos product assurance", () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -94,7 +114,7 @@ describe("Paxos product assurance", () => {
   it.each(CASES)("$product admits the reviewed selection, reconciles liabilities and degrades on a newer report", async (row) => {
     const original = assurance.getIndependentAssuranceManifest(row.product);
     const manifest = { ...original, reportByteLength: PDF.length, reportSha256: PDF_SHA };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+    mockManifest(manifest);
     const page = fixture(row.product);
     const archive = PAXOS_REVIEWED_REPORT_ARCHIVE[row.product];
     const selection = readPaxosReportSelection(page);
@@ -114,18 +134,16 @@ describe("Paxos product assurance", () => {
         [mainUrl]: () => main.replace(row.module, changed ? nextModule : row.module),
         [new URL(row.module, mainUrl).href]: page,
         [new URL(nextModule, mainUrl).href]: newerPage,
-        [manifest.reportUrl]: { body: PDF, headers: { "content-type": "application/pdf" } },
+        [manifest.reportUrl]: pdfResponse(PDF),
       },
     });
-    const nowSec = Math.floor(Date.parse(row.now) / 1000);
+    const nowSec = Math.floor(unixSeconds(row.now));
     const { result } = await runAdapter("paxos-independent-assurance", row.id, { network, nowSec });
     expect(result.warnings?.some((w) => w.code === "newer-unreviewed-report")).not.toBe(true);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(row.assets / row.liabilities, 12);
-    expect(result.metadata?.sourceTimestamp).toBe(Date.parse(row.asOf) / 1000);
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds(row.asOf));
     expect(result.slices.map((s) => s.assetClass).sort()).toEqual([...row.classes].sort());
-    expect(() => assurance.reconcileIndependentAssuranceManifest({
-      ...original, liabilities: original.liabilities.map((l, i) => i === 0 ? { ...l, amount: String(Number(l.amount) - 1) } : l),
-    })).toThrow(/liability total/);
+    expectLiabilityMismatch(original);
     changed = true;
     const { result: newer } = await runAdapter("paxos-independent-assurance", row.id, { network, nowSec });
     expect(newer.slices).toEqual(result.slices);
@@ -134,7 +152,7 @@ describe("Paxos product assurance", () => {
   });
 
   it("rejects the retired USDG page identity before requesting its archive", async () => {
-    const manifest = getIndependentAssuranceManifest("USDG");
+    const manifest = getManifest("USDG");
     const network = installAdapterNetwork({
       html: {
         [manifest.officialIndexUrl]: `<script src="${MAIN_URL}"></script>`,
@@ -149,18 +167,18 @@ describe("Paxos product assurance", () => {
     const tampered = `${PDF} `;
     const original = assurance.getIndependentAssuranceManifest("PYUSD");
     const manifest = { ...original, reportByteLength: gate === "length" ? PDF.length : tampered.length, reportSha256: PDF_SHA };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+    mockManifest(manifest);
     const row = CASES[1];
     const network = installAdapterNetwork({
       html: {
         [manifest.officialIndexUrl]: `<script src="${MAIN_URL}"></script>`,
         [MAIN_URL]: MIGRATED_MAIN,
         [new URL(row.module, MAIN_URL).href]: fixture("PYUSD"),
-        [manifest.reportUrl]: { body: tampered, headers: { "content-type": "application/pdf" } },
+        [manifest.reportUrl]: pdfResponse(tampered),
       },
     });
     await expect(runAdapter("paxos-independent-assurance", row.id, {
-      network, nowSec: Math.floor(Date.parse("2026-12-01T00:00:00Z") / 1000), validate: false,
+      network, nowSec: Math.floor(unixSeconds("2026-12-01T00:00:00Z")), validate: false,
     })).rejects.toThrow(gate === "length" ? "PDF byte length" : "PDF SHA-256");
   });
 });
@@ -169,10 +187,11 @@ const PAXG_SITE = "https://framerusercontent.com/sites/3XxgTiMfDKU2yZKNfef9sl";
 const PAXG_MAIN_URL = `${PAXG_SITE}/script_main.DWSgnPFN.mjs`;
 const PAXG_ID = "9XsTDCj88fcSkvOKlIugorJnpRlJ-sQBU3zcghHZAGU";
 const PAXG_CHUNK = "Cm5Lb3KG";
-const PAGE_URL = `${PAXG_SITE}/${PAXG_ID}.${PAXG_CHUNK}.mjs`;
+const PAGE_MODULE = `${PAXG_ID}.${PAXG_CHUNK}.mjs`;
+const PAGE_URL = `${PAXG_SITE}/${PAGE_MODULE}`;
 const ASSET = "https://framerusercontent.com/assets/";
 const REPORT_URL = `${ASSET}uwWybrLRlgkC4vexP3yLyrQVeV0.pdf`;
-const CURRENT_REPORT_URL = getIndependentAssuranceManifest("PAXG").reportUrl;
+const CURRENT_REPORT_URL = getManifest("PAXG").reportUrl;
 const BINDING: PaxosProductBinding = {
   siteOrigin: PAXG_SITE, routePath: "/paxg-transparency", pageModuleId: PAXG_ID,
   reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PAXG,
@@ -184,8 +203,7 @@ const PAGE = stripCaptureHeader(readGzipTextFixture(new NodeURL("./fixtures/paxo
 // https://framerusercontent.com/sites/3XxgTiMfDKU2yZKNfef9sl/9XsTDCj88fcSkvOKlIugorJnpRlJ-sQBU3zcghHZAGU.-iP-KhFb.mjs
 const septemberBytes = readGzipBufferFixture(new NodeURL("./fixtures/paxos/paxg-2026-09-30.module.json.gz", import.meta.url));
 const SEPTEMBER_PAGE = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(septemberBytes);
-const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-const route = (path: string, module = `${PAXG_ID}.${PAXG_CHUNK}.mjs`) =>
+const route = (path: string, module = PAGE_MODULE) =>
   `{page:L(()=>import(\`./${module}\`)),path:${path}}`;
 const discover = (html = INDEX, binding = BINDING, reportUrl = REPORT_URL) =>
   verifyPaxosDiscovery(html, binding, reportUrl, AbortSignal.timeout(5000));
@@ -252,25 +270,30 @@ describe("Paxos discovered main module and report-selection list", () => {
   });
 
   it("rejects a re-served historical capture that predates the reviewed report", async () => {
-    const oldUrl = `${PAXG_SITE}/${PAXG_ID}.-iP-KhFb.mjs`;
-    const oldMain = MAIN.replace(`${PAXG_ID}.${PAXG_CHUNK}.mjs`, `${PAXG_ID}.-iP-KhFb.mjs`);
-    installAdapterNetwork({ html: { [PAXG_MAIN_URL]: oldMain, [oldUrl]: SEPTEMBER_PAGE } });
+    installChunk("-iP-KhFb", SEPTEMBER_PAGE);
     await expectFailure(discover(), "report-binding-missing");
   });
 
   // Import expressions below are unexecuted upstream-source attack fixtures,
   // not module loads in this test; static imports cannot represent that input.
+  function installChunk(chunk: string, page: string) {
+    const pageModule = `${PAXG_ID}.${chunk}.mjs`;
+    const main = MAIN.replace(PAGE_MODULE, pageModule);
+    installAdapterNetwork({ html: { [PAXG_MAIN_URL]: main, [`${PAXG_SITE}/${pageModule}`]: page } });
+  }
+
   const republished = async (page: string) => {
     expect(page).not.toBe(PAGE);
-    const nextUrl = `${PAXG_SITE}/${PAXG_ID}.NextChunk.mjs`;
-    const main = MAIN.replace(`${PAXG_ID}.${PAXG_CHUNK}.mjs`, `${PAXG_ID}.NextChunk.mjs`);
-    installAdapterNetwork({ html: { [PAXG_MAIN_URL]: main, [nextUrl]: page } });
+    installChunk("NextChunk", page);
     return discover();
   };
   const beforeSourceMap = (code: string) => PAGE.replace("\n//# sourceMappingURL=", `\n${code}\n//# sourceMappingURL=`);
   const NEWER = `${ASSET}SeptemberReport.pdf`;
   const failRoute = (m: string) => { network(m); return expectFailure(discover(), "route-table-unrecognized"); };
   const s = beforeSourceMap;
+  const productRoute = route("`/paxg-transparency`");
+  const quotedRoute = route("'/paxg-transparency'");
+  const routeTable = `const routes={product:${quotedRoute},other:${route("'/other-route'")}};`;
 
   it.each([
     ["same-length report label change", PAGE.replace("buttonText:`Aug`", "buttonText:`Sep`")],
@@ -314,15 +337,15 @@ describe("Paxos discovered main module and report-selection list", () => {
   });
 
   it.each(["\n", "\r", "\u2028", "\u2029"])("ignores comment decoys and recognizes executable computed paths after %j", async (terminator) => {
-    const installed = network(`//${route("`/paxg-transparency`")}${terminator}const active=${route('`/paxg-${"transparency"}`', "UnreviewedPage.NewHash.mjs")};`);
+    const installed = network(`//${productRoute}${terminator}const active=${route('`/paxg-${"transparency"}`', "UnreviewedPage.NewHash.mjs")};`);
     await expectFailure(discover(), "route-table-unrecognized");
     expect(installed.fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    `/*${route("`/paxg-transparency`")}*/`,
-    `const inert=${JSON.stringify(route("`/paxg-transparency`"))};`,
-    `const inert=\`import("./${PAXG_ID}.${PAXG_CHUNK}.mjs"),path:"/paxg-transparency"\`;`,
+    `/*${productRoute}*/`,
+    `const inert=${JSON.stringify(productRoute)};`,
+    `const inert=\`import("./${PAGE_MODULE}"),path:"/paxg-transparency"\`;`,
     'const inert=`before ${"nested ` template text"} after`;',
     `const inert=/import\\(.*\\)path:\\x60\\/paxg-transparency\\x60/;`,
     `if(ready)/import\\(.*\\)path:\\x60\\/paxg-transparency\\x60/.test("text");`,
@@ -336,36 +359,35 @@ describe("Paxos discovered main module and report-selection list", () => {
   ])("rejects a nonliteral/partial route path (%s)", async (path) => { await failRoute(`const routes=${route(path)};`); });
 
   it("rejects computed property and shorthand route paths", async () => {
-    await failRoute(`const routes={page:L(()=>import(\`./${PAXG_ID}.${PAXG_CHUNK}.mjs\`)),["path"]:\`/paxg-transparency\`};`);
-    await failRoute(`const routes={page:L(()=>import(\`./${PAXG_ID}.${PAXG_CHUNK}.mjs\`)),path};`);
+    await failRoute(`const routes={page:L(()=>import(\`./${PAGE_MODULE}\`)),["path"]:\`/paxg-transparency\`};`);
+    await failRoute(`const routes={page:L(()=>import(\`./${PAGE_MODULE}\`)),path};`);
   });
 
   it("rejects duplicate active bindings", async () => {
-    network(`const routes=[${route("`/paxg-transparency`")},${route("`/paxg-transparency`")}];`);
+    network(`const routes=[${productRoute},${productRoute}];`);
     await expectFailure(discover(), "route-binding-ambiguous");
   });
 
   it.each([
-    `const L=()=>()=>import('./NewPage.Hash.mjs');const routes=${route("'/paxg-transparency'")};`,
-    `const newer={page:()=>import('./NewPage.Hash.mjs')};const routes={page:L(()=>import('./${PAXG_ID}.${PAXG_CHUNK}.mjs')),path:'/paxg-transparency',...newer};`,
-    `const routes=${route("'/paxg-transparency'")};routes.page=()=>import('./NewPage.Hash.mjs');`,
+    `const L=()=>()=>import('./NewPage.Hash.mjs');const routes=${quotedRoute};`,
+    `const newer={page:()=>import('./NewPage.Hash.mjs')};const routes={page:L(()=>import('./${PAGE_MODULE}')),path:'/paxg-transparency',...newer};`,
+    `const routes=${quotedRoute};routes.page=()=>import('./NewPage.Hash.mjs');`,
   ])("rejects the reviewer's helper, spread and later-assignment repros", failRoute);
 
   it("corroborates the product wrapper against the other route entries", async () => {
-    const main = `const routes={product:${route("'/paxg-transparency'")},other:${route("'/other-route'")}};`;
-    network(main);
+    network(routeTable);
     await expect(discover()).resolves.toEqual(admitted(PAGE));
-    network(`${main}const unrelated={};unrelated.page=()=>import('./OtherPage.Hash.mjs');`);
+    network(`${routeTable}const unrelated={};unrelated.page=()=>import('./OtherPage.Hash.mjs');`);
     await expect(discover()).resolves.toEqual(admitted(PAGE));
-    await failRoute(main.replace("product:{page:L(", "product:{page:UnreviewedHelper("));
+    await failRoute(routeTable.replace("product:{page:L(", "product:{page:UnreviewedHelper("));
   });
 
   it.each(["routes.product.page", 'routes["product"]["page"]'])("rejects later page writes in a corroborated table (%s)", async (member) => {
-    await failRoute(`const routes={product:${route("'/paxg-transparency'")},other:${route("'/other-route'")}};${member}=()=>import('./NewPage.Hash.mjs');`);
+    await failRoute(`${routeTable}${member}=()=>import('./NewPage.Hash.mjs');`);
   });
 
   it("rejects spreads in a corroborated product route table", async () => {
-    await failRoute(`const newer={page:()=>import('./NewPage.Hash.mjs')};const routes={product:${route("'/paxg-transparency'").slice(0, -1)},...newer},other:${route("'/other-route'")}};`);
+    await failRoute(`const newer={page:()=>import('./NewPage.Hash.mjs')};const routes={product:${quotedRoute.slice(0, -1)},...newer},other:${route("'/other-route'")}};`);
   });
 
   it("rejects unrecognized page imports and unterminated comments", async () => {
@@ -384,7 +406,7 @@ describe("Paxos discovered main module and report-selection list", () => {
     const installed = network();
     await expectFailure(discover(INDEX.replace(PAXG_SITE, "https://evil.example.com")), "main-module-origin-drifted");
     expect(installed.fetchSpy).not.toHaveBeenCalled();
-    network(MAIN.replace(`${PAXG_ID}.${PAXG_CHUNK}.mjs`, "UnreviewedPage.NewHash.mjs"));
+    network(MAIN.replace(PAGE_MODULE, "UnreviewedPage.NewHash.mjs"));
     await expectFailure(discover(), "page-module-identity-drifted");
   });
 
@@ -404,25 +426,27 @@ describe("Paxos discovered main module and report-selection list", () => {
   });
 
   it("reconciles every native gold liability and rejects an omitted Solana row", () => {
-    const manifest = getIndependentAssuranceManifest("PAXG");
-    expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({ computedAssetTotal: "446552", liabilityTotal: "446552", collateralizationRatio: 1 });
+    const manifest = getManifest("PAXG");
+    expect(reconcile(manifest)).toMatchObject({ computedAssetTotal: "446552", liabilityTotal: "446552", collateralizationRatio: 1 });
     for (const row of [
       { code: "solana", label: "PAXG redeemable Solana tokens", amount: "3211" },
       { code: "robinhood", label: "PAXG redeemable Robinhood tokens", amount: "10" },
       { code: "base", label: "PAXG redeemable Base tokens", amount: "440" },
       { code: "access-restricted", label: "PAXG temporarily access-restricted tokens backed by reserves", amount: "1951" },
     ]) expect(manifest.liabilities).toContainEqual(row);
-    expect(() => reconcileIndependentAssuranceManifest({ ...manifest, liabilities: manifest.liabilities.filter((row) => row.code !== "solana") }))
+    expect(() => reconcile({ ...manifest, liabilities: manifest.liabilities.filter((row) => row.code !== "solana") }))
       .toThrow("liability total 443341 does not match manifest 446552");
   });
 });
 
-const reviewed = getIndependentAssuranceManifest("FDUSD");
+const reviewed = getManifest("FDUSD");
 
+const FDUSD_CDN = "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/";
+const UNDATED_REPORT = `${FDUSD_CDN}ISAE3000-attestation-report.pdf`;
 const FEB_2026_HREF =
-  "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/69b8bb692133e7d22020f80a_FD121_(BVI)_-_ISAE3000_Attestation_Report_on_Reserves_Account_(Feb_2026)_(FINAL).pdf";
+  `${FDUSD_CDN}69b8bb692133e7d22020f80a_FD121_(BVI)_-_ISAE3000_Attestation_Report_on_Reserves_Account_(Feb_2026)_(FINAL).pdf`;
 const SEP_2025_HREF =
-  "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/68f09f623c0571b23acecbcc_ISAE3000_-_Attestion_Report_on_Reserves_Account_(Sept_2025)_Final.pdf";
+  `${FDUSD_CDN}68f09f623c0571b23acecbcc_ISAE3000_-_Attestion_Report_on_Reserves_Account_(Sept_2025)_Final.pdf`;
 const YEARLESS_HREF = "https://cdn.prod.website-files.com/Attestation%20Report%20on%20Reserves%20Account%20Sept.pdf";
 
 
@@ -430,38 +454,42 @@ const YEARLESS_HREF = "https://cdn.prod.website-files.com/Attestation%20Report%2
 // whitepaper handout carrying an ISAE 3000 label must both stay out of the
 // candidate set; only the reviewed AOGB report may remain.
 const OFF_COHORT_LINKS = `
-  <a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/6a55fa1246d16025bd7f7d87_FDUSD%20Reserve%20accounts%20Report_JUN%202026%20(signed%20by%20Accountant).pdf">June 2026</a>
-  <a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/FDUSD-ISAE3000-Whitepaper-July-2026.pdf">Whitepaper</a>
+  <a href="${FDUSD_CDN}6a55fa1246d16025bd7f7d87_FDUSD%20Reserve%20accounts%20Report_JUN%202026%20(signed%20by%20Accountant).pdf">June 2026</a>
+  <a href="${FDUSD_CDN}FDUSD-ISAE3000-Whitepaper-July-2026.pdf">Whitepaper</a>
 `;
 
 function indexHtml(extra = ""): string {
   return `
     ${OFF_COHORT_LINKS}
-    <div role="listitem" class="transparency-report_item w-dyn-item"><div>Oct 2026</div><a href="${reviewed.reportUrl}">Download</a></div>
+    <div role="listitem" class="transparency-report_item w-dyn-item"><div>Nov 2026</div><a href="${reviewed.reportUrl}">Download</a></div>
     ${extra}
   `;
 }
 
 
 describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () => {
+  const fdusdDate = (url: string, label: string) => FDUSD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate?.(url, label);
+  const verifyFdusd = (html?: string) =>
+    verifyFixtureIndex("FDUSD", FDUSD_INDEPENDENT_ASSURANCE_PROFILE, "fdusd-independent-assurance.html", html);
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("reconciles the October 2026 report across every native FDUSD chain", () => {
+  it("reconciles the November 2026 report across every native FDUSD chain", () => {
     expect(reviewed.assuranceTier).toBe("independent-assurance");
     expect(reviewed.attestor).toBe("AOGB CPA Limited");
-    expect(reviewed.reportAsOf).toBe("2026-10-31T21:00:00-04:00");
-    expect(reviewed.reportDate).toBe("2026-10-31");
-    const reconciliation = reconcileIndependentAssuranceManifest(reviewed);
+    expect(reviewed.reportAsOf).toBe("2026-11-30T21:00:00-05:00");
+    expect(reviewed.reportDate).toBe("2026-11-30");
+    const reconciliation = reconcile(reviewed);
     expect(reconciliation).toMatchObject({
-      computedAssetTotal: "301712326.46",
-      liabilityTotal: "300401056.99",
+      computedAssetTotal: "279505121.85",
+      liabilityTotal: "278330633.31",
       reportedAssetDifference: "0",
       reportedLiabilityDifference: "0",
     });
-    expect(reconciliation.collateralizationRatio).toBeCloseTo(301712326.46 / 300401056.99, 12);
+    expect(reconciliation.collateralizationRatio).toBeCloseTo(279505121.85 / 278330633.31, 12);
     for (const chain of ["ethereum", "bsc", "sui", "solana", "arbitrum", "ton"]) {
       expect(
         reviewed.liabilities.some((row) => row.code === chain && Number(row.amount) > 0),
@@ -470,19 +498,18 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
     }
     // The liability chain set sums to the reported total exactly; dropping any
     // chain (here TON) must fail the reconciliation.
-    expect(reconciliation.liabilityTotal).toBe("300401056.99");
     expect(() =>
-      reconcileIndependentAssuranceManifest({
+      reconcile({
         ...reviewed,
         liabilities: reviewed.liabilities.filter((row) => row.code !== "ton"),
       }),
-    ).toThrow("liability total 300399969.34 does not match manifest 300401056.99");
+    ).toThrow("liability total 278329545.66 does not match manifest 278330633.31");
   });
 
-  it("measures freshness from the examined instant, 25h past the 00:00Z misdate", () => {
-    const timestamp = independentAssuranceSourceTimestamp(reviewed);
-    expect(timestamp).toBe(Date.parse("2026-11-01T01:00:00Z") / 1000);
-    expect(timestamp - Date.parse("2026-10-31T00:00:00Z") / 1000).toBe(25 * 3_600);
+  it("measures freshness from the examined instant, 26h past the 00:00Z misdate", () => {
+    const timestamp = sourceTime(reviewed);
+    expect(timestamp).toBe(unixSeconds("2026-12-01T02:00:00Z"));
+    expect(timestamp - unixSeconds("2026-11-30T00:00:00Z")).toBe(26 * 3_600);
   });
 
 
@@ -491,26 +518,17 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
     // with "(July 2026)"-style names, and the fence reads an undated candidate as
     // proof the index changed shape, so a missed underscore separator errored the
     // whole sync instead of publishing the reviewed report.
-    expect(FDUSD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate?.(FEB_2026_HREF, "Download")).toBe(
-      "2026-02-28",
+    expect(fdusdDate(FEB_2026_HREF, "Download")).toBe("2026-02-28");
+    expect(fdusdDate(SEP_2025_HREF, "Download")).toBe("2025-09-30");
+    await expect(verifyFdusd()).rejects.toThrow(
+      `PDF byte length ${PDF_BYTES.length} does not match reviewed ${reviewed.reportByteLength}`,
     );
-    expect(FDUSD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate?.(SEP_2025_HREF, "Download")).toBe(
-      "2025-09-30",
-    );
-    await expect(verifyFixtureIndex(
-      "FDUSD", FDUSD_INDEPENDENT_ASSURANCE_PROFILE, "fdusd-independent-assurance.html",
-    )).rejects.toThrow(`PDF byte length ${PDF_BYTES.length} does not match reviewed ${reviewed.reportByteLength}`);
   });
 
   it("derives the report month only from the reviewed CDN filename convention", () => {
-    expect(FDUSD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate?.(
-      FEB_2026_HREF,
-      "ISAE 3000 Attestation Report August 2026",
-    )).toBe("2026-02-28");
-    expect(FDUSD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate?.(
-      "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/ISAE3000-attestation-report.pdf",
-      "ISAE 3000 Attestation Report August 2026",
-    )).toBeNull();
+    const label = "ISAE 3000 Attestation Report August 2026";
+    expect(fdusdDate(FEB_2026_HREF, label)).toBe("2026-02-28");
+    expect(fdusdDate(UNDATED_REPORT, label)).toBeNull();
   });
 
   it.each([
@@ -518,33 +536,27 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
     `<div class="transparency-report_item"><div>Aug 2026</div><a href="${YEARLESS_HREF}">Download</a></div>`,
     '<div class="transparency-report_item"><div>Sep 2026</div><a href="https://cdn.prod.website-files.com/ISAE3000-attestation-report.pdf">Download</a></div>',
   ])("rejects a yearless filename without a matching same-row period", async (html) => {
-    await expect(verifyFixtureIndex(
-      "FDUSD", FDUSD_INDEPENDENT_ASSURANCE_PROFILE, "fdusd-independent-assurance.html", html,
-    )).rejects.toThrow("ambiguous report date");
+    await expect(verifyFdusd(html)).rejects.toThrow("ambiguous report date");
   });
 
 
   it("rejects an ISAE 3000 candidate whose report month cannot be derived", async () => {
-    const html = indexHtml(
-      '<a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/ISAE3000-attestation-report.pdf">Latest</a>',
-    );
-    await expect(verifyFixtureIndex(
-      "FDUSD", FDUSD_INDEPENDENT_ASSURANCE_PROFILE, "fdusd-independent-assurance.html", html,
-    )).rejects.toThrow("ambiguous report date");
+    const html = indexHtml(link(UNDATED_REPORT, "Latest"));
+    await expect(verifyFdusd(html)).rejects.toThrow("ambiguous report date");
   });
 
   it.each([false, true])("validates the bound coin through index, PDF and reconciliation with fixed deposits=%s", async (withDeposit) => {
     const coin = ACTIVE_STABLECOINS.find((candidate) => candidate.id === "fdusd-first-digital");
     if (!coin?.liveReservesConfig) throw new Error("missing FDUSD config");
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({
+    mockManifest({
       ...reviewed,
       assets: withDeposit ? [
         reviewed.assets[0],
-        { ...reviewed.assets[1], amount: "32466523.64" },
+        { ...reviewed.assets[1], amount: "110681424.15" },
         { code: "fixed-deposits", label: "Fixed deposit", amount: "1900000.00" },
       ] : reviewed.assets,
       reportByteLength: PDF_BYTES.length,
-      reportSha256: createHash("sha256").update(PDF_BYTES).digest("hex"),
+      reportSha256: hash(PDF_BYTES),
     });
     installFetch("FDUSD", indexHtml());
     const adapter = getReserveAdapter("fdusd-independent-assurance")!;
@@ -556,20 +568,24 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
       ...(withDeposit ? ["fdusd-independent-assurance:fdusd:fixed-deposits"] : []),
     ]));
     expect(result.slices.reduce((total, slice) => total + slice.pct, 0)).toBeCloseTo(100, 6);
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(301712326.46 / 300401056.99, 12);
-    expect(result.metadata?.sourceTimestamp).toBe(independentAssuranceSourceTimestamp(reviewed));
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo(279505121.85 / 278330633.31, 12);
+    expect(result.metadata?.sourceTimestamp).toBe(sourceTime(reviewed));
     expect(result.metadata?.freshnessMode).toBe("verified");
     expect(validateAdapterOutput(
       result,
-      { adapter, now: independentAssuranceSourceTimestamp(reviewed) + 60 },
+      { adapter, now: sourceTime(reviewed) + 60 },
     ).valid).toBe(true);
   });
 });
 
 const FIXTURE_PDF_BYTES = new TextEncoder().encode("%PDF-1.7\nfixture\n");
 
-const VIEWER_URL = "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october";
-const NOVEMBER_VIEWER_URL = "https://fwc.widen.net/s/nextreport/fidelity-digital-assets---fidd-reserve-attestation-report---november";
+function viewerUrl(id: string, period: string) {
+  return `https://fwc.widen.net/s/${id}/fidelity-digital-assets---fidd-reserve-attestation-report---${period}`;
+}
+const VIEWER_URL = viewerUrl("bk9ks59hxt", "october");
+const NOVEMBER_VIEWER_URL = viewerUrl("nextreport", "november");
+const SEPTEMBER_VIEWER_URL = viewerUrl("bbtmltgbgf", "september-2026");
 const CDN_PDF_URL =
   "https://cf-store.widencdn.net/fwc/1/4/7/147b4558-cc40-4196-b5a8-d5ad517e019a.pdf?response-content-type=application%2Fpdf";
 
@@ -587,7 +603,8 @@ function fidelityIndex(indexHtml: string) {
 }
 
 function fiddIndexFixture(extraInAccordion = ""): string {
-  return `<html><body><h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026"><a href="${VIEWER_URL}">October</a><a href="https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026">September</a>${extraInAccordion}</div></body></html>`;
+  const links = link(VIEWER_URL, "October") + link(SEPTEMBER_VIEWER_URL, "September");
+  return `<html><body><h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${links}${extraInAccordion}</div></body></html>`;
 }
 
 function viewerFixture(withDownloadAnchor = true): string {
@@ -597,7 +614,7 @@ function viewerFixture(withDownloadAnchor = true): string {
 }
 
 function installFiddFetch(indexHtml: string, viewerHtml: string) {
-  const reviewed = getIndependentAssuranceManifest("FIDD");
+  const reviewed = getManifest("FIDD");
   return installAdapterNetwork({
     html: {
       [reviewed.officialIndexUrl]: fidelityIndex(indexHtml),
@@ -627,7 +644,7 @@ function fiddParams(): { indexHost: string; reportHosts: readonly string[]; view
 }
 
 async function verifyIndex(overrides: { reportHosts?: readonly string[] } = {}) {
-  const reviewed = getIndependentAssuranceManifest("FIDD");
+  const reviewed = getManifest("FIDD");
   const params = fiddParams();
   await verifyIndependentAssuranceReport({
     manifest: reviewed,
@@ -640,13 +657,20 @@ async function verifyIndex(overrides: { reportHosts?: readonly string[] } = {}) 
 }
 
 describe("fidd-independent-assurance (PwC FIDD examination)", () => {
+  function prepareViewer() {
+    const reviewed = getManifest("FIDD");
+    const profile = fiddIndependentAssuranceProfile(fiddParams().viewerUrlPattern);
+    return (index: string, reportDate = reviewed.reportDate) =>
+      profile.prepareIndexHtml!(index, new AbortController().signal, undefined, { ...reviewed, reportDate });
+  }
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   it("reviews the October 30, 2026 PwC examination with the October 30 column figures", () => {
-    const manifest = getIndependentAssuranceManifest("FIDD");
+    const manifest = getManifest("FIDD");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.attestor).toBe("PricewaterhouseCoopers LLP");
     expect(manifest.conclusion).toBe("unmodified");
@@ -659,7 +683,7 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
     expect(manifest.liabilities).toEqual([
       { code: "ethereum", label: expect.stringContaining("Ethereum Mainnet tokens"), amount: "47410463" },
     ]);
-    expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({
+    expect(reconcile(manifest)).toMatchObject({
       computedAssetTotal: "57002647.06",
       liabilityTotal: "47410463",
       reportedAssetDifference: "0",
@@ -677,7 +701,7 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
 
   it("derives the report year from dated viewer/PDF names or accordion year context", () => {
     expect(fiddReportDate("https://fwc.widen.net/s/id/report---august26", "")).toBe("2026-08-31");
-    expect(fiddReportDate("https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026", "")).toBe("2026-09-30");
+    expect(fiddReportDate(SEPTEMBER_VIEWER_URL, "")).toBe("2026-09-30");
     expect(fiddReportDate(VIEWER_URL, "FIDD report year:2026")).toBe("2026-10-30");
     expect(fiddReportDate(VIEWER_URL, "")).toBeNull();
     expect(fiddReportDate(NOVEMBER_VIEWER_URL, "FIDD report year:2026")).toBe("2026-11-30");
@@ -686,16 +710,12 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   });
 
   it("reads only the reviewed-period viewer and names a newer viewer from the index alone", async () => {
-    const reviewed = getIndependentAssuranceManifest("FIDD");
     // The newer viewer is unreachable: discovery must not depend on it.
     const network = installAdapterNetwork({
       html: { [VIEWER_URL]: viewerFixture(), [NOVEMBER_VIEWER_URL]: { status: 503, body: "unavailable" } },
     });
-    const profile = fiddIndependentAssuranceProfile(fiddParams().viewerUrlPattern);
-    const prepared = await profile.prepareIndexHtml!(
-      fiddIndexFixture(`<a href="${VIEWER_URL}">October again</a><a href="${NOVEMBER_VIEWER_URL}">November</a>`),
-      new AbortController().signal, undefined, reviewed,
-    );
+    const prepare = prepareViewer();
+    const prepared = await prepare(fiddIndexFixture(link(VIEWER_URL, "October again") + link(NOVEMBER_VIEWER_URL, "November")));
     expect(prepared).toMatchObject({
       html: expect.stringContaining("October.pdf"),
       newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: NOVEMBER_VIEWER_URL },
@@ -704,27 +724,19 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   });
 
   it("rejects a yearless viewer link outside any year accordion and duplicate reviewed-period viewers", async () => {
-    const reviewed = getIndependentAssuranceManifest("FIDD");
     installAdapterNetwork({ html: { [VIEWER_URL]: viewerFixture() } });
-    const profile = fiddIndependentAssuranceProfile(fiddParams().viewerUrlPattern);
-    await expect(profile.prepareIndexHtml!(
-      `<a href="${VIEWER_URL}">October outside accordion</a>`,
-      new AbortController().signal, undefined, reviewed,
-    )).rejects.toThrow("no dated attestation viewer link found");
+    const prepare = prepareViewer();
+    await expect(prepare(link(VIEWER_URL, "October outside accordion"))).rejects.toThrow("no dated attestation viewer link found");
     const altOct = VIEWER_URL.replace("bk9ks59hxt", "otherviewer");
-    await expect(profile.prepareIndexHtml!(
-      fiddIndexFixture(`<a href="${altOct}">October revised</a>`),
-      new AbortController().signal, undefined, reviewed,
-    )).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: altOct } });
-    await expect(profile.prepareIndexHtml!(
-      fiddIndexFixture(`<a href="https://fwc.widen.net/s/otherviewer/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026">September dup</a>`),
-      new AbortController().signal, undefined, { ...reviewed, reportDate: "2026-09-30" },
-    )).rejects.toThrow("reviewed-period viewer link is missing or duplicated");
+    await expect(prepare(fiddIndexFixture(link(altOct, "October revised"))))
+      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: altOct } });
+    const september = link(viewerUrl("otherviewer", "september-2026"), "September dup");
+    await expect(prepare(fiddIndexFixture(september), "2026-09-30")).rejects.toThrow("reviewed-period viewer link is missing or duplicated");
   });
 
 
   it("fails closed when no dated viewer link is present on the official index", async () => {
-    installFiddFetch("<a href=\"https://fwc.widen.net/s/id/fidelity-digital-assets---fidd-reserve-attestation-report---undated\">Report</a>", viewerFixture());
+    installFiddFetch(link(viewerUrl("id", "undated"), "Report"), viewerFixture());
     await expect(verifyIndex())
       .rejects.toThrow("no dated attestation viewer link found");
   });
@@ -784,32 +796,34 @@ const olderEntry = (date = "2026-09-30T05:00:00Z"): FixtureEntry => ({
 
 describe("Gemini Contentful attestation index verification", () => {
   const manifest = assurance.getIndependentAssuranceManifest("GUSD");
+  const verifyEntries = (...entries: FixtureEntry[]) =>
+    verifyGeminiContentfulIndex(contentfulIndex(entries), manifest);
+
+  function expectBindingFailure(...entries: FixtureEntry[]) {
+    expect(() => verifyEntries(...entries)).toThrow("reviewed report entry is duplicated or differs");
+  }
 
   it("fails closed when the reviewed-date entry URL differs from the reviewed manifest", () => {
     const drift = reviewedEntry("https://assets.ctfassets.net/jg6lo9a2ukvr/7m6P0Or1IDsjF8Nj71yoOY/aff37499c0d462e444c5e614ed065e79/Resigned_Report.pdf");
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([drift]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expectBindingFailure(drift);
   });
 
   it("rejects a duplicated reviewed-date entry", () => {
     const twin = { ...reviewedEntry(), assetId: "7m6P0Or1IDsjF8Nj71yoOY-twin", url: REVIEWED_URL };
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(), twin]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expectBindingFailure(reviewedEntry(), twin);
   });
 
   it("orders offset-formatted reports by instant rather than lexical date", () => {
     const later = { ...reviewedEntry(), date: "2026-10-31T00:30:00-05:00" };
-    expect(verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(), later]), manifest))
+    expect(verifyEntries(reviewedEntry(), later))
       .toEqual({ reportDate: "2026-10-31T05:30:00.000Z", reportUrl: later.url });
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([later]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expectBindingFailure(later);
   });
 
   it("accepts an equivalent reviewed instant but rejects equivalent reviewed-entry ties", () => {
     const equivalent = { ...reviewedEntry(), date: "2026-10-31T01:00:00-04:00" };
-    expect(verifyGeminiContentfulIndex(contentfulIndex([equivalent]), manifest)).toBeNull();
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(), equivalent]), manifest))
-      .toThrow("reviewed report entry is duplicated or differs");
+    expect(verifyEntries(equivalent)).toBeNull();
+    expectBindingFailure(reviewedEntry(), equivalent);
   });
 
   it("rejects an index with an unresolvable PDF asset or invalid content", () => {
@@ -819,7 +833,7 @@ describe("Gemini Contentful attestation index verification", () => {
   });
 
   it("rejects an older September examination when the reviewed October report is missing", () => {
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([olderEntry()]), manifest))
+    expect(() => verifyEntries(olderEntry()))
       .toThrow("reviewed report missing");
   });
 
@@ -831,12 +845,12 @@ describe("Gemini Contentful attestation index verification", () => {
   });
 
   it("rejects a malformed report date", () => {
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([{ ...reviewedEntry(), date: "not-a-date" }]), manifest))
+    expect(() => verifyEntries({ ...reviewedEntry(), date: "not-a-date" }))
       .toThrow("unparseable report date");
   });
 
   it("rejects a non-HTTPS asset instead of accepting a reviewed date alone", () => {
-    expect(() => verifyGeminiContentfulIndex(contentfulIndex([reviewedEntry(REVIEWED_URL.replace("https:", "http:"))]), manifest))
+    expect(() => verifyEntries(reviewedEntry(REVIEWED_URL.replace("https:", "http:"))))
       .toThrow("non-HTTPS asset URL");
   });
 });
@@ -846,33 +860,41 @@ describe("Gemini GUSD independent assurance", () => {
 
   const coin = gusd as StablecoinMeta;
 
-  it("verifies the reviewed Contentful entry and emits reconciled reserve slices", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-03T21:00:00Z"));
+  const fetchGemini = () => fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000));
+
+  function installGemini({ body, newer = false }: { body?: string; newer?: boolean } = {}) {
     const original = assurance.getIndependentAssuranceManifest("GUSD");
-    const pdf = "%PDF-1.7 scoped assurance fixture";
-    const manifest = { ...original, reportByteLength: pdf.length, reportSha256: createHash("sha256").update(pdf).digest("hex") };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
+    const manifest = { ...original, reportByteLength: PDF.length, reportSha256: hash(PDF) };
+    mockManifest(manifest);
+    const entries = [olderEntry(), body === undefined ? reviewedEntry(manifest.reportUrl) : reviewedEntry()];
+    if (newer) {
+      entries.push({ date: "2026-11-30T05:00:00Z", assetId: "november", url: "https://assets.ctfassets.net/november.pdf" });
+    }
+    const report = body ?? PDF;
     const network = installAdapterNetwork({
       json: {
-        [manifest.officialIndexUrl]: contentfulIndex([olderEntry(), reviewedEntry(manifest.reportUrl)]),
+        [manifest.officialIndexUrl]: contentfulIndex(entries),
         [manifest.reportUrl]: {
-          body: pdf,
-          headers: {
-            "content-type": "application/pdf",
-            "content-length": String(pdf.length),
-          },
+          body: report,
+          headers: { "content-type": "application/pdf", "content-length": String(report.length) },
         },
       },
     });
+    return { original, manifest, network };
+  }
 
-    const result = await fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000));
+  it("verifies the reviewed Contentful entry and emits reconciled reserve slices", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-03T21:00:00Z"));
+    const { original, manifest, network } = installGemini();
+
+    const result = await fetchGemini();
     expect(network.requests.map((request) => request.url)).toEqual([
       manifest.officialIndexUrl,
       manifest.reportUrl,
     ]);
     expect(result.warnings ?? []).toEqual([]);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
-    expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-10-30T17:00:00-04:00") / 1000);
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-10-30T17:00:00-04:00"));
     const sourceAgeDays = (Date.now() / 1000 - result.metadata!.sourceTimestamp!) / 86400;
     expect(sourceAgeDays).toBeGreaterThan(30);
     expect(sourceAgeDays).toBeLessThan(75);
@@ -882,26 +904,14 @@ describe("Gemini GUSD independent assurance", () => {
     expect(result.slices).toEqual([
       expect.objectContaining({ name: expect.stringContaining("cash deposits"), pct: 100, risk: "very-low", assetClass: "bank-deposit" }),
     ]);
-    expect(() => assurance.reconcileIndependentAssuranceManifest({
-      ...original,
-      liabilities: original.liabilities.map((liability, index) => index === 0 ? { ...liability, amount: String(Number(liability.amount) - 1) } : liability),
-    })).toThrow(/liability total/);
+    expectLiabilityMismatch(original);
   });
 
   it("publishes the reviewed report degraded when the official index gains a newer unreviewed entry", async () => {
-    const original = assurance.getIndependentAssuranceManifest("GUSD");
-    const pdf = "%PDF-1.7 scoped assurance fixture";
-    const manifest = { ...original, reportByteLength: pdf.length, reportSha256: createHash("sha256").update(pdf).digest("hex") };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
-    installAdapterNetwork({
-      json: {
-        [manifest.officialIndexUrl]: contentfulIndex([olderEntry(), reviewedEntry(manifest.reportUrl), { date: "2026-11-30T05:00:00Z", assetId: "november", url: "https://assets.ctfassets.net/november.pdf" }]),
-        [manifest.reportUrl]: { body: pdf, headers: { "content-type": "application/pdf", "content-length": String(pdf.length) } },
-      },
-    });
+    installGemini({ newer: true });
 
-    const result = await fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000));
-    expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-10-30T17:00:00-04:00") / 1000);
+    const result = await fetchGemini();
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-10-30T17:00:00-04:00"));
     expect(result.warnings).toContainEqual(expect.objectContaining({
       code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining("2026-11-30T05:00:00.000Z"),
     }));
@@ -911,36 +921,20 @@ describe("Gemini GUSD independent assurance", () => {
     { label: "byte length", body: "%PDF-1.7 shortened", error: "PDF byte length" },
     { label: "artifact hash", body: "%PDF-1.7 scoped assurance fixturf", error: "PDF SHA-256" },
   ])("rejects a reviewed-index PDF with corrupt $label", async ({ body, error }) => {
-    const original = assurance.getIndependentAssuranceManifest("GUSD");
-    const reviewedPdf = "%PDF-1.7 scoped assurance fixture";
-    const manifest = {
-      ...original,
-      reportByteLength: reviewedPdf.length,
-      reportSha256: createHash("sha256").update(reviewedPdf).digest("hex"),
-    };
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
-    installAdapterNetwork({
-      json: {
-        [manifest.officialIndexUrl]: contentfulIndex([olderEntry(), reviewedEntry()]),
-        [manifest.reportUrl]: {
-          body,
-          headers: { "content-type": "application/pdf", "content-length": String(body.length) },
-        },
-      },
-    });
-    await expect(fetchGeminiIndependentAssuranceReserves(coin, coin.liveReservesConfig!, AbortSignal.timeout(5000)))
+    installGemini({ body });
+    await expect(fetchGemini())
       .rejects.toThrow(error);
   });
 });
 
-const manifest = getIndependentAssuranceManifest("MYRC");
+const manifest = getManifest("MYRC");
 // Transport verification uses self-contained bytes; all examined quantities and
 // dates remain those of the real reviewed manifest and compiler text fixture.
 const bytes = new TextEncoder().encode("%PDF-1.7 MYRC assurance transport fixture\n");
 const artifactManifest = {
   ...manifest,
   reportByteLength: bytes.length,
-  reportSha256: createHash("sha256").update(bytes).digest("hex"),
+  reportSha256: hash(bytes),
 };
 const currentCoin = ACTIVE_STABLECOINS.find((candidate) => candidate.id === "myrc-blox")!;
 // Retain the retired binding only for historical examination regression coverage.
@@ -972,7 +966,7 @@ async function fetchReport() {
 
 describe("MYRC hash-pinned examination", () => {
   beforeEach(() => {
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(artifactManifest);
+    mockManifest(artifactManifest);
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -986,32 +980,30 @@ describe("MYRC hash-pinned examination", () => {
       "myrc-independent-assurance:myrc:cash", "myrc-independent-assurance:myrc:halogen-myr-liquid-fund",
     ]);
     expect(result.slices[1]).toMatchObject({ assetClass: "money-market-fund", issuerOrObligor: "Halogen Capital" });
-    expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-08-31T15:59:00Z") / 1000);
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-08-31T15:59:00Z"));
     expect(result.metadata?.details?.assurance).toMatchObject({
       unit: "MYR", verifiedByteLength: bytes.length, reportSha256: artifactManifest.reportSha256,
       computedAssetTotal: "1800903.77", reportedAssetTotal: "1800903.74", reportedAssetDifference: "0.03",
       computedLiabilityTotal: "1800903.74",
     });
     expect(result.metadata?.details?.examinerRelianceCaveat).toBeTypeOf("string");
-    expect(result.metadata).not.toHaveProperty("totalReserveUsd");
-    expect(result.metadata).not.toHaveProperty("supplyUsd");
-    for (const field of ["nativeQuantityBasis", "totalReserveQuantity", "supplyTokens"]) {
+    for (const field of ["totalReserveUsd", "supplyUsd", "nativeQuantityBasis", "totalReserveQuantity", "supplyTokens"]) {
       expect(result.metadata).not.toHaveProperty(field);
     }
     expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "report-rounding-difference", effect: "info" })]));
     expect(manifest).not.toHaveProperty("reportIssuedAt");
-    const stale = validateAdapterOutput(result, { adapter, now: Date.parse("2026-10-07T21:01:31Z") / 1000 });
+    const stale = validateAdapterOutput(result, { adapter, now: unixSeconds("2026-10-07T21:01:31Z") });
     expect(stale.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "stale-source-data", effect: "degraded" }),
     ]));
-    expect(validateAdapterOutput(result, { adapter, now: Date.parse("2026-09-01T00:00:00Z") / 1000 }).valid).toBe(true);
+    expect(validateAdapterOutput(result, { adapter, now: unixSeconds("2026-09-01T00:00:00Z") }).valid).toBe(true);
   });
 
   it("rejects a freshly fetched stale examination at scoring admission under the unchanged 33-day cap", async () => {
     installReport();
     const result = await fetchReport();
     const config = coin.liveReservesConfig!;
-    const now = Date.parse("2026-11-04T08:10:00Z") / 1000;
+    const now = unixSeconds("2026-11-04T08:10:00Z");
     const snapshot = {
       stablecoinId: coin.id, slices: result.slices,
       fetchedAt: now, attemptId: "myrc-report-success", source: config.adapter,
@@ -1020,24 +1012,21 @@ describe("MYRC hash-pinned examination", () => {
       adapterSourceModel: adapter.sourceModel, adapterEvidenceClass: adapter.evidenceClass,
       configFingerprint: computeLiveReserveConfigFingerprint(config),
     };
-    const admission = evaluateLiveReserveAdmission(snapshot, {
-      lastSuccessAt: now, lastSuccessAttemptId: snapshot.attemptId,
-    }, coin, now);
+    const assess = (at: number, asset: StablecoinMeta = coin) => evaluateLiveReserveAdmission(
+      { ...snapshot, fetchedAt: at }, { lastSuccessAt: at, lastSuccessAttemptId: snapshot.attemptId }, asset, at,
+    );
+    const admission = assess(now);
     expect(admission.eligible).toBe(false);
     expect(admission.reasons).toContain("stale");
     expect(admission.freshness).toMatchObject({ stale: true, sourceAgeBudgetSec: 33 * 86400 });
-    const timely = Date.parse("2026-09-01T00:00:00Z") / 1000;
-    expect(evaluateLiveReserveAdmission({ ...snapshot, fetchedAt: timely }, {
-      lastSuccessAt: timely, lastSuccessAttemptId: snapshot.attemptId,
-    }, coin, timely).eligible).toBe(true);
-    expect(evaluateLiveReserveAdmission(snapshot, {
-      lastSuccessAt: now, lastSuccessAttemptId: snapshot.attemptId,
-    }, currentCoin, now).reasons).toContain("unconfigured");
+    const timely = unixSeconds("2026-09-01T00:00:00Z");
+    expect(assess(timely).eligible).toBe(true);
+    expect(assess(now, currentCoin).reasons).toContain("unconfigured");
   });
 
   it("ignores upload/signature clocks and index ordering without renewing the examined instant", async () => {
     installReport({ index: [...index].reverse().map((row) => ({ ...row, createdAt: "2026-10-08T00:00:00Z" })) });
-    expect((await fetchReport()).metadata?.sourceTimestamp).toBe(Date.parse(manifest.reportAsOf) / 1000);
+    expect((await fetchReport()).metadata?.sourceTimestamp).toBe(unixSeconds(manifest.reportAsOf));
   });
 
   it.each([
@@ -1075,16 +1064,16 @@ describe("MYRC hash-pinned examination", () => {
 
   it("allows exactly three cents, not four cents or a relative-tolerance escape", () => {
     const options = MYRC_INDEPENDENT_ASSURANCE_PROFILE.reconciliation;
-    expect(reconcileIndependentAssuranceManifest(manifest, options).reportedAssetDifference).toBe("0.03");
-    expect(() => reconcileIndependentAssuranceManifest({ ...manifest, reportedAssetTotal: "1800903.73" }, options)).toThrow();
-    expect(() => reconcileIndependentAssuranceManifest({
+    expect(reconcile(manifest, options).reportedAssetDifference).toBe("0.03");
+    expect(() => reconcile({ ...manifest, reportedAssetTotal: "1800903.73" }, options)).toThrow();
+    expect(() => reconcile({
       ...manifest, assets: [{ code: "cash", label: "cash", amount: "1.03" }], computedAssetTotal: "1.03", reportedAssetTotal: "1.00",
     }, options)).toThrow();
   });
 
   it("rejects aggregate liability mismatch and retains observed reserve shortfall as measured bad state", async () => {
-    expect(() => reconcileIndependentAssuranceManifest({ ...manifest, liabilities: [{ ...manifest.liabilities[0], amount: "1800903.75" }] }, MYRC_INDEPENDENT_ASSURANCE_PROFILE.reconciliation)).toThrow();
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({ ...artifactManifest,
+    expect(() => reconcile({ ...manifest, liabilities: [{ ...manifest.liabilities[0], amount: "1800903.75" }] }, MYRC_INDEPENDENT_ASSURANCE_PROFILE.reconciliation)).toThrow();
+    mockManifest({ ...artifactManifest,
       liabilities: [{ ...manifest.liabilities[0], amount: "1801000" }], reportedLiabilityTotal: "1801000",
     });
     installReport();
@@ -1094,32 +1083,36 @@ describe("MYRC hash-pinned examination", () => {
   });
 
   it("rejects a new unclassified positive asset and an AUP report through the independent binding", async () => {
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({ ...artifactManifest,
+    mockManifest({ ...artifactManifest,
       assets: [...manifest.assets, { code: "unreviewed", label: "New asset", amount: "1" }],
       computedAssetTotal: "1800904.77", reportedAssetTotal: "1800904.77",
     });
     installReport({ index: index.map((row, i) => i === 0 ? { ...row, reservedAmount: 180090477 } : row) });
     await expect(fetchReport()).rejects.toThrow(/unknown positive asset/);
-    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({ ...artifactManifest, assuranceTier: "agreed-upon-procedures", conclusion: "agreed-upon-procedures" });
+    mockManifest({ ...artifactManifest, assuranceTier: "agreed-upon-procedures", conclusion: "agreed-upon-procedures" });
     await expect(fetchReport()).rejects.toThrow();
     expect(IndependentAssuranceManifestSchema.safeParse({ ...manifest, assuranceTier: "independent-assurance", conclusion: "agreed-upon-procedures" }).success).toBe(false);
   });
 });
 
-const rlusdReviewed = getIndependentAssuranceManifest("RLUSD");
+const rlusdReviewed = getManifest("RLUSD");
 const html = readFileSync(new URL("./fixtures/rlusd-independent-assurance.html", import.meta.url), "utf8");
 const pdf = "%PDF-1.7\nfixture\n";
 const fixtureManifest = {
   ...rlusdReviewed,
   reportByteLength: Buffer.byteLength(pdf),
-  reportSha256: createHash("sha256").update(pdf).digest("hex"),
+  reportSha256: hash(pdf),
 };
 
-function verify(index = html, manifest = fixtureManifest, body = pdf) {
+function installRipple(index: string | AdapterHttpResponse, body = pdf) {
   installAdapterNetwork({ html: {
     [rlusdReviewed.officialIndexUrl]: index,
-    [rlusdReviewed.reportUrl]: { body, headers: { "content-type": "application/pdf" } },
+    [rlusdReviewed.reportUrl]: pdfResponse(body),
   } });
+}
+
+function verify(index = html, manifest = fixtureManifest, body = pdf) {
+  installRipple(index, body);
   return verifyIndependentAssuranceReport({
     manifest, indexUrl: rlusdReviewed.officialIndexUrl, indexHost: "ripple.com",
     reportHosts: ["cdn.sanity.io"], profile, signal: new AbortController().signal,
@@ -1129,16 +1122,26 @@ function verify(index = html, manifest = fixtureManifest, body = pdf) {
 /** Run the registered adapter against the fixture manifest so discovery
  *  outcomes resolve past the real report's byte/SHA gates. */
 async function fetchAdapter(index = html) {
-  vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(fixtureManifest);
+  mockManifest(fixtureManifest);
   const { coin, config } = resolveAdapterCoin("rlusd-independent-assurance", "rlusd-ripple");
-  installAdapterNetwork({ html: {
-    [rlusdReviewed.officialIndexUrl]: index,
-    [rlusdReviewed.reportUrl]: { body: pdf, headers: { "content-type": "application/pdf" } },
-  } });
+  installRipple(index);
   return getReserveAdapter("rlusd-independent-assurance")!.fetch(coin, config, new AbortController().signal);
 }
 
 describe("rlusd-independent-assurance", () => {
+  const examinedAt = unixSeconds("2026-10-30T21:00:00Z");
+  const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
+
+  async function archiveAnchors(trim = false) {
+    const prepared = await profile.prepareIndexHtml!(html, new AbortController().signal, undefined) as string;
+    return [...prepared.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+      .map((match) => ({ href: match[1]!, text: trim ? match[2]!.trim() : match[2]! }));
+  }
+
+  function signedReport(month: string) {
+    return `https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(${month})_Final%20Signed.pdf`;
+  }
+
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 
@@ -1147,7 +1150,7 @@ describe("rlusd-independent-assurance", () => {
       evidenceClass: "independent", sourceOriginClass: "independent-assurance",
     });
     const adapter = getReserveAdapter("rlusd-independent-assurance") ?? undefined;
-    const sourceTimestamp = Math.floor(Date.parse(rlusdReviewed.reportAsOf) / 1000);
+    const sourceTimestamp = Math.floor(unixSeconds(rlusdReviewed.reportAsOf));
     for (const [ageSec, expectedStale] of [
       [54 * 86_400 + 12 * 3_600, false],
       [NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC, false],
@@ -1162,9 +1165,7 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("dates every real archive row, including escaped apostrophes and two-digit years", async () => {
-    const prepared = await profile.prepareIndexHtml!(html, new AbortController().signal, undefined) as string;
-    const anchors = [...prepared.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
-      .map((match) => ({ href: match[1]!, text: match[2]! }));
+    const anchors = await archiveAnchors();
     expect(anchors).toHaveLength(23);
     expect(anchors.every(({ href, text }) => profile.isReportCandidate(href, text))).toBe(true);
     expect(anchors.map(({ href, text }) => profile.reportDateFromCandidate(href, text))).toEqual([
@@ -1176,9 +1177,7 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("dates the year-less signed filenames from their archive year heading", async () => {
-    const prepared = await profile.prepareIndexHtml!(html, new AbortController().signal, undefined) as string;
-    const anchors = [...prepared.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
-      .map((match) => ({ href: match[1]!, text: match[2]!.trim() }));
+    const anchors = await archiveAnchors(true);
     for (const [text, expected] of [["Aug 2026", "2026-08-31"], ["Sept 2026", "2026-09-30"]] as const) {
       const anchor = anchors.find((candidate) => candidate.text === text);
       expect(anchor, `${text} anchor`).toBeDefined();
@@ -1188,44 +1187,43 @@ describe("rlusd-independent-assurance", () => {
     // The October filename dates the archive month. The reviewed PDF dates the observation.
     expect(profile.reportDateFromCandidate!(rlusdReviewed.reportUrl, "")).toBe("2026-10-30");
     expect(profile.reportDateFromCandidate!(
-      "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf",
+      signedReport("Nov"),
       "",
     )).toBeNull();
   });
 
   it("verifies the newest official report URL and binds its PDF bytes to the source basis", async () => {
     await expect(verify()).resolves.toMatchObject({
-      sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000, byteLength: Buffer.byteLength(pdf),
+      sourceTimestamp: examinedAt, byteLength: Buffer.byteLength(pdf),
     });
   });
 
   it("keeps the reviewed report and names a newer unreviewed report", async () => {
-    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
-    await expect(verify(`${html}<a href="${newer}">Nov</a>`)).resolves.toMatchObject({
-      sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000,
+    await expect(verify(html + link(newer, "Nov"))).resolves.toMatchObject({
+      sourceTimestamp: examinedAt,
       newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newer },
       undatedIndexReportCandidates: [],
     });
   });
 
   it("still surfaces a newer year-less report filed under a later archive heading", async () => {
-    const november = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf";
-    await expect(verify(`${html}<div class="mb-4 text-heading2">2026</div><div class="grid"><a href="${november}">Nov</a></div>`))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: november } });
-    const january = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Jan)_Final%20Signed.pdf";
-    await expect(verify(`${html}<div class="mb-4 text-heading2">2027</div><div class="grid"><a href="${january}">Jan</a></div>`))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2027-01-31", reportUrl: january } });
+    for (const [year, month, reportDate] of [["2026", "Nov", "2026-11-30"], ["2027", "Jan", "2027-01-31"]]) {
+      const reportUrl = signedReport(month);
+      const entry = `<div class="mb-4 text-heading2">${year}</div><div class="grid">${link(reportUrl, month)}</div>`;
+      await expect(verify(html + entry)).resolves.toMatchObject({ newerUnreviewedReport: { reportDate, reportUrl } });
+    }
   });
 
   it("publishes the reviewed report degraded when a non-reviewed index entry cannot be dated", async () => {
     const undated = "https://cdn.sanity.io/RLUSD_Attestation_Report_latest.pdf";
-    await expect(verify(html + `<a href="${undated}">Latest</a>`)).resolves.toMatchObject({
-      sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000,
+    const withUndated = html + link(undated, "Latest");
+    await expect(verify(withUndated)).resolves.toMatchObject({
+      sourceTimestamp: examinedAt,
       newerUnreviewedReport: null,
       undatedIndexReportCandidates: [{ reportUrl: undated, label: "Latest" }],
     });
 
-    const result = await fetchAdapter(html + `<a href="${undated}">Latest</a>`);
+    const result = await fetchAdapter(withUndated);
     expect(result.warnings).toContainEqual(expect.objectContaining({
       code: "undated-index-report-candidate",
       severity: "warning",
@@ -1234,14 +1232,13 @@ describe("rlusd-independent-assurance", () => {
     }));
     expect(result.warnings?.some((warning) => warning.code === "newer-unreviewed-report")).not.toBe(true);
     expect(result.slices.reduce((total, slice) => total + slice.pct, 0)).toBeCloseTo(100, 5);
-    expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-10-30T21:00:00Z") / 1000);
+    expect(result.metadata?.sourceTimestamp).toBe(examinedAt);
     expect(validateAdapterOutput(result, {
       adapter: getReserveAdapter("rlusd-independent-assurance") ?? undefined,
-      now: Date.parse("2026-10-30T21:00:00Z") / 1000 + 60,
+      now: examinedAt + 60,
     }).valid).toBe(true);
 
-    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
-    const combined = await fetchAdapter(html + `<a href="${undated}">Latest</a><a href="${newer}">Nov</a>`);
+    const combined = await fetchAdapter(withUndated + link(newer, "Nov"));
     expect(combined.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "undated-index-report-candidate", effect: "degraded" }),
       expect.objectContaining({ code: "newer-unreviewed-report", effect: "degraded" }),
@@ -1249,8 +1246,8 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("warns instead of throwing when a month-only artifact has no enclosing archive year", async () => {
-    const monthOnly = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf";
-    await expect(verify(`${html}<a href="${monthOnly}">Nov</a>`)).resolves.toMatchObject({
+    const monthOnly = signedReport("Nov");
+    await expect(verify(html + link(monthOnly, "Nov"))).resolves.toMatchObject({
       undatedIndexReportCandidates: [{ reportUrl: monthOnly, label: "Nov" }],
     });
   });
@@ -1260,7 +1257,7 @@ describe("rlusd-independent-assurance", () => {
     for (const filename of ["October%2726", "October_30_2026", "October_30th_2026", "October_30"]) {
       const dated = `https://cdn.sanity.io/RLUSD_Attestation_Report_${filename}.pdf`;
       expect(profile.reportDateFromCandidate!(dated, "Oct 2026")).toBe("2026-10-31");
-      await expect(verify(`${html}<a href="${dated}">Oct 2026</a>`)).rejects.toThrow("missing or duplicated");
+      await expect(verify(html + link(dated, "Oct 2026"))).rejects.toThrow("missing or duplicated");
     }
     expect(profile.reportDateFromCandidate!(
       "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30th_2026.pdf", "",
@@ -1274,10 +1271,7 @@ describe("rlusd-independent-assurance", () => {
 
   it("publishes no positive claim when the official index read fails", async () => {
     const { coin, config } = resolveAdapterCoin("rlusd-independent-assurance", "rlusd-ripple");
-    installAdapterNetwork({ html: {
-      [rlusdReviewed.officialIndexUrl]: { status: 503, body: "unavailable" },
-      [rlusdReviewed.reportUrl]: { body: pdf, headers: { "content-type": "application/pdf" } },
-    } });
+    installRipple({ status: 503, body: "unavailable" });
     await expect(
       getReserveAdapter("rlusd-independent-assurance")!.fetch(coin, config, new AbortController().signal),
     ).rejects.toThrow("HTTP 503");
@@ -1290,7 +1284,7 @@ describe("rlusd-independent-assurance", () => {
 });
 
 function runSbc(indexHtml: string) {
-  const reviewed = getIndependentAssuranceManifest("SBC");
+  const reviewed = getManifest("SBC");
   return runAdapter("sbc-independent-assurance", "sbc-brale", {
     network: installAdapterNetwork({
       html: {
@@ -1301,14 +1295,13 @@ function runSbc(indexHtml: string) {
   });
 }
 
+function sbcLink(period: string, label: string) {
+  return link(`/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-${period}.pdf`, label);
+}
+
 function sbcIndexFixture(): string {
-  return `<html><body>
-    <a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-05-2026.pdf">May</a>
-    <a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-06-2026.pdf">Jun</a>
-    <a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-07-2026.pdf">Jul</a>
-    <a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-08-2026.pdf">Aug</a>
-    <a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-09-2026.pdf">Sep</a>
-  </body></html>`;
+  const links = ["May", "Jun", "Jul", "Aug", "Sep"].map((label, i) => sbcLink(`0${i + 5}-2026`, label));
+  return `<html><body>\n    ${links.join("\n    ")}\n  </body></html>`;
 }
 
 describe("sbc-independent-assurance (MCCPA SBC examination)", () => {
@@ -1318,15 +1311,15 @@ describe("sbc-independent-assurance (MCCPA SBC examination)", () => {
   });
 
   it("reviews the September 30, 2026 MCCPA examination and preserves the examiner limitation", () => {
-    const manifest = getIndependentAssuranceManifest("SBC");
+    const manifest = getManifest("SBC");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.attestor).toBe("Michael Coglianese, CPA, P.C. (MCCPA)");
     expect(manifest.conclusion).toBe("unmodified");
     expect(manifest.engagement).toContain("independently confirm the authenticity and accuracy");
     // Reconciliation enforces the sum/allowance contract; the clock binding and
     // row-shape invariants below are the durable assertions.
-    const reconciliation = reconcileIndependentAssuranceManifest(manifest, ASSURANCE_RECONCILIATION_TOLERANCES.SBC);
-    expect(independentAssuranceSourceTimestamp(manifest)).toBe(Date.parse(manifest.reportAsOf) / 1000);
+    const reconciliation = reconcile(manifest, ASSURANCE_RECONCILIATION_TOLERANCES.SBC);
+    expect(sourceTime(manifest)).toBe(unixSeconds(manifest.reportAsOf));
     expect(manifest.assets.map(({ code, label }) => ({ code, label }))).toEqual([
       { code: "cash-and-cash-equivalents", label: expect.stringContaining("Cash and cash equivalents") },
       { code: "us-government-backed-debt", label: "U.S. government backed debt" },
@@ -1340,8 +1333,8 @@ describe("sbc-independent-assurance (MCCPA SBC examination)", () => {
   it.each(["reportDate", "reportUrl", "reportSha256"] as const)(
     "does not carry the reviewed rounding allowance to a different %s",
     (field) => {
-      const manifest = getIndependentAssuranceManifest("SBC");
-      expect(() => reconcileIndependentAssuranceManifest(
+      const manifest = getManifest("SBC");
+      expect(() => reconcile(
         { ...manifest, [field]: `${manifest[field]}-changed` },
         ASSURANCE_RECONCILIATION_TOLERANCES.SBC,
       )).toThrow("allowance does not match the reviewed report");
@@ -1349,13 +1342,13 @@ describe("sbc-independent-assurance (MCCPA SBC examination)", () => {
   );
 
   it("rejects larger discrepancies and preserves strict reconciliation without the reviewed allowance", () => {
-    const manifest = getIndependentAssuranceManifest("SBC");
-    expect(() => reconcileIndependentAssuranceManifest(manifest)).toThrow("does not match computed total");
-    expect(() => reconcileIndependentAssuranceManifest(
+    const manifest = getManifest("SBC");
+    expect(() => reconcile(manifest)).toThrow("does not match computed total");
+    expect(() => reconcile(
       { ...manifest, reportedAssetTotal: "21593853" },
       ASSURANCE_RECONCILIATION_TOLERANCES.SBC,
     )).toThrow("reported asset total differs by 2");
-    expect(() => reconcileIndependentAssuranceManifest(
+    expect(() => reconcile(
       {
         ...manifest,
         assets: [{ ...manifest.assets[0], amount: "101" }],
@@ -1366,16 +1359,11 @@ describe("sbc-independent-assurance (MCCPA SBC examination)", () => {
     )).toThrow("reported asset total differs by 1");
   });
 
-  it("lets a newer unreviewed index report reach the pinned PDF gates", async () => {
-    const html = sbcIndexFixture() +
-      '<a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf">Oct</a>';
-    await expect(runSbc(html)).rejects.toThrow("PDF byte length");
-  });
-
-  it("fails closed when a candidate date cannot be derived from its filename", async () => {
-    const html = sbcIndexFixture() +
-      '<a href="/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-Undated.pdf">Undated</a>';
-    await expect(runSbc(html)).rejects.toThrow("ambiguous report date");
+  it.each([
+    ["lets a newer unreviewed index report reach the pinned PDF gates", "10-2026", "Oct", "PDF byte length"],
+    ["fails closed when a candidate date cannot be derived from its filename", "Undated", "Undated", "ambiguous report date"],
+  ])("%s", async (_title, period, label, error) => {
+    await expect(runSbc(sbcIndexFixture() + sbcLink(period, label))).rejects.toThrow(error);
   });
 
   it("dispatches the bound coin through the publisher adapter before PDF verification", async () => {

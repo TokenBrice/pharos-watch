@@ -83,7 +83,11 @@ export function evaluateWorkerWranglerConfig(
   if (role === "public") {
     const rateLimits = toml.split(/^\s*\[\[ratelimits\]\].*$/m).slice(1).map((block) => parseAssignments(block));
     const namespaces = rateLimits.map((entries) => unquote(entries.find(({ key }) => key === "namespace_id")?.value));
-    for (const [name, limit] of [["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600], ["KEY_PICKUP_RATE_LIMIT", 10]] as const) {
+    for (const [name, limit] of [
+      ["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600], ["KEY_PICKUP_RATE_LIMIT", 10],
+      ["DONOR_KEY_CLAIM_RATE_LIMIT", 10], ["SAFETY_GRADES_RATE_LIMIT", 60], ["FEEDBACK_PREAUTH_RATE_LIMIT", 20],
+      ["API_KEY_LOOKUP_RATE_LIMIT", 300], ["OG_IMAGE_RATE_LIMIT", 120],
+    ] as const) {
       const matches = rateLimits.filter((entries) => unquote(entries.find(({ key }) => key === "name")?.value) === name);
       const entries = matches[0] ?? [];
       const namespace = unquote(entries.find(({ key }) => key === "namespace_id")?.value);
@@ -162,6 +166,13 @@ export function evaluateWorkerWranglerConfig(
   if (role === "public" && assignments.some(({ section, key, value }) =>
     section === "r2_buckets" && key === "binding" && unquote(value) === "SAFETY_CAPTURE_ARCHIVE")) {
     issues.push("Public must not own the accepted Safety capture archive bucket binding.");
+  }
+  if (role === "public") {
+    expectValue("r2_buckets", "binding", '"PUBLIC_SNAPSHOT_ARCHIVE"');
+    expectValue("r2_buckets", "bucket_name", '"pharos-public-snapshot-archive"');
+  } else if (assignments.some(({ section, key, value }) =>
+    section === "r2_buckets" && key === "binding" && unquote(value) === "PUBLIC_SNAPSHOT_ARCHIVE")) {
+    issues.push("Heavy must not own the public snapshot archive bucket binding.");
   }
   // Only heavy may load the lossless catalog; public reachability is proven absent
   // by check:worker-package, so an alias there could only mask a regression.

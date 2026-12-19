@@ -3,6 +3,7 @@ import type { CronProgressReporter } from "../../../lib/cron-logger";
 import { reportCronProgress } from "../../../lib/cron-progress";
 import { shouldAttemptFetch, recordOutcome } from "../../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
+import { isD1ResourceWindowError } from "../../../lib/d1-overload-retry";
 import { executeAtomicBatch } from "../../../lib/db";
 import { prepareCacheUpsert } from "../../../lib/db-cache";
 import { TELEGRAM_DISPATCH_SOFT_DEADLINE_MS } from "../../../telegram/common/constants";
@@ -14,6 +15,7 @@ import {
   buildDispatchSnapshotState,
   loadDispatchSourceData,
   readPresetFailureCount,
+  telegramPlanningOptions,
   writePresetFailureCount,
 } from "./dispatch-telegram-state";
 import {
@@ -68,6 +70,10 @@ export async function dispatchTelegramAlerts(
   const dispatchStartedAtMs = Date.now();
   const nowSec = Math.floor(dispatchStartedAtMs / 1000);
   const softDeadlineAtMs = dispatchStartedAtMs + TELEGRAM_DISPATCH_SOFT_DEADLINE_MS;
+  // One absolute cutoff for all planning waits, including concurrent source
+  // reads and per-wave revalidation. Transport keeps the parent signal.
+  const cutoff = AbortSignal.timeout(Math.max(0, softDeadlineAtMs - Date.now()));
+  const planning = telegramPlanningOptions(softDeadlineAtMs, signal ? AbortSignal.any([signal, cutoff]) : cutoff);
   const transportAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.TELEGRAM_API);
 
   await reportCronProgress(reportProgress, {
@@ -93,6 +99,7 @@ export async function dispatchTelegramAlerts(
         action: `telegram-dispatch-${stage}`,
         module: "dispatch-telegram-alerts",
         errorClass: classifyTelegramLogError(error),
+        ...(isD1ResourceWindowError(error) ? { reason: "d1-resource-window" } : {}),
       });
       return fallback;
     }
@@ -100,7 +107,7 @@ export async function dispatchTelegramAlerts(
 
   const source = await isolate("source-loading", null, async () => {
     throwIfAborted(signal);
-    const sourceData = await loadDispatchSourceData(db);
+    const sourceData = await loadDispatchSourceData(db, planning);
     const snapshotState = buildDispatchSnapshotState(sourceData, nowSec);
     const suppressedSafetyChangesAtSeed = countSuppressedSafetyChangesAtSeed(snapshotState, getSymbol);
     throwIfAborted(signal);
@@ -117,7 +124,7 @@ export async function dispatchTelegramAlerts(
     skippedNoAudience: 0,
     belowRealtimeThreshold: [],
     droppedUnparsed: 0,
-  }, () => detectTelegramFreezeJobs(db, nowSec));
+  }, () => detectTelegramFreezeJobs(db, nowSec, planning));
 
   let eventOverrides: Partial<DispatchResult["eventsDetected"]> = {};
   let alertJobCreated = false;
@@ -132,11 +139,11 @@ export async function dispatchTelegramAlerts(
     const { sourceData, snapshotState } = source;
     const { currentSnapshots, mustSeedSnapshots } = snapshotState;
     if (mustSeedSnapshots) {
-      await writeSnapshots(db, currentSnapshots);
+      await writeSnapshots(db, currentSnapshots, planning);
       snapshotSeedCommitted = true;
     } else {
       const { events, changeLogStatements, nextDepegSnapshot } = await buildTelegramDispatchEvents(
-        db, sourceData, snapshotState, getSymbol, signal,
+        db, sourceData, snapshotState, getSymbol, planning.signal, planning,
       );
       const nextSnapshots = { ...currentSnapshots, depeg: nextDepegSnapshot };
       const summary = summarizeTelegramDispatchEvents(events);
@@ -150,7 +157,7 @@ export async function dispatchTelegramAlerts(
           .map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt: nowSec })),
       ];
       if (summary.total === 0) {
-        await executeAtomicBatch(db, baselineStatements, { signal });
+        await executeAtomicBatch(db, baselineStatements, planning);
         eventless = true;
       } else {
         // A crash re-detects the same events and re-derives the same job id.
@@ -162,7 +169,7 @@ export async function dispatchTelegramAlerts(
         alertJobId = spec.jobId;
         alertFamilies = activeTelegramEventFamilies(events);
         const statements = [...await buildTelegramJobStatements(db, spec), ...baselineStatements];
-        const results = await executeAtomicBatch(db, statements, { returnResults: true, signal });
+        const results = await executeAtomicBatch(db, statements, { ...planning, returnResults: true });
         alertJobCreated = Number(results[0]?.meta?.changes ?? 0) > 0;
       }
     }
@@ -171,7 +178,7 @@ export async function dispatchTelegramAlerts(
 
   // Retraction is a send-time safety check: if it cannot run, freeze rows are
   // held (fail closed) this run while every other kind still drains.
-  const retractedFreeze = await isolate("freeze-retraction", null, () => cancelRetractedFreezeDeliveries(db, nowSec));
+  const retractedFreeze = await isolate("freeze-retraction", null, () => cancelRetractedFreezeDeliveries(db, nowSec, planning));
   const holdKinds = retractedFreeze == null ? FREEZE_DELIVERY_KINDS : [];
   const fanout = await isolate("fanout", {
     pages: 0,
@@ -187,20 +194,23 @@ export async function dispatchTelegramAlerts(
   // Durable evidence for /api/status.telegramBot.presetQueryFailures: add the
   // failures this completed stage attributed, or clear them on a clean run. A
   // fan-out stage that threw names itself in planningErrors and leaves the
-  // prior count untouched.
+  // prior count untouched. Keep the parent signal so soft-deadline stops do not
+  // drop preset-failure accounting.
+  const presetOptions = telegramPlanningOptions(softDeadlineAtMs, signal);
   const presetRunFailures = fanout.presetQueryFailures + fanout.presetResolutionFailures;
   if (!planningErrors.some((error) => error.startsWith("fanout:"))) {
-    const priorPresetFailures = await readPresetFailureCount(db);
+    const priorPresetFailures = await readPresetFailureCount(db, presetOptions);
     // A failed read is unknown, not zero: leave the durable count untouched.
     if (priorPresetFailures != null) {
       const nextPresetFailures = presetRunFailures > 0
         ? priorPresetFailures + presetRunFailures
         : 0;
       if (nextPresetFailures !== priorPresetFailures) {
-        await writePresetFailureCount(db, nextPresetFailures);
+        await writePresetFailureCount(db, nextPresetFailures, presetOptions);
       }
     }
   }
+  throwIfAborted(signal);
   await reportCronProgress(reportProgress, {
     stage: "fanout-built",
     message: "Fanned out Telegram jobs",
@@ -233,7 +243,7 @@ export async function dispatchTelegramAlerts(
       softDeadlineAtMs,
       holdKinds,
       // Fresh per send wave; a failed read holds freeze-bearing rows and degrades the run.
-      validateFreezeClaims: (keys) => isolate("freeze-revalidation", null, () => loadRetractedFreezeAlertIds(db, keys)),
+      validateFreezeClaims: (keys) => isolate("freeze-revalidation", null, () => loadRetractedFreezeAlertIds(db, keys, planning)),
     })
     : null;
   const sweep = await sweepTelegramJobs(db, Math.floor(Date.now() / 1000), getTelegramJobKindHandler);
@@ -244,7 +254,7 @@ export async function dispatchTelegramAlerts(
     await recordOutcome(
       db,
       CIRCUIT_SOURCE.TELEGRAM_API,
-      attempted === 0 || sent > 0 || (drain?.blocked ?? 0) > 0,
+      sent > 0 || attempted === (drain?.blocked ?? 0) + (drain?.failedChatLocalPermanent ?? 0),
     );
   }
 

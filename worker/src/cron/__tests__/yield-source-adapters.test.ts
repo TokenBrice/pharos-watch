@@ -15,7 +15,7 @@ vi.mock("../../lib/fetch-retry", async (importOriginal) => ({
 import { fetchWithRetry } from "../../lib/fetch-retry";
 import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
-import { LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
+import { ENOSYS_SP_CONFIG, LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
 import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-optional-vaults";
 import { fetchHashnoteUsycSource, fetchReProtocolReusdSource } from "../yield-sync/sources-optional-nav";
 
@@ -300,10 +300,16 @@ describe("fetchHashnoteUsycSource", () => {
   });
 });
 
+const prices = (id: string) => new Map([[id, {
+  price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
+  priceObservedAtMode: "upstream" as const, priceUpdatedAt: null,
+}]]);
+
 describe("fetchLiquityV2StabilityPoolSource", () => {
   const TEST_START_SEC = 1_800_000_000;
 
   const TEST_CHAIN_RPCS = new Map<string, ChainRpcConfig>([
+    ["flare", makeChainRpcConfig({ chainId: "flare", rpcUrls: ["https://rpc.example/flare"] })],
     [
       "base",
       makeChainRpcConfig({
@@ -403,6 +409,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
 
   describe.each([
     { name: "Liquity V2", config: LIQUITY_V2_SP_CONFIG },
+    { name: "Enosys", config: ENOSYS_SP_CONFIG },
   ])("($name)", ({ config }) => {
     afterEach(cleanupYieldSourceTest);
 
@@ -411,7 +418,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       stubBranchRpc(config, values);
 
       const totalDeposits = values.reduce((total, branch) => total + Number(branch.deposits), 0);
-      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS);
+      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS, prices(config.stablecoinId));
 
       // B11/D8 — the missing stamp made these rows `source-freshness-unknown` and the
       // coin unscorable; keep it pinned so a dropped field fails here instead.
@@ -429,7 +436,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
           exchangeRate: null,
           sourceKey: `onchain:${config.stablecoinId}`,
           yieldSource: config.sourceLabel,
-          yieldType: "lending-vault",
+          yieldType: config === ENOSYS_SP_CONFIG ? "lending-opportunity" : "lending-vault",
         }),
       );
     });
@@ -445,7 +452,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       const activeInterest = values
         .filter((_branch, index) => index !== shutdownIndex)
         .reduce((total, branch) => total + Number(branch.yearlyInterest), 0);
-      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS);
+      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS, prices(config.stablecoinId));
 
       expect(result?.currentApy).toBeCloseTo(75 * activeInterest / totalDeposits, 10);
       expect(result?.sourceTvlUsd).toBe(totalDeposits);
@@ -473,10 +480,15 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS)).resolves.toBeNull();
     });
 
-    it("returns null without a chain RPC for its deployment", async () => {
+    it("returns null without a chain RPC unless the config pins a reviewed keyless endpoint", async () => {
       stubBranchRpc(config, buildBranchValues(config));
 
-      await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, new Map())).resolves.toBeNull();
+      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, new Map(), prices(config.stablecoinId));
+      if (config.extraRpcUrls?.length) {
+        expect(result?.currentApy).toBeCloseTo(7.5, 10);
+      } else {
+        expect(result).toBeNull();
+      }
     });
   });
 });
@@ -588,7 +600,7 @@ describe("fetchMorphoVaultSources", () => {
 
   it.each([
     [{ "Retry-After": "600" }, 600, "retry-after"],
-    [{ "Retry-After": "604800" }, 604_800, "retry-after"],
+    [{ "Retry-After": "604800" }, 21_600, "retry-after"],
     [{}, 600, "default"],
   ] as const)("short-circuits 429 (%j)", async (headers, backoffSec, source) => {
     await withRealRetry(async () => {
@@ -933,7 +945,7 @@ describe("fetchCurveScrvusdCurrentRateSource", () => {
       "0x2d632692": 1776150466n,
     });
 
-    const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS);
+    const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS, prices("crvusd-curve"));
 
     expect(result).toEqual(
       expect.objectContaining({

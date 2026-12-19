@@ -195,7 +195,7 @@ function repair(candidate: Candidate, valueUsd: number, observedAt: number, reso
   candidate.resolved = true;
 }
 
-async function readOnchain(candidate: Candidate, chainRpcs: Map<string, ChainRpcConfig>, signal?: AbortSignal): Promise<number | null> {
+async function readOnchain(candidate: Candidate, chainRpcs: Map<string, ChainRpcConfig>, fxFallbackRates?: Record<string, number>, signal?: AbortSignal): Promise<number | null> {
   const { assetId, chainId } = candidate.state;
   if (!CHAIN_DROPOUT_ONCHAIN_ROSTER.some((entry) => entry.assetId === assetId && entry.chainId === chainId)) return null;
   if (!chainId || !CHAIN_META[chainId]) return null;
@@ -207,7 +207,7 @@ async function readOnchain(candidate: Candidate, chainRpcs: Map<string, ChainRpc
   const supplyFallback = meta && selectCuratedAggregateOnchainSupplyProbeContracts(meta)
     ?.find(({ config: profile }) => profile.chain === chainId)?.config.fallbackRpcUrl;
   const fallbackUrl = urls[1] ?? (supplyFallback !== urls[0] ? supplyFallback : undefined);
-  const priceUsd = getPegReferencePriceUsd(assetId, candidate.pegKey);
+  const priceUsd = getPegReferencePriceUsd(assetId, candidate.pegKey, fxFallbackRates);
   if (contracts.length !== 1 || urls.length === 0 || priceUsd == null) return null;
   const contract = contracts[0];
   if (contract.kind === "native-denom" || contract.decimals == null) return null;
@@ -388,6 +388,7 @@ export async function guardChainDropouts(input: {
   previousAssetsById?: ReadonlyMap<string, PeggedAsset>;
   skipAssetIds?: ReadonlySet<string>;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  fxFallbackRates?: Record<string, number>;
   signal?: AbortSignal;
 }): Promise<SupplyChainGuardResult> {
   const { now, signal } = input;
@@ -569,7 +570,7 @@ export async function guardChainDropouts(input: {
     if (nativeAttempted.has(candidate.asset)) continue;
     const meta = WORKER_ACTIVE_META_BY_ID.get(candidate.state.assetId);
     const selected = meta ? selectCuratedAggregateOnchainSupplyProbeContracts(meta) : null;
-    const priceUsd = getPegReferencePriceUsd(candidate.state.assetId, candidate.pegKey);
+    const priceUsd = getPegReferencePriceUsd(candidate.state.assetId, candidate.pegKey, input.fxFallbackRates);
     if (!meta || !selected || priceUsd == null) continue;
     nativeAttempted.add(candidate.asset);
     const observed = await fetchCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, signal);
@@ -595,6 +596,8 @@ export async function guardChainDropouts(input: {
     asset.circulatingPrevWeek = null;
     asset.circulatingPrevMonth = null;
     asset.chainCirculating = toPublicChainCirculating(observed.chainCirculating);
+    delete asset.chainPartition;
+    asset.nativeChainPartition = observed.nativeChainPartition;
     asset.chains = Object.keys(asset.chainCirculating);
     asset.supplySource = observed.supplySource;
     asset.supplyObservedAt = observed.observedAt;
@@ -623,7 +626,7 @@ export async function guardChainDropouts(input: {
   for (const candidate of candidates) {
     throwIfAborted(signal);
     if (candidate.resolved || nativeRecovered.has(candidate.asset)) continue;
-    const onchain = await readOnchain(candidate, chainRpcs, signal);
+    const onchain = await readOnchain(candidate, chainRpcs, input.fxFallbackRates, signal);
     if (onchain == null) continue;
     if (onchain > CHAIN_DROPOUT_POLICY.collapseRatio * candidate.state.baselineUsd) {
       repair(candidate, onchain, now, "onchain-total-supply");

@@ -1,6 +1,7 @@
 import { redemptionRouteId } from "../redemption-route-identity";
 import {
   cloneRedemptionBackstopConfig,
+  documentedBoundSupplyFull,
   type RedemptionBackstopConfig,
   withTrackedReviewedDocs,
 } from "./shared";
@@ -97,6 +98,17 @@ export function defineBatch(
     config,
     ...(options?.sourceFilePath ? { sourceFilePath: options.sourceFilePath } : {}),
   }));
+}
+
+/** Family defaults, then reviewed terms, then route-specific overrides, in wire order. */
+export function createRedemptionConfigBuilders(base: RedemptionBackstopConfig) {
+  function define(overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig {
+    return { ...base, ...overrides };
+  }
+  function reviewed(reviewedAt: string, overrides: Partial<RedemptionBackstopConfig>): RedemptionBackstopConfig {
+    return define({ ...documentedBoundSupplyFull(reviewedAt), ...overrides });
+  }
+  return { define, reviewed };
 }
 
 /** Build a plain config map from explicit per-id family rows. */

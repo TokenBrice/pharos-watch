@@ -79,9 +79,17 @@ import {
   validateDigestModelOutput,
 } from "../daily-digest/response";
 
-const runWeeklyRecap = (db: Parameters<typeof generateWeeklyRecap>[0]) =>
-  generateWeeklyRecap(db, "anthropic-key", null, { botToken: "bot", chatId: "chat" });
+const twitterCreds = () => ({ apiKey: "key", apiSecret: "secret", accessToken: "token", accessTokenSecret: "token-secret" });
+const telegramCreds = () => ({ botToken: "bot", chatId: "chat" });
+const generateOnly = (db: D1Database) => generateWeeklyRecap(db, "anthropic-key", null, null);
+const runWeeklyRecap = (db: D1Database) =>
+  generateWeeklyRecap(db, "anthropic-key", null, telegramCreds());
 
+function mockUnavailableSafety() {
+  vi.mocked(loadDigestSafetyContext).mockResolvedValueOnce({
+    status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "v9-snapshot-unavailable",
+  });
+}
 
 const safetyContext = {
   status: "available" as const,
@@ -104,6 +112,41 @@ const VALID_WEEKLY_EXTENDED = [
   "Blacklist activity accumulated 10 fixture events while grade transitions appeared on alternating days, giving the model enough secondary texture without overwhelming the market-cap arc. The Bank Run Gauge climbed from 10 to 14, a mild range that supports watchfulness rather than panic. Weekly structure should tie those pieces together instead of stapling them into a list.",
   "The weekly note should therefore synthesize the slow drift: PSI softened, enforcement kept tapping the glass, and supply rose by $4M from the first daily edition to the last. That is a complete recap, but it is still restrained enough for a market that mostly held together. A reader should leave with a coherent week, not seven smaller mornings, and should understand which signals were excluded because they were too small or too stale for a serious lead in public without drama today. Next week will decide whether the 10 observations consolidate into a durable trend or fade; if the gauge crosses 20, the recap flips from restrained to sharper.",
 ].join("\n\n");
+
+const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
+const delivered = { telegramDelivered: true, telegramDeliveryStatus: "ok" };
+const weeklySelect = "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta";
+
+function storedWeek(meta: Record<string, unknown> = {}, digest_title = "Weekly Calm", digest_text = "A stored weekly digest.") {
+  const first = {
+    generated_at: existingGeneratedAt, digest_title, digest_text, digest_extended: VALID_WEEKLY_EXTENDED,
+    digest_meta: JSON.stringify({ type: "weekly", ...meta }),
+  };
+  return { match: weeklySelect, rows: [first], first };
+}
+
+function storedCopy(meta: Record<string, unknown> = {}) {
+  return { match: weeklySelect, rows: [], first: {
+    generated_at: Math.floor(Date.now() / 1000), digest_title: "Stored", digest_text: "Stored weekly copy.",
+    digest_extended: VALID_WEEKLY_EXTENDED, digest_meta: JSON.stringify({ type: "weekly", ...meta }),
+  } };
+}
+
+function firstClaudeRequest(): {
+  model: string;
+  max_tokens: number;
+  thinking?: { type: string };
+  output_config?: { effort: string };
+  fallbacks?: string;
+  system: string;
+  messages: { content: string }[];
+} {
+  return JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body));
+}
+
+function expectNoMetaUpdate(db: ReturnType<typeof mockD1>) {
+  expect(db.getHistory().some((entry) => entry.sql.includes("SET digest_meta = ?"))).toBe(false);
+}
 
 function weeklyClaudeResponse(overrides: Partial<{
   title: string;
@@ -225,7 +268,7 @@ function makeTables(overrides: Partial<{
         : null,
     })),
     {
-      match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta",
+      match: weeklySelect,
       rows: [],
       first: overrides.existingWeekly ?? null,
     },
@@ -340,7 +383,7 @@ describe("generateWeeklyRecap", () => {
     });
     expect(JSON.parse(String(insert?.binds[5]))).not.toHaveProperty("telegramDelivered");
     expect(JSON.parse(String(insert?.binds[5]))).not.toHaveProperty("twitterDelivered");
-    expect(db.getHistory().some((entry) => entry.sql.includes("SET digest_meta = ?"))).toBe(false);
+    expectNoMetaUpdate(db);
     expect(enqueueTelegramDigestEdition).toHaveBeenCalledWith(db, expect.objectContaining({
       editionKey: "weekly:2026-03-30",
       digestKind: "weekly",
@@ -353,14 +396,7 @@ describe("generateWeeklyRecap", () => {
       { timeoutMs: 11 * 60_000, returnFinalResponse: true },
     );
 
-    const weeklyBody = JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body)) as {
-      model: string;
-      max_tokens: number;
-      thinking?: { type: string };
-      output_config?: { effort: string };
-      fallbacks?: string;
-      system: string;
-    };
+    const weeklyBody = firstClaudeRequest();
     expect(weeklyBody.model).toBe(DIGEST_MODEL);
     expect(weeklyBody.thinking).toEqual({ type: "adaptive" });
     expect(weeklyBody.output_config).toEqual({ effort: "high" });
@@ -398,7 +434,7 @@ describe("generateWeeklyRecap", () => {
     const db = mockD1(makeTables({ dailyRows: rows }));
     mockWeeklyClaude();
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, { botToken: "bot", chatId: "chat" });
+    const result = await runWeeklyRecap(db);
 
     // Chronic partial-cohort reasons stay persisted metadata for the prompt and
     // watchdog, never a standing cron condition (f8a6cdbee).
@@ -445,7 +481,7 @@ describe("generateWeeklyRecap", () => {
         headers: { "Content-Type": "text/event-stream" },
       });
     });
-    await generateWeeklyRecap(db, "anthropic-key", null, { botToken: "bot", chatId: "chat" });
+    await runWeeklyRecap(db);
     expect(fetchWithRetry).toHaveBeenCalledTimes(1);
     expectNoTelegramEdition();
     expect(postDigestTweet).not.toHaveBeenCalled();
@@ -472,19 +508,7 @@ describe("generateWeeklyRecap", () => {
       freshness: "carried-forward",
       ageDays: 1,
     });
-    const twitterCreds = {
-      apiKey: "key",
-      apiSecret: "secret",
-      accessToken: "token",
-      accessTokenSecret: "token-secret",
-    };
-
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      twitterCreds,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await generateWeeklyRecap(db, "anthropic-key", twitterCreds(), telegramCreds());
 
     expect(result.status).toBeUndefined();
     // Both channels must carry the same dated map, and the ledger key is the
@@ -612,27 +636,9 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("returns a neutral skipped result when this week's recap already exists", async () => {
-    const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
-    const existing = {
-      generated_at: existingGeneratedAt,
-      digest_title: "Weekly Calm",
-      digest_text: "A stored weekly digest.",
-      digest_extended: VALID_WEEKLY_EXTENDED,
-      digest_meta: JSON.stringify({
-        type: "weekly",
-        telegramDelivered: true,
-        telegramDeliveryStatus: "ok",
-      }),
-    };
-    const db = mockD1([
-      {
-        match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta",
-        rows: [existing],
-        first: existing,
-      },
-    ]);
+    const db = mockD1([storedWeek(delivered)]);
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null);
+    const result = await generateOnly(db);
 
     expect(result.status).toBe("skipped_neutral");
     expect(result.itemCount).toBe(0);
@@ -646,21 +652,9 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("returns the neutral skip for a delivered week under production credential diagnostics", async () => {
-    const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
-    const existing = {
-      generated_at: existingGeneratedAt,
-      digest_title: "Weekly Calm",
-      digest_text: "A stored weekly digest.",
-      digest_extended: VALID_WEEKLY_EXTENDED,
-      digest_meta: JSON.stringify({ type: "weekly" }),
-    };
     const twitterLedgerValue = JSON.stringify({ state: "sent" });
     const db = mockD1([
-      {
-        match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta",
-        rows: [existing],
-        first: existing,
-      },
+      storedWeek(),
       { match: "SELECT value FROM cache WHERE key = ?", rows: [{ value: twitterLedgerValue }] },
       { match: "SELECT state FROM telegram_digest_outbox", rows: [{ state: "sent" }] },
     ]);
@@ -668,8 +662,8 @@ describe("generateWeeklyRecap", () => {
     const result = await generateWeeklyRecap(
       db,
       "anthropic-key",
-      { apiKey: "key", apiSecret: "secret", accessToken: "token", accessTokenSecret: "token-secret" },
-      { botToken: "bot", chatId: "chat" },
+      twitterCreds(),
+      telegramCreds(),
       undefined,
       undefined,
       undefined,
@@ -690,24 +684,8 @@ describe("generateWeeklyRecap", () => {
 
   it.each(["failed_permanent", "execution_unknown"])(
     "refuses an operator-terminal weekly outbox row despite stale delivered metadata (%s)", async (state) => {
-    const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
-    const existing = {
-      generated_at: existingGeneratedAt,
-      digest_title: "Weekly Terminal",
-      digest_text: "A stored weekly digest.",
-      digest_extended: VALID_WEEKLY_EXTENDED,
-      digest_meta: JSON.stringify({
-        type: "weekly",
-        telegramDelivered: true,
-        telegramDeliveryStatus: "ok",
-      }),
-    };
     const db = mockD1([
-      {
-        match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta",
-        rows: [existing],
-        first: existing,
-      },
+      storedWeek(delivered, "Weekly Terminal"),
       { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: { state } },
     ]);
 
@@ -718,7 +696,7 @@ describe("generateWeeklyRecap", () => {
       status: `outbox-${state}`, disposition: "terminal-unsent",
     });
     expectNoTelegramEdition();
-    expect(db.getHistory().some((entry) => entry.sql.includes("SET digest_meta = ?"))).toBe(false);
+    expectNoMetaUpdate(db);
   });
 
   it("preserves blocked quality-gate metadata when Telegram delivery is skipped", async () => {
@@ -738,17 +716,11 @@ describe("generateWeeklyRecap", () => {
     expect(insertedMeta.qualityGate).toBe("blocked");
 
     expect(insertedMeta).not.toHaveProperty("telegramDelivered");
-    expect(db.getHistory().some((entry) => entry.sql.includes("SET digest_meta = ?"))).toBe(false);
+    expectNoMetaUpdate(db);
   });
 
   it("blocks weekly copy that makes grade claims while safety context is unavailable", async () => {
-    vi.mocked(loadDigestSafetyContext).mockResolvedValueOnce({
-      status: "unavailable",
-      expectedModel: "v9",
-      identity: null,
-      publishedAt: null,
-      reason: "v9-snapshot-unavailable",
-    });
+    mockUnavailableSafety();
     const db = mockD1(makeTables());
     mockWeeklyClaude();
 
@@ -772,10 +744,7 @@ describe("generateWeeklyRecap", () => {
   it.each([true, false])("persists truthful weekly transition availability when canonical safety is available=%s", async (safetyAvailable) => {
     const reason = "safety-canonical-snapshot:v9-snapshot-unavailable";
     if (!safetyAvailable) {
-      vi.mocked(loadDigestSafetyContext).mockResolvedValueOnce({
-        status: "unavailable", expectedModel: "v9", identity: null,
-        publishedAt: null, reason: "v9-snapshot-unavailable",
-      });
+      mockUnavailableSafety();
     }
     const template = buildDailyRows()[0]!;
     const dailyRows = Array.from({ length: 7 }, (_, index) => ({
@@ -797,7 +766,7 @@ describe("generateWeeklyRecap", () => {
       extended: VALID_WEEKLY_EXTENDED.replace("grade transitions", "risk transitions"),
     }));
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null);
+    const result = await generateOnly(db);
 
     expect(result.itemCount).toBe(1);
     const insert = digestInsert(db);
@@ -811,20 +780,14 @@ describe("generateWeeklyRecap", () => {
       expect(persisted.metricUnavailableReasons.gradeTransitions).toEqual([reason]);
       expect(persisted.degradedSources).toContain(reason);
     }
-    const firstRequest = JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body));
+    const firstRequest = firstClaudeRequest();
     expect(firstRequest.messages[0].content).toContain(
       safetyAvailable ? "Grade transitions: 0" : `Risk transitions: N/A (${reason})`,
     );
   });
 
   it("repairs unbound weekly copy during the standard corrective retry", async () => {
-    vi.mocked(loadDigestSafetyContext).mockResolvedValueOnce({
-      status: "unavailable",
-      expectedModel: "v9",
-      identity: null,
-      publishedAt: null,
-      reason: "v9-snapshot-unavailable",
-    });
+    mockUnavailableSafety();
     const db = mockD1(makeTables());
     vi.mocked(fetchWithRetry)
       .mockResolvedValueOnce(weeklyClaudeResponse())
@@ -832,16 +795,14 @@ describe("generateWeeklyRecap", () => {
         extended: VALID_WEEKLY_EXTENDED.replace("grade transitions", "risk transitions"),
       }));
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null);
+    const result = await generateOnly(db);
 
     expect(result.itemCount).toBe(1);
     expect(fetchWithRetry).toHaveBeenCalledTimes(2);
     expect(result.metadata).not.toContain("unbound-safety-copy");
     const insert = digestInsert(db);
     expect(JSON.parse(String(insert?.binds[5]))).not.toMatchObject({ qualityGate: "blocked" });
-    const firstRequest = JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body)) as {
-      messages: Array<{ content: string }>;
-    };
+    const firstRequest = firstClaudeRequest();
     expect(firstRequest.messages[0]?.content).toContain("Editorial omission:");
     expect(firstRequest.messages[0]?.content).not.toContain("Safety source unavailable");
   });
@@ -873,31 +834,15 @@ describe("generateWeeklyRecap", () => {
 
     const insert = digestInsert(db);
     expect(JSON.parse(String(insert?.binds[5]))).not.toHaveProperty("telegramDelivered");
-    expect(db.getHistory().some((entry) => entry.sql.includes("SET digest_meta = ?"))).toBe(false);
+    expectNoMetaUpdate(db);
   });
 
   it.each(["pending", "sent"])("uses weekly outbox truth without rebuilding a %s payload", async (state) => {
-    const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
-    const existing = {
-      generated_at: existingGeneratedAt,
-      digest_title: "Weekly Calm",
-      digest_text: "A stored weekly digest awaits delivery.",
-      digest_extended: VALID_WEEKLY_EXTENDED,
-      digest_meta: JSON.stringify({
-        type: "weekly",
-        periodType: "trailing-daily-editions",
-        weekStart: "2026-03-24",
-        weekEnd: "2026-03-28",
-        telegramDelivered: false,
-        telegramDeliveryStatus: "failed: stale shadow",
-      }),
-    };
     const db = mockD1([
-      {
-        match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta",
-        rows: [existing],
-        first: existing,
-      },
+      storedWeek({
+        periodType: "trailing-daily-editions", weekStart: "2026-03-24", weekEnd: "2026-03-28",
+        telegramDelivered: false, telegramDeliveryStatus: "failed: stale shadow",
+      }, "Weekly Calm", "A stored weekly digest awaits delivery."),
       { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: { state } },
     ]);
 
@@ -914,7 +859,7 @@ describe("generateWeeklyRecap", () => {
     expect(resolveDigestSafetyMap).not.toHaveBeenCalled();
     expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO daily_digest"))).toBe(false);
     expectNoTelegramEdition();
-    expect(db.getHistory().some((entry) => entry.sql.includes("SET digest_meta = ?"))).toBe(false);
+    expectNoMetaUpdate(db);
   });
 
   it.each([
@@ -924,15 +869,10 @@ describe("generateWeeklyRecap", () => {
     [JSON.stringify({ schemaVersion: 1, state: "failed", attempts: 3, createdAt: 1, updatedAt: 1 }), "skipped: attempt-limit"],
   ])("refuses weekly X resend without retryable durable evidence (%s)", async (value, expectedStatus) => {
     const db = mockD1([
-      { match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta", rows: [], first: {
-        generated_at: Math.floor(Date.now() / 1000), digest_title: "Stored", digest_text: "Stored weekly copy.",
-        digest_extended: VALID_WEEKLY_EXTENDED, digest_meta: '{"type":"weekly","twitterDelivered":false}',
-      } },
+      storedCopy({ twitterDelivered: false }),
       { match: "SELECT value FROM cache WHERE key = ?", rows: [], first: value == null ? null : { value } },
     ]);
-    const result = await generateWeeklyRecap(db, "anthropic-key", {
-      apiKey: "key", apiSecret: "secret", accessToken: "token", accessTokenSecret: "token-secret",
-    });
+    const result = await generateWeeklyRecap(db, "anthropic-key", twitterCreds());
     expect(result.status).toBe(expectedStatus === "skipped: already-sent" ? "skipped_neutral" : "degraded");
     if (expectedStatus !== "skipped: already-sent") {
       expect(JSON.parse(String(result.metadata)).channels.twitter.status).toBe(expectedStatus);
@@ -944,13 +884,10 @@ describe("generateWeeklyRecap", () => {
   it("observes pending becoming sent under a concurrent drain without rebuilding weekly copy", async () => {
     const outbox = { state: "pending" };
     const db = mockD1([
-      { match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta", rows: [], first: {
-        generated_at: Math.floor(Date.now() / 1000), digest_title: "Stored", digest_text: "Stored weekly copy.",
-        digest_extended: VALID_WEEKLY_EXTENDED, digest_meta: '{"type":"weekly"}',
-      } },
+      storedCopy(),
       { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: outbox },
     ]);
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, { botToken: "bot", chatId: "chat" },
+    const result = await generateWeeklyRecap(db, "anthropic-key", null, telegramCreds(),
       undefined, async (update) => {
         if (update.stage === "twitter-delivery") outbox.state = "sent";
       });
@@ -964,13 +901,10 @@ describe("generateWeeklyRecap", () => {
 
   it("refuses a legacy weekly Telegram resend when the outbox evidence is missing", async () => {
     const db = mockD1([
-      { match: "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta", rows: [], first: {
-        generated_at: Math.floor(Date.now() / 1000), digest_title: "Stored", digest_text: "Stored weekly copy.",
-        digest_extended: VALID_WEEKLY_EXTENDED, digest_meta: '{"type":"weekly","telegramDelivered":false}',
-      } },
+      storedCopy({ telegramDelivered: false }),
       { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: null },
     ]);
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, { botToken: "bot", chatId: "chat" });
+    const result = await runWeeklyRecap(db);
     expect(result.status).toBe("degraded");
     expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
       status: "outbox-execution_unknown", disposition: "terminal-unsent",
@@ -987,7 +921,7 @@ describe("generateWeeklyRecap", () => {
     );
     mockWeeklyClaude();
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null);
+    const result = await generateOnly(db);
 
     expect(result.itemCount).toBe(1);
     expect(result.status).toBeUndefined();
@@ -1012,7 +946,7 @@ describe("generateWeeklyRecap", () => {
         insert.run(row.generated_at + 60, row.digest_title, row.digest_text, JSON.stringify(input));
       }
       mockWeeklyClaude();
-      await generateWeeklyRecap(db, "anthropic-key", null, null);
+      await generateOnly(db);
       const persisted = sqlite.prepare("SELECT input_data FROM daily_digest WHERE json_extract(digest_meta, '$.type') = 'weekly'").get();
       expect(persisted).toBeDefined();
       const input = JSON.parse(String(persisted!.input_data));
@@ -1038,7 +972,7 @@ describe("generateWeeklyRecap", () => {
         insert.run(base + index * 86400, `Day ${index}`, template.digest_text, JSON.stringify(input));
       }
       mockWeeklyClaude();
-      await generateWeeklyRecap(db, "anthropic-key", null, null);
+      await generateOnly(db);
       const persisted = sqlite.prepare("SELECT input_data FROM daily_digest WHERE json_extract(digest_meta, '$.type') = 'weekly'").get();
       const input = JSON.parse(String(persisted!.input_data));
       expect(input.dailyDigests.map((day: { date: string }) => day.date)).toEqual([
@@ -1102,9 +1036,7 @@ describe("generateWeeklyRecap", () => {
       expect(generated?.digest_title).toBe("Weekly Calm");
 
       // A hidden placeholder is not a recent weekly angle either.
-      const request = JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body)) as {
-        messages: Array<{ content: string }>;
-      };
+      const request = firstClaudeRequest();
       expect(request.messages[0]?.content).not.toContain("__bluechip_replay_guard__");
     } finally {
       sqlite.close();
@@ -1182,9 +1114,7 @@ describe("generateWeeklyRecap", () => {
       expect(signal?.severityScore).toBe(signal?.impactScore);
       expect(signal?.label).not.toContain("carried over");
 
-      const requestBody = JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body)) as {
-        messages: Array<{ content: string }>;
-      };
+      const requestBody = firstClaudeRequest();
       const prompt = requestBody.messages[0]?.content ?? "";
       expect(prompt).toContain("NEW THIS WEEK");
       expect(prompt).not.toContain("STANDING CONDITIONS");
@@ -1236,12 +1166,10 @@ describe("generateWeeklyRecap", () => {
       },
     }));
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null);
+    const result = await generateOnly(db);
 
     expect(result.status).toBeUndefined();
-    const body = JSON.parse(String(vi.mocked(fetchWithRetry).mock.calls[0]?.[1]?.body)) as {
-      messages: { content: string }[];
-    };
+    const body = firstClaudeRequest();
     expect(body.messages[0].content).toContain("Weekly Risk Leaderboard");
     expect(body.messages[0].content).toContain("Weekly spike metrics");
     expect(body.messages[0].content).toContain(expectedLeadId);
@@ -1279,7 +1207,7 @@ describe("generateWeeklyRecap", () => {
     const db = mockD1(makeTables());
     vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
 
-    const result = await generateWeeklyRecap(db, "anthropic-key", null, null);
+    const result = await generateOnly(db);
 
     expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
     expect(JSON.parse(result.metadata!)).toEqual({ reason: "anthropic-circuit-open" });

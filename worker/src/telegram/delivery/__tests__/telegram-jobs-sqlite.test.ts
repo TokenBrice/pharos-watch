@@ -131,6 +131,17 @@ const claims = (sqlite: DatabaseSync) => qAll(
 );
 
 describe("telegram delivery v2 queue", () => {
+  it("drains a claim by priority then age even when job IDs sort backwards", async () => {
+    const { sqlite, db } = setup();
+    addSubscribers(sqlite, ["1"]);
+    for (const [id, priority, age] of [["a", 9, 2], ["b", 1, 0], ["c", 1, 1]] as const) {
+      await enqueueTelegramJob(db, job(id, [notice("1", id, { priority })], NOW - age));
+    }
+    const sendMessage = vi.fn(async (_chat: string, _text: string) => ok);
+    await drain(db, { sendMessage });
+    expect(sendMessage.mock.calls.map(([, text]) => text)).toEqual(["c", "b", "a"]);
+  });
+
   it("enqueues idempotently and drains to sent, then closes the job", async () => {
     const { sqlite, db } = setup();
     addSubscribers(sqlite, ["1", "2"]);

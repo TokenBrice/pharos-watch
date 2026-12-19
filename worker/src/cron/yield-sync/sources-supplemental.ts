@@ -1,6 +1,4 @@
 import { logCronEvent } from "../../lib/cron-logger";
-import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { loadStablecoinsCache } from "../../lib/stablecoins-cache";
 import {
   isFixedDecimalDeployment,
 } from "@shared/lib/deployment-amounts";
@@ -30,17 +28,21 @@ import {
 } from "../dex-liquidity/token-resolution";
 import {
   COMPOUND_V3_COMETS,
+  MORPHO_V2_VAULTS,
   AAVE_V3_PINNED_RESERVES,
+  SOMNIALEND_RESERVE,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   getSupplementalFamilyStaleThresholdSec,
   type SupplementalSourceFamilyKey,
+  type SupplementalFamiliesWithRunner,
   resolveYieldSourceKeyRoute,
 } from "./family-registry";
 import {
   createOptionalRpcFamilyTelemetry,
   fetchAaveV3SupplyRates,
   fetchCompoundV3SupplyRates,
+  loadYieldPriceEvidence,
   type AaveV3RateTarget,
   type OptionalRpcFamilyTelemetry,
   OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT,
@@ -96,7 +98,7 @@ export interface SupplementalSourceFamilyResult {
    * refused the call). The writer leaves the family cache row untouched and the
    * run stays non-degraded while the retained row is inside its staleness budget.
    */
-  skipReason?: "pendle-cadence-not-due" | "pendle-rate-limited-backoff" | "morpho-rate-limited-backoff";
+  skipReason?: "pendle-cadence-not-due" | typeof SUPPLEMENTAL_FAMILY_RATE_LIMIT_BACKOFF_REASONS[RateLimitedSupplementalFamilyKey];
   /** R4: machine-readable cause carried into the run-outcome row when degraded. */
   degradedReason?: string;
   backoff?: YieldSupplementalFamilyBackoff | null;
@@ -408,7 +410,7 @@ function buildAaveSourceKey(stablecoinId: string, chain: string, assetAddress: s
 }
 
 interface SimpleSupplementalFamily {
-  key: "yearnKong" | "beefy" | "roycoDawn";
+  key: SupplementalFamiliesWithRunner<"simple">;
   label: string;
   fetch: (signal?: AbortSignal) => Promise<{
     candidates: ResolvedYieldCandidate[];
@@ -446,21 +448,23 @@ async function runRateLimitedSupplementalFamily(
   const familyKey = getYieldSupplementalFamilyCacheKey(family);
   const backoffKey = getYieldSupplementalFamilyBackoffCacheKey(family);
   const backoffReason = SUPPLEMENTAL_FAMILY_RATE_LIMIT_BACKOFF_REASONS[family];
-  // A failed state read must not kill the whole producer run: fall back to an
-  // ungated fetch, which costs at most one upstream sweep.
+  // Failed admission is local to this family. Only a successful empty read bootstraps.
   let rows = new Map<string, { value: string; updatedAt: number }>();
   if (db) {
     try {
-      rows = await getCaches(db, [familyKey, backoffKey]);
+      rows = await getCaches(db, [familyKey, backoffKey], signal);
     } catch (error) {
+      signal?.throwIfAborted();
+      const degradedReason = `${family}-lane-state-read-failed`;
       logWorkerEvent({
         scope: "lib",
         job: "sync-yield-supplemental",
         level: "warn",
-        event: `${family}-lane-state-read-failed`,
-        message: `${label} state read failed; fetching without cadence/backoff gate`,
+        event: degradedReason,
+        message: `${label} state read failed, retaining the previous snapshot`,
         error,
       });
+      return { key: family, candidates: [], sourceFamilyCount: 0, status: "failed", degraded: true, degradedReason };
     }
   }
   const row = rows.get(familyKey);
@@ -550,11 +554,7 @@ async function runRateLimitedSupplementalFamily(
     backoff: backoff ?? null,
     ...(fresh
       ? {
-          skipReason: backoff
-            ? family === "morpho"
-              ? "morpho-rate-limited-backoff"
-              : "pendle-rate-limited-backoff"
-            : "pendle-cadence-not-due",
+          skipReason: backoff ? backoffReason : "pendle-cadence-not-due",
         }
       : { degradedReason: backoffReason }),
   };
@@ -587,7 +587,9 @@ async function runCompoundFamily(
   const { value, status } = await runOptionalSupplementalFamily(
     "Compound V3 supplemental family",
     context.signal,
-    () => fetchCompoundV3SupplyRates([...COMPOUND_V3_COMETS], context.signal, context.chainRpcs),
+    async () => fetchCompoundV3SupplyRates(
+      [...COMPOUND_V3_COMETS], context.signal, context.chainRpcs, await loadYieldPriceEvidence(context),
+    ),
     {
       results: [],
       telemetry: createOptionalRpcFamilyTelemetry(0),
@@ -619,21 +621,16 @@ async function runCompoundFamily(
 async function runAaveFamily(
   context: SupplementalSourceFamilyContext,
 ): Promise<SupplementalSourceFamilyResult> {
-  const stablecoins = context.db ? await loadStablecoinsCache(context.db, { mode: "lenient" }) : null;
-  context.signal?.throwIfAborted();
-  const prices = new Map(
-    stablecoins && stablecoins.kind !== "error" && stablecoins.payload &&
-    stablecoins.updatedAt != null && Number.isSafeInteger(stablecoins.updatedAt) &&
-    stablecoins.updatedAt > 0 && stablecoins.updatedAt <= context.startSec &&
-    context.startSec - stablecoins.updatedAt <= STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC
-      ? stablecoins.payload.peggedAssets.map((asset) => [asset.id, asset] as const)
-      : [],
-  );
+  // Aave runs immediately in the stablecoins producer tail and retains strict
+  // use-time quote freshness (rejecting delayed :25-slot reads).
+  const prices = await loadYieldPriceEvidence(context, undefined, { useGenerationClock: false });
+  const includeSomnia = prices.has(SOMNIALEND_RESERVE.stablecoinId)
+    && WORKER_ACTIVE_STABLECOINS.some((meta) => meta.id === SOMNIALEND_RESERVE.stablecoinId);
   const targets = buildAaveTargets(context.startSec).map((target) => ({
     ...target,
     usdPriceEvidence: prices.get(target.stablecoinId),
   }));
-  if (targets.length === 0) {
+  if (targets.length === 0 && !includeSomnia) {
     return {
       key: "aaveV3",
       candidates: [],
@@ -644,20 +641,38 @@ async function runAaveFamily(
     };
   }
 
-  const { value, status } = await runOptionalSupplementalFamily(
-    "Aave V3 supplemental family",
-    context.signal,
-    () => fetchAaveV3SupplyRates(targets, context.signal, context.chainRpcs),
-    {
-      results: [],
-      telemetry: createOptionalRpcFamilyTelemetry(0),
-    },
-  );
-  const { results, telemetry } = value;
+  const aaveStartedMs = Date.now();
+  const { value, status } = targets.length > 0
+    ? await runOptionalSupplementalFamily(
+      "Aave V3 supplemental family",
+      context.signal,
+      () => fetchAaveV3SupplyRates(targets, context.signal, context.chainRpcs),
+      { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
+    )
+    : { value: { results: [] as Awaited<ReturnType<typeof fetchAaveV3SupplyRates>>["results"], telemetry: createOptionalRpcFamilyTelemetry(0) }, status: "ok" as const };
+  // Probe pinned SomniaLend sequentially within the remaining 32s combined RPC
+  // envelope (leaving >=13s of the 45s Aave tail for D1 reads/publication) so it
+  // neither throttles Aave V3's 28s/3-wide pass nor inflates Aave's miss ratio.
+  const somniaBudgetMs = Math.min(10_000, Math.max(0, 32_000 - (Date.now() - aaveStartedMs)));
+  const somniaResults = includeSomnia && !context.signal?.aborted && somniaBudgetMs >= 2_000
+    ? (await runOptionalSupplementalFamily(
+      "SomniaLend supplemental reserve",
+      context.signal,
+      () => fetchAaveV3SupplyRates(
+        [{ ...SOMNIALEND_RESERVE, usdPriceEvidence: prices.get(SOMNIALEND_RESERVE.stablecoinId) }],
+        context.signal,
+        context.chainRpcs,
+        { budgetMs: somniaBudgetMs, maxConcurrency: 1 },
+      ),
+      { results: [], telemetry: createOptionalRpcFamilyTelemetry(0) },
+    )).value.results
+    : [];
+  const results = [...value.results, ...somniaResults];
+  const { telemetry } = value;
 
   const candidates: ResolvedYieldCandidate[] = [];
-  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd } of results) {
-    if (apy <= 0) continue;
+  for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, sourceObservedAt } of results) {
+    if (apy <= 0 || (venue && sourceObservedAt == null)) continue;
     candidates.push({
       stablecoinId,
       symbol,
@@ -671,10 +686,12 @@ async function runAaveFamily(
         sourceTvlUsd,
         dataSource: "protocol-api",
         exchangeRate: null,
-        sourceKey: buildAaveSourceKey(stablecoinId, chain, assetAddress),
-        yieldSource: `Aave v3 (${chain})`,
+        sourceKey: venue ? `${venue.sourceKeyPrefix}${chain}:${assetAddress.toLowerCase()}`
+          : buildAaveSourceKey(stablecoinId, chain, assetAddress),
+        yieldSource: `${venue?.projectLabel ?? "Aave v3"} (${chain})`,
+        ...(venue ? { venueProtocol: venue.venueProtocol } : {}),
         yieldType: "lending-opportunity",
-        sourceObservedAt: context.startSec,
+        sourceObservedAt: sourceObservedAt ?? context.startSec,
         comparisonAnchorObservedAt: null,
       },
     });
@@ -695,7 +712,8 @@ const SUPPLEMENTAL_SOURCE_FAMILY_RUNNERS: Record<
   (context: SupplementalSourceFamilyContext) => Promise<SupplementalSourceFamilyResult>
 > = {
   morpho: (context) =>
-    runRateLimitedSupplementalFamily(context, "morpho", "Morpho supplemental family", fetchMorphoVaultSources),
+    runRateLimitedSupplementalFamily(context, "morpho", "Morpho supplemental family",
+      (signal) => fetchMorphoVaultSources(signal, MORPHO_V2_VAULTS)),
   pendle: (context) =>
     runRateLimitedSupplementalFamily(
       context,

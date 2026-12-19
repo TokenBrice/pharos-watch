@@ -123,7 +123,7 @@ describe("syncLiveReserves", () => {
         fetched_at: args.lastSuccessAt,
         source: args.coin.liveReservesConfig.adapter,
         attempt_id: lastSuccessAttemptId,
-        metadata: JSON.stringify({ freshnessMode: "not-applicable" }),
+        metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: args.lastSuccessAt }),
         warning_count: 0,
         warnings: null,
         adapter_source_model: adapterDefinition.sourceModel,
@@ -696,7 +696,7 @@ describe("syncLiveReserves", () => {
     it("withholds a score-ineligible fallback read while the stored snapshot still scores", async () => {
       const outcome = await syncFallbackResult({ storedAgeSec: 4 * 60 * 60, fallbackMetadata: unverifiedFallback });
 
-      expect(outcome.result.status).toBe("synced");
+      expect(outcome.result).toMatchObject({ status: "synced", attemptStatus: "degraded" });
       expect(outcome.result.publishedAt).toBeUndefined();
       expect(outcome.result.persistedFailure).toBeUndefined();
       expect(outcome.resolved?.reserves).toEqual(priorSlices);
@@ -741,7 +741,7 @@ describe("syncLiveReserves", () => {
         fallbackMetadata: { freshnessMode: "verified", sourceTimestamp: Math.floor(Date.now() / 1000) - 60 },
       });
 
-      expect(outcome.result.status).toBe("synced");
+      expect(outcome.result).toMatchObject({ status: "synced", attemptStatus: "ok" });
       expect(outcome.resolved?.reserves).toEqual(fallbackSlices);
       expect(outcome.scoringReserves).toEqual(fallbackSlices);
       expect(outcome.state?.last_status).toBe("ok");

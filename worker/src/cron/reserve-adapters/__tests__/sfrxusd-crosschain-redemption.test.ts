@@ -9,6 +9,8 @@ import {
   encodeFunctionData,
   encodeFunctionResult,
   keccak256,
+  toFunctionSelector,
+  encodeAbiParameters,
   parseAbi,
   type EncodeFunctionResultParameters,
 } from "viem/utils";
@@ -24,6 +26,8 @@ import {
 import {
   buildSfrxusdCrosschainV9ExitRouteObservation,
   parseAcceptedSfrxusdCrosschainV9RouteState,
+  oftAmountRejection,
+  removeOftDust,
   SfrxusdCrosschainV9RouteStateSchema,
   type SfrxusdCrosschainV9RouteState,
 } from "../../../lib/sfrxusd-crosschain-redemption-route";
@@ -118,24 +122,15 @@ if (parsed.redemptionLiquidity?.source !== "fraxtal-hop-withdrawable") {
 }
 const params: Params = {
   ...parsed.redemptionLiquidity,
-  expectedRemoteHopCodeHash: CODE_HASH,
-  expectedEthereumSfrxUsdProxyCodeHash: CODE_HASH,
-  expectedEthereumSfrxUsdImplementationCodeHash: CODE_HASH,
-  expectedEthereumFrxUsdOftProxyCodeHash: CODE_HASH,
-  expectedEthereumFrxUsdOftImplementationCodeHash: CODE_HASH,
-  expectedEthereumSfrxUsdOftProxyCodeHash: CODE_HASH,
-  expectedEthereumSfrxUsdOftImplementationCodeHash: CODE_HASH,
-  expectedEthUsdFeedCodeHash: CODE_HASH,
-  expectedEthUsdAggregatorCodeHash: CODE_HASH,
-  expectedFraxtalHopCodeHash: CODE_HASH,
-  expectedMintRedeemerProxyCodeHash: CODE_HASH,
-  expectedMintRedeemerImplementationCodeHash: CODE_HASH,
-  expectedFrxUsdLockboxProxyCodeHash: CODE_HASH,
-  expectedFrxUsdLockboxImplementationCodeHash: CODE_HASH,
-  expectedSfrxUsdLockboxProxyCodeHash: CODE_HASH,
-  expectedSfrxUsdLockboxImplementationCodeHash: CODE_HASH,
-  expectedVaultOracleCodeHash: CODE_HASH,
+  ...Object.fromEntries(Object.keys(parsed.redemptionLiquidity).filter((key) => key.endsWith("CodeHash"))
+    .map((key) => [key, CODE_HASH])),
 };
+const MAX = (1n << 256n) - 1n;
+const words = (...values: (number | bigint)[]): Hex =>
+  `0x${values.map((v) => v.toString(16).padStart(64, "0")).join("")}`;
+const requests = [100_000n, 1_000_000n, 5_000_000n, 25_000_000n];
+const quoteShares = requests.map((n) => (n * E18 * E18 + PRICE - 1n) / PRICE / CONVERSION_RATE * CONVERSION_RATE);
+quoteShares.push(MAX_REDEEM_SHARES);
 
 function asBytes32(address: string): Hex {
   return `0x${address.slice(2).padStart(64, "0")}`;
@@ -158,6 +153,8 @@ interface StateOverrides {
   lastOracleRead?: bigint;
   totalAssets?: bigint;
   underlyingBalance?: bigint;
+  flags?: Hex | null;
+  guards?: Record<string, Hex>;
   mdwr?: readonly [bigint, bigint, bigint, bigint];
   quoteLzTokenFee?: bigint;
   hopNativeBalance?: bigint;
@@ -226,9 +223,19 @@ function createValueReader(overrides: StateOverrides): (label: string) => Hex {
         overrides.vaultUpdatedAt ?? BigInt(NOW - 60),
         200n,
       ]),
-    "capacity-preview": encodeReadResult("previewRedeem", previewRedeem(MAX_REDEEM_SHARES, feeRaw)),
+    "version()": encodeAbiParameters([{ type: "string" }], ["1.2.0"]),
+    "rateLimitGlobalConfig()": words(0),
+    "rateLimitConfig(uint32)": words(0, 0, 0, 0, 0, 0, 0),
+    "rateLimitState(uint32)": words(0, 0, NOW - 30),
+    "outboundRateLimitAvailable(uint32)": words(MAX),
+    "inboundRateLimitAvailable(uint32)": words(MAX),
+    "totalTransfersAndInitialTotalSupply(uint32)": words(1, 0, 0),
+    "totalTransferFromSum()": words(1),
+    "totalTransferToSum()": words(0),
+    ...overrides.guards,
   };
   return (label: string): Hex => {
+  if (label.startsWith("peer:")) return overrides.guards?.["peers(uint32)"] ?? asBytes32(label.slice(5));
   if (label.startsWith("ethereum-quote:")) {
     return encodeReadResult("quote", {
         nativeFee: USER_NATIVE_FEE,
@@ -243,8 +250,7 @@ function createValueReader(overrides: StateOverrides): (label: string) => Hex {
   }
   if (label.startsWith("preview:")) {
     const index = Number(label.split(":")[1]);
-    const request = [100_000n, 1_000_000n, 5_000_000n, 25_000_000n][index];
-    const shares = (request * E18 * E18 + PRICE - 1n) / PRICE;
+    const shares = quoteShares[index];
     return encodeReadResult("previewRedeem", previewRedeem(shares, feeRaw));
   }
     const value = values[label];
@@ -290,26 +296,32 @@ function client(args: {
   blockSkew?: boolean;
   codeDriftAddress?: string;
   implementationDriftAddress?: string;
-  /** Proxy → unpinned implementation, served with drifted runtime code. */
-  upgradedImplementations?: Record<string, string>;
   stateUnavailable?: boolean;
   resultFault?: { label: string; kind: "malformed" | "missing" | "reverted" };
 } = {}): SfrxusdCrosschainRouteReadClient {
   const valueForLabel = createValueReader(args.state ?? {});
-  const inputShares = [100_000n, 1_000_000n, 5_000_000n, 25_000_000n].map(
-    (request) => (request * E18 * E18 + PRICE - 1n) / PRICE,
-  );
-  const quotes = legacyQuoteCalls({
-    params, recipient: asBytes32(SFRXUSD), inputShares,
-    previewOutputs: inputShares.map((shares) => previewRedeem(shares, args.state?.feeRaw ?? FEE_RAW)),
-    cappedShares: MAX_REDEEM_SHARES,
-  });
+  const quotes = legacyQuoteCalls(quoteShares, args.state?.feeRaw ?? FEE_RAW);
   const expected: Record<string, EvmMulticall3Call[]> = {
     ethereum: [...legacyEthereumBaseCalls(params, SFRXUSD), ...quotes.ethereum, ...fixtureCalls([
       ["ethereum-supply-assets", SFRXUSD, { abi: ABI, functionName: "convertToAssets", args: [ETHEREUM_SUPPLY] }],
     ])],
     fraxtal: [...legacyFraxtalBaseCalls(params), ...quotes.fraxtal],
   };
+  for (const [oft, lockbox, shares] of [
+    [params.expectedEthereumFrxUsdOftAddress, params.expectedFrxUsdLockboxAddress, false],
+    [params.expectedEthereumSfrxUsdOftAddress, params.expectedSfrxUsdLockboxAddress, true],
+  ] as const) {
+    for (const [chain, target, peer, eid, inbound] of [
+      ["ethereum", oft, lockbox, 30255, !shares], ["fraxtal", lockbox, oft, 30101, shares],
+    ] as const) {
+      for (const sig of ["version()", "peers(uint32)", "rateLimitGlobalConfig()", "rateLimitConfig(uint32)",
+        "rateLimitState(uint32)", "outboundRateLimitAvailable(uint32)", "inboundRateLimitAvailable(uint32)",
+        "totalTransfersAndInitialTotalSupply(uint32)", inbound ? "totalTransferFromSum()" : "totalTransferToSum()"]) {
+        expected[chain].push({ target, label: sig.startsWith("peers") ? "peer:" + peer : sig,
+          callData: toFunctionSelector(sig) + (sig.endsWith("()") ? "" : words(eid).slice(2)) });
+      }
+    }
+  }
   return {
     blockHeader: vi.fn().mockImplementation((chain: string) => {
       const timestamp = args.staleBlock
@@ -326,17 +338,19 @@ function client(args: {
     code: vi.fn().mockImplementation((_chain: string, address: string) =>
       Promise.resolve(
         address.toLowerCase() === args.codeDriftAddress?.toLowerCase()
-          || Object.values(args.upgradedImplementations ?? {}).includes(address.toLowerCase())
           ? DRIFT_CODE
           : CODE,
       ),
     ),
-    storage: vi.fn().mockImplementation((_chain: string, address: string) => {
-      const implementation =
-        args.upgradedImplementations?.[address.toLowerCase()] ?? (address.toLowerCase() ===
-        args.implementationDriftAddress?.toLowerCase()
-          ? ZERO_ADDRESS
-          : proxyImplementations[address.toLowerCase()]);
+    storage: vi.fn().mockImplementation((chain: string, address: string, slot: string) => {
+      if (slot === (chain === "ethereum"
+        ? "0xc445153f357fdc40629ecea26e8571bca1c76befe10c59ca2ca8fc900b8242c9"
+        : "0xe65a7fbed9c25e10f5c479802aa6ada40fa8886e2f37d16d64c38cc8520b4868")) {
+        return Promise.resolve(args.state?.flags === undefined ? words(1) : args.state.flags);
+      }
+      const implementation = address.toLowerCase() === args.implementationDriftAddress?.toLowerCase()
+        ? ZERO_ADDRESS
+        : proxyImplementations[address.toLowerCase()];
       return Promise.resolve(
         implementation ? asBytes32(implementation) : null,
       );
@@ -510,12 +524,11 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
       ).v9SfrxusdCrosschainRouteState,
     ).toBeNull();
     const config = getRedemptionBackstopConfig("sfrxusd-frax");
-    // D8 (#2480) parks the registry route as unquantified; keep the re-admission path covered.
-    expect(config?.capacityModel).toEqual({ kind: "unquantified" });
+    expect(config?.capacityModel).toEqual({ kind: "reserve-sync-metadata", basis: "live-direct-telemetry" });
     const entry = await buildRedemptionBackstopEntry(
       {} as D1Database,
       "sfrxusd-frax",
-      { ...config!, capacityModel: { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" } },
+      config!,
       10_000_000,
       null,
       NOW,
@@ -572,6 +585,11 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
   });
 
   it.each<[string, (state: SfrxusdCrosschainV9RouteState) => void]>([
+    ["headroom", (s) => { s.bridgeGuards.ethereumAssets.signedHeadroom = "1"; }],
+    ["output", (s) => { s.capacity.bridgedOutputFrxUsdRaw = "1"; }],
+    ["peer", (s) => { s.bridgeGuards.ethereumShares.peer = words(0); }],
+    ["usage", (s) => { s.bridgeGuards.fraxtalAssets.outbound.usage = "1.5"; }],
+    ["flag", (s) => { s.bridgeGuards.fraxtalShares.allowNegativeSupply = false; }],
     ["capacity.cappedPreviewOutputFrxUsdRaw", (state) => { state.capacity.cappedPreviewOutputFrxUsdRaw = "1.5"; }],
     ["protocolCostCurve[0].totalUserNativeFeeRaw", (state) => { state.protocolCostCurve[0]!.totalUserNativeFeeRaw = "1e18"; }],
     ["ethUsdOracle.answeredInRound", (state) => { state.ethUsdOracle.answeredInRound = "1.5"; }],
@@ -632,6 +650,7 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
     expect(attempt.state.mintRedeemerFeeRaw).toBe("0");
     expect(attempt.state.mintRedeemerFeeBps).toBe(0);
     attempt.state.fraxtalHopNativeBalanceRaw = "0";
+    attempt.state.capacity.cappedReturnNativeFeeRaw = "0";
     for (const point of attempt.state.protocolCostCurve) {
       point.fraxtalToEthereumNativeFeeRaw = "0";
     }
@@ -652,6 +671,17 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
   );
 
   it.each([
+    ["bridge-version-drift", { state: { guards: { "version()": encodeAbiParameters([{ type: "string" }], ["1.2.1"]) } } }],
+    ["bridge-peer-mismatch", { state: { guards: { "peers(uint32)": words(0) } } }],
+    ["bridge-state-invalid", { state: { guards: { "inboundRateLimitAvailable(uint32)": words(0) } } }],
+    ["bridge-flag-unavailable", { state: { flags: null } }],
+    ["bridge-flag-invalid", { state: { flags: words(2) } }],
+    ["bridge-dust", { state: { mdwr: [0n, 0n, INVENTORY, 1n] } }],
+    ["bridge-default-drift", { state: { guards: { "rateLimitConfig(uint32)": words(0, 1, 0, 1, 0, 5, 0) } } }],
+    ["bridge-overflow", { state: { guards: { "totalTransferFromSum()": words(MAX) } } }],
+    ["bridge-limit-insufficient", { state: { guards: {
+      "rateLimitConfig(uint32)": words(1, 1, 0, 1, 0, 1, 0), "outboundRateLimitAvailable(uint32)": words(1),
+    } } }],
     ["identity-mismatch", { state: { remoteEid: 30_102 } }],
     ["route-paused", { state: { remotePaused: true } }],
     [
@@ -708,7 +738,8 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
     ["eth-usd-round", "state-unavailable"],
     ["vault-oracle-round", "state-unavailable"],
     ["ethereum-supply-assets", "capacity-invalid"],
-    ["capacity-preview", "capacity-invalid"],
+    ["preview:4", "capacity-invalid"],
+    ["ethereumShares:config", "bridge-state-invalid"],
     ["ethereum-quote:0", "quote-invalid"],
     ["fraxtal-return-quote:0", "quote-invalid"],
   ] as const)("retains %s rejection semantics for malformed, missing and reverted reads", async (label, rejectionCode) => {
@@ -719,13 +750,41 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
     }
   });
 
-  // #2480 (owner decision D8, 2026-12-04): Fraxtal block 44546267 moved both
-  // lockboxes to unpinned v1.2.0 implementations; the route stays withheld.
-  it("withholds the route after the Fraxtal lockbox v1.2.0 upgrade", async () => {
-    const attempt = await observe(client({ upgradedImplementations: {
-      [params.expectedFrxUsdLockboxAddress.toLowerCase()]: `0x${"12".repeat(20)}`,
-      [params.expectedSfrxUsdLockboxAddress.toLowerCase()]: `0x${"13".repeat(20)}`,
-    } }));
+  it("rounds each OFT amount down and rejects dust or uint64 overflow", () => {
+    const limit = ((1n << 64n) - 1n) * CONVERSION_RATE;
+    expect(removeOftDust(limit + 1n)).toBe(limit);
+    expect(oftAmountRejection(limit)).toBeNull();
+    expect(oftAmountRejection(limit + CONVERSION_RATE)).toBe("bridge-overflow");
+    expect(oftAmountRejection(CONVERSION_RATE - 1n)).toBe("bridge-dust");
+  });
+
+  it("checks exact inbound headroom and rejects a one-unit shortfall", async () => {
+    const guard = (amount: bigint) => client({ state: { flags: words(0), guards: {
+      "totalTransfersAndInitialTotalSupply(uint32)": words(1, 0, amount + 1n),
+    } } });
+    const bound = previewRedeem(MAX_REDEEM_SHARES);
+    expect((await observe(guard(bound))).status).toBe("accepted");
+    expect(await observe(guard(bound - 1n))).toMatchObject({ rejectionCode: "bridge-supply-insufficient" });
+  });
+
+  it("recomputes both limits and signed tracking when reading a retained packet", async () => {
+    const attempt = await observe(client());
+    if (attempt.status !== "accepted") throw new Error("missing packet");
+    const g = attempt.state.bridgeGuards.ethereumAssets;
+    expect(g.signedHeadroom).toBe("-1");
+    const amount = previewRedeem(MAX_REDEEM_SHARES);
+    g.overrideDefault = true;
+    g.inbound = { enabled: true, window: 60, usage: "0", limit: String(amount), available: String(amount) };
+    expect(parseAcceptedSfrxusdCrosschainV9RouteState(attempt)).toBeTruthy();
+    for (const available of [amount - 1n, 0n]) {
+      g.inbound.usage = String(amount - available);
+      g.inbound.available = String(available);
+      expect(parseAcceptedSfrxusdCrosschainV9RouteState(attempt)).toBeNull();
+    }
+  });
+
+  it("withholds capacity after implementation drift", async () => {
+    const attempt = await observe(client({ implementationDriftAddress: params.expectedFrxUsdLockboxAddress }));
     expect(attempt).toMatchObject({ status: "rejected", rejectionCode: "implementation-drift" });
     const { metadata } = await runProducerWithAttempt(attempt);
     expect(metadata?.redemption).toMatchObject({ routeStatus: "unknown", v9RouteAttempt: attempt });
@@ -810,69 +869,17 @@ function legacyFraxtalBaseCalls(params: Params): EvmMulticall3Call[] {
   ]);
 }
 
-function legacyQuoteCalls(args: {
-  params: Params;
-  recipient: Hex;
-  inputShares: bigint[];
-  previewOutputs: bigint[];
-  cappedShares: bigint;
-}): {
-  ethereum: EvmMulticall3Call[];
-  fraxtal: EvmMulticall3Call[];
-} {
+function legacyQuoteCalls(shares: bigint[], fee: bigint) {
+  const recipient = asBytes32(SFRXUSD);
   return {
-    ethereum: args.inputShares.map((shares, index) => ({
-      label: `ethereum-quote:${index}`,
-      target: args.params.remoteHopAddress,
-      callData: encodeFunctionData({
-        abi: ABI,
-        functionName: "quote",
-        args: [
-          args.params.expectedEthereumSfrxUsdOftAddress as Hex,
-          args.recipient,
-          shares,
-        ],
-      }),
-      allowFailure: false,
-    })),
-    fraxtal: [
-      {
-        label: "capacity-preview",
-        target: args.params.mintRedeemerProxyAddress,
-        callData: encodeFunctionData({
-          abi: ABI,
-          functionName: "previewRedeem",
-          args: [args.cappedShares],
-        }),
-        allowFailure: false,
-      },
-      ...args.inputShares.flatMap((shares, index) => [
-        {
-          label: `preview:${index}`,
-          target: args.params.mintRedeemerProxyAddress,
-          callData: encodeFunctionData({
-            abi: ABI,
-            functionName: "previewRedeem",
-            args: [shares],
-          }),
-          allowFailure: false,
-        },
-        {
-          label: `fraxtal-return-quote:${index}`,
-          target: args.params.expectedFraxtalHopAddress,
-          callData: encodeFunctionData({
-            abi: ABI,
-            functionName: "quote",
-            args: [
-              args.params.expectedFrxUsdLockboxAddress as Hex,
-              args.params.expectedEthereumEid,
-              args.recipient,
-              args.previewOutputs[index],
-            ],
-          }),
-          allowFailure: false,
-        },
-      ]),
-    ],
+    ethereum: fixtureCalls(shares.map((amount, i) => [
+      `ethereum-quote:${i}`, params.remoteHopAddress, { abi: ABI, functionName: "quote",
+        args: [params.expectedEthereumSfrxUsdOftAddress as Hex, recipient, amount] },
+    ])),
+    fraxtal: shares.flatMap((amount, i) => fixtureCalls([
+      [`preview:${i}`, params.mintRedeemerProxyAddress, { abi: ABI, functionName: "previewRedeem", args: [amount] }],
+      [`fraxtal-return-quote:${i}`, params.expectedFraxtalHopAddress, { abi: ABI, functionName: "quote",
+        args: [params.expectedFrxUsdLockboxAddress as Hex, params.expectedEthereumEid, recipient, previewRedeem(amount, fee)] }],
+    ])),
   };
 }

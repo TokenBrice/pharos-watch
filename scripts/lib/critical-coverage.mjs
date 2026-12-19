@@ -130,7 +130,7 @@ export const CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS = Object.freeze({
     reviewAfter: "2027-03-03",
   },
   "worker/src/cron/depeg-resolver/mint-burn-coverage.ts": {
-    reason: "Set derived directly from configured mint/burn coin IDs.",
+    reason: "Set of coin IDs with an enabled issuance contract. mint-burn-scoring.test.ts verifies that an audit-only contract leaves the supply-history proxy in place.",
     reviewAfter: "2027-03-03",
   },
   "shared/lib/depeg-resolver/inputs.ts": {

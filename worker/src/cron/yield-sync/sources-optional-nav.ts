@@ -1,11 +1,66 @@
 import { z } from "zod";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import { USER_AGENT } from "../../lib/constants";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { fetchJsonWithRetry, fetchTextWithRetry } from "../../lib/fetch-retry";
+import { JPMORGAN_JLTXX_PUBLISHER_URL, parseJpmorganNav } from "../reserve-adapters/jpmorgan-nav";
 import { computeApyFromRate, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import { getFiniteNumber, OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
+
+export async function fetchJpmorganJltxxSource(
+  { sourceKey, yieldSource, yieldType }: Required<Pick<ResolvedYield, "sourceKey" | "yieldSource" | "yieldType">>,
+  signal?: AbortSignal,
+): Promise<ResolvedYield | null> {
+  const result = await fetchTextWithRetry(JPMORGAN_JLTXX_PUBLISHER_URL, {
+    signal, redirect: "manual", headers: { "User-Agent": USER_AGENT },
+  }, 0, { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, maxResponseBytes: 128 * 1024 });
+  if (!result?.response.ok) return null;
+
+  // The reserve parser validates Token Class 4397, NAV, assets and the dealing
+  // date. Let its failure reach the timed optional-source boundary.
+  const { metadata } = parseJpmorganNav(result.body, unixNowSec());
+  const nav = metadata?.navPerToken;
+  const sourceObservedAt = metadata?.sourceTimestamp;
+  if (typeof nav !== "number" || nav <= 0 || typeof sourceObservedAt !== "number") return null;
+  const lines = result.body.split(/\r?\n/);
+  const rows = lines.filter((line) => line.startsWith("- **Daily Distribution Rate"));
+  const yieldRows = lines.filter((line) => line.startsWith("- **Daily Yield"));
+  if (rows.length !== 1 || yieldRows.length !== 1) return null;
+  const distribution = /^- \*\*Daily Distribution Rate As of (\d{2})\/(\d{2})\/(\d{4})\*\*: (0\.\d{1,9})$/.exec(rows[0]);
+  const dailyYieldMatch = /^- \*\*Daily Yield As of (\d{2})\/(\d{2})\/(\d{4})\*\*: (\d{1,2}\.\d{2})%$/.exec(yieldRows[0]);
+  if (!distribution || !dailyYieldMatch) return null;
+  const [, month, day, year, amount] = distribution;
+  const [, yMonth, yDay, yYear, dailyYieldText] = dailyYieldMatch;
+  const dealingDate = metadata?.details?.dealingDate;
+  if (`${year}-${month}-${day}` !== dealingDate || `${yYear}-${yMonth}-${yDay}` !== dealingDate) return null;
+
+  // Money market funds declare multi-day accrual factors ahead of weekends and
+  // market holidays (typically 3 days on Fridays, 4 on long weekends). Cross-check
+  // against the fund's same-date Daily Yield to derive and verify integer accrual
+  // days without a hardcoded holiday calendar, then compound the per-day factor.
+  const amountNum = Number(amount);
+  const dailyYieldPct = Number(dailyYieldText);
+  const singleDayAnnualizedPct = (amountNum / nav) * 365 * 100;
+  let accrualDays = 1;
+  if (dailyYieldPct === 0) {
+    if (singleDayAnnualizedPct > 0.005) return null;
+  } else {
+    accrualDays = Math.round(singleDayAnnualizedPct / dailyYieldPct);
+    const tolerancePct = Math.max(0.05, dailyYieldPct * 0.005);
+    if (accrualDays < 1 || accrualDays > 5 ||
+        Math.abs(singleDayAnnualizedPct / accrualDays - dailyYieldPct) > tolerancePct) {
+      return null;
+    }
+  }
+  const apy = 100 * Math.expm1(365 * Math.log1p((amountNum / nav) / accrualDays));
+  if (!isDeterministicApyWithinSanityBounds(apy)) return null;
+  return {
+    sourceKey, yieldSource, yieldType, currentApy: apy, apyBase: apy, apyReward: null,
+    sourcePool: null, sourceTvlUsd: null, dataSource: "protocol-api", exchangeRate: null,
+    sourceObservedAt, comparisonAnchorObservedAt: null,
+  };
+}
 
 function annualizeNavReturn(rateNow: number, ratePrev: number, days: number) {
   const apy = computeApyFromRate(rateNow, ratePrev, days);

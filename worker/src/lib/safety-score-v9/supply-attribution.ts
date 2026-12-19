@@ -1,3 +1,4 @@
+import { economicPartitionInventoryDigest } from "@shared/lib/safety-score-v9/economic-partition";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -8,7 +9,7 @@ import { XAUT_ASSET_ID, XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC, XAUT_
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { SupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS } from "@shared/lib/safety-score-v9-supply-attribution-journal";
-import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, hasCompleteEligibleProviderSupply, unreconciledProviderDestination } from "./supply-attribution-contract";
+import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, economicSplitClockStatus, hasCompleteEligibleProviderSupply, unreconciledProviderDestination } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { WORKER_RUNTIME_ROUTE_ASSET_IDS } from "@shared/lib/stablecoins/worker-runtime-projection";
@@ -102,6 +103,13 @@ export function safetyScoreV9ChainSupplyObservedAtSec(
     fixedInput.safetyScoreV9SupplyAttributionById?.[assetId];
   const aggregateObservedAtSec =
     fixedInput.aggregateCirculatingById[assetId]?.observedAtSec;
+  if (!attribution && economicPartitionInventoryDigest(assetId) !== undefined) {
+    const { clockGap, splitProvenance } = economicSplitClockStatus(fixedInput, assetId);
+    if (clockGap || !splitProvenance || aggregateObservedAtSec == null) {
+      throw new Error(`economic-partition-missing: ${clockGap ?? "aggregate-clock"}`);
+    }
+    return Math.min(splitProvenance.originalSplitSec, aggregateObservedAtSec);
+  }
   if (!attribution) return aggregateObservedAtSec ?? fallbackObservedAtSec;
   return Math.min(
     attribution.observedAtSec,
@@ -231,7 +239,8 @@ function hasUpstreamChainSupply(
   // A positive provider subtotal cannot suppress an exhaustive deployment
   // census. Complete, current, aggregate-reconciled provider inventories still
   // win; ambiguous same-chain rows and omitted zero legs do not.
-  return hasCompleteEligibleProviderSupply(fixedInput, assetId, ACTIVE_META_BY_ID.get(assetId));
+  return hasCompleteEligibleProviderSupply(fixedInput, assetId, ACTIVE_META_BY_ID.get(assetId)) &&
+    (economicPartitionInventoryDigest(assetId) === undefined || !economicSplitClockStatus(fixedInput, assetId).clockGap);
 }
 
 export function safetyScoreV9SupplyAttributionExpectedAssetIds(

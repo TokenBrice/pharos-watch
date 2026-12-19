@@ -77,9 +77,9 @@
     "semantics": "collateral-mix",
     "breakerScope": "usdxl-last",
     "suspended": {
-      "reason": "The branch-balance feed measures HypurrFi pool cash liquidity rather than gross aToken collateral and omits the separate USDT0 PSM facilitator, so it is not a full-composition USDXL reserve input. The 2026-10-26 review of HypurrFi's USDXL documentation reconfirmed the separate pooled-debt and USDT0 facilitator paths.",
+      "reason": "The branch-balance feed measures HypurrFi pool cash liquidity rather than gross aToken collateral and omits the separate USDT0 PSM facilitator, so it is not a full-composition USDXL reserve input. At HyperEVM block 54244629 on 2026-12-18, the WHYPE branch held 10,404.4 WHYPE against 33,419.5 receipt tokens outstanding. The separate GSM reported 56,927.571252 USDT0 available. A complete facilitator and borrower collateral and debt census remains unavailable.",
       "since": "2026-08-27",
-      "reviewBy": "2026-11-20"
+      "reviewBy": "2027-01-15"
     },
     "display": {
       "url": "https://docs.hypurrfi.com/products/usdxl",

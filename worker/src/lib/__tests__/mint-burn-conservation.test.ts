@@ -3,14 +3,16 @@ import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import { fetchEvmRpcBatchDetailed } from "../evm-rpc";
-import { applyMintBurnRangeSupplyProof, completeMintBurnRangeSupplyProof, getMintBurnConservationRuntimeEntry, getMintBurnRangeProofEligibility, resolveMintBurnRangeProofEligibility, completeMintBurnConservationAudit, fetchConservationBoundaries, getMintBurnConservationEligibility,
-  isMintBurnConservationUnsupportedReason, mintBurnConservationCacheKey, mintBurnConservationFingerprint,
-  resolveMintBurnConservationEligibility,
-  reviewedConservationIdentityKey, validateReviewedConservationEntry,
-  persistMintBurnConservation, readMintBurnConservationRecords, validateMintBurnParsedConservation, verifyPersistedMintBurnConservation,
-  type ConservationBoundaryEvidence, type ConservationBoundaryRequest, type ConservationEventDef,
-  type MintBurnConservationRuntimeEntry,
-  type ReviewedConservationEntry } from "../mint-burn-conservation";
+import { applyMintBurnRangeSupplyProof as applyProof, completeMintBurnRangeSupplyProof as completeProof, getMintBurnConservationRuntimeEntry as runtimeEntry,
+  getMintBurnRangeProofEligibility as rangeEligibility, resolveMintBurnRangeProofEligibility,
+  completeMintBurnConservationAudit as completeAudit, fetchConservationBoundaries as readBoundaries, getMintBurnConservationEligibility as eligibilityFor,
+  isMintBurnConservationUnsupportedReason as isUnsupportedReason, mintBurnConservationCacheKey, mintBurnConservationFingerprint,
+  resolveMintBurnConservationEligibility as resolveEligibility,
+  reviewedConservationIdentityKey as identityKey, validateReviewedConservationEntry as validateEntry,
+  persistMintBurnConservation as persistAudit, readMintBurnConservationRecords, validateMintBurnParsedConservation, verifyPersistedMintBurnConservation,
+  type ConservationBoundaryEvidence as BoundaryEvidence, type ConservationBoundaryRequest as BoundaryRequest, type ConservationEventDef,
+  type MintBurnConservationRuntimeEntry as RuntimeEntry,
+  type ReviewedConservationEntry as ReviewedEntry } from "../mint-burn-conservation";
 import reviewedConservationSidecar from "../mint-burn-conservation-reviewed.json";
 import type { AlchemyLogEntry } from "../alchemy-logs";
 import type { MintBurnRow } from "../mint-burn-pipeline/types";
@@ -19,28 +21,51 @@ import { getAlchemyTransactionContextBatchMany } from "../alchemy-logs";
 import { classifyBridgeBurnRows, reconcileReviewedSupplyBurns } from "../mint-burn-pipeline/classification";
 import { parseMintBurnLogs } from "../mint-burn-pipeline/parse";
 import { collectAffectedHours, insertMintBurnRows, persistMintBurnRows, recalcAffectedHours, updateEventClassifications } from "../mint-burn-pipeline/persistence";
-import { drainMintBurnMaterializationDebt } from "../mint-burn-pipeline/materialization-debt";
+import { drainMintBurnMaterializationDebt as drainDebt } from "../mint-burn-pipeline/materialization-debt";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import { upsertMintBurnSyncState } from "../mint-burn-pipeline/sync-state";
 import { mintBurnScanFingerprint, mintBurnScanCoverageAdmits, readMintBurnScanCoverage,
   type MintBurnScanCoverage } from "../mint-burn-pipeline/scan-coverage";
 import { abiWord, reviewedBurnFixture, reviewedFalseBurnEntries } from "./mint-burn-supply-proof.test-support";
-import { acceptMintBurnSupplyProof, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange,
-  invalidateChangedMintBurnSupplyProofConfigs, invalidateConflictingMintBurnSupplyProofs,
-  persistMintBurnSupplyProof, type MintBurnSupplyProofEvidence } from "../mint-burn-supply-proofs";
+import { acceptMintBurnSupplyProof as acceptProof, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange as invalidateRange,
+  invalidateChangedMintBurnSupplyProofConfigs as invalidateChangedConfigs, invalidateConflictingMintBurnSupplyProofs as invalidateConflicts,
+  persistMintBurnSupplyProof as persistProof, type MintBurnSupplyProofEvidence as ProofEvidence } from "../mint-burn-supply-proofs";
 vi.mock("../alchemy-logs", async (importOriginal) => ({
   ...(await importOriginal<typeof AlchemyLogsModule>()),
   getAlchemyTransactionContextBatchMany: vi.fn(),
 }));
 vi.mock("../evm-rpc", () => ({ fetchEvmRpcBatchDetailed: vi.fn() }));
+const DAI = "dai-makerdao";
+const RPC_FAILED = "audit-rpc-unavailable";
+const UNREVIEWED = "unreviewed-contract-or-event-semantics";
+const BAD_HEADER = "invalid-boundary-header";
+const NO_BUDGET = "audit-budget-or-deadline";
 const rpcMock = vi.mocked(fetchEvmRpcBatchDetailed);
-const config = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "gusd-gemini")!;
+const contextMock = vi.mocked(getAlchemyTransactionContextBatchMany);
+const tokenConfig = (id: string, chain?: string) =>
+  MINT_BURN_CONFIGS.find((item) => (!chain || item.chain.chainId === chain) && item.stablecoinId === id)!;
+const config = tokenConfig("gusd-gemini");
 const implementationCall = { kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" } as const;
-const sidecarEntries = reviewedConservationSidecar.entries as unknown as ReviewedConservationEntry[];
+const sidecarEntries = reviewedConservationSidecar.entries as unknown as ReviewedEntry[];
+const reviewedEntry = (id: string) => sidecarEntries.find((entry) => entry.stablecoinId === id)!;
+const entryKey = (entry: ReviewedEntry) =>
+  identityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals);
+const configKey = (item: typeof config) =>
+  identityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals);
+const endpoint = () => mintBurnAlchemyEndpoint("https://rpc.example");
+const request = (key: string, fromBlock: number, token = config) => ({ key, config: token, fromBlock, toBlock: fromBlock + 1 });
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
 const headers = [{ number: "0x64", timestamp: "0x3e8", hash: word(10n) },
   { number: "0x66", timestamp: "0x400", hash: word(12n) }];
 const fixtures = createLatestSchemaFixtureTracker();
+type Read = ReturnType<typeof openDatabase>["read"];
+function expectBurnCounts(read: Read, burn_count: number, burn_unresolved_event_count: number) {
+  expect(read("burn_count, burn_unresolved_event_count", "hourly")).toEqual({ burn_count, burn_unresolved_event_count });
+}
+function expectDirtyHours(read: Read, n: number) {
+  expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n });
+}
+
 function openDatabase() {
   const fixture = fixtures.open();
   return { ...fixture, read: (columns: string, table = "events") =>
@@ -54,41 +79,71 @@ function log(direction: "mint" | "burn", amount: bigint, index = 0): AlchemyLogE
   data: word(amount), blockNumber: "0x66", blockHash: word(12n), transactionHash: word(20n),
   transactionIndex: "0x0", logIndex: `0x${index.toString(16)}`, removed: false };
 }
-function input(logs = [log("mint", 2n), log("burn", 1n, 1)]) {
-  return { config, logs: config.events.map((eventDef) => ({ eventDef,
+function rangeLogs(token: typeof config, logs: AlchemyLogEntry[]) {
+  return { config: token, logs: token.events.map((eventDef) => ({ eventDef,
     logs: logs.filter((item) => item.topics[eventDef.direction === "mint" ? 1 : 2] === word(0n)) })),
-  fromBlock: 101, toBlock: 102, checkedAt: 1100, complete: true, boundary: ready() };
+    fromBlock: 101, toBlock: 102, checkedAt: 1100, complete: true };
 }
-type ReadyBoundary = Extract<ConservationBoundaryEvidence, { status: "ready" }>;
+function input(logs = [log("mint", 2n), log("burn", 1n, 1)]) {
+  return { ...rangeLogs(config, logs), boundary: ready() };
+}
+type ReadyBoundary = Extract<BoundaryEvidence, { status: "ready" }>;
 function ready(delta = 1n): ReadyBoundary {
   return { status: "ready", fromBlockHash: headers[0].hash, toBlockHash: headers[1].hash,
     fromTimestamp: 1000, toTimestamp: 1024, fromSupplyRaw: "100", toSupplyRaw: (100n + delta).toString() };
 }
-function boundaryInput(requests: ConservationBoundaryRequest[] = [{ key: "one", config, fromBlock: 101, toBlock: 102 }]) {
-  return { requests, rpcEndpointsByChain: new Map([["ethereum", [mintBurnAlchemyEndpoint("https://rpc.example")]]]),
+function boundaryInput(requests: BoundaryRequest[] = [request("one", 101)]) {
+  return { requests, rpcEndpointsByChain: new Map([["ethereum", [endpoint()]]]),
     budget: { count: 0, limit: 100 }, checkedAt: 1100 };
 }
-function rpc(delta = 1n) {
-  rpcMock.mockResolvedValueOnce({ results: headers, errors: [] })
-    .mockResolvedValueOnce({ results: [word(100n), word(100n + delta)], errors: [] })
-    .mockResolvedValueOnce({ results: headers, errors: [] });
+function failoverInput() {
+  const args = boundaryInput();
+  const endpoints = [endpoint(), mintBurnAlchemyEndpoint("https://fallback.example")];
+  args.rpcEndpointsByChain.set("ethereum", endpoints);
+  return { args, endpoints };
+}
+function fetchBoundaries(
+  overrides: Partial<Parameters<typeof readBoundaries>[0]> = {},
+  requests?: BoundaryRequest[],
+) {
+  return readBoundaries({ ...boundaryInput(requests), ...overrides });
 }
 
-const disjointRequests: ConservationBoundaryRequest[] = [
-  { key: "one", config, fromBlock: 101, toBlock: 102 },
-  { key: "two", config, fromBlock: 105, toBlock: 106 },
+type Boundaries = Awaited<ReturnType<typeof readBoundaries>>;
+function expectBoundary(result: Boundaries, key: string, status: BoundaryEvidence["status"]) {
+  expect(result.get(key)?.status).toBe(status);
+}
+
+function expectUnavailable(result: Boundaries, reason: string, key = "one") {
+  expect(result.get(key)).toEqual({ status: "unavailable", reason });
+}
+
+type Batch = NonNullable<Awaited<ReturnType<typeof fetchEvmRpcBatchDetailed>>>;
+function queueBatches(...batches: Batch["results"][]) {
+  for (const results of batches) rpcMock.mockResolvedValueOnce({ results, errors: [] });
+}
+
+function rpc(delta = 1n) {
+  queueBatches(headers, [word(100n), word(100n + delta)], headers);
+}
+
+const disjointRequests: BoundaryRequest[] = [
+  request("one", 101),
+  request("two", 105),
 ];
-function generatedHeader(block: number) {
+function blockHeader(block: number) {
   return { number: `0x${block.toString(16)}`, hash: word(BigInt(block)), timestamp: `0x${(900 + block).toString(16)}` };
 }
+const opening = (patch: Partial<ReturnType<typeof blockHeader>>) => ({ ...blockHeader(100), ...patch });
+const batchSizes = () => rpcMock.mock.calls.map((call) => call[1].length);
 function pooledRpc() {
   rpcMock.mockImplementation(async (_chain, calls) => ({
-    results: calls.map((call) => call.method === "eth_call" ? word(100n) : generatedHeader(Number(call.params[0]))),
+    results: calls.map((call) => call.method === "eth_call" ? word(100n) : blockHeader(Number(call.params[0]))),
     errors: [],
   }));
 }
 
-function changePooledPhase(phase: number, change: (result: NonNullable<Awaited<ReturnType<typeof fetchEvmRpcBatchDetailed>>>) => void) {
+function changePooledPhase(phase: number, change: (result: Batch) => void) {
   pooledRpc();
   const normal = rpcMock.getMockImplementation()!;
   let pass = 0;
@@ -103,9 +158,9 @@ describe("pooled conservation boundaries", () => {
   it("chunks N+1 calls into two POSTs in each of the three phases", async () => {
     pooledRpc();
     const args = { ...boundaryInput(disjointRequests), maxBatchCalls: 3 };
-    const result = await fetchConservationBoundaries(args);
+    const result = await readBoundaries(args);
     expect([...result.values()].map((item) => item.status)).toEqual(["ready", "ready"]);
-    expect(rpcMock.mock.calls.map((call) => call[1].length)).toEqual([3, 1, 3, 1, 3, 1]);
+    expect(batchSizes()).toEqual([3, 1, 3, 1, 3, 1]);
     expect(args.budget.count).toBe(6);
     expect(rpcMock.mock.calls[0][2]).toMatchObject({
       maxRetries: 0, timeoutMs: 15_000,
@@ -116,81 +171,72 @@ describe("pooled conservation boundaries", () => {
   });
   it("deduplicates shared headers but keeps per-request supply reads", async () => {
     pooledRpc();
-    const result = await fetchConservationBoundaries(boundaryInput([
-      disjointRequests[0], { ...disjointRequests[0], key: "two" },
-    ]));
-    expect(result.get("one")?.status).toBe("ready");
-    expect(result.get("two")?.status).toBe("ready");
-    expect(rpcMock.mock.calls.map((call) => call[1].length)).toEqual([2, 4, 2]);
+    const result = await fetchBoundaries({}, [disjointRequests[0], { ...disjointRequests[0], key: "two" }]);
+    expectBoundary(result, "one", "ready");
+    expectBoundary(result, "two", "ready");
+    expect(batchSizes()).toEqual([2, 4, 2]);
   });
   it.each(["header", "supply", "recheck"])("isolates a per-call %s error to its dependents", async (phase) => {
     changePooledPhase(["header", "supply", "recheck"].indexOf(phase), (result) => {
       result.results[0] = undefined;
       result.errors.push({ index: 0, code: -32000 });
     });
-    const result = await fetchConservationBoundaries(boundaryInput(disjointRequests));
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
-    expect(result.get("two")?.status).toBe("ready");
+    const result = await fetchBoundaries({}, disjointRequests);
+    expectUnavailable(result, RPC_FAILED);
+    expectBoundary(result, "two", "ready");
   });
   it.each(["null", "throw"])("isolates a failed chunk (%s) without losing later chunks", async (kind) => {
     pooledRpc();
     if (kind === "null") rpcMock.mockResolvedValueOnce(null);
     else rpcMock.mockRejectedValueOnce(new Error("timeout"));
-    const result = await fetchConservationBoundaries({ ...boundaryInput(disjointRequests), maxBatchCalls: 2 });
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
-    expect(result.get("two")?.status).toBe("ready");
+    const result = await fetchBoundaries({ maxBatchCalls: 2 }, disjointRequests);
+    expectUnavailable(result, RPC_FAILED);
+    expectBoundary(result, "two", "ready");
   });
   it.each(["hash", "number", "timestamp", "malformed", "null"])("isolates recheck %s changes", async (field) => {
     changePooledPhase(2, (result) => {
-      result.results[0] = field === "null" ? null : { ...generatedHeader(100),
+      result.results[0] = field === "null" ? null : { ...blockHeader(100),
         ...(field === "hash" ? { hash: word(999n) } : field === "number" ? { number: "0x99" }
           : field === "timestamp" ? { timestamp: "0x999" } : { timestamp: "not-hex" }) };
     });
-    const result = await fetchConservationBoundaries(boundaryInput(disjointRequests));
-    expect(result.get("one")).toEqual({ status: "unavailable",
-      reason: field === "hash" || field === "timestamp" ? "boundary-reorg" : "invalid-boundary-header" });
-    expect(result.get("two")?.status).toBe("ready");
+    const result = await fetchBoundaries({}, disjointRequests);
+    expectUnavailable(result, field === "hash" || field === "timestamp" ? "boundary-reorg" : BAD_HEADER);
+    expectBoundary(result, "two", "ready");
   });
   it.each(["header", "recheck"])("retries a null %s on the next admitted endpoint", async (phase) => {
     changePooledPhase(phase === "header" ? 0 : 2, (result) => { result.results[0] = null; });
-    const args = boundaryInput();
-    const endpoints = [mintBurnAlchemyEndpoint("https://rpc.example"), mintBurnAlchemyEndpoint("https://fallback.example")];
-    args.rpcEndpointsByChain.set("ethereum", endpoints);
-    const result = await fetchConservationBoundaries(args);
-    expect(result.get("one")?.status).toBe("ready");
+    const { args, endpoints } = failoverInput();
+    const result = await readBoundaries(args);
+    expectBoundary(result, "one", "ready");
     const calls = rpcMock.mock.calls;
     expect(calls.map((call) => call[1].length)).toEqual(phase === "header" ? [2, 1, 2, 2] : [2, 2, 2, 1]);
     expect(calls[phase === "header" ? 1 : 3][2]?.chainRpcs?.get("ethereum")?.endpoints).toEqual([endpoints[1]]);
     expect(args.budget.count).toBe(4);
   });
   it("does not retry away a validated boundary identity change", async () => {
-    changePooledPhase(2, (result) => { result.results[0] = { ...generatedHeader(100), hash: word(999n) }; });
-    const args = boundaryInput();
-    args.rpcEndpointsByChain.set("ethereum", [mintBurnAlchemyEndpoint("https://rpc.example"), mintBurnAlchemyEndpoint("https://fallback.example")]);
-    const result = await fetchConservationBoundaries(args);
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "boundary-reorg" });
-    expect(fetchEvmRpcBatchDetailed).toHaveBeenCalledTimes(3);
+    changePooledPhase(2, (result) => { result.results[0] = opening({ hash: word(999n) }); });
+    const { args } = failoverInput();
+    const result = await readBoundaries(args);
+    expectUnavailable(result, "boundary-reorg");
+    expect(rpcMock).toHaveBeenCalledTimes(3);
   });
   it("marks every dependent of a shared failed block, not unrelated ranges", async () => {
     pooledRpc();
     rpcMock.mockResolvedValueOnce({
-      results: [generatedHeader(100), undefined, generatedHeader(104), generatedHeader(106)],
+      results: [blockHeader(100), undefined, blockHeader(104), blockHeader(106)],
       errors: [{ index: 1 }],
     });
-    const result = await fetchConservationBoundaries(boundaryInput([
-      disjointRequests[0], { key: "two", config, fromBlock: 103, toBlock: 104 },
-      { key: "three", config, fromBlock: 105, toBlock: 106 },
-    ]));
-    expect(result.get("one")?.status).toBe("unavailable");
-    expect(result.get("two")?.status).toBe("unavailable");
-    expect(result.get("three")?.status).toBe("ready");
+    const result = await fetchBoundaries({}, [disjointRequests[0], request("two", 103), request("three", 105)]);
+    expectBoundary(result, "one", "unavailable");
+    expectBoundary(result, "two", "unavailable");
+    expectBoundary(result, "three", "ready");
   });
   it("preserves finished rechecks when the budget exhausts mid-prepass", async () => {
     pooledRpc();
     const args = { ...boundaryInput(disjointRequests), maxBatchCalls: 2, budget: { count: 0, limit: 5 } };
-    const result = await fetchConservationBoundaries(args);
-    expect(result.get("one")?.status).toBe("ready");
-    expect(result.get("two")).toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
+    const result = await readBoundaries(args);
+    expectBoundary(result, "one", "ready");
+    expectUnavailable(result, NO_BUDGET, "two");
     expect(args.budget.count).toBe(5);
   });
   it("caps POST timeouts to the deadline and stops subsequent phases", async () => {
@@ -202,10 +248,10 @@ describe("pooled conservation boundaries", () => {
         clock.mockReturnValue(1100);
         return normal(...args);
       });
-      const result = await fetchConservationBoundaries({ ...boundaryInput(), deadlineMs: 1100 });
+      const result = await fetchBoundaries({ deadlineMs: 1100 });
       expect(rpcMock.mock.calls[0][2]?.timeoutMs).toBe(100);
-      expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
-      expect(fetchEvmRpcBatchDetailed).toHaveBeenCalledTimes(1);
+      expectUnavailable(result, NO_BUDGET);
+      expect(rpcMock).toHaveBeenCalledTimes(1);
     } finally { clock.mockRestore(); }
   });
   it.each(["resolved", "rejected"])("propagates an in-flight abort after a %s RPC", async (kind) => {
@@ -215,30 +261,27 @@ describe("pooled conservation boundaries", () => {
       if (kind === "rejected") throw new Error("transport aborted");
       return null;
     });
-    await expect(fetchConservationBoundaries({ ...boundaryInput(), signal: controller.signal })).rejects.toThrow("cancelled");
+    await expect(fetchBoundaries({ signal: controller.signal })).rejects.toThrow("cancelled");
   });
   it.each([
-    [null, "invalid-boundary-header"],
-    [{ ...generatedHeader(100), number: "0x99" }, "invalid-boundary-header"],
-    [{ ...generatedHeader(100), hash: word(0n) }, "invalid-boundary-header"],
-    [{ ...generatedHeader(100), number: "wrong" }, "invalid-boundary-header"],
-    [{ ...generatedHeader(100), number: "0x20000000000000" }, "invalid-boundary-header"],
-    [{ ...generatedHeader(100), timestamp: "0x0" }, "invalid-boundary-time"],
-    [{ ...generatedHeader(100), timestamp: "0x999" }, "invalid-boundary-time"],
-    [{ ...generatedHeader(100), hash: word(102n) }, "invalid-boundary-time"],
+    [null, BAD_HEADER],
+    [opening({ number: "0x99" }), BAD_HEADER],
+    [opening({ hash: word(0n) }), BAD_HEADER],
+    [opening({ number: "wrong" }), BAD_HEADER],
+    [opening({ number: "0x20000000000000" }), BAD_HEADER],
+    [opening({ timestamp: "0x0" }), "invalid-boundary-time"],
+    [opening({ timestamp: "0x999" }), "invalid-boundary-time"],
+    [opening({ hash: word(102n) }), "invalid-boundary-time"],
   ])("rejects invalid initial header %j", async (header, reason) => {
     pooledRpc();
-    rpcMock.mockResolvedValueOnce({ results: [header, generatedHeader(102)], errors: [] });
-    expect((await fetchConservationBoundaries(boundaryInput())).get("one")).toEqual({ status: "unavailable", reason });
+    queueBatches([header, blockHeader(102)]);
+    expectUnavailable(await fetchBoundaries(), reason);
   });
   it("rejects future boundary time and invalid supply words", async () => {
     pooledRpc();
-    expect((await fetchConservationBoundaries({ ...boundaryInput(), checkedAt: 1001 })).get("one"))
-      .toEqual({ status: "unavailable", reason: "invalid-boundary-time" });
-    rpcMock.mockResolvedValueOnce({ results: headers, errors: [] })
-      .mockResolvedValueOnce({ results: ["0x1", word(100n)], errors: [] });
-    expect((await fetchConservationBoundaries(boundaryInput())).get("one"))
-      .toEqual({ status: "unavailable", reason: "invalid-total-supply-word" });
+    expectUnavailable(await fetchBoundaries({ checkedAt: 1001 }), "invalid-boundary-time");
+    queueBatches(headers, ["0x1", word(100n)]);
+    expectUnavailable(await fetchBoundaries(), "invalid-total-supply-word");
   });
   it("skips unsupported identities and rejects invalid ranges or missing URLs without RPC", async () => {
     const requests = [
@@ -246,56 +289,54 @@ describe("pooled conservation boundaries", () => {
       { ...disjointRequests[0], key: "invalid", fromBlock: 0 },
       disjointRequests[0],
     ];
-    const result = await fetchConservationBoundaries({ ...boundaryInput(requests), rpcEndpointsByChain: new Map() });
+    const result = await fetchBoundaries({ rpcEndpointsByChain: new Map() }, requests);
     expect(result.has("unsupported")).toBe(false);
-    expect(result.get("invalid")).toEqual({ status: "unavailable", reason: "invalid-audit-range" });
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
-    expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
-    await expect(fetchConservationBoundaries({ ...boundaryInput(), maxBatchCalls: 0 })).rejects.toThrow("invalid-conservation-batch-size");
+    expectUnavailable(result, "invalid-audit-range", "invalid");
+    expectUnavailable(result, RPC_FAILED);
+    expect(rpcMock).not.toHaveBeenCalled();
+    await expect(fetchBoundaries({ maxBatchCalls: 0 })).rejects.toThrow("invalid-conservation-batch-size");
   });
   it("uses the default 100-call cap for larger batches", async () => {
     pooledRpc();
-    const requests = Array.from({ length: 51 }, (_, index) => ({
-      key: String(index), config, fromBlock: 101 + index * 2, toBlock: 102 + index * 2,
-    }));
-    const result = await fetchConservationBoundaries({ ...boundaryInput(requests), checkedAt: 2000 });
+    const requests = Array.from({ length: 51 }, (_, i) => request(String(i), 101 + i * 2));
+    const result = await fetchBoundaries({ checkedAt: 2000 }, requests);
     expect([...result.values()].every((item) => item.status === "ready")).toBe(true);
     // 52 distinct headers (adjacent ranges share a boundary), 102 supply calls.
-    expect(rpcMock.mock.calls.map((call) => call[1].length)).toEqual([52, 100, 2, 52]);
+    expect(batchSizes()).toEqual([52, 100, 2, 52]);
   });
   it("does not spend another POST on a request whose opening header already failed", async () => {
     rpcMock.mockResolvedValueOnce(null);
     const args = { ...boundaryInput(), maxBatchCalls: 1 };
-    const result = await fetchConservationBoundaries(args);
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-rpc-unavailable" });
+    const result = await readBoundaries(args);
+    expectUnavailable(result, RPC_FAILED);
     expect(args.budget.count).toBe(1);
   });
   it("returns unavailable without any request after the pre-pass deadline", async () => {
-    const result = await fetchConservationBoundaries({ ...boundaryInput(), deadlineMs: 0 });
-    expect(result.get("one")).toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
-    expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
+    const result = await fetchBoundaries({ deadlineMs: 0 });
+    expectUnavailable(result, NO_BUDGET);
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });
-function auditInput(patch: Partial<Parameters<typeof completeMintBurnConservationAudit>[0]> = {}) {
-  return completeMintBurnConservationAudit({ ...input(), ...patch });
+function auditInput(patch: Partial<Parameters<typeof completeAudit>[0]> = {}) {
+  return completeAudit({ ...input(), ...patch });
 }
 
 describe("raw token conservation", () => {
   it("holds only structurally valid reviewed sidecar entries", () => {
-    expect(sidecarEntries.flatMap((entry) => validateReviewedConservationEntry(entry))).toEqual([]);
-    const admitted = sidecarEntries.find((entry) => entry.stablecoinId === "gusd-gemini")!;
-    expect(validateReviewedConservationEntry({ ...admitted, zeroRecipientTransferReverts: false })).toHaveLength(1);
+    expect(sidecarEntries.flatMap((entry) => validateEntry(entry))).toEqual([]);
+    const admitted = reviewedEntry("gusd-gemini");
+    expect(validateEntry({ ...admitted, zeroRecipientTransferReverts: false })).toHaveLength(1);
     // OZ v5 `_update` burns on transfer-to-zero: reverts=false is admissible when the burn is paired.
-    expect(validateReviewedConservationEntry({ ...admitted, zeroRecipientTransferReverts: false, zeroRecipientTransferBurns: true })).toEqual([]);
+    expect(validateEntry({ ...admitted, zeroRecipientTransferReverts: false, zeroRecipientTransferBurns: true })).toEqual([]);
   });
 
   it("maps every sidecar entry to exactly one config, without duplicates or orphans", () => {
     const seen = new Map<string, number>();
     for (const entry of sidecarEntries) {
-      const key = reviewedConservationIdentityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals);
+      const key = entryKey(entry);
       seen.set(key, (seen.get(key) ?? 0) + 1);
       const matches = MINT_BURN_CONFIGS.filter((item) =>
-        reviewedConservationIdentityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals) === key);
+        configKey(item) === key);
       expect(matches, key).toHaveLength(1);
       expect(matches[0]!.decimals, key).toBe(entry.decimals);
     }
@@ -306,7 +347,7 @@ describe("raw token conservation", () => {
     // pinned implementation the next governor upgrade would let later ranges verify
     // unreviewed token/vault code as ok. The EIP-1967 slots must pin exactly the
     // implementations the review evidence names.
-    const ousd = sidecarEntries.find((entry) => entry.stablecoinId === "ousd-origin-protocol")!;
+    const ousd = reviewedEntry("ousd-origin-protocol");
     const identity = ousd.identity as unknown as {
       proxy?: { implementation?: string };
       vault?: { proxyAddress?: string; implementation?: string };
@@ -314,84 +355,84 @@ describe("raw token conservation", () => {
     const views = new Map((ousd.invariantParams?.boundaryViews ?? []).map((view) => [view.name, view]));
     const token = views.get("tokenImplementation");
     const vault = views.get("vaultImplementation");
-    expect(token?.address).toBe(ousd.address);
-    expect(token?.call).toEqual(implementationCall);
-    expect(token?.expect).toBe(identity.proxy?.implementation);
-    expect(vault?.address).toBe(identity.vault?.proxyAddress);
-    expect(vault?.call).toEqual(implementationCall);
-    expect(vault?.expect).toBe(identity.vault?.implementation);
+    for (const [view, address, implementation] of [
+      [token, ousd.address, identity.proxy?.implementation],
+      [vault, identity.vault?.proxyAddress, identity.vault?.implementation],
+    ] as const) {
+      expect(view?.address).toBe(address);
+      expect(view?.call).toEqual(implementationCall);
+      expect(view?.expect).toBe(implementation);
+    }
   });
   it("leaves no configured contract on the generic unreviewed fallback", () => {
-    const reviewed = new Set(sidecarEntries.map((entry) =>
-      reviewedConservationIdentityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals)));
-    const unreviewed = MINT_BURN_CONFIGS.filter((item) => !reviewed.has(
-      reviewedConservationIdentityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals)));
+    const reviewed = new Set(sidecarEntries.map(entryKey));
+    const unreviewed = MINT_BURN_CONFIGS.filter((item) => !reviewed.has(configKey(item)));
     expect(unreviewed.map((item) => `${item.chain.chainId}:${item.stablecoinId}`)).toEqual([]);
-    expect(MINT_BURN_CONFIGS.map((item) => getMintBurnConservationEligibility(item).reason)
-      .filter((reason) => reason === "unreviewed-contract-or-event-semantics")).toEqual([]);
+    expect(MINT_BURN_CONFIGS.map((item) => eligibilityFor(item).reason)
+      .filter((reason) => reason === UNREVIEWED)).toEqual([]);
   });
   it("admits exactly the sidecar's admitted entries", () => {
     const admitted = new Set(sidecarEntries.filter((entry) => entry.disposition === "admitted")
-      .map((entry) => reviewedConservationIdentityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals)));
-    const eligible = new Set(MINT_BURN_CONFIGS.filter((item) => getMintBurnConservationEligibility(item).supported)
-      .map((item) => reviewedConservationIdentityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals)));
+      .map(entryKey));
+    const eligible = new Set(MINT_BURN_CONFIGS.filter((item) => eligibilityFor(item).supported)
+      .map(configKey));
     expect([...eligible].sort()).toEqual([...admitted].sort());
   });
   it("returns an unsupported entry's specific reason and rejects off-vocabulary reasons", () => {
     const reason = "unpaired-supply-path:mintForBridge";
-    const base: ReviewedConservationEntry = { chainId: config.chain.chainId, stablecoinId: config.stablecoinId,
+    const base: ReviewedEntry = { chainId: config.chain.chainId, stablecoinId: config.stablecoinId,
       address: config.contractAddress.toLowerCase(), decimals: config.decimals, disposition: "unsupported" };
-    expect(resolveMintBurnConservationEligibility({ ...base, unsupportedReason: reason }, config))
+    expect(resolveEligibility({ ...base, unsupportedReason: reason }, config))
       .toEqual({ supported: false, reason });
-    expect(resolveMintBurnConservationEligibility({ ...base, unsupportedReason: null }, config))
-      .toEqual({ supported: false, reason: "unreviewed-contract-or-event-semantics" });
-    expect(resolveMintBurnConservationEligibility(undefined, config))
-      .toEqual({ supported: false, reason: "unreviewed-contract-or-event-semantics" });
-    expect(validateReviewedConservationEntry({ ...base, disposition: "unsupported", unsupportedReason: "made-up-reason" }))
+    expect(resolveEligibility({ ...base, unsupportedReason: null }, config))
+      .toEqual({ supported: false, reason: UNREVIEWED });
+    expect(resolveEligibility(undefined, config))
+      .toEqual({ supported: false, reason: UNREVIEWED });
+    expect(validateEntry({ ...base, disposition: "unsupported", unsupportedReason: "made-up-reason" }))
       .toHaveLength(1);
-    expect(isMintBurnConservationUnsupportedReason("zero-address-transfer-without-supply-change:transferToSelf")).toBe(true);
-    expect(isMintBurnConservationUnsupportedReason("unverified-implementation-source")).toBe(true);
+    expect(isUnsupportedReason("zero-address-transfer-without-supply-change:transferToSelf")).toBe(true);
+    expect(isUnsupportedReason("unverified-implementation-source")).toBe(true);
   });
   it("keeps Tron conservation explicitly unsupported without spending historical-state calls", async () => {
-    const tron = MINT_BURN_CONFIGS.find((entry) => entry.chain.chainId === "tron" && entry.stablecoinId === "usdt-tether")!;
+    const tron = tokenConfig("usdt-tether", "tron");
     const reason = "tron-historical-state-unavailable";
-    expect(isMintBurnConservationUnsupportedReason(reason)).toBe(true);
-    expect(getMintBurnConservationEligibility(tron)).toEqual({ supported: false, reason });
+    expect(isUnsupportedReason(reason)).toBe(true);
+    expect(eligibilityFor(tron)).toEqual({ supported: false, reason });
     const args = boundaryInput([{ key: "tron", config: tron, fromBlock: tron.startBlock, toBlock: tron.startBlock + 9_999 }]);
-    args.rpcEndpointsByChain = new Map([["tron", [mintBurnAlchemyEndpoint("https://rpc.example")]]]);
-    expect(await fetchConservationBoundaries(args)).toEqual(new Map());
+    args.rpcEndpointsByChain = new Map([["tron", [endpoint()]]]);
+    expect(await readBoundaries(args)).toEqual(new Map());
     expect(args.budget.count).toBe(0);
-    expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
     const record = auditInput({ config: tron, logs: [], boundary: ready(0n) });
     expect(record).toMatchObject({ status: "unsupported", reason, address: tron.contractAddress });
     expect(record).not.toHaveProperty("supplyDeltaRaw");
     expect(record).not.toHaveProperty("residualRaw");
   });
   it("requires checksummed Tron Base58 identities and preserves their case", () => {
-    const tron = MINT_BURN_CONFIGS.find((entry) => entry.chain.chainId === "tron" && entry.stablecoinId === "usdt-tether")!;
+    const tron = tokenConfig("usdt-tether", "tron");
     const entry = sidecarEntries.find((item) => item.chainId === "tron" && item.stablecoinId === "usdt-tether")!;
-    expect(validateReviewedConservationEntry(entry)).toEqual([]);
+    expect(validateEntry(entry)).toEqual([]);
     for (const address of [entry.address.toLowerCase(), `${entry.address.slice(0, -1)}u`, "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c"]) {
-      expect(validateReviewedConservationEntry({ ...entry, address })).toEqual([
+      expect(validateEntry({ ...entry, address })).toEqual([
         expect.stringContaining("address must be a checksummed Tron Base58 value"),
       ]);
     }
-    const key = reviewedConservationIdentityKey("tron", entry.stablecoinId, entry.address, entry.decimals);
+    const key = identityKey("tron", entry.stablecoinId, entry.address, entry.decimals);
     expect(key).toContain(entry.address);
-    expect(key).not.toBe(reviewedConservationIdentityKey("tron", entry.stablecoinId, entry.address.toLowerCase(), entry.decimals));
+    expect(key).not.toBe(identityKey("tron", entry.stablecoinId, entry.address.toLowerCase(), entry.decimals));
     expect(JSON.parse(mintBurnConservationFingerprint(tron))[3]).toBe(entry.address);
-    expect(getMintBurnConservationEligibility({ ...tron, contractAddress: entry.address.toLowerCase() }))
-      .toEqual({ supported: false, reason: "unreviewed-contract-or-event-semantics" });
+    expect(eligibilityFor({ ...tron, contractAddress: entry.address.toLowerCase() }))
+      .toEqual({ supported: false, reason: UNREVIEWED });
   });
   it("rejects changed decimals, adapters and single-event configs", () => {
-    expect(getMintBurnConservationEligibility({ ...config, decimals: 18 }).supported).toBe(false);
-    expect(getMintBurnConservationEligibility({ ...config, adapterKind: "mixed" }).supported).toBe(false);
-    expect(getMintBurnConservationEligibility({ ...config, events: [config.events[0]] }).supported).toBe(false);
+    for (const patch of [{ decimals: 18 }, { adapterKind: "mixed" as const }, { events: [config.events[0]] }]) {
+      expect(eligibilityFor({ ...config, ...patch }).supported).toBe(false);
+    }
   });
   it("includes dust and atomic/bridge legs in exact BigInt arithmetic using canonical hash calls", async () => {
     rpc();
     const args = boundaryInput();
-    const boundaries = await fetchConservationBoundaries(args);
+    const boundaries = await readBoundaries(args);
     const result = auditInput({ boundary: boundaries.get("one") });
     expect(result).toMatchObject({ status: "ok", mintRaw: "2", burnRaw: "1", supplyDeltaRaw: "1", residualRaw: "0", fromBlock: 100 });
     expect(args.budget.count).toBe(3);
@@ -400,7 +441,7 @@ describe("raw token conservation", () => {
   });
   it("deduplicates identical provider logs", async () => {
     const one = log("mint", 2n);
-    expect(completeMintBurnConservationAudit({ ...input([one, one]), boundary: ready(2n) })).toMatchObject({ status: "ok", mintRaw: "2", logCount: 1 });
+    expect(completeAudit({ ...input([one, one]), boundary: ready(2n) })).toMatchObject({ status: "ok", mintRaw: "2", logCount: 1 });
   });
   it.each(["removed", "hash", "word", "range", "topic", "duplicate"])("rejects %s raw-log corruption", async (kind) => {
     const one = log("mint", 2n);
@@ -411,74 +452,75 @@ describe("raw token conservation", () => {
     if (kind === "range") one.blockNumber = "0x64";
     if (kind === "topic") one.topics[0] = word(7n);
     if (kind === "duplicate") rows.push({ ...one, data: word(3n) });
-    expect(completeMintBurnConservationAudit(input(rows)).status).toBe("unavailable");
-    expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
+    expect(completeAudit(input(rows)).status).toBe("unavailable");
+    expect(rpcMock).not.toHaveBeenCalled();
   });
   it("does no RPC on partial coverage or exhausted budget", async () => {
     expect(auditInput({ complete: false }).reason).toBe("incomplete-log-range");
-    expect((await fetchConservationBoundaries({ ...boundaryInput(), budget: { count: 3, limit: 3 } })).get("one"))
-      .toEqual({ status: "unavailable", reason: "audit-budget-or-deadline" });
-    expect(fetchEvmRpcBatchDetailed).not.toHaveBeenCalled();
+    expectUnavailable(await fetchBoundaries({ budget: { count: 3, limit: 3 } }), NO_BUDGET);
+    expect(rpcMock).not.toHaveBeenCalled();
   });
   it("propagates aborts", async () => {
     const controller = new AbortController(); controller.abort();
-    await expect(fetchConservationBoundaries({ ...boundaryInput(), signal: controller.signal })).rejects.toThrow();
+    await expect(fetchBoundaries({ signal: controller.signal })).rejects.toThrow();
   });
   it("requires boundary evidence, preserves unsupported status, and rejects incomplete or invalid ranges", () => {
     expect(auditInput({ boundary: undefined }).reason).toBe("boundary-evidence-missing");
     expect(auditInput({ fromBlock: 0 }).reason).toBe("invalid-audit-range");
     expect(auditInput({ config: { ...config, decimals: 99 } }))
-      .toMatchObject({ status: "unsupported", reason: "unreviewed-contract-or-event-semantics" });
-    expect(auditInput({ boundary: { status: "unavailable", reason: "audit-rpc-unavailable" } }).reason)
-      .toBe("audit-rpc-unavailable");
+      .toMatchObject({ status: "unsupported", reason: UNREVIEWED });
+    expect(auditInput({ boundary: { status: "unavailable", reason: RPC_FAILED } }).reason)
+      .toBe(RPC_FAILED);
   });
   it("rejects closing-log hash mismatch and ambiguous zero transfers", () => {
-    expect(completeMintBurnConservationAudit(input([{ ...log("mint", 2n), blockHash: word(99n) }])).reason)
+    expect(completeAudit(input([{ ...log("mint", 2n), blockHash: word(99n) }])).reason)
       .toBe("closing-log-hash-mismatch");
     const ambiguous = log("mint", 1n);
     ambiguous.topics[2] = word(0n);
-    expect(completeMintBurnConservationAudit(input([ambiguous])).reason).toBe("ambiguous-zero-transfer");
+    expect(completeAudit(input([ambiguous])).reason).toBe("ambiguous-zero-transfer");
   });
   it("rejects inconsistent log block hashes and ignores zero-value logs", () => {
-    expect(completeMintBurnConservationAudit(input([log("mint", 2n), { ...log("burn", 1n, 1), blockHash: word(99n) }])).reason)
+    expect(completeAudit(input([log("mint", 2n), { ...log("burn", 1n, 1), blockHash: word(99n) }])).reason)
       .toBe("inconsistent-log-block-hash");
-    expect(completeMintBurnConservationAudit({ ...input([log("mint", 0n)]), boundary: ready(0n) }))
+    expect(completeAudit({ ...input([log("mint", 0n)]), boundary: ready(0n) }))
       .toMatchObject({ status: "ok", logCount: 0, mintRaw: "0", burnRaw: "0" });
   });
   it("detects eligible parser omissions and amount errors even with balanced raw net", () => {
     const args = input([log("mint", 1_000_000n)]);
-    expect(() => validateMintBurnParsedConservation(config, args.logs, 101, 102, [])).toThrow("count-mismatch");
+    const validate = (rows: MintBurnRow[]) => validateMintBurnParsedConservation(config, args.logs, 101, 102, rows);
+    expect(() => validate([])).toThrow("count-mismatch");
     const row = { id: `ethereum-${word(20n)}-0`, direction: "mint", amount: 10_000, amount_raw: "1000000" } as MintBurnRow;
-    expect(() => validateMintBurnParsedConservation(config, args.logs, 101, 102, [row])).not.toThrow();
-    expect(() => validateMintBurnParsedConservation(config, args.logs, 101, 102, [{ ...row, amount: 1 }])).toThrow("amount-or-identity");
-    expect(() => validateMintBurnParsedConservation(config, args.logs, 101, 102, [{ ...row, amount_raw: "999999" }])).toThrow("amount-or-identity");
+    expect(() => validate([row])).not.toThrow();
+    expect(() => validate([{ ...row, amount: 1 }])).toThrow("amount-or-identity");
+    expect(() => validate([{ ...row, amount_raw: "999999" }])).toThrow("amount-or-identity");
   });
   it("atomically retains a mismatch through unavailable/older attempts until verified pass", async () => {
     const { db } = openDatabase();
     const mismatch = auditInput({ boundary: ready(3n) });
-    expect(await persistMintBurnConservation(db, mismatch)).toEqual({ written: true });
+    expect(await persistAudit(db, mismatch)).toEqual({ written: true });
     // A rejected write is not a published verdict; callers must see it.
-    expect(await persistMintBurnConservation(db, { ...mismatch, status: "unavailable", checkedAt: 1200 }))
+    expect(await persistAudit(db, { ...mismatch, status: "unavailable", checkedAt: 1200 }))
       .toEqual({ written: false });
     const read = async () => (await readMintBurnConservationRecords(db, [config])).get(mintBurnConservationCacheKey(config));
     expect(await read()).toEqual(mismatch);
-    await persistMintBurnConservation(db, { ...mismatch, status: "ok", checkedAt: 1000 });
-    expect(await read()).toEqual(mismatch);
-    await persistMintBurnConservation(db, { ...mismatch, status: "ok", fromBlock: 101, checkedAt: 1201 });
-    expect(await read()).toEqual(mismatch);
-    await persistMintBurnConservation(db, { ...mismatch, status: "mismatch", fromBlock: 103, toBlock: 104, checkedAt: 1202 });
-    expect(await read()).toEqual(mismatch);
-    await persistMintBurnConservation(db, { ...mismatch, status: "ok", fromBlock: 103, toBlock: 104, checkedAt: 1203 });
-    expect(await read()).toEqual(mismatch);
+    for (const patch of [
+      { status: "ok", checkedAt: 1000 },
+      { status: "ok", fromBlock: 101, checkedAt: 1201 },
+      { status: "mismatch", fromBlock: 103, toBlock: 104, checkedAt: 1202 },
+      { status: "ok", fromBlock: 103, toBlock: 104, checkedAt: 1203 },
+    ] as const) {
+      await persistAudit(db, { ...mismatch, ...patch });
+      expect(await read()).toEqual(mismatch);
+    }
     const pass = { ...mismatch, status: "ok" as const, residualRaw: "0", checkedAt: 1201 };
-    expect(await persistMintBurnConservation(db, pass)).toEqual({ written: true });
+    expect(await persistAudit(db, pass)).toEqual({ written: true });
     expect(await read()).toEqual(pass);
   });
   it.each(["broken", "{}", '{"status":"mismatch"}'])("repairs invalid cached JSON %s", async (value) => {
     const { db, sqlite } = openDatabase();
-    const pass = completeMintBurnConservationAudit(input());
+    const pass = completeAudit(input());
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(pass.key, value, 1000);
-    await persistMintBurnConservation(db, pass);
+    await persistAudit(db, pass);
     expect((await readMintBurnConservationRecords(db, [config])).get(pass.key)).toEqual(pass);
   });
 
@@ -486,29 +528,34 @@ describe("raw token conservation", () => {
     const { db, sqlite } = openDatabase();
     const expected = { id: "test", stablecoin_id: config.stablecoinId, chain_id: "ethereum", direction: "mint",
       amount: 10_000, block_number: 102, timestamp: 1100 } as MintBurnRow;
-    expect(await verifyPersistedMintBurnConservation(db, [expected])).toBe("mismatch");
+    const verify = (deadline?: number) => verifyPersistedMintBurnConservation(db, [expected], undefined, deadline);
+    expect(await verify()).toBe("mismatch");
     sqlite.prepare(`INSERT INTO mint_burn_events (id, stablecoin_id, symbol, chain_id, direction, amount,
       tx_hash, block_number, timestamp, explorer_tx_url) VALUES (?, ?, 'GUSD', 'ethereum', 'mint', ?, 'tx', 102, 1100, '')`)
       .run("test", config.stablecoinId, 9999);
-    expect(await verifyPersistedMintBurnConservation(db, [expected])).toBe("mismatch");
+    expect(await verify()).toBe("mismatch");
     sqlite.prepare("UPDATE mint_burn_events SET amount = 10000 WHERE id = 'test'").run();
-    expect(await verifyPersistedMintBurnConservation(db, [expected])).toBe("ok");
+    expect(await verify()).toBe("ok");
     expected.amount_raw = "1000000";
-    expect(await verifyPersistedMintBurnConservation(db, [expected])).toBe("mismatch");
+    expect(await verify()).toBe("mismatch");
     sqlite.prepare("UPDATE mint_burn_events SET amount_raw = ? WHERE id = 'test'").run(expected.amount_raw);
-    expect(await verifyPersistedMintBurnConservation(db, [expected])).toBe("ok");
-    expect(await verifyPersistedMintBurnConservation(db, [expected], undefined, 0)).toBe("deadline");
+    expect(await verify()).toBe("ok");
+    expect(await verify(0)).toBe("deadline");
     const clock = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValueOnce(2);
-    expect(await verifyPersistedMintBurnConservation(db, [expected], undefined, 1)).toBe("deadline");
+    expect(await verify(1)).toBe("deadline");
     clock.mockRestore();
   });
 
 });
 
 describe("reviewed alternative conservation laws", () => {
-  const usdtConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "usdt-tether")!;
-  const ousdConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "ousd-origin-protocol")!;
-  const usdoConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "usdo-openeden")!;
+  function eventBatch(eventDef: ConservationEventDef, ...logs: AlchemyLogEntry[]) {
+    return { eventDef, logs };
+  }
+
+  const usdtConfig = tokenConfig("usdt-tether");
+  const ousdConfig = tokenConfig("ousd-origin-protocol");
+  const usdoConfig = tokenConfig("usdo-openeden");
   const VAULT = "0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70";
   const USDO_IMPL = BigInt("0x87e3ba929c71c0e28fc1c817d107a888a59c523e");
   const DBF_TOPIC = "0x61e6e66b0d6339b2980aecc6ccc0039736791f0ccde9ed512e789a7fbdd698c6";
@@ -528,15 +575,15 @@ describe("reviewed alternative conservation laws", () => {
       transactionHash: word(options.transaction ?? 20n), transactionIndex: "0x0",
       logIndex: `0x${(options.index ?? 0).toString(16)}`, removed: false };
   }
-  function audit(cfg: typeof config, law: MintBurnConservationRuntimeEntry | undefined,
+  function audit(cfg: typeof config, law: RuntimeEntry | undefined,
     logs: Array<{ eventDef: ConservationEventDef; logs: AlchemyLogEntry[] }>,
-    boundary: ConservationBoundaryEvidence, complete = true) {
-    return completeMintBurnConservationAudit({ config: cfg, logs: logs.filter((batch) =>
+    boundary: BoundaryEvidence, complete = true) {
+    return completeAudit({ config: cfg, logs: logs.filter((batch) =>
       cfg.events.includes(batch.eventDef as never)) as never, conservationLogs: logs.filter((batch) =>
       !cfg.events.includes(batch.eventDef as never)),
       fromBlock: 101, toBlock: 102, checkedAt: 1100, complete, boundary, lawFor: () => law });
   }
-  function law(token: typeof config, fields: Partial<MintBurnConservationRuntimeEntry>): MintBurnConservationRuntimeEntry {
+  function law(token: typeof config, fields: Partial<RuntimeEntry>): RuntimeEntry {
     return { chainId: "ethereum", stablecoinId: token.stablecoinId, address: token.contractAddress.toLowerCase(),
       decimals: token.decimals, disposition: "admitted", ...fields };
   }
@@ -573,8 +620,16 @@ describe("reviewed alternative conservation laws", () => {
         expect: `0x${USDO_IMPL.toString(16)}` },
     ] } });
 
+  const destroyedFunds = usdtLaw.conservationOnlyEvents![0]!;
+  const issueBatch = (issue: AlchemyLogEntry) => eventBatch(usdtConfig.events[0]!, issue);
+  const auditUsdt = audit.bind(null, usdtConfig, usdtLaw);
+  const auditOusd = audit.bind(null, ousdConfig, ousdLaw);
+  const auditUsdo = audit.bind(null, usdoConfig, usdoLaw);
+  const usdtBoundary = (delta: bigint): ReadyBoundary =>
+    ({ ...ready(delta), deprecated: { from: false, to: false } });
+
   it("guards the reviewed STT implementation at both boundaries and between them", () => {
-    const stt = sidecarEntries.find((e) => e.stablecoinId === "stt-silvertimes")!;
+    const stt = reviewedEntry("stt-silvertimes");
     const implementation = "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8";
     expect(stt.windows?.some((w) => BigInt(w.mintRaw) > 0n && BigInt(w.burnRaw) > 0n)).toBe(true);
     expect(stt).toMatchObject({
@@ -587,18 +642,39 @@ describe("reviewed alternative conservation laws", () => {
     });
   });
 
+  it("guards disabled XAUH with the ZeppelinOS slot and non-indexed upgrades", () => {
+    const token = tokenConfig("xauh-herculis", "ethereum");
+    const entry = runtimeEntry(token)!;
+    const address = "0xa9b17f572341219703bc951725bdb3ca756b1a65";
+    const implementation = "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45";
+    expect(token).toMatchObject({ enabled: false, startBlock: 25_904_429 });
+    expect(entry.invariantParams?.boundaryViews).toEqual([{
+      name: "implementation", address, expect: implementation,
+      call: { kind: "eth_getStorageAt", slot: "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3" },
+    }]);
+    const pin = { implementation: word(BigInt(implementation)) };
+    const boundary = { ...ready(0n), views: { from: pin, to: pin } };
+    const guard = entry.conservationOnlyEvents![0]!;
+    expect(guard).toEqual({ ...upgradeGuard, topicArity: 1 });
+    expect(audit(token, entry, [], boundary).status).toBe("ok");
+    expect(audit(token, entry, [], { ...boundary, views: { from: pin, to: { implementation: word(0n) } } })
+      .reason).toBe("invariant-view-mismatch");
+    const upgrade = customLog(UPGRADED_TOPIC, [], [1n], { address });
+    expect(audit(token, entry, [eventBatch(guard, upgrade)], boundary).reason).toBe("proxy-upgraded-in-range");
+  });
+
   it("admits config-events laws only for custom-events adapters with summed mint and burn defs", () => {
-    expect(getMintBurnConservationEligibility(usdtConfig)).toEqual({ supported: true });
-    expect(resolveMintBurnConservationEligibility(usdtLaw, usdtConfig)).toEqual({ supported: true });
-    expect(resolveMintBurnConservationEligibility(usdtLaw, { ...usdtConfig, adapterKind: "mixed" }).supported).toBe(false);
-    expect(resolveMintBurnConservationEligibility({ ...usdtLaw, eventSet: "transfer" }, usdtConfig).supported).toBe(false);
+    expect(eligibilityFor(usdtConfig)).toEqual({ supported: true });
+    expect(resolveEligibility(usdtLaw, usdtConfig)).toEqual({ supported: true });
+    expect(resolveEligibility(usdtLaw, { ...usdtConfig, adapterKind: "mixed" }).supported).toBe(false);
+    expect(resolveEligibility({ ...usdtLaw, eventSet: "transfer" }, usdtConfig).supported).toBe(false);
     // A summed burn may come from the sidecar def; dropping it leaves the law without burn coverage.
-    expect(resolveMintBurnConservationEligibility(usdtLaw, { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported).toBe(true);
-    expect(resolveMintBurnConservationEligibility({ ...usdtLaw, conservationOnlyEvents: [] },
+    expect(resolveEligibility(usdtLaw, { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported).toBe(true);
+    expect(resolveEligibility({ ...usdtLaw, conservationOnlyEvents: [] },
       { ...usdtConfig, events: [usdtConfig.events[0]!] }).supported).toBe(false);
-    expect(resolveMintBurnConservationEligibility(ousdLaw, ousdConfig)).toEqual({ supported: true });
-    expect(resolveMintBurnConservationEligibility(usdoLaw, usdoConfig)).toEqual({ supported: true });
-    expect(resolveMintBurnConservationEligibility(ousdLaw, { ...ousdConfig, adapterKind: "custom-events" }).supported).toBe(false);
+    expect(resolveEligibility(ousdLaw, ousdConfig)).toEqual({ supported: true });
+    expect(resolveEligibility(usdoLaw, usdoConfig)).toEqual({ supported: true });
+    expect(resolveEligibility(ousdLaw, { ...ousdConfig, adapterKind: "custom-events" }).supported).toBe(false);
   });
 
   it("sums USDT config events plus DestroyedBlackFunds exactly and skips zero amounts", () => {
@@ -606,10 +682,10 @@ describe("reviewed alternative conservation laws", () => {
     const redeem = customLog(usdtConfig.events[1]!.topicHash, [], [2n], { index: 1 });
     const destroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 2 });
     const zeroDestroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 0n], { index: 3 });
-    const boundary: ConservationBoundaryEvidence = { ...ready(0n), deprecated: { from: false, to: false } };
-    const result = audit(usdtConfig, usdtLaw, [
-      { eventDef: usdtConfig.events[0]!, logs: [issue] }, { eventDef: usdtConfig.events[1]!, logs: [redeem] },
-      { eventDef: usdtLaw.conservationOnlyEvents![0]!, logs: [destroyed, zeroDestroyed] },
+    const boundary = usdtBoundary(0n);
+    const result = auditUsdt([
+      issueBatch(issue), eventBatch(usdtConfig.events[1]!, redeem),
+      eventBatch(destroyedFunds, destroyed, zeroDestroyed),
     ], boundary);
     expect(result).toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "5", supplyDeltaRaw: "0", residualRaw: "0", logCount: 3 });
   });
@@ -617,23 +693,21 @@ describe("reviewed alternative conservation laws", () => {
   it("detects a removed DestroyedBlackFunds event as a mismatch and fails closed on the deprecated guard", () => {
     const issue = customLog(usdtConfig.events[0]!.topicHash, [], [5n]);
     const destroyed = customLog(DBF_TOPIC, [], [0xdac17f958n, 3n], { index: 1 });
-    const def = usdtLaw.conservationOnlyEvents![0]!;
-    const boundary: ConservationBoundaryEvidence = { ...ready(2n), deprecated: { from: false, to: false } };
-    const batches = [{ eventDef: usdtConfig.events[0]!, logs: [issue] }, { eventDef: def, logs: [destroyed] }];
-    expect(audit(usdtConfig, usdtLaw, batches, boundary))
+    const boundary = usdtBoundary(2n);
+    const batches = [issueBatch(issue), { eventDef: destroyedFunds, logs: [destroyed] }];
+    expect(auditUsdt(batches, boundary))
       .toMatchObject({ status: "ok", mintRaw: "5", burnRaw: "3", residualRaw: "0" });
     // Dropping the DestroyedBlackFunds log leaves its supply decrease unexplained.
-    expect(audit(usdtConfig, usdtLaw, batches.filter((batch) => batch.eventDef !== def), boundary))
+    expect(auditUsdt(batches.filter((batch) => batch.eventDef !== destroyedFunds), boundary))
       .toMatchObject({ status: "mismatch", burnRaw: "0", residualRaw: "3" });
-    expect(audit(usdtConfig, usdtLaw, batches, { ...boundary, deprecated: { from: true, to: false } }))
+    expect(auditUsdt(batches, { ...boundary, deprecated: { from: true, to: false } }))
       .toMatchObject({ status: "unsupported", reason: "deprecated-upgrade-forwarding" });
-    expect(audit(usdtConfig, usdtLaw, batches, ready(2n))).toMatchObject({ reason: "invariant-view-missing" });
+    expect(auditUsdt(batches, ready(2n))).toMatchObject({ reason: "invariant-view-missing" });
   });
 
   it("validates custom raw-log shape: arity, exact data words, topic0", () => {
     const issue = customLog(usdtConfig.events[0]!.topicHash, [], [5n]);
-    const boundary: ConservationBoundaryEvidence = { ...ready(0n), deprecated: { from: false, to: false } };
-    const def = usdtLaw.conservationOnlyEvents![0]!;
+    const boundary = usdtBoundary(0n);
     const cases = [
       customLog(DBF_TOPIC, [word(1n)], [0n, 3n]),
       customLog(DBF_TOPIC, [], [3n]),
@@ -641,68 +715,61 @@ describe("reviewed alternative conservation laws", () => {
       customLog(UPGRADED_TOPIC, [], [0n, 3n]),
     ];
     for (const [index, log] of cases.entries()) {
-      expect(audit(usdtConfig, usdtLaw, [{ eventDef: usdtConfig.events[0]!, logs: [issue] },
-        { eventDef: def, logs: [{ ...log, transactionHash: word(BigInt(40 + index)) }] }], boundary).reason)
+      expect(auditUsdt([issueBatch(issue),
+        { eventDef: destroyedFunds, logs: [{ ...log, transactionHash: word(BigInt(40 + index)) }] }], boundary).reason)
         .toBe("invalid-raw-log");
     }
   });
+
+  function ousdBatches({ burn = false, yieldAmount = 6n, supply = 15n }: {
+    burn?: boolean; yieldAmount?: bigint; supply?: bigint | null;
+  } = {}) {
+    const address = ousdConfig.contractAddress;
+    const events = ousdLaw.conservationOnlyEvents!;
+    const batches = [eventBatch(ousdConfig.events[0]!, { ...log("mint", 10n), address })];
+    if (burn) batches.push(eventBatch(ousdConfig.events[1]!, { ...log("burn", 1n, 1), address }));
+    batches.push(eventBatch(events[0]!, customLog(YIELD_TOPIC, [], [7n, yieldAmount, 2n], {
+      address: VAULT, index: 5, transaction: 30n,
+    })));
+    if (supply !== null) {
+      batches.push(eventBatch(events[1]!, customLog(HIGHRES_TOPIC, [], [supply, 1n, 1n], { address, index: 6, transaction: 30n })));
+    }
+    return batches;
+  }
 
   function ousdViews() {
     const value = { vaultAddress: word(BigInt(VAULT)), oToken: word(BigInt(ousdConfig.contractAddress)) };
     return { from: { ...value }, to: { ...value } };
   }
   it("adds the vault yield net of fee to the OUSD transfer law and detects omissions", () => {
-    const mint = { ...log("mint", 10n), address: ousdConfig.contractAddress };
-    const burn = { ...log("burn", 1n, 1), address: ousdConfig.contractAddress };
-    const yieldLog = customLog(YIELD_TOPIC, [], [7n, 6n, 2n], { address: VAULT, index: 5, transaction: 30n });
-    const highres = customLog(HIGHRES_TOPIC, [], [15n, 1n, 1n], { address: ousdConfig.contractAddress, index: 6, transaction: 30n });
-    const views = ousdViews();
-    const boundary: ConservationBoundaryEvidence = { ...ready(13n), views };
-    const batches = [
-      { eventDef: ousdConfig.events[0]!, logs: [mint] }, { eventDef: ousdConfig.events[1]!, logs: [burn] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [yieldLog] },
-      { eventDef: ousdLaw.conservationOnlyEvents![1]!, logs: [highres] },
-    ];
-    expect(audit(ousdConfig, ousdLaw, batches, boundary))
+    const boundary: BoundaryEvidence = { ...ready(13n), views: ousdViews() };
+    const batches = ousdBatches({ burn: true });
+    expect(auditOusd(batches, boundary))
       .toMatchObject({ status: "ok", mintRaw: "14", burnRaw: "1", supplyDeltaRaw: "13", residualRaw: "0", logCount: 3 });
-    expect(audit(ousdConfig, ousdLaw, batches.filter((batch) => batch.eventDef !== ousdLaw.conservationOnlyEvents![0]), boundary))
+    expect(auditOusd(batches.filter((batch) => batch.eventDef !== ousdLaw.conservationOnlyEvents![0]), boundary))
       .toMatchObject({ status: "mismatch", residualRaw: "-4" });
   });
 
   it("fails the OUSD law closed on saturation, pairing, legacy, upgrade and identity guards", () => {
-    const mint = { ...log("mint", 10n), address: ousdConfig.contractAddress };
-    const yieldLog = customLog(YIELD_TOPIC, [], [7n, 6n, 2n], { address: VAULT, index: 5, transaction: 30n });
-    const highres = (newSupply: bigint) => customLog(HIGHRES_TOPIC, [], [newSupply, 1n, 1n], { address: ousdConfig.contractAddress, index: 6, transaction: 30n });
     const views = ousdViews();
     const boundary: ReadyBoundary = { ...ready(14n), views };
-    const batches = (highresLog: bigint, extra: Array<{ eventDef: unknown; logs: AlchemyLogEntry[] }> = []) => ([
-      { eventDef: ousdConfig.events[0]!, logs: [mint] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [yieldLog] },
-      { eventDef: ousdLaw.conservationOnlyEvents![1]!, logs: [highres(highresLog)] },
-      ...extra,
-    ] as never);
-    expect(audit(ousdConfig, ousdLaw, batches(15n), boundary)).toMatchObject({ status: "ok" });
-    expect(audit(ousdConfig, ousdLaw, batches(UINT128_MAX), boundary)).toMatchObject({ reason: "rebase-supply-saturation" });
-    expect(audit(ousdConfig, ousdLaw, ([
-      { eventDef: ousdConfig.events[0]!, logs: [mint] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [yieldLog] },
-    ] as never), boundary)).toMatchObject({ reason: "vault-yield-rebase-pairing-failed" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n, [{ eventDef: ousdLaw.conservationOnlyEvents![3]!,
-      logs: [customLog(UPGRADED_TOPIC, [word(1n)], [], { address: ousdConfig.contractAddress, index: 7 })] }]), boundary))
+    expect(auditOusd(ousdBatches(), boundary)).toMatchObject({ status: "ok" });
+    expect(auditOusd(ousdBatches({ supply: UINT128_MAX }), boundary))
+      .toMatchObject({ reason: "rebase-supply-saturation" });
+    expect(auditOusd(ousdBatches({ supply: null }), boundary))
+      .toMatchObject({ reason: "vault-yield-rebase-pairing-failed" });
+    expect(auditOusd([...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![3]!,
+      logs: [customLog(UPGRADED_TOPIC, [word(1n)], [], { address: ousdConfig.contractAddress, index: 7 })] }], boundary))
       .toMatchObject({ reason: "proxy-upgraded-in-range" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n, [{ eventDef: ousdLaw.conservationOnlyEvents![2]!,
-      logs: [customLog(LEGACY_TOPIC, [], [1n, 1n, 1n], { address: ousdConfig.contractAddress, index: 7 })] }]), boundary))
+    expect(auditOusd([...ousdBatches(), { eventDef: ousdLaw.conservationOnlyEvents![2]!,
+      logs: [customLog(LEGACY_TOPIC, [], [1n, 1n, 1n], { address: ousdConfig.contractAddress, index: 7 })] }], boundary))
       .toMatchObject({ reason: "legacy-total-supply-updated-encountered" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n), { ...boundary,
+    expect(auditOusd(ousdBatches(), { ...boundary,
       views: { from: { ...views.from, vaultAddress: word(1n) }, to: views.to } }))
       .toMatchObject({ reason: "invariant-view-mismatch" });
-    expect(audit(ousdConfig, ousdLaw, batches(15n), { ...ready(14n) })).toMatchObject({ reason: "invariant-view-missing" });
+    expect(auditOusd(ousdBatches(), { ...ready(14n) })).toMatchObject({ reason: "invariant-view-missing" });
     // yield <= fee is malformed for the reviewed vault flow
-    expect(audit(ousdConfig, ousdLaw, ([
-      { eventDef: ousdConfig.events[0]!, logs: [mint] },
-      { eventDef: ousdLaw.conservationOnlyEvents![0]!, logs: [customLog(YIELD_TOPIC, [], [7n, 2n, 2n], { address: VAULT, index: 5, transaction: 30n })] },
-      { eventDef: ousdLaw.conservationOnlyEvents![1]!, logs: [highres(15n)] },
-    ] as never), boundary).reason).toBe("invalid-raw-log");
+    expect(auditOusd(ousdBatches({ yieldAmount: 2n }), boundary).reason).toBe("invalid-raw-log");
   });
 
   it("replays USDO share conversion through ordered BonusMultiplier events", () => {
@@ -718,31 +785,31 @@ describe("reviewed alternative conservation laws", () => {
     const boundary: ReadyBoundary = { ...ready(1n), fromSupplyRaw: (1000n * scale).toString(),
       toSupplyRaw: (1001n * scale + scale / 2n).toString(), views: views(2n * scale, 1000n * scale, 2003n * scale) };
     const batches = [
-      { eventDef: usdoConfig.events[0]!, logs: [mint] }, { eventDef: usdoConfig.events[1]!, logs: [burn] },
-      { eventDef: usdoLaw.conservationOnlyEvents![0]!, logs: [bonus] },
+      eventBatch(usdoConfig.events[0]!, mint), eventBatch(usdoConfig.events[1]!, burn),
+      eventBatch(usdoLaw.conservationOnlyEvents![0]!, bonus),
     ];
-    expect(audit(usdoConfig, usdoLaw, batches, boundary)).toMatchObject({ status: "ok",
+    expect(auditUsdo(batches, boundary)).toMatchObject({ status: "ok",
       mintRaw: (2n * scale).toString(), burnRaw: (scale / 2n).toString(),
       supplyDeltaRaw: (scale + scale / 2n).toString(), residualRaw: "0", logCount: 2, units: "raw-shares" });
-    expect(audit(usdoConfig, usdoLaw, batches, { ...boundary,
+    expect(auditUsdo(batches, { ...boundary,
       views: views(3n * scale, 1000n * scale, 3003n * scale) }))
       .toMatchObject({ reason: "multiplier-replay-mismatch" });
-    expect(audit(usdoConfig, usdoLaw, batches.filter((batch) => batch.eventDef !== usdoLaw.conservationOnlyEvents![0]), boundary))
+    expect(auditUsdo(batches.filter((batch) => batch.eventDef !== usdoLaw.conservationOnlyEvents![0]), boundary))
       .toMatchObject({ reason: "multiplier-replay-mismatch" });
-    expect(audit(usdoConfig, usdoLaw, batches, { ...boundary,
+    expect(auditUsdo(batches, { ...boundary,
       views: { from: { ...views(2n * scale, 1000n * scale, 2003n * scale).from, implementation: word(1n) },
         to: views(2n * scale, 1000n * scale, 2003n * scale).to } }))
       .toMatchObject({ reason: "invariant-view-mismatch" });
-    expect(audit(usdoConfig, usdoLaw, batches, { ...boundary, views: views(2n * scale, 1000n * scale, 2002n * scale) }))
+    expect(auditUsdo(batches, { ...boundary, views: views(2n * scale, 1000n * scale, 2002n * scale) }))
       .toMatchObject({ reason: "totalSupply-view-mismatch" });
-    expect(audit(usdoConfig, usdoLaw, batches.filter((batch) => batch.eventDef !== usdoConfig.events[1]!), boundary))
+    expect(auditUsdo(batches.filter((batch) => batch.eventDef !== usdoConfig.events[1]!), boundary))
       .toMatchObject({ status: "mismatch", residualRaw: (scale / 2n).toString() });
   });
 
   it("reads law-specific boundary views, supply selectors and the deprecated flag in the pre-pass", async () => {
     rpcMock.mockImplementation(async (_chain, calls) => ({
       results: calls.map((call) => {
-        if (call.method === "eth_getBlockByNumber") return generatedHeader(Number(call.params[0]));
+        if (call.method === "eth_getBlockByNumber") return blockHeader(Number(call.params[0]));
         if (call.method === "eth_getStorageAt") return word(USDO_IMPL);
         const data = (call.params as Array<{ data?: string }>)[0]?.data ?? "";
         if (data === "0x0e136b19") return word(0n);
@@ -753,11 +820,9 @@ describe("reviewed alternative conservation laws", () => {
       }),
       errors: [],
     }));
-    const boundaries = await fetchConservationBoundaries({ requests: [
-      { key: "usdt", config: usdtConfig, fromBlock: 101, toBlock: 102 },
-      { key: "ousd", config: ousdConfig, fromBlock: 101, toBlock: 102 },
-      { key: "usdo", config: usdoConfig, fromBlock: 101, toBlock: 102 },
-    ], rpcEndpointsByChain: new Map([["ethereum", [mintBurnAlchemyEndpoint("https://rpc.example")]]]), budget: { count: 0, limit: 100 }, checkedAt: 2000 });
+    const boundaries = await fetchBoundaries({ checkedAt: 2000 }, [
+      request("usdt", 101, usdtConfig), request("ousd", 101, ousdConfig), request("usdo", 101, usdoConfig),
+    ]);
     const pinnedCalls = rpcMock.mock.calls
       .flatMap(([, calls]) => calls.filter((call) => call.method !== "eth_getBlockByNumber"));
     expect(pinnedCalls.some((call) => call.method === "eth_call" &&
@@ -781,7 +846,7 @@ describe("reviewed alternative conservation laws", () => {
   });
 
   it("enforces sidecar structural rules for the law fields", () => {
-    const base: ReviewedConservationEntry = { chainId: "ethereum", stablecoinId: "test-law",
+    const base: ReviewedEntry = { chainId: "ethereum", stablecoinId: "test-law",
       address: usdtConfig.contractAddress.toLowerCase(), decimals: 6, disposition: "admitted",
       unpairedPaths: [], totalSupplyView: { isStoredSum: true },
       identity: { sourceVerified: true, onChain: { decimals: 6 },
@@ -790,7 +855,7 @@ describe("reviewed alternative conservation laws", () => {
         toTimestamp: 20, mintRaw: "0", burnRaw: "0", supplyDeltaRaw: "0", residualRaw: "0", logCount: 0, journalSha256: "x" }] };
     const guard = (topicHash = DBF_TOPIC) => ({ signature: "A()", topicHash, role: "guard" as const, topicArity: 1 });
     const bonusGuard = { signature: "BonusMultiplier(uint256)", topicHash: BONUS_TOPIC, role: "guard" as const, topicArity: 2 };
-    const invalid: [Partial<ReviewedConservationEntry>, string][] = [
+    const invalid: [Partial<ReviewedEntry>, string][] = [
       [{ invariant: "made-up-invariant" }, "invariant must be"],
       [{ invariant: "usdo-bonus-multiplier-shares" }, "BonusMultiplier"],
       [{ invariant: "transfer-plus-vault-yield" }, "emitter"],
@@ -801,14 +866,14 @@ describe("reviewed alternative conservation laws", () => {
       ] } }, "address"],
     ];
     for (const [patch, message] of invalid) {
-      expect(validateReviewedConservationEntry({ ...base, ...patch })[0]).toContain(message);
+      expect(validateEntry({ ...base, ...patch })[0]).toContain(message);
     }
     for (const patch of [{}, { eventSet: "config-events" as const, zeroRecipientTransferReverts: false },
       { invariant: "usdo-bonus-multiplier-shares", conservationOnlyEvents: [bonusGuard], totalSupplyView: { isStoredSum: false } }]) {
-      expect(validateReviewedConservationEntry({ ...base, ...patch })).toEqual([]);
+      expect(validateEntry({ ...base, ...patch })).toEqual([]);
     }
-    expect(validateReviewedConservationEntry({ ...base, zeroRecipientTransferReverts: false })).toHaveLength(1);
-    const problems = validateReviewedConservationEntry({ ...base, conservationOnlyEvents: [
+    expect(validateEntry({ ...base, zeroRecipientTransferReverts: false })).toHaveLength(1);
+    const problems = validateEntry({ ...base, conservationOnlyEvents: [
       { signature: "A(address,uint256)", topicHash: "0x123", direction: "burn", role: "sum", amountEncoding: "nth-data-uint256", topicArity: 1 },
       { signature: "B()", topicHash: DBF_TOPIC, direction: "mint", role: "sum", amountEncoding: "first-data-uint256", topicArity: 1 },
       { signature: "C()", topicHash: LEGACY_TOPIC, role: "guard", topicArity: 5 },
@@ -828,18 +893,28 @@ function burnRow(fixture: BurnFixture, logs = [fixture.log]) {
   return parseMintBurnLogs(fixture.config, fixture.eventDef, logs, fixture.timestamps, fixture.priceContext).rows[0];
 }
 
+const recalc = (db: D1Database, rows: MintBurnRow[]) => recalcAffectedHours(db, collectAffectedHours(rows));
+
 function reconcileFixtureBurns(db: D1Database, fixture: BurnFixture) {
-  return reconcileReviewedSupplyBurns(db, fixture.config, [mintBurnAlchemyEndpoint("https://rpc.example")],
+  return reconcileReviewedSupplyBurns(db, fixture.config, [endpoint()],
     { count: 0, limit: 20 }, new Map(), 1_699_999_200);
 }
 
 describe("reviewed burn economic materialization", () => {
+  function proofWriter(sqlite: ReturnType<typeof openDatabase>["sqlite"], proof: ProofEvidence) {
+    const insert = sqlite.prepare(`INSERT INTO mint_burn_supply_proofs
+      (proof_id, config_key, config_fingerprint, from_block, to_block, status, evidence_json, checked_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    return (id: string, evidence: unknown, at = proof.checkedAt, status = "proven") =>
+      insert.run(id, proof.configKey, proof.configFingerprint, proof.fromBlock, proof.toBlock, status, JSON.stringify(evidence), at);
+  }
+
   function rangeFixture() {
     vi.useFakeTimers();
-    const fixture = reviewedBurnFixture("dai-makerdao");
+    const fixture = reviewedBurnFixture(DAI);
     const row = burnRow(fixture);
     vi.setSystemTime(row.timestamp * 1000);
-    const proof: MintBurnSupplyProofEvidence = {
+    const proof: ProofEvidence = {
       proofId: "proof-one", configKey: mintBurnConfigKey(fixture.config), configFingerprint: "current", lawRevision: "paired-supply-zero-transfers-v1",
       chainId: row.chain_id, stablecoinId: row.stablecoin_id, tokenAddress: fixture.config.contractAddress,
       decimals: fixture.config.decimals, fromBlock: row.block_number, toBlock: row.block_number,
@@ -857,67 +932,64 @@ describe("reviewed burn economic materialization", () => {
   }
   async function stagedRange() {
     const data = { ...openDatabase(), ...rangeFixture() };
-    await persistMintBurnSupplyProof(data.db, data.proof);
+    await persistProof(data.db, data.proof);
     await persistMintBurnRows(data.db, [data.proven]);
-    return data;
+    return { ...data, accept: () => acceptProof(data.db, data.proof, [data.proven]) };
   }
 
   it("keeps pending proof chunks unresolved, then accepts them with debt and preserves proof on receipt-only replay", async () => {
-    const { db, sqlite, read, row, proven, proof } = await stagedRange();
-    await recalcAffectedHours(db, collectAffectedHours([proven]));
-    expect(read("burn_count, burn_unresolved_event_count", "hourly"))
-      .toEqual({ burn_count: 0, burn_unresolved_event_count: 1 });
-    expect(await acceptMintBurnSupplyProof(db, proof, [proven])).toBe(true);
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    const { db, sqlite, read, row, proven, proof, accept } = await stagedRange();
+    await recalc(db, [proven]);
+    expectBurnCounts(read, 0, 1);
+    expect(await accept()).toBe(true);
+    expectDirtyHours(read, 1);
     sqlite.exec(`CREATE TRIGGER refuse_proof_rebuild BEFORE INSERT ON mint_burn_hourly
       BEGIN SELECT RAISE(ABORT, 'refused proof rebuild'); END`);
-    await expect(drainMintBurnMaterializationDebt(db)).rejects.toThrow("refused proof rebuild");
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    await expect(drainDebt(db)).rejects.toThrow("refused proof rebuild");
+    expectDirtyHours(read, 1);
     sqlite.exec("DROP TRIGGER refuse_proof_rebuild");
-    await drainMintBurnMaterializationDebt(db);
+    await drainDebt(db);
     await persistMintBurnRows(db, [{ ...row, burn_review_reason: "supply-proof-context-unavailable" }]);
     expect(read("supply_proof_id, amount_raw, burn_type, burn_review_reason"))
       .toEqual({ supply_proof_id: proof.proofId, amount_raw: proven.amount_raw,
         burn_type: "effective_burn", burn_review_reason: "range-supply-destruction" });
-    expect(read("burn_count, burn_unresolved_event_count", "hourly"))
-      .toEqual({ burn_count: 1, burn_unresolved_event_count: 0 });
+    expectBurnCounts(read, 1, 0);
   });
 
   it("invalidates changed config proofs, dirties their hours, and cannot reactivate the old evidence", async () => {
-    const { db, read, proven, proof } = await stagedRange();
-    await acceptMintBurnSupplyProof(db, proof, [proven]);
-    await drainMintBurnMaterializationDebt(db);
+    const { db, read, proof, accept } = await stagedRange();
+    await accept();
+    await drainDebt(db);
     expect(await invalidateMintBurnSupplyProofs(db, proof.configKey, proof.configFingerprint)).toBe(0);
     expect(await invalidateMintBurnSupplyProofs(db, proof.configKey, "changed-law")).toBe(1);
     expect(read("burn_type, burn_review_reason"))
       .toEqual({ burn_type: "review_required", burn_review_reason: "range-supply-proof-config-changed" });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
-    expect(await acceptMintBurnSupplyProof(db, proof, [proven])).toBe(false);
-    await drainMintBurnMaterializationDebt(db);
-    expect(read("burn_count, burn_unresolved_event_count", "hourly"))
-      .toEqual({ burn_count: 0, burn_unresolved_event_count: 1 });
+    expectDirtyHours(read, 1);
+    expect(await accept()).toBe(false);
+    await drainDebt(db);
+    expectBurnCounts(read, 0, 1);
   });
 
   it("invalidates removed or changed configs against the full registry while preserving another lane", async () => {
     const { db, sqlite, read, proof } = await stagedRange();
     const removed = { ...proof, proofId: "removed-proof", configKey: "removed-config" };
     const otherLane = { ...proof, proofId: "other-lane-proof", configKey: "other-lane-config" };
-    await persistMintBurnSupplyProof(db, removed);
-    await persistMintBurnSupplyProof(db, otherLane);
-    expect(await invalidateChangedMintBurnSupplyProofConfigs(db,
+    await persistProof(db, removed);
+    await persistProof(db, otherLane);
+    expect(await invalidateChangedConfigs(db,
       new Map([[proof.configKey, "changed"], [otherLane.configKey, otherLane.configFingerprint]]))).toBe(2);
     expect(sqlite.prepare("SELECT lifecycle FROM mint_burn_supply_proofs WHERE proof_id = ?").get(otherLane.proofId))
       .toEqual({ lifecycle: "pending" });
     expect(sqlite.prepare("SELECT invalidation_reason FROM mint_burn_supply_proofs WHERE proof_id = ?").get(removed.proofId))
       .toEqual({ invalidation_reason: "range-supply-proof-config-removed" });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
   });
 
   it.each([false, true])("retires expired scan spans without rebuilding partial raw (%s)", async (partial) => {
-    const { db, sqlite, read, proven, proof } = await stagedRange();
-    await acceptMintBurnSupplyProof(db, proof, [proven]);
-    await drainMintBurnMaterializationDebt(db);
-    const token = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === proof.stablecoinId)!;
+    const { db, sqlite, read, proven, proof, accept } = await stagedRange();
+    await accept();
+    await drainDebt(db);
+    const token = tokenConfig(proof.stablecoinId);
     const fromTimestamp = Math.floor(proven.timestamp / 3600) * 3600;
     const scan: MintBurnScanCoverage = { configKey: proof.configKey, configFingerprint: mintBurnScanFingerprint(token),
       chainId: token.chain.chainId, fromBlock: proof.fromBlock, toBlock: proof.toBlock,
@@ -929,34 +1001,34 @@ describe("reviewed burn economic materialization", () => {
     vi.setSystemTime((proof.checkedAt + 10 * 86400) * 1000);
     if (partial) sqlite.exec("UPDATE mint_burn_hourly SET burn_count = 2, net_flow_usd = -40000");
     else sqlite.exec("DELETE FROM mint_burn_events; DELETE FROM mint_burn_supply_proofs");
-    expect(await (partial ? invalidateMintBurnSupplyProofRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
-      "boundary-reorg", proof.checkedAt) : invalidateChangedMintBurnSupplyProofConfigs(db,
+    expect(await (partial ? invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
+      "boundary-reorg", proof.checkedAt) : invalidateChangedConfigs(db,
       new Map([[proof.configKey, "new-law"]])))).toBe(1);
     expect(await admitted()).toBe(false);
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
     expect(read("burn_count, net_flow_usd", "hourly"))
       .toEqual({ burn_count: partial ? 2 : 1, net_flow_usd: partial ? -40_000 : -20_000 });
     await upsertMintBurnSyncState(db, scan.configKey, scan.toBlock, "monotonic-max", scan);
     expect(await admitted()).toBe(true);
-    expect(await invalidateMintBurnSupplyProofRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
+    expect(await invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
       "boundary-reorg", Math.floor(Date.now() / 1000))).toBe(1);
     expect(await admitted()).toBe(false);
-    expect(await invalidateChangedMintBurnSupplyProofConfigs(db, new Map())).toBe(1);
+    expect(await invalidateChangedConfigs(db, new Map())).toBe(1);
     expect(read("config_fingerprint", "supply_proof_configs"))
       .toEqual({ config_fingerprint: "removed" });
   });
 
   it("fences proof acceptance atomically when debt enqueue fails and refuses immutable evidence changes", async () => {
-    const { db, sqlite, read, proven, proof } = await stagedRange();
+    const { db, sqlite, read, proof, accept } = await stagedRange();
     sqlite.prepare("UPDATE mint_burn_supply_proof_configs SET config_fingerprint = 'racing-law'").run();
-    expect(await acceptMintBurnSupplyProof(db, proof, [proven])).toBe(false);
+    expect(await accept()).toBe(false);
     sqlite.prepare("UPDATE mint_burn_supply_proof_configs SET config_fingerprint = ?").run(proof.configFingerprint);
     sqlite.exec("DELETE FROM mint_burn_dirty_hours");
     sqlite.exec(`CREATE TRIGGER refuse_proof_debt BEFORE INSERT ON mint_burn_dirty_hours
       BEGIN SELECT RAISE(ABORT, 'refused proof debt'); END`);
-    await expect(acceptMintBurnSupplyProof(db, proof, [proven])).rejects.toThrow("refused proof debt");
+    await expect(accept()).rejects.toThrow("refused proof debt");
     expect(read("lifecycle", "supply_proofs")).toEqual({ lifecycle: "pending" });
-    await expect(persistMintBurnSupplyProof(db, { ...proof, residualRaw: "1" }))
+    await expect(persistProof(db, { ...proof, residualRaw: "1" }))
       .rejects.toThrow("supply-proof-immutable-evidence-mismatch");
   });
 
@@ -965,45 +1037,45 @@ describe("reviewed burn economic materialization", () => {
     const { proven, proof } = rangeFixture();
     proven.flow_type = "bridge_transfer";
     proven.burn_type = "bridge_burn";
-    await persistMintBurnSupplyProof(db, proof);
+    await persistProof(db, proof);
     await persistMintBurnRows(db, [proven]);
-    await acceptMintBurnSupplyProof(db, proof, [proven]);
-    expect(await invalidateMintBurnSupplyProofRange(db, proof.configKey, proof.toBlock + 1, proof.toBlock + 2,
+    await acceptProof(db, proof, [proven]);
+    expect(await invalidateRange(db, proof.configKey, proof.toBlock + 1, proof.toBlock + 2,
       "boundary-reorg", proof.checkedAt)).toBe(0);
-    expect(await invalidateMintBurnSupplyProofRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
+    expect(await invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
       "boundary-reorg", proof.checkedAt)).toBe(1);
     expect(read("flow_type")).toEqual({ flow_type: "bridge_transfer" });
   });
 
   it.each(["changed-member", "missing-member", "changed-boundary"])("invalidates %s and descendant proof evidence", async (change) => {
-    const { db, sqlite, read, proven, proof } = await stagedRange();
-    await acceptMintBurnSupplyProof(db, proof, [proven]);
-    const descendant: MintBurnSupplyProofEvidence = { ...proof, proofId: "proof-descendant",
+    const { db, sqlite, read, proof, accept } = await stagedRange();
+    await accept();
+    const descendant: ProofEvidence = { ...proof, proofId: "proof-descendant",
       members: [{ ...proof.members[0], id: "descendant", blockNumber: proof.toBlock + 1, blockHash: word(13n) }],
       fromBlock: proof.toBlock + 1, toBlock: proof.toBlock + 2, openingBlock: proof.toBlock,
       closingBlock: proof.toBlock + 2, openingHash: proof.closingHash, closingHash: word(13n) };
-    await persistMintBurnSupplyProof(db, descendant);
-    const replay: MintBurnSupplyProofEvidence = { ...proof, proofId: "proof-replay", checkedAt: proof.checkedAt + 1,
+    await persistProof(db, descendant);
+    const replay: ProofEvidence = { ...proof, proofId: "proof-replay", checkedAt: proof.checkedAt + 1,
       ...(change === "missing-member" ? { members: [], eventSetDigest: "empty" }
         : change === "changed-boundary" ? { closingHash: word(99n) }
           : { members: [{ ...proof.members[0], blockHash: word(99n) }] }) };
-    expect(await invalidateConflictingMintBurnSupplyProofs(db, replay))
+    expect(await invalidateConflicts(db, replay))
       .toEqual({ invalidated: 2, conflict: true, reason: "range-supply-proof-canonical-conflict" });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_proofs WHERE lifecycle = 'invalidated'").get())
       .toEqual({ n: 2 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
+    expectDirtyHours(read, 1);
   });
 
   it("stores no failed or quiet witnesses and accepts an empty proof without rows", async () => {
     const { db, sqlite } = openDatabase();
     const { proof } = rangeFixture();
     for (const status of ["unavailable", "residual"] as const) {
-      await persistMintBurnSupplyProof(db, { ...proof, status });
-      expect(await acceptMintBurnSupplyProof(db, { ...proof, status }, [])).toBe(false);
+      await persistProof(db, { ...proof, status });
+      expect(await acceptProof(db, { ...proof, status }, [])).toBe(false);
     }
     const quiet = { ...proof, members: [], zeroRaw: "0", deltaRaw: "0", closingSupplyRaw: proof.openingSupplyRaw };
-    await persistMintBurnSupplyProof(db, quiet);
-    expect(await acceptMintBurnSupplyProof(db, quiet, [])).toBe(true);
+    await persistProof(db, quiet);
+    expect(await acceptProof(db, quiet, [])).toBe(true);
     expect(sqlite.prepare(`SELECT (SELECT COUNT(*) FROM mint_burn_supply_proofs) AS proofs,
       (SELECT COUNT(*) FROM mint_burn_supply_proof_configs) AS configs`).get()).toEqual({ proofs: 0, configs: 0 });
   });
@@ -1011,27 +1083,23 @@ describe("reviewed burn economic materialization", () => {
   it("does not infer disappeared members from an unavailable raw scan and bounds conflict readback", async () => {
     const { db, sqlite } = openDatabase();
     const { proof } = rangeFixture();
-    await persistMintBurnSupplyProof(db, proof);
-    const unavailable: MintBurnSupplyProofEvidence = { ...proof, proofId: "unavailable", status: "unavailable",
+    await persistProof(db, proof);
+    const unavailable: ProofEvidence = { ...proof, proofId: "unavailable", status: "unavailable",
       members: [], eventSetDigest: undefined, openingHash: undefined, closingHash: undefined };
-    expect(await invalidateConflictingMintBurnSupplyProofs(db, unavailable)).toEqual({ invalidated: 0, conflict: false });
-    const insert = sqlite.prepare(`INSERT INTO mint_burn_supply_proofs
-      (proof_id, config_key, config_fingerprint, from_block, to_block, status, evidence_json, checked_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    expect(await invalidateConflicts(db, unavailable)).toEqual({ invalidated: 0, conflict: false });
+    const insert = proofWriter(sqlite, proof);
     for (let index = 0; index < 101; index++) {
-      insert.run(`identical-proof-${index}`, proof.configKey, proof.configFingerprint,
-        proof.fromBlock, proof.toBlock, "proven", JSON.stringify({ ...proof,
-          proofId: `identical-proof-${index}`, checkedAt: proof.checkedAt + index }), proof.checkedAt + index);
-      insert.run(`unavailable-proof-${index}`, proof.configKey, proof.configFingerprint,
-        proof.fromBlock, proof.toBlock, "unavailable", JSON.stringify({ ...unavailable,
-          proofId: `unavailable-proof-${index}`, checkedAt: proof.checkedAt + index }), proof.checkedAt + index);
+      const checkedAt = proof.checkedAt + index;
+      for (const [prefix, row] of [["identical", proof], ["unavailable", unavailable]] as const) {
+        const proofId = prefix + "-proof-" + index;
+        insert(proofId, { ...row, proofId, checkedAt }, checkedAt, row.status);
+      }
     }
-    expect(await invalidateConflictingMintBurnSupplyProofs(db, proof)).toEqual({ invalidated: 0, conflict: false });
+    expect(await invalidateConflicts(db, proof)).toEqual({ invalidated: 0, conflict: false });
     for (let index = 0; index < 100; index++) {
-      insert.run(`different-proof-${index}`, proof.configKey, proof.configFingerprint,
-        proof.fromBlock, proof.toBlock, "proven", JSON.stringify({ ...proof, eventSetDigest: `digest-${index}` }), proof.checkedAt);
+      insert("different-proof-" + index, { ...proof, eventSetDigest: "digest-" + index });
     }
-    expect(await invalidateConflictingMintBurnSupplyProofs(db, proof))
+    expect(await invalidateConflicts(db, proof))
       .toEqual({ invalidated: 0, conflict: false, reason: "supply-proof-conflict-check-limit" });
   });
 
@@ -1046,11 +1114,8 @@ describe("reviewed burn economic materialization", () => {
     const { proof } = rangeFixture();
     const evidence: Record<string, unknown> = { ...proof, proofId: "proof-corrupt" };
     corrupt(evidence);
-    sqlite.prepare(`INSERT INTO mint_burn_supply_proofs
-      (proof_id, config_key, config_fingerprint, from_block, to_block, status, evidence_json, checked_at)
-      VALUES (?, ?, ?, ?, ?, 'proven', ?, ?)`).run("proof-corrupt", proof.configKey, proof.configFingerprint,
-      proof.fromBlock, proof.toBlock, JSON.stringify(evidence), proof.checkedAt);
-    expect(await invalidateConflictingMintBurnSupplyProofs(db, proof))
+    proofWriter(sqlite, proof)("proof-corrupt", evidence);
+    expect(await invalidateConflicts(db, proof))
       .toEqual({ invalidated: 1, conflict: true, reason: "supply-proof-stored-evidence-invalid" });
   });
 
@@ -1063,15 +1128,15 @@ describe("reviewed burn economic materialization", () => {
         const txHash = abiWord(actualBurn ? 21n : 20n);
         const context = burnContext(fixture, actualBurn, txHash);
         const logs = context.receipt!.logs;
-        vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(new Map([[txHash, context]]));
+        contextMock.mockResolvedValueOnce(new Map([[txHash, context]]));
         const parsed = [burnRow(fixture, [logs[0]])];
-        await classifyBridgeBurnRows(parsed, fixture.config, [mintBurnAlchemyEndpoint("https://rpc.example")],
+        await classifyBridgeBurnRows(parsed, fixture.config, [endpoint()],
           { count: 0, limit: 20 }, new Map());
         parsed[0].amount_usd = 20_000;
         rows.push(...parsed);
       }
       await persistMintBurnRows(db, rows);
-      await recalcAffectedHours(db, collectAffectedHours(rows));
+      await recalc(db, rows);
       expect(read("burn_count, burn_volume_usd, net_flow_usd", "hourly"))
         .toEqual({ burn_count: 1, burn_volume_usd: 20_000, net_flow_usd: -20_000 });
       expect(read("COUNT(*) AS n")).toEqual({ n: 2 });
@@ -1081,7 +1146,7 @@ describe("reviewed burn economic materialization", () => {
   }
 
   it("reconciles retained legacy classifications with durable hourly debt and preserves actual burns", async () => {
-    const fixture = reviewedBurnFixture("dai-makerdao");
+    const fixture = reviewedBurnFixture(DAI);
     const { db, read } = openDatabase();
     const contexts = new Map<string, AlchemyLogsModule.AlchemyTransactionContextBatch>();
     const rows: MintBurnRow[] = [];
@@ -1093,34 +1158,43 @@ describe("reviewed burn economic materialization", () => {
       rows.push({ ...parsed, burn_type: "effective_burn", burn_review_reason: null, amount_usd: 20_000 });
     }
     await insertMintBurnRows(db, rows);
-    await recalcAffectedHours(db, collectAffectedHours(rows));
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(contexts);
+    await recalc(db, rows);
+    contextMock.mockResolvedValueOnce(contexts);
     expect(await reconcileFixtureBurns(db, fixture)).toBe(2);
     // A crash here leaves old hourly bytes and recoverable durable debt, not a lost repair.
     expect(read("burn_count", "hourly")).toEqual({ burn_count: 2 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 1 });
-    await drainMintBurnMaterializationDebt(db);
+    expectDirtyHours(read, 1);
+    await drainDebt(db);
     expect(read("burn_count, burn_volume_usd", "hourly"))
       .toEqual({ burn_count: 1, burn_volume_usd: 20_000 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
     expect(await reconcileFixtureBurns(db, fixture)).toBe(0);
   });
 
-  it("bounds retained reconciliation and makes progress beyond the first batch", async () => {
-    const fixture = reviewedBurnFixture("eurs-stasis");
-    const { db, sqlite } = openDatabase();
+  async function seedBurnBatch(id: string, count: number, mode: "legacy" | "retry") {
+    const onlyLastAvailable = mode === "retry";
+    const fixture = reviewedBurnFixture(id);
+    const database = openDatabase();
     const contexts = new Map<string, AlchemyLogsModule.AlchemyTransactionContextBatch>();
     const rows: MintBurnRow[] = [];
-    for (let index = 0; index < 25; index++) {
+    for (let index = 0; index < count; index++) {
       const txHash = abiWord(BigInt(30 + index));
-      const context = burnContext(fixture, false, txHash);
-      contexts.set(txHash, context);
-      const row = burnRow(fixture, context.receipt!.logs);
-      rows.push({ ...row, burn_type: "effective_burn", burn_review_reason: null });
+      const context = burnContext(fixture, onlyLastAvailable, txHash);
+      if (!onlyLastAvailable || index === count - 1) contexts.set(txHash, context);
+      const logs = context.receipt!.logs;
+      const row = burnRow(fixture, onlyLastAvailable ? [logs[0]] : logs);
+      rows.push(onlyLastAvailable ? {
+        ...row, timestamp: row.timestamp + index, burn_type: "review_required",
+        burn_review_reason: "supply-proof-context-unavailable",
+      } : { ...row, burn_type: "effective_burn", burn_review_reason: null });
     }
-    await insertMintBurnRows(db, rows);
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(contexts);
-    const run = () => reconcileFixtureBurns(db, fixture);
+    await insertMintBurnRows(database.db, rows);
+    contextMock.mockResolvedValue(contexts);
+    return { ...database, rows, run: () => reconcileFixtureBurns(database.db, fixture) };
+  }
+
+  it("bounds retained reconciliation and makes progress beyond the first batch", async () => {
+    const { sqlite, run } = await seedBurnBatch("eurs-stasis", 25, "legacy");
     expect(await run()).toBe(20);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_events WHERE burn_review_reason IS NULL").get()).toEqual({ n: 5 });
     expect(await run()).toBe(5);
@@ -1129,131 +1203,120 @@ describe("reviewed burn economic materialization", () => {
   });
 
   it("advances past twenty unavailable receipts and wraps without losing retry eligibility", async () => {
-    const fixture = reviewedBurnFixture("dai-makerdao");
-    const { db, sqlite, read } = openDatabase();
-    const rows: MintBurnRow[] = [];
-    const contexts = new Map<string, AlchemyLogsModule.AlchemyTransactionContextBatch>();
-    for (let index = 0; index < 21; index++) {
-      const txHash = abiWord(BigInt(30 + index));
-      const context = burnContext(fixture, true, txHash);
-      if (index === 20) contexts.set(txHash, context);
-      const row = burnRow(fixture, [context.receipt!.logs[0]]);
-      rows.push({ ...row, timestamp: row.timestamp + index, burn_type: "review_required",
-        burn_review_reason: "supply-proof-context-unavailable" });
-    }
-    await insertMintBurnRows(db, rows);
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(contexts);
-    const run = () => reconcileFixtureBurns(db, fixture);
+    const { sqlite, read, rows, run } = await seedBurnBatch(DAI, 21, "retry");
     await run();
     await run();
     expect(sqlite.prepare("SELECT burn_type FROM mint_burn_events WHERE id = ?").get(rows[20].id))
       .toEqual({ burn_type: "effective_burn" });
     expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM mint_burn_events
       WHERE burn_review_reason = 'supply-proof-context-unavailable'`).get()).toEqual({ n: 20 });
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockClear();
+    contextMock.mockClear();
     await run();
-    expect(getAlchemyTransactionContextBatchMany).toHaveBeenCalled();
+    expect(contextMock).toHaveBeenCalled();
     expect(read("COUNT(*) AS n")).toEqual({ n: 21 });
   });
 
   it("does not reconstruct a partially pruned hour from its surviving raw burn", async () => {
-    const fixture = reviewedBurnFixture("dai-makerdao");
+    const fixture = reviewedBurnFixture(DAI);
     const { db, sqlite, read } = openDatabase();
     const parsed = burnRow(fixture);
     const row: MintBurnRow = { ...parsed, timestamp: 1_699_999_199,
       amount_usd: 20_000, burn_type: "effective_burn", burn_review_reason: null };
     await insertMintBurnRows(db, [row]);
-    await recalcAffectedHours(db, collectAffectedHours([row]));
+    await recalc(db, [row]);
     // The retained aggregate includes an already-pruned sibling.
     sqlite.exec("UPDATE mint_burn_hourly SET burn_count = 2, burn_volume_usd = 45000, net_flow_usd = -45000");
     expect(await reconcileFixtureBurns(db, fixture)).toBe(0);
     expect(read("burn_count, burn_volume_usd", "hourly"))
       .toEqual({ burn_count: 2, burn_volume_usd: 45_000 });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
-    expect(getAlchemyTransactionContextBatchMany).not.toHaveBeenCalled();
+    expectDirtyHours(read, 0);
+    expect(contextMock).not.toHaveBeenCalled();
   });
 
   it("rolls back dirty-hour enqueue when its paired classification mutation fails", async () => {
-    const fixture = reviewedBurnFixture("dai-makerdao");
+    const fixture = reviewedBurnFixture(DAI);
     const { db, sqlite, read } = openDatabase();
     const row = burnRow(fixture);
     await insertMintBurnRows(db, [{ ...row, burn_type: "effective_burn", burn_review_reason: null }]);
-    await recalcAffectedHours(db, collectAffectedHours([row]));
+    await recalc(db, [row]);
     sqlite.exec(`CREATE TRIGGER refuse_burn_repair BEFORE UPDATE OF burn_type ON mint_burn_events
       BEGIN SELECT RAISE(ABORT, 'refused repair'); END`);
     await expect(updateEventClassifications(db, [row])).rejects.toThrow("refused repair");
     expect(read("burn_type, burn_review_reason"))
       .toEqual({ burn_type: "effective_burn", burn_review_reason: null });
-    expect(read("COUNT(*) AS n", "dirty_hours")).toEqual({ n: 0 });
+    expectDirtyHours(read, 0);
   });
 });
 
 describe("conditional range destruction proofs", () => {
+  function expectProofReason(input: Parameters<typeof completeProof>[0], reason: string) {
+    expect(completeProof(input).reason).toBe(reason);
+  }
+
+  const daiSample = () => sample(DAI, 2n, 1n);
   function sample(id: string, mint: bigint, zero: bigint, delta = mint - zero) {
-    const token = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === id)!;
+    const token = tokenConfig(id);
     const logs = [log("mint", mint), log("burn", zero, 1)]
       .filter((item) => BigInt(item.data) > 0n).map((item) => ({ ...item, address: token.contractAddress }));
     const boundary = { ...ready(), fromSupplyRaw: (10n ** 30n).toString(), toSupplyRaw: (10n ** 30n + delta).toString() };
-    const guard = getMintBurnConservationRuntimeEntry(token)?.supplyBurnProof?.range?.guard;
+    const guard = runtimeEntry(token)?.supplyBurnProof?.range?.guard;
     if (guard?.status === "pinned") boundary.views = { from: { rangeImplementation: word(BigInt(guard.expected)) },
       to: { rangeImplementation: word(BigInt(guard.expected)) } };
-    return { config: token, logs: token.events.map((eventDef) => ({ eventDef,
-      logs: logs.filter((item) => item.topics[eventDef.direction === "mint" ? 1 : 2] === word(0n)) })),
-      fromBlock: 101, toBlock: 102, checkedAt: 1100, complete: true, boundary };
+    return { ...rangeLogs(token, logs), boundary };
   }
   it.each([
-    ["dai-makerdao", "23102350376131474782440044", "23035402583576159626989568", "66947792555315155450476"],
+    [DAI, "23102350376131474782440044", "23035402583576159626989568", "66947792555315155450476"],
     ["usdd-tron-dao-reserve", "175062047919566023590918", "175168687129000000000000", "-106639209433976409082"],
-    ["dai-makerdao", "217997446533011548411769173", "230256077730574711853048692", "-12258631197563163441279519"],
+    [DAI, "217997446533011548411769173", "230256077730574711853048692", "-12258631197563163441279519"],
     ["usdd-tron-dao-reserve", "884452026740638281846429", "751759459274000000000000", "132692567466638281846429"],
   ])("proves sampled %s raw integers beyond Number precision (%s)", (id, mint, zero, delta) => {
-    const proof = completeMintBurnRangeSupplyProof(sample(id, BigInt(mint), BigInt(zero), BigInt(delta)));
+    const proof = completeProof(sample(id, BigInt(mint), BigInt(zero), BigInt(delta)));
     expect(proof).toMatchObject({ status: "proven", mintRaw: mint, zeroRaw: zero, deltaRaw: delta, residualRaw: "0" });
     expect(proof.members).toHaveLength(2);
     expect(proof.eventSetDigest).toMatch(/^[0-9a-f]{64}$/);
   });
   it.each([
-    ["dai-makerdao", "1000000000000000000", "17331907050708556709906128"],
+    [DAI, "1000000000000000000", "17331907050708556709906128"],
     ["usdd-tron-dao-reserve", "750426822258", "4407563319673499500278769"],
   ])("rejects the historical %s false-zero control without tolerance", (id, zero, supply) => {
     const args = sample(id, 0n, BigInt(zero), 0n);
     args.boundary.fromSupplyRaw = supply;
     args.boundary.toSupplyRaw = supply;
-    expect(completeMintBurnRangeSupplyProof(args)).toMatchObject({ status: "residual", reason: "false-zero-transfer-residual",
+    expect(completeProof(args)).toMatchObject({ status: "residual", reason: "false-zero-transfer-residual",
       residualRaw: `-${zero}` });
   });
   it("requires the reviewed family and admits AUSD behind its reviewed dispatch guard", () => {
     for (const token of MINT_BURN_CONFIGS) {
-      const eligibility = getMintBurnRangeProofEligibility(token);
-      if (eligibility.supported) expect(getMintBurnConservationRuntimeEntry(token)?.unsupportedReason)
+      const eligibility = rangeEligibility(token);
+      if (eligibility.supported) expect(runtimeEntry(token)?.unsupportedReason)
         .toMatch(/^zero-address-transfer-without-supply-change:/);
     }
-    expect(getMintBurnRangeProofEligibility(MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "ausd-agora")!).supported).toBe(true);
-    expect(getMintBurnRangeProofEligibility(MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "m-m0")!).supported).toBe(false);
-    const args = sample("dai-makerdao", 2n, 1n);
-    const entry = getMintBurnConservationRuntimeEntry(args.config)!;
-    const reviewed = sidecarEntries.find((item) => item.stablecoinId === "dai-makerdao")!;
-    expect(validateReviewedConservationEntry({ ...reviewed, totalSupplyView: { isStoredSum: false } }))
+    expect(rangeEligibility(tokenConfig("ausd-agora")).supported).toBe(true);
+    expect(rangeEligibility(tokenConfig("m-m0")).supported).toBe(false);
+    const args = daiSample();
+    const entry = runtimeEntry(args.config)!;
+    const reviewed = reviewedEntry(DAI);
+    expect(validateEntry({ ...reviewed, totalSupplyView: { isStoredSum: false } }))
       .toContainEqual(expect.stringContaining("invalid conditional range law"));
     expect(resolveMintBurnRangeProofEligibility({ ...entry, invariant: "usdo-bonus-multiplier-shares" }, args.config).supported).toBe(false);
   });
   it("includes dust before economic filtering and never promotes members of a failed range", () => {
-    const args = sample("dai-makerdao", 1n, 10n);
-    const proof = completeMintBurnRangeSupplyProof(args);
+    const args = sample(DAI, 1n, 10n);
+    const proof = completeProof(args);
     expect(proof).toMatchObject({ status: "proven", mintRaw: "1", zeroRaw: "10", deltaRaw: "-9" });
-    const failed = completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary, toSupplyRaw: args.boundary.fromSupplyRaw } });
+    const failed = completeProof({ ...args, boundary: { ...args.boundary, toSupplyRaw: args.boundary.fromSupplyRaw } });
     const row = { id: proof.members[1].id, direction: "burn", block_number: 102, flow_type: "standard", burn_type: "review_required" } as MintBurnRow;
-    applyMintBurnRangeSupplyProof([row], failed);
+    applyProof([row], failed);
     expect(row.supply_proof_id).toBeUndefined();
     expect(row.burn_type).toBe("review_required");
     row.amount_raw = "9";
-    expect(() => applyMintBurnRangeSupplyProof([row], proof)).toThrow("range-proof-member-raw-mismatch");
+    expect(() => applyProof([row], proof)).toThrow("range-proof-member-raw-mismatch");
     expect(row.amount_raw).toBe("9");
   });
   it("refuses USYC counterfeit offsetting cycles, but proves the sampled mint-free burn", () => {
-    expect(completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 100000000n, 100000000n, 0n)))
+    expect(completeProof(sample("usyc-hashnote", 100000000n, 100000000n, 0n)))
       .toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
-    expect(completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 0n, 100000000n)))
+    expect(completeProof(sample("usyc-hashnote", 0n, 100000000n)))
       .toMatchObject({ status: "proven", mintRaw: "0", zeroRaw: "100000000", deltaRaw: "-100000000" });
   });
   it("replays the Nov 27 USYC bridge and fee receipts through the mint-free range gate", async () => {
@@ -1284,7 +1347,7 @@ describe("conditional range destruction proofs", () => {
       const logs = tuples.map(([address, topics, data], index) => ({ ...fixture.log, address: `0x${address}`,
         logIndex: `0x${(start + index).toString(16)}`, blockNumber, blockHash, transactionHash: hash,
         topics: topics.split(" ").map((value) => `0x${pad(value)}`), data: `0x${data.split(" ").map(pad).join("")}` }));
-      const proof = completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 1n, bridge ? 1n : 0n, bridge ? 0n : 1n));
+      const proof = completeProof(sample("usyc-hashnote", 1n, bridge ? 1n : 0n, bridge ? 0n : 1n));
       expect(proof).toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
       const cases = bridge ? ["ok", "emitter", "amount", "order", "extra"]
         : ["ok", "aggregator", "duplicate-report", "emitter", "amount", "recipient"];
@@ -1308,13 +1371,13 @@ describe("conditional range destruction proofs", () => {
           receiptLogs.filter((entry) => entry.address === fixture.config.contractAddress && entry.topics[0] === event.topicHash
             && entry.topics[event.direction === "mint" ? 1 : 2] === word(0n)),
           new Map([[block, 1_795_737_600]]), fixture.priceContext).rows);
-        vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(new Map([[hash, {
+        contextMock.mockResolvedValueOnce(new Map([[hash, {
           tx: { hash, to, input: "0x", from: fixture.config.contractAddress, blockHash, blockNumber },
           receipt: { to, transactionHash: hash, blockNumber, blockHash, status: "0x1", logs: receiptLogs },
         }]]));
-        const result = await classifyBridgeBurnRows(rows, fixture.config, [mintBurnAlchemyEndpoint("https://rpc.example")],
+        const result = await classifyBridgeBurnRows(rows, fixture.config, [endpoint()],
           { count: 0, limit: 20 }, new Map());
-        applyMintBurnRangeSupplyProof(rows, proof);
+        applyProof(rows, proof);
         expect(result.txContextShortfalls).toBe(0);
         expect(rows).toHaveLength(bridge ? change === "extra" ? 3 : 2 : 1);
         for (const row of rows) expect([row.flow_type, row.burn_type], change).toEqual(change === "ok" || change === "aggregator"
@@ -1324,68 +1387,65 @@ describe("conditional range destruction proofs", () => {
     }
   });
   it("withholds both USYC mint semantics and exact net when the mint-free guard fails", () => {
-    const proof = completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 1n, 1n, 0n));
+    const proof = completeProof(sample("usyc-hashnote", 1n, 1n, 0n));
     const rows = [{ id: "mint", direction: "mint", flow_type: "standard", burn_type: null }] as MintBurnRow[];
-    applyMintBurnRangeSupplyProof(rows, proof);
+    applyProof(rows, proof);
     expect(rows[0]).toMatchObject({ burn_type: "review_required", burn_review_reason: "range-mint-evidence-required" });
   });
   it.each(["usyc-hashnote", "eurs-stasis", "ausd-agora"])("requires both %s pins and an exhaustive change-free range", (id) => {
     const args = sample(id, 0n, 1n);
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary, views: undefined } }).reason)
-      .toBe("range-guard-evidence-missing");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary,
+    expectProofReason({ ...args, boundary: { ...args.boundary, views: undefined } }, "range-guard-evidence-missing");
+    expect(completeProof({ ...args, boundary: { ...args.boundary,
       views: { from: { rangeImplementation: word(1n) }, to: args.boundary.views!.to } } }).reason).toBe("range-guard-mismatch");
-    const guard = getMintBurnConservationRuntimeEntry(args.config)!.supplyBurnProof!.range!.guard!;
+    const guard = runtimeEntry(args.config)!.supplyBurnProof!.range!.guard!;
     if (guard.status !== "pinned") throw new Error("missing fixture pin");
-    expect(completeMintBurnRangeSupplyProof({ ...args, conservationLogs: [{
+    expect(completeProof({ ...args, conservationLogs: [{
       eventDef: { signature: "Changed(address)", topicHash: guard.changeTopic, role: "guard" }, logs: [log("mint", 0n)],
     }] }).reason).toBe("range-implementation-changed");
   });
   it("requires complete logs, canonical boundaries, and refuses positive residual or positive zero-to-zero", () => {
-    const args = sample("dai-makerdao", 2n, 1n);
-    expect(completeMintBurnRangeSupplyProof({ ...args, complete: false }).reason).toBe("incomplete-log-range");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: undefined }).reason).toBe("boundary-evidence-missing");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { status: "unavailable", reason: "audit-rpc-unavailable" } }).reason)
-      .toBe("audit-rpc-unavailable");
-    expect(completeMintBurnRangeSupplyProof({ ...args, boundary: { ...args.boundary, toBlockHash: word(99n) } }).reason)
-      .toBe("closing-log-hash-mismatch");
-    expect(completeMintBurnRangeSupplyProof(sample("dai-makerdao", 2n, 1n, 0n)).reason).toBe("range-supply-assumptions-inconsistent");
+    const args = daiSample();
+    expectProofReason({ ...args, complete: false }, "incomplete-log-range");
+    expectProofReason({ ...args, boundary: undefined }, "boundary-evidence-missing");
+    expectProofReason({ ...args, boundary: { status: "unavailable", reason: RPC_FAILED } }, RPC_FAILED);
+    expectProofReason({ ...args, boundary: { ...args.boundary, toBlockHash: word(99n) } }, "closing-log-hash-mismatch");
+    expectProofReason(sample(DAI, 2n, 1n, 0n), "range-supply-assumptions-inconsistent");
     args.logs[0].logs[0].removed = true;
-    expect(completeMintBurnRangeSupplyProof({ ...args, complete: false }).reason).toBe("removed-log-reorg");
+    expectProofReason({ ...args, complete: false }, "removed-log-reorg");
     args.logs[0].logs[0].removed = false;
     args.logs[0].logs[0].topics[2] = word(0n);
-    expect(completeMintBurnRangeSupplyProof(args).reason).toBe("ambiguous-zero-transfer");
+    expectProofReason(args, "ambiguous-zero-transfer");
   });
   it("proves a complete empty range and keeps exact subset boundaries in its identity", () => {
-    const args = sample("dai-makerdao", 0n, 0n);
-    const proof = completeMintBurnRangeSupplyProof(args);
+    const args = sample(DAI, 0n, 0n);
+    const proof = completeProof(args);
     expect(proof).toMatchObject({ status: "proven", mintRaw: "0", zeroRaw: "0", members: [] });
-    expect(completeMintBurnRangeSupplyProof({ ...args, fromBlock: 102 }).proofId).not.toBe(proof.proofId);
+    expect(completeProof({ ...args, fromBlock: 102 }).proofId).not.toBe(proof.proofId);
   });
   it("skips all supply receipt requests for a proven non-bridge range and preserves bridge exclusions", async () => {
-    const args = sample("dai-makerdao", 0n, 20000n * 10n ** 18n);
-    const proof = completeMintBurnRangeSupplyProof(args);
-    const fixture = reviewedBurnFixture("dai-makerdao");
+    const args = sample(DAI, 0n, 20000n * 10n ** 18n);
+    const proof = completeProof(args);
+    const fixture = reviewedBurnFixture(DAI);
     const row = parseMintBurnLogs(args.config, fixture.eventDef, args.logs[1].logs,
       new Map([[102, 1024]]), fixture.priceContext).rows[0];
     await classifyBridgeBurnRows([row], args.config, [], { count: 0, limit: 25 }, new Map(), undefined, { rangeSupplyProof: proof });
-    applyMintBurnRangeSupplyProof([row], proof);
-    expect(getAlchemyTransactionContextBatchMany).not.toHaveBeenCalled();
+    applyProof([row], proof);
+    expect(contextMock).not.toHaveBeenCalled();
     expect(row).toMatchObject({ burn_type: "effective_burn", supply_proof_id: proof.proofId });
     row.flow_type = "bridge_transfer";
     row.burn_type = "bridge_burn";
-    applyMintBurnRangeSupplyProof([row], proof);
+    applyProof([row], proof);
     expect(row).toMatchObject({ flow_type: "bridge_transfer", burn_type: "bridge_burn" });
   });
   it("binds source law and decimal/config drift to proof identity", () => {
-    const args = sample("dai-makerdao", 2n, 1n);
-    const entry = getMintBurnConservationRuntimeEntry(args.config)!;
-    const proof = completeMintBurnRangeSupplyProof(args);
-    const missingLaw = completeMintBurnRangeSupplyProof({ ...args, lawFor: () => ({ ...entry, supplyBurnProof: undefined }) });
+    const args = daiSample();
+    const entry = runtimeEntry(args.config)!;
+    const proof = completeProof(args);
+    const missingLaw = completeProof({ ...args, lawFor: () => ({ ...entry, supplyBurnProof: undefined }) });
     expect(missingLaw).toMatchObject({ status: "unavailable", mintEvidence: "require-empty", reason: "range-law-unreviewed" });
     expect(mintBurnConservationFingerprint(args.config, () => ({ ...entry,
       supplyBurnProof: { ...entry.supplyBurnProof, range: { law: "paired-supply-zero-transfers-v1", mintEvidence: "require-empty" } } })))
       .not.toBe(proof.configFingerprint);
-    expect(completeMintBurnRangeSupplyProof({ ...args, config: { ...args.config, decimals: 6 } }).status).toBe("unavailable");
+    expect(completeProof({ ...args, config: { ...args.config, decimals: 6 } }).status).toBe("unavailable");
   });
 });

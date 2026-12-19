@@ -100,11 +100,8 @@ const GEMINI_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
       liquidityHorizon: "immediate",
     },
   },
-  isReportCandidate: () => false,
-  reportDateFromCandidate: (href) => {
-    const manifest = getIndependentAssuranceManifest("GUSD");
-    return href === manifest.reportUrl ? manifest.reportDate : null;
-  },
+  discovery: "json",
+  verifyIndex: verifyGeminiContentfulIndex,
 };
 
 export async function fetchGeminiIndependentAssuranceReserves(
@@ -115,10 +112,7 @@ export async function fetchGeminiIndependentAssuranceReserves(
 ) {
   parseLiveReserveAdapterParams("gemini-independent-assurance", config.params);
   const manifest = getIndependentAssuranceManifest("GUSD");
-  const profile: IndependentAssuranceProfile = {
-    ...GEMINI_INDEPENDENT_ASSURANCE_PROFILE,
-    verifyIndexJson: async (json, reviewed) => verifyGeminiContentfulIndex(json, reviewed),
-  };
+  const profile = GEMINI_INDEPENDENT_ASSURANCE_PROFILE;
   return fetchIndependentAssuranceReserves(coin, config, signal, profile, {
     product: "GUSD",
     profile: profile.profile,

@@ -57,7 +57,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   },
   "usdxl-last": {
     ...psmSwapBase,
-    reviewedAt: "2026-10-11",
+    reviewedAt: "2026-12-18",
     capacityModel: { kind: "unquantified" },
     holderEligibility: "any-holder",
     outputAssets: ["usdt-tether"],
@@ -69,10 +69,12 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       sourceRef("HypurrFi USDXL live Burn interface", "https://app.hypurrfi.com/usdxl", ["route"]),
       sourceRef("Exact HyperEVM USDXL GSM proxy", "https://hyperevmscan.io/address/0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd#code", ["route"]),
       sourceRef("Exact verified GsmWithHyFiPool implementation and inherited Gsm", "https://sourcify.dev/server/v2/contract/999/0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26?fields=sources,abi,compilation", ["route", "access", "capacity", "settlement", "fees"]),
+      sourceRef("Pinned HyperEVM GSM state and buy quote", "https://hyperliquid.drpc.org", ["route", "capacity", "fees"]),
       sourceRef("HyperEVM identity observation at capture-time head block 48242188; the RPC serves latest state and ignores block selectors", "https://rpc.hyperliquid.xyz/evm", ["route"]),
       sourceRef("HypurrFi agent reference retains contradictory not-enabled text", "https://docs.hypurrfi.com/agents/usdxl", ["route"]),
     ],
     notes: [
+      "At HyperEVM block 54244629 (2026-12-18T16:49:09Z, 0x68a1c5675e695fb7327bc8ec255e5016260d8932dd2a39f062a8d1e740a4c1b2), the proxy implementation, USDXL and USDt0 matched. canSwap was true, frozen and seized were false. getAvailableUnderlying returned 56,927.571252 USDt0 and getGhoAmountForBuyAsset quoted 1,010 USDXL for 1,000 USDt0. This snapshot proves neither a standing limit nor execution after fees and gas.",
       "Sol curation campaign 2026-10-11 (G58EUROT), reviewed 2026-10-11T08:41:59Z. HyperEVM USDXL 0xca79db4b49f608ef54a5cb813fbed3a6387bc645 is redeemed through GSM proxy 0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd into USDt0 0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb (tracked as usdt-tether). No HyperCore-to-HyperEVM conversion or whole-deployment availability is certified.",
       "Exact implementation 0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26 exposes inherited permissionless buyAsset(minAmount, receiver): approve USDXL, transferFrom the holder, burn gross USDXL and transfer underlying in the same transaction. notFrozen/notSeized and available liquidity/current exposure constrain execution; a revert is not evidence of whole-asset exhaustion. The separate buyHyAsset output is a lending receipt and is not included in this route.",
       "Observed 2026-10-11T08:41:02.546Z at block 48242188, hash 0xc62a075168a1e32283bf5179255452cc1d2936d058c3f6cb896859e00c77c96f, timestamp 2026-10-11T08:40:05Z: EIP-1967 implementation, USDXL_TOKEN and UNDERLYING_ASSET match the exact identities; getIsFrozen and getIsSeized return false. These snapshots are not a permanent open-state guarantee or exact-request execution certificate.",
@@ -603,16 +605,12 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   "iusd-indigo-protocol": {
     ...psmSwapBase,
     outputAssetType: "stable-basket",
-    unresolvedOutputAssetKeys: [
-      "usdm-moneta",
-      "usdc-circle",
-      "asset:cardano:7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae.55534472",
-    ],
+    unresolvedOutputAssetKeys: ["usdc-circle", "usdrf-realfi"],
     unresolvedOutputDisposition: "reviewed-external",
     capacityModel: { kind: "supply-ratio", ratio: 0.15577082, confidence: "heuristic", basis: "psm-balance-share" },
-    costModel: fixedFee(100, "Indigo's current iUSD PSM data and app quote show a 1% redemption fee"),
+    costModel: fixedFee(50, "Both enabled iUSD pools reported a 0.5% redemption fee on 2026-12-18. The fee manager can change it."),
     routeExitCorrelation: "same-protocol-liquidity",
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-18",
     docs: [
       sourceRef("Indigo redemptions", "https://docs.indigoprotocol.io/readme/redemptions", [
         "route",
@@ -628,7 +626,6 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       ),
       sourceRef("Current Indigo protocol parameters API", "https://analytics.indigoprotocol.io/api/v3/protocol-params", ["access"]),
       sourceRefRouteCapacityFees("Current Indigo assets API", "https://analytics.indigoprotocol.io/api/v3/assets"),
-      sourceRef("Koios exact iUSD PSM parameter output 4a595ebe037b6d1f4d2949edb9c775a748b5cfa9ac37cddf1fe6a9a66491b11d#0", "https://api.koios.rest/api/v1/utxo_info", ["route", "fees"]),
       sourceRef("Current Indigo asset analytics API", "https://analytics.indigoprotocol.io/api/v3/analytics/assets", ["capacity"]),
       sourceRef("Current Indigo swap application", "https://app.indigoprotocol.io/", ["route", "access", "fees"]),
       sourceRef(
@@ -638,10 +635,10 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       ),
     ],
     notes: [
-      "Output re-reviewed 2026-10-20 from the official assets API: iUSD's stablePools array now contains three redemption-enabled pools, USDM, USDCx, and the additional exact Cardano asset 7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae.55534472 (USDr). Each reports a 1% redemption fee. The earlier two-pool census is not current.",
-      "USDM is c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad.0014df105553444d and USDCx is 1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e34.5553444378, the tracked Cardano deployments. The third output has no tracked Pharos identity or admitted USD valuation. Koios independently returned its exact unspent PSM parameter output 4a595ebe037b6d1f4d2949edb9c775a748b5cfa9ac37cddf1fe6a9a66491b11d#0, created at block 14093680, Unix time 1792513985, with matching asset bytes, 1:1 ratio, and 1/100 redemption fee. Keep the complete output-choice census diagnostic until a producer binds the selected pool and its output valuation; no equal weights, pro-rata payout, or partial-basket value is inferred.",
+      "On 2026-12-18 the Indigo assets API listed two iUSD stablePools, both redemption-enabled at 1:1 before fees. USDCx is 1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e34.5553444378 and RealFi USDrf (on-chain name USDr) is 7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae.55534472. USDM was absent.",
+      "The holder selects one pool. Keep the candidates diagnostic until a same-run observer binds the selected output, liquidity, enablement, fee and valuation. Neither combined capacity nor pro-rata payout is implied.",
       "The 0.15577082 capacity ratio remains an explicitly historical heuristic, not a current inventory observation or lower bound. The 2026-10-01 analytics API reports psmSupply 80,450.178256 and totalSupply 1,409,341.531656; neither liability share nor a one-off availableLiquidity read is a durable executable-capacity floor. A reusable same-run pool observer is required before capacity-confidence promotion.",
-      "All three observed pools report minRedemptionOrderAmount 10000 in raw API units. This is not evidence of a 10,000-token minimum. The docs describe direction-specific DAO enablement and optional fee management; observed enabled flags and balances are not permanent availability or a canonical-request receipt. Wallet connection remains ordinary onchain access rather than an allowlist.",
+      "Both observed pools report minRedemptionOrderAmount 10000 in raw API units. This is not evidence of a 10,000-token minimum. The docs describe direction-specific DAO enablement and optional fee management; observed enabled flags and balances are not permanent availability or a canonical-request receipt. Wallet connection remains ordinary onchain access rather than an allowlist.",
     ],
   },
   "swanusd-swan": {

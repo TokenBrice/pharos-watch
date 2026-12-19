@@ -51,6 +51,30 @@ export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketReba
     ],
     reason: "DefiLlama added Tempo and Solana to CAD Digital (387) on Dec 9. Tempo totalSupply() at block 53418929 matched 23,659,873.48 CADD on Dec 12. The five CAD list rows sum to $22,023,779.99 vs the Dec 8 accepted $7,565,234.",
   },
+  {
+    bucket: "peggedMYR",
+    previousUsd: 2_987_785.98,
+    baselineUsd: 1_471_304.97,
+    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
+    expiresAt: Date.UTC(2027, 0, 1, 7, 10) / 1000,
+    evidenceUrls: [
+      "https://stablecoins.llama.fi/stablecoin/512",
+      "https://stablecoins.llama.fi/stablecoincharts/all",
+    ],
+    reason: "Reviewed 2026-12-18 07:10 UTC. DefiLlama began charting MYRC (id 512, matching contract arbitrum:0x3ed03e95dd894235090b3d4a49e0c3239edce59e) on 2026-12-17, causing Pharos's unlinked supplemental overlay ($1,516,496) to double-count it ($2,987,785.98). Date-fencing myrc-blox at 2026-12-17 restores the DefiLlama total ($1,471,304.97, 0.492x).",
+  },
+  {
+    bucket: "peggedNGN",
+    previousUsd: 4_498_370.90,
+    baselineUsd: 1_873_097.62,
+    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
+    expiresAt: Date.UTC(2027, 0, 1, 7, 10) / 1000,
+    evidenceUrls: [
+      "https://stablecoins.llama.fi/stablecoin/509",
+      "https://stablecoins.llama.fi/stablecoincharts/all",
+    ],
+    reason: "Reviewed 2026-12-18 07:10 UTC. DefiLlama began charting cNGN (id 509, matching contract bsc:0xa8aea66b361a8d53e8865c62d142167af28af058 across all 7 tracked chains) on 2026-12-17, causing Pharos's unlinked supplemental overlay ($2,625,246) to double-count it ($4,498,370.90). Date-fencing cngn-compliant-naira at 2026-12-17 restores the DefiLlama total ($1,873,097.62, 0.416x).",
+  },
 ];
 
 /** Sibling cache key tracking the published aggregate perimeter identity for `stablecoin-charts`. */

@@ -40,7 +40,7 @@ Active predicates require their own source publication: DEWS ranges use stress s
 
 ## Sorting And Export
 
-Default sorting is descending Safety Score; shared comparator/`useSort()` owns unrated handling, direction and `aria-sort`. The table presents published Backing / Exit / Economic Control, weakest pillar, evidence, pipeline gaps and cap context without rescoring. Each row leads with its highest exceptional state (`CoinStateChip`; phone cards inline the specifics). DEWS reads as its band word beside the score, never a bare number. The `All filters` drawer starts collapsed on mobile and desktop so results start near the top, including for exact `coins=` Picker shortlists.
+Search and sorting persist as `q`, `sort` and `dir`. Default sorting is descending Safety Score. Compare excludes pre-launch coins and shows the first five eligible selections. The table presents published Backing / Exit / Economic Control, weakest pillar, evidence, pipeline gaps and cap context without rescoring. Each row leads with its highest exceptional state (`CoinStateChip`; phone cards inline the specifics). DEWS reads as its band word beside the score, never a bare number. The `All filters` drawer starts collapsed on mobile and desktop so results start near the top, including for exact `coins=` Picker shortlists.
 
 The table and phone cards label Worst and Current peg deviations independently in signed basis points. Worst is the peak tracked event from peg summary. Current uses the stablecoins row’s `currentPeg` with peg-summary fallback for legacy rows. Each missing reading shows `—` even when the other is available.
 

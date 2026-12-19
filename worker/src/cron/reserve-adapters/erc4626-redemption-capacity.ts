@@ -29,45 +29,47 @@ export async function observeConfiguredErc4626Capacity(
       : null;
   }
 
-  if (configured.source === "atomic-full-backing") {
-    const underlyingDecimals = decodeErc20Decimals(input.underlyingDecimalsRaw);
-    return makeObservation(
-      "erc4626-atomic-full-backing",
-      input.supplyAssetsRaw,
-      underlyingDecimals ?? 0,
-      [],
-      undefined,
-      underlyingDecimals == null ? { capacityUnavailable: true } : {},
-    );
-  }
-
-  if (configured.source === "fraxtal-hop-withdrawable") {
-    return observeFraxtalHopCapacity(input, configured);
-  }
-
-  let probe: CapacityProbeResult;
-  if (configured.source === "morpho-vault-v2") {
-    probe = await fetchMorphoVaultV2Liquidity({ ...input, config: configured });
-  } else if (configured.source === "morpho-vault-v1") {
-    probe = await fetchMorphoVaultV1Liquidity({ ...input, config: configured });
-  } else if (configured.source === "yearn-v3-withdrawable") {
-    probe = await fetchYearnV3WithdrawableCapacity({
-      ...input,
-      settlementDelaySec: configured.settlementDelaySec,
-    });
-  } else if (configured.source === "stusds-unused-funds") {
-    probe = await fetchStusdsUnusedFundsCapacity({ ...input, config: configured });
-  } else {
-    probe = await fetchSboldSpWithdrawableCapacity(input);
-  }
-
   const underlyingDecimals = decodeErc20Decimals(input.underlyingDecimalsRaw);
-  const source: Erc4626CapacitySource =
-    configured.source === "morpho-vault-v1"
-      ? "morpho-vault-v1-liquidity"
-      : configured.source === "morpho-vault-v2"
-        ? "morpho-vault-v2-liquidity"
-        : configured.source;
+  let probe: CapacityProbeResult;
+  let source: Erc4626CapacitySource;
+  switch (configured.source) {
+    case "atomic-full-backing":
+      return makeObservation(
+        "erc4626-atomic-full-backing",
+        input.supplyAssetsRaw,
+        underlyingDecimals ?? 0,
+        [],
+        undefined,
+        underlyingDecimals == null ? { capacityUnavailable: true } : {},
+      );
+    case "fraxtal-hop-withdrawable":
+      return observeFraxtalHopCapacity(input, configured);
+    case "morpho-vault-v2":
+      source = "morpho-vault-v2-liquidity";
+      probe = await fetchMorphoVaultV2Liquidity({ ...input, config: configured });
+      break;
+    case "morpho-vault-v1":
+      source = "morpho-vault-v1-liquidity";
+      probe = await fetchMorphoVaultV1Liquidity({ ...input, config: configured });
+      break;
+    case "yearn-v3-withdrawable":
+      source = configured.source;
+      probe = await fetchYearnV3WithdrawableCapacity({ ...input, settlementDelaySec: configured.settlementDelaySec });
+      break;
+    case "stusds-unused-funds":
+      source = configured.source;
+      probe = await fetchStusdsUnusedFundsCapacity({ ...input, config: configured });
+      break;
+    case "sbold-sp-withdrawable":
+      source = configured.source;
+      probe = await fetchSboldSpWithdrawableCapacity(input);
+      break;
+    default: {
+      const unhandled: never = configured;
+      throw new Error(`Unsupported ERC-4626 capacity profile: ${String(unhandled)}`);
+    }
+  }
+
   if (probe.capacityRaw != null && underlyingDecimals != null) {
     return makeObservation(source, probe.capacityRaw, underlyingDecimals, probe.warnings, probe.route, probe.diagnostics, probe.telemetry);
   }
@@ -124,17 +126,24 @@ function resolveRouteOpenness(
   };
 }
 
+type ProjectableCapacity = RedemptionCapacityTelemetry & {
+  capacityState?: ExecutableRedemptionObservation["capacityState"];
+};
+
 export function buildExecutableRedemptionCapacityTelemetry(
   observation: ExecutableRedemptionObservation,
   supplyAssetsRaw: bigint,
-): RedemptionCapacityTelemetry | null {
+): ProjectableCapacity | null {
+  const quantified = observation.capacityState !== "unquantified";
   const capacityRaw =
     observation.capacityRaw > supplyAssetsRaw ? supplyAssetsRaw : observation.capacityRaw;
-  const capacityUsd = decimalNumberFromBigInt(capacityRaw, observation.underlyingDecimals);
-  if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
-  const capacityRatioOfSupply = ratioFromRaw(capacityRaw, supplyAssetsRaw);
+  const capacityUsd = quantified ? decimalNumberFromBigInt(capacityRaw, observation.underlyingDecimals) : null;
+  if (capacityUsd != null && (!Number.isFinite(capacityUsd) || capacityUsd < 0)) return null;
+  const capacityRatioOfSupply = quantified ? ratioFromRaw(capacityRaw, supplyAssetsRaw) : null;
   return {
-    capacityUsd,
+    capacityState: observation.capacityState,
+    ...(capacityUsd != null ? { capacityUsd } : {}),
+    // Required internally, but a diagnostic placeholder is never projected as capacity.
     capacityRaw: capacityRaw.toString(),
     capacitySource: observation.capacitySource,
     ...(observation.settlementBoundUnproven ? { settlementBoundUnproven: true } : {}),
@@ -283,10 +292,10 @@ export function finalizeErc4626RedemptionCapacity(input: {
 }
 
 export function projectErc4626RedemptionMetadata(
-  telemetry: RedemptionCapacityTelemetry,
+  telemetry: ProjectableCapacity,
 ): Record<string, unknown> {
   return {
-    redemptionCapacityRaw: telemetry.capacityRaw,
+    ...(telemetry.capacityState !== "unquantified" ? { redemptionCapacityRaw: telemetry.capacityRaw } : {}),
     redemptionCapacitySource: telemetry.capacitySource,
     ...(telemetry.idleUnderlyingBalanceRaw != null ? { idleUnderlyingBalanceRaw: telemetry.idleUnderlyingBalanceRaw } : {}),
     underlyingDecimals: telemetry.underlyingDecimals,
@@ -307,9 +316,10 @@ function projectPresentCapacityFields<Key extends keyof RedemptionCapacityTeleme
 }
 
 /** Nested public fields, without raw source diagnostics or adapter-owned route overrides. */
-export function projectErc4626RedemptionTelemetry(telemetry: RedemptionCapacityTelemetry) {
+export function projectErc4626RedemptionTelemetry(telemetry: ProjectableCapacity) {
   return {
-    ...projectPresentCapacityFields(telemetry, ["capacityUsd", "capacityRatioOfSupply"]),
+    ...(telemetry.capacityState != null ? { capacityState: telemetry.capacityState } : {}),
+    ...projectPresentCapacityFields(telemetry, ["capacityUsd", "capacityRatioOfSupply", "outputAssetKeys"]),
     capacityKind: telemetry.capacityKind ?? "live-direct" as const,
     ...projectPresentCapacityFields(telemetry, [
       "settlementBoundUnproven", "settlementDelaySec", "blockNumber", "sourceTimestamp",

@@ -403,18 +403,6 @@ export function pinnedNetwork(overrides: Record<string, AdapterRpcValue> = {}): 
   };
 }
 
-const BLAST_YIELD_MANAGER = "0xa230285d5683c74935ad14c446e137c8c8828438";
-const BLAST_USDB = "0x4300000000000000000000000000000000000003";
-const BLAST_SUPPLY_RPC = { [`${BLAST_USDB}:0x18160ddd`]: 100n * 10n ** 18n, [`${BLAST_USDB}:0x313ce567`]: 18n };
-// usdb-blast is frozen; the corpus replays the adapter with its archived config.
-const BLAST_USDB_COIN = {
-  id: "usdb-blast", name: "USDB Blast", symbol: "USDB",
-  liveReservesConfig: {
-    adapter: "blast-usdb-yield-manager", version: 1, semantics: "single-asset", breakerScope: "usdb-blast",
-    inputs: { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" } },
-    params: { yieldManagerAddress: BLAST_YIELD_MANAGER, supplyChain: "blast", supplyTokenAddress: BLAST_USDB, rpcUrl: "https://ethereum-rpc.publicnode.com", supplyRpcUrl: "https://rpc.blast.io" },
-  },
-} as unknown as StablecoinMeta;
 export const SUPERSTATE_LIQUIDITY_URL = "https://api.superstate.com/v1/funds/liquidity";
 const SUPERSTATE_ORACLE = "0x289B5036cd942e619E1Ee48670F98d214E745AAC";
 const SUPERSTATE_TOKEN = "0x43415eB6ff9DB7E26A15b704e7A3eDCe97d31C4e";
@@ -476,7 +464,30 @@ export const SATURN_SUSDAT_EXPECTED = {
   warnings: [], absentMetadata: ["supplyUsd", "redemption", "collateralizationRatio"],
 };
 
+// Ethereum 26663136, Alchemy eth_getStorageAt + eth_call, 2026-12-19 08:12:47 UTC.
+export const saturnHub = "0x23238f20b894f29041f48d88ee91131c395aaa71";
+export const pyusdx = "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d";
+export const usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+export const legacyM = "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b";
+export const saturnSlot = `eth_getStorageAt:${saturnHub}:0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc`;
+export const saturnField = (selector: string, token = usdc) => `${saturnHub}:${selector}${token.slice(2).padStart(64, "0")}`;
+const saturnBlock = { number: 26663136, timestamp: 1797667967, hash: "0x3bb608011cd8b6e203d96fbed6e7a8f2c8c5a84d834323a5b9436eee982b0c2a" };
+const saturnBook = {
+  [saturnSlot]: "0x496a4a33b6181f4536203488d9a05ac1429e702c",
+  "pyusdx()": pyusdx, "M_TOKEN()": legacyM, "paused()": false, "decimals()": 6n,
+  "totalSupply()": 75423019586807n, "totalAssets()": 1909279414728n,
+  [saturnField("0x06b3efd6")]: 1909279414728n, [saturnField("0x98abb5ea")]: 10000000000000n,
+  [saturnField("0xe366da2c")]: 6n, [saturnField("0x06b3efd6", legacyM)]: 0n, [saturnField("0x98abb5ea", legacyM)]: 0n,
+  [`${usdc}:balanceOf(address)`]: 1909279414728n, [`${pyusdx}:balanceOf(address)`]: 73513740172079n,
+  [`${legacyM}:balanceOf(address)`]: 0n,
+};
+
 export const NUMERIC_CORPUS_FIXTURES = {
+  "saturn-pyusdx": {
+    coinId: "usdat-saturn", nowSec: saturnBlock.timestamp, network: { block: saturnBlock, rpc: saturnBook },
+    drift: { label: "extra accounted raw unit", outcome: "error", error: /unreconciled-alternatives/,
+      network: { block: saturnBlock, rpc: { ...saturnBook, "totalAssets()": 1909279414729n } } },
+  },
   "saturn-susdat": {
     coinId: "susdat-saturn", nowSec: 1797075048, network: saturn,
     drift: {
@@ -492,11 +503,6 @@ export const NUMERIC_CORPUS_FIXTURES = {
   "m0-solana-wrapper": {
     coinId: "usdk-kast", nowSec: m0SolanaCapture.block.timestamp, network: m0SolanaNetwork(),
     drift: { label: "the identity-bound local extension global account disappears", network: m0SolanaNetwork(true), outcome: "error" as const, error: /global/ },
-  },
-  "blast-usdb-yield-manager": {
-    coinId: "usdb-blast", coin: BLAST_USDB_COIN, nowSec: 1_788_912_032,
-    network: { rpc: { [`ethereum:${BLAST_YIELD_MANAGER}:0xd4c3eea0`]: 120n * 10n ** 18n, ...BLAST_SUPPLY_RPC } },
-    drift: { label: "the manager totalValue read is unavailable", network: { rpc: { [`ethereum:${BLAST_YIELD_MANAGER}:0xd4c3eea0`]: null, ...BLAST_SUPPLY_RPC } }, outcome: "error" as const, error: /totalValue/ },
   },
   "megausd-custody": {
     coinId: "usdm-mega",

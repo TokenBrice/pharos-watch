@@ -1,3 +1,4 @@
+import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
 import {
@@ -22,9 +23,34 @@ export const AAVE_V3_PINNED_RESERVES = [
   { stablecoinId: "usdc-circle", chain: "base", assetAddress: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" },
 ] as const;
 
+// https://docs.somnia.network/settlement/somnialend/deployed-contracts
+// Pool, receipt and underlying reconciled at finalized block 494655330.
+export const SOMNIALEND_RESERVE = {
+  stablecoinId: "usdso-somnia",
+  chain: "somnia",
+  symbol: "USDso",
+  assetAddress: "0x00000022da000002656c64d9ea6011ea952d008a",
+  assetDecimals: 18,
+  venue: {
+    venueProtocol: "somnialend",
+    sourceKeyPrefix: "somnialend-onchain:",
+    projectLabel: "SomniaLend",
+    poolAddress: "0xec6758e6324c167db39b6908036240460a2b0168",
+    aToken: "0x3a587605c9805d2306bf8093f71863de5aea3e86",
+    rpcUrl: SUPPLY_RPC_DEFAULTS.somnia.rpcUrl,
+  },
+} as const;
+
+interface SupplementalFamilyCapabilities {
+  runner: "rate-limited" | "simple" | "rpc";
+  requiresStablecoinPrices: boolean;
+  requiresProviderClock: boolean;
+}
+
 /** Low-level membership, ordering, retention and source-key authority; no family runners. */
 export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
   morpho: {
+    capabilities: { runner: "rate-limited", requiresStablecoinPrices: false, requiresProviderClock: true },
     required: true,
     fetchCadenceSec: null,
     staleThresholdSec: MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000,
@@ -33,6 +59,7 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
     ],
   },
   pendle: {
+    capabilities: { runner: "rate-limited", requiresStablecoinPrices: false, requiresProviderClock: true },
     required: true,
     fetchCadenceSec: PENDLE_SUPPLEMENTAL_FETCH_CADENCE_SEC,
     staleThresholdSec: PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000,
@@ -41,6 +68,7 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
     ],
   },
   yearnKong: {
+    capabilities: { runner: "simple", requiresStablecoinPrices: false, requiresProviderClock: true },
     required: true,
     fetchCadenceSec: null,
     staleThresholdSec: SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000,
@@ -51,6 +79,7 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
     ],
   },
   beefy: {
+    capabilities: { runner: "simple", requiresStablecoinPrices: false, requiresProviderClock: true },
     required: true,
     fetchCadenceSec: null,
     staleThresholdSec: SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000,
@@ -59,6 +88,7 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
     ],
   },
   compoundV3: {
+    capabilities: { runner: "rpc", requiresStablecoinPrices: false, requiresProviderClock: false },
     required: true,
     fetchCadenceSec: null,
     staleThresholdSec: SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000,
@@ -67,14 +97,17 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
     ],
   },
   aaveV3: {
+    capabilities: { runner: "rpc", requiresStablecoinPrices: true, requiresProviderClock: false },
     required: true,
     fetchCadenceSec: null,
     staleThresholdSec: SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000,
     routes: [
       { prefix: "aave-v3-onchain:", venueProtocol: "aave-v3", chainSegmentIndex: 1 },
+      { prefix: SOMNIALEND_RESERVE.venue.sourceKeyPrefix, venueProtocol: SOMNIALEND_RESERVE.venue.venueProtocol, chainSegmentIndex: 1 },
     ],
   },
   roycoDawn: {
+    capabilities: { runner: "simple", requiresStablecoinPrices: false, requiresProviderClock: false },
     required: true,
     fetchCadenceSec: null,
     staleThresholdSec: SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000,
@@ -82,9 +115,19 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY = {
       { prefix: "royco-dawn:", venueProtocol: "royco-dawn", chainSegmentIndex: 1 },
     ],
   },
-} as const;
+} as const satisfies Record<string, {
+  capabilities: SupplementalFamilyCapabilities;
+  required: boolean;
+  fetchCadenceSec: number | null;
+  staleThresholdSec: number;
+  routes: readonly Omit<YieldSourceKeyRoute, "family">[];
+}>;
 
 export type SupplementalSourceFamilyKey = keyof typeof SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY;
+
+export type SupplementalFamiliesWithRunner<Runner extends SupplementalFamilyCapabilities["runner"]> = {
+  [K in SupplementalSourceFamilyKey]: typeof SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[K]["capabilities"]["runner"] extends Runner ? K : never
+}[SupplementalSourceFamilyKey];
 
 export const SUPPLEMENTAL_SOURCE_FAMILY_KEYS = Object.keys(
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
@@ -92,7 +135,7 @@ export const SUPPLEMENTAL_SOURCE_FAMILY_KEYS = Object.keys(
 
 /** Price-dependent Aave runs only after the stablecoins producer; siblings keep their existing slots. */
 export const INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS = SUPPLEMENTAL_SOURCE_FAMILY_KEYS.filter(
-  (family) => family !== "aaveV3",
+  (family) => !SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].capabilities.requiresStablecoinPrices,
 );
 
 /** Families whose retained snapshot gates the publication lane (partial-family-cache). */
@@ -168,7 +211,7 @@ export function resolveYieldSourceKeyRoute(
 
 export function isSupplementalVaultYieldSource(sourceKey: string): boolean {
   const family = resolveYieldSourceKeyRoute(sourceKey)?.family;
-  return family === "morpho" || family === "pendle" || family === "yearnKong" || family === "beefy";
+  return family != null && SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].capabilities.requiresProviderClock;
 }
 
 export function requiresYieldProviderObservationClock(source: { dataSource: string; sourceKey: string }): boolean {

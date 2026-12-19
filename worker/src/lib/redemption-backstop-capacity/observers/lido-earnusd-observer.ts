@@ -4,7 +4,7 @@ import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type Exec
 import { parseAbi } from "viem/utils";
 import { erc20Abi } from "./executable-redemption-abis";
 import type { AnyEvmObservationField } from "../../reserve-observation/evm-observation-plan";
-import { type ProxyIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
+import { queueCapacity, type ProxyIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
 
 const LIDO_EARN_VAULT_ABI = parseAbi([
   "function shareManager() view returns (address)",
@@ -160,16 +160,10 @@ export async function observeLidoEarn(
   // batches are not capacity for new requests; sync liquidity/limits are not an
   // executed same-notional quote, and both rails share underlying liquidity.
   return {
-    capacityRaw: 0n,
+    ...queueCapacity(asyncOpen, "unquantified"),
     capacitySource: "lido-earnusd-unquantified-queue",
-    capacityState: "unquantified",
     outputAssetKeys: ["usdc-circle"],
-    settlementBoundUnproven: true,
     underlyingDecimals: 6,
-    capacityKind: "live-direct-bounded",
-    freshnessKind: "same-run-onchain",
-    routeStatusSource: "onchain",
-    routeStatus: asyncOpen ? "open" : "paused",
     routeStatusReason: asyncOpen
       ? "Lido earnUSD USDC requests are open; oracle reporting and funded batch processing have no guaranteed completion maximum"
       : "Lido earnUSD USDC requests are blocked by the queue pause, burn/fee-credit mint pause or global holder lockup",

@@ -469,6 +469,7 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
         makeWorkerV9Card({ id: "untracked-token", score: 90, grade: "A+" }),
         makeWorkerV9Card({ id: "usdc-circle", score: 65, grade: "B-" }),
         risky,
+        makeWorkerV9Card({ id: "xauh-herculis", score: 90, grade: "A+" }),
       ],
     });
     ReportCardsV9CurrentResponseSchema.parse(snapshot);
@@ -477,6 +478,7 @@ describe("buildFlightToQualityClassificationFromV9Snapshot", () => {
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") throw new Error("Expected canonical V9 classification");
     const { classification } = result;
+    expect(MINT_BURN_COVERED_COIN_IDS.has("xauh-herculis")).toBe(false);
     expect(classification.safeIds).toEqual(new Set(["usdc-circle"]));
     expect(classification.riskyIds).toEqual(new Set(["usdt-tether"]));
     expect(result.classification.safetyScoreIdentity.model).toBe("v9");

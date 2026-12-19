@@ -71,6 +71,7 @@ const CURRENT_GENERATION_ENGINE_VERSIONS = new Set<string>([
   "selector-v2.13",
   "selector-v2.14",
   "selector-v2.15",
+  "selector-v2.16",
   SELECTOR_VERSION,
 ]);
 

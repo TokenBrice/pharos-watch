@@ -1,5 +1,31 @@
 {
   "id": "tbill-openeden",
+  "mica": {
+    "status": "out-of-scope",
+    "reviewedAt": "2026-12-18",
+    "references": [
+      {
+        "label": "OpenEden TBILL introduction: token issuer is a BVI-registered professional fund established under BVI SIBA 2010 and regulated by BVI FSC; holders subscribe for fund-backed tokens",
+        "url": "https://docs.openeden.com/tbill/introduction"
+      },
+      {
+        "label": "OpenEden TBILL product structuring: EIP-20 representation of an investor's economic interest in the Fund with legal rights to proportional NAV redemption value and whitelisted transfers",
+        "url": "https://docs.openeden.com/tbill/product-structuring"
+      },
+      {
+        "label": "OpenEden TBILL FAQ: NAV-per-token pricing and contractual claim to Fund redemption value; professional/accredited investor onboarding",
+        "url": "https://docs.openeden.com/tbill/faq"
+      },
+      {
+        "label": "OpenEden TBILL investor onboarding: restricted to BVI Professional Investors and US Accredited Investors with KYC/KYB whitelisting",
+        "url": "https://docs.openeden.com/tbill/investor-onboarding"
+      },
+      {
+        "label": "ESMA MiCA Article 2 scope: crypto-assets qualifying as financial instruments are excluded from MiCA",
+        "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-2-scope"
+      }
+    ]
+  },
   "genius": {
     "applicability": "excluded-security",
     "applicabilityBasis": {
@@ -91,7 +117,7 @@
       }
     ],
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-10-07",
+    "reviewedAt": "2026-12-18",
     "reserveDisclosureUrl": "https://docs.openeden.com/tbill/trust-and-transparency"
   }
 }

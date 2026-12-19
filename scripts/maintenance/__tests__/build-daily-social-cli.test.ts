@@ -1,11 +1,14 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import type { DailySocialSnapshot } from "@shared/lib/daily-social";
 import { main } from "../build-daily-social";
 import { assertPosterSnapshotPairing } from "../publish-daily-social";
 import { dailySocialSnapshotDigest } from "../../lib/daily-social-snapshot-digest";
+
+// The SVG suite may have already loaded the builder with real Playwright.
+vi.hoisted(() => vi.resetModules());
 
 const browserState = vi.hoisted(() => ({
   fontsLoaded: true,
@@ -72,6 +75,11 @@ function workspace() {
 afterEach(() => {
   browserState.fontsLoaded = true;
   browserState.screenshotError = null;
+});
+
+afterAll(() => {
+  vi.doUnmock("playwright");
+  vi.resetModules();
 });
 
 describe("daily social build artifacts", () => {

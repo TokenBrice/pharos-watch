@@ -119,6 +119,14 @@ const ENV_BINDING_DEFINITIONS = [
     },
   },
   {
+    key: "PUBLIC_SNAPSHOT_ARCHIVE",
+    valueType: "R2Bucket",
+    description: "Public Worker R2 binding to private pharos-public-snapshot-archive bucket for content-addressed archived public snapshot gzip bodies and manifests; optional for rollback/tests, required when an archive pointer is served.",
+    runtimes: {
+      worker: { status: "optional" },
+    },
+  },
+  {
     key: "HEAVY_EXECUTOR",
     valueType: "Fetcher",
     description: "Public-only HTTP service binding to stablecoin-heavy's private default fetch handler for the project-tape placement canary.",
@@ -928,6 +936,20 @@ const ENV_BINDING_DEFINITIONS = [
     key: "R2_MEASUREMENTS_SECRET_ACCESS_KEY",
     valueType: "string",
     description: "CI/local maintenance secret for uploading compressed measurement captures to the pharos-measurements R2 bucket.",
+    example: { section: "workerOptional", value: "" },
+    runtimes: {},
+  },
+  {
+    key: "R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID",
+    valueType: "string",
+    description: "Offline operator CLI credential for copying and verifying public snapshot archives in the dedicated pharos-public-snapshot-archive R2 bucket.",
+    example: { section: "workerOptional", value: "" },
+    runtimes: {},
+  },
+  {
+    key: "R2_PUBLIC_SNAPSHOT_ARCHIVE_SECRET_ACCESS_KEY",
+    valueType: "string",
+    description: "Offline operator CLI secret paired with R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID for the pharos-public-snapshot-archive bucket.",
     example: { section: "workerOptional", value: "" },
     runtimes: {},
   },

@@ -21,20 +21,20 @@ export const TREASURY_XML_SNIPPET = `<QR_BC_CM><LIST_G_WEEK_OF_MONTH>
 <G_WEEK_OF_MONTH><LIST_G_NEW_DATE>
 <G_NEW_DATE><LIST_G_BC_CAT><G_BC_CAT>
 <BC_3MONTH>3.71</BC_3MONTH>
-</G_BC_CAT></LIST_G_BC_CAT><NEW_DATE>03-12-2026</NEW_DATE></G_NEW_DATE>
+</G_BC_CAT></LIST_G_BC_CAT><NEW_DATE>06-23-2026</NEW_DATE></G_NEW_DATE>
 <G_NEW_DATE><LIST_G_BC_CAT><G_BC_CAT>
 <BC_3MONTH>3.72</BC_3MONTH>
-</G_BC_CAT></LIST_G_BC_CAT><NEW_DATE>03-13-2026</NEW_DATE></G_NEW_DATE>
+</G_BC_CAT></LIST_G_BC_CAT><NEW_DATE>06-24-2026</NEW_DATE></G_NEW_DATE>
 </LIST_G_NEW_DATE></G_WEEK_OF_MONTH>
 </LIST_G_WEEK_OF_MONTH></QR_BC_CM>`;
 
-export const BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET = "DATE,IUDZOS2\n01 Jan 2026,100\n01 Apr 2026,101\n";
+export const BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET = "DATE,IUDZOS2\n26 Mar 2026,100\n24 Jun 2026,101\n";
 
 export const CBRT_TLREF_JSON_SNIPPET = JSON.stringify({
   totalCount: 2,
   items: [
     { Tarih: "06-05-2026", TP_BISTTLREF_ORAN: "39.99" },
-    { Tarih: "06-08-2026", TP_BISTTLREF_ORAN: "40.00" },
+    { Tarih: "06-24-2026", TP_BISTTLREF_ORAN: "40.00" },
   ],
 });
 
@@ -245,20 +245,20 @@ const HEALTHY_BENCHMARK_ROUTES: BenchmarkFetchRoutes = {
   ),
   "bankofengland.co.uk": new Response(BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET, { status: 200 }),
   "stat-search.boj.or.jp": new Response(JSON.stringify({
-    RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260302], VALUES: [0.1] } }],
+    RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260624], VALUES: [0.1] } }],
   }), { status: 200 }),
   "rba.gov.au/statistics/tables/csv/f1-data.csv": new Response(
     "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate\n"
-      + "02-Mar-2026,4.30,,4.31\n",
+      + "24-Jun-2026,4.30,,4.31\n",
     { status: 200 },
   ),
   "banxico.org.mx": new Response(
-    JSON.stringify({ bmx: { series: [{ datos: [{ fecha: "26/03/2026", dato: "10.45" }] }] } }),
+    JSON.stringify({ bmx: { series: [{ datos: [{ fecha: "25/06/2026", dato: "10.45" }] }] } }),
     { status: 200 },
   ),
-  "api.bcb.gov.br": new Response(JSON.stringify([{ data: "26/03/2026", valor: "0.050747" }]), { status: 200 }),
+  "api.bcb.gov.br": new Response(JSON.stringify([{ data: "25/06/2026", valor: "0.050747" }]), { status: 200 }),
   "bankofcanada.ca/valet": new Response(
-    JSON.stringify({ observations: [{ d: "2026-03-26", V122530: { v: "4.75" } }] }),
+    JSON.stringify({ observations: [{ d: "2026-06-24", V122530: { v: "4.75" } }] }),
     { status: 200 },
   ),
   "DailyInfoWebServ": new Response(
@@ -268,7 +268,7 @@ const HEALTHY_BENCHMARK_ROUTES: BenchmarkFetchRoutes = {
     <KeyRateXMLResponse xmlns="http://web.cbr.ru/">
       <KeyRateXMLResult>
         <KR><DT>2026-06-09T00:00:00+03:00</DT><Rate>18.00</Rate></KR>
-        <KR><DT>2026-06-11T00:00:00+03:00</DT><Rate>14.50</Rate></KR>
+        <KR><DT>2026-06-24T00:00:00+03:00</DT><Rate>14.50</Rate></KR>
       </KeyRateXMLResult>
     </KeyRateXMLResponse>
   </soap:Body>
@@ -290,13 +290,13 @@ export function makeTbillFetchRoutes(overrides: BenchmarkFetchRoutes = {}): Benc
   return makeBenchmarkFetchRoutes({
     "data-api.ecb.europa.eu": new Response(
       "KEY,FREQ,BENCHMARK_ITEM,DATA_TYPE_EST,TIME_PERIOD,OBS_VALUE\n"
-        + "EST.B.EU000A2QQF32.CR,B,EU000A2QQF32,CR,2026-03-26,1.9358\n",
+        + "EST.B.EU000A2QQF32.CR,B,EU000A2QQF32,CR,2026-06-24,1.9358\n",
       { status: 200 },
     ),
     "id=DGS3MO": new Response("DATE,DGS3MO\n2026-03-02,3.72\n", { status: 200 }),
     "oauth/token": new Response(JSON.stringify({ access_token: "guest-token" }), { status: 200 }),
     "report-download": new Response(
-      "date;end_date;start_date;symbol;value;day_count;dcc\n25.03.2026;26.03.2026;24.12.2025;SAR3MC;-0.0539;92;360\n",
+      "date;end_date;start_date;symbol;value;day_count;dcc\n24.06.2026;25.06.2026;25.03.2026;SAR3MC;-0.0539;92;360\n",
       { status: 200, headers: { "Content-Type": "text/csv" } },
     ),
     ...overrides,
@@ -308,27 +308,27 @@ export function makeNewCurrencyFetchRoutes(overrides: BenchmarkFetchRoutes = {})
   return makeTbillFetchRoutes({
     "id=DFF": new Response("DATE,DFF\n2026-03-02,4.33\n", { status: 200 }),
     "DailyInfoWebServ": new Response(
-      "<KeyRate><KR><DT>2026-06-11T00:00:00+03:00</DT><Rate>14.50</Rate></KR></KeyRate>",
+      "<KeyRate><KR><DT>2026-06-24T00:00:00+03:00</DT><Rate>14.50</Rate></KR></KeyRate>",
       { status: 200 },
     ),
     "evds3.tcmb.gov.tr/igmevdsms-dis/fe": new Response(JSON.stringify({
       totalCount: 2,
       items: [
         { Tarih: "06-05-2026", TP_BISTTLREF_ORAN: "39.99" },
-        { Tarih: "06-08-2026", TP_BISTTLREF_ORAN: "40.00" },
+        { Tarih: "06-24-2026", TP_BISTTLREF_ORAN: "40.00" },
       ],
     }), { status: 200 }),
     "stat-search.boj.or.jp": new Response(JSON.stringify({
-      RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260302], VALUES: [0.1] } }],
+      RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260624], VALUES: [0.1] } }],
     }), { status: 200 }),
     "rba.gov.au/statistics/tables/csv/f1-data.csv": new Response(
       "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate\n"
-        + "02-Mar-2026,4.30,,4.31\n",
+        + "24-Jun-2026,4.30,,4.31\n",
       { status: 200 },
     ),
-    "api.bcb.gov.br": new Response(JSON.stringify([{ data: "26/03/2026", valor: "0.050747" }]), { status: 200 }),
+    "api.bcb.gov.br": new Response(JSON.stringify([{ data: "25/06/2026", valor: "0.050747" }]), { status: 200 }),
     "bankofcanada.ca/valet": new Response(
-      JSON.stringify({ observations: [{ d: "2026-03-26", V122530: { v: "4.75" } }] }),
+      JSON.stringify({ observations: [{ d: "2026-06-24", V122530: { v: "4.75" } }] }),
       { status: 200 },
     ),
     ...overrides,

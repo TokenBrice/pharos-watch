@@ -5,6 +5,7 @@ import { BLACKLIST_POST_WIPE_CONTRACT } from "@shared/lib/blacklist-active-recor
 import { BLACKLIST_POST_WIPE_BALANCE_PREFIX, BLACKLIST_POST_WIPE_MAX_AGE_SEC } from "../blacklist-cache-keys";
 import { fetchEvmBlockHeader } from "../evm-rpc";
 import { batchExecute } from "../db";
+import { runWithOverloadRetry } from "../d1-overload-retry";
 import { fetchEvmTokenBalance } from "./balance-providers";
 import {
   CURRENT_BALANCE_DEBT_PREFIX,
@@ -107,7 +108,7 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
     // Persist completed captures even on abort or later balance failure without
     // letting a secondary flush error mask the primary exception.
     if (writes.length > 0) {
-      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal };
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, waitOutResourceWindow: true };
       if (threw) {
         try {
           await batchExecute(db, writes, flushOptions);
@@ -133,12 +134,17 @@ export async function reconcileCurrentBalanceDebt(
   if (eligibleConfigKeys.length === 0) return;
   // Apply provider gates before the limit so blocked debt cannot starve eligible work.
   // One JSON bind avoids D1's parameter cap as the registry grows.
-  const candidates = await db.prepare(`SELECT events.* FROM cache AS debt
+  const candidates = await runWithOverloadRetry(
+    () => db.prepare(`SELECT events.* FROM cache AS debt
     JOIN blacklist_events AS events ON events.id = debt.value
     WHERE debt.key GLOB '${CURRENT_BALANCE_DEBT_PREFIX}*'
       AND events.config_key IN (SELECT value FROM json_each(?))
     ORDER BY debt.updated_at, debt.key LIMIT ?`)
-    .bind(JSON.stringify(eligibleConfigKeys), MAX_SCAN_PHASE_BALANCE_CAPTURES).all<BlacklistRow>();
+      .bind(JSON.stringify(eligibleConfigKeys), MAX_SCAN_PHASE_BALANCE_CAPTURES).all<BlacklistRow>(),
+    3,
+    context.signal,
+    { waitOutResourceWindow: true },
+  );
   // Share the existing serial cap with new capture debt and use its spare slots.
   const debt = candidates.results ?? [];
   const postWipeLimit = Math.max(RESERVED_POST_WIPE_CAPTURES, MAX_SCAN_PHASE_BALANCE_CAPTURES - debt.length);
@@ -154,10 +160,16 @@ export async function reconcileCurrentBalanceDebt(
       seen.add(identity);
       const config = CONTRACT_CONFIGS.find((candidate) => candidate.configKey === row.config_key);
       if (!config) continue;
-      const history = await db.prepare(`SELECT * FROM blacklist_events
+      const addressSpellings = await blacklistAddressSpellings(row.chain_id, row.address);
+      const history = await runWithOverloadRetry(
+        () => db.prepare(`SELECT * FROM blacklist_events
         WHERE config_key = ? AND (LOWER(address) IN (?, ?) OR address = ?) AND suppression_reason IS NULL
         ORDER BY ${blacklistEventOrderSql("ASC")}`)
-        .bind(config.configKey, ...await blacklistAddressSpellings(row.chain_id, row.address)).all<BlacklistRow>();
+          .bind(config.configKey, ...addressSpellings).all<BlacklistRow>(),
+        3,
+        context.signal,
+        { waitOutResourceWindow: true },
+      );
       await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], context);
       // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
       rotations.push(db.prepare(`UPDATE cache SET updated_at = ? WHERE key = ?`)
@@ -170,7 +182,7 @@ export async function reconcileCurrentBalanceDebt(
     // Persist completed rotations even on abort or later failure so head rows
     // do not starve the debt tail; never mask the primary exception.
     if (rotations.length > 0) {
-      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal };
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, waitOutResourceWindow: true };
       if (threw) {
         try {
           await batchExecute(db, rotations, flushOptions);

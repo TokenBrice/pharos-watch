@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "USDC exposure through productive Curve LP collateral",
-      "pct": 25.95496321468565,
+      "pct": 42.460566005710405,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -20,7 +20,7 @@
     },
     {
       "name": "reUSD exposure through productive Curve LP collateral",
-      "pct": 16.026536859114866,
+      "pct": 10.747789800295262,
       "risk": "high",
       "coinId": "reusd-resupply",
       "depType": "collateral",
@@ -37,7 +37,7 @@
     },
     {
       "name": "fxUSD exposure through productive Curve LP collateral",
-      "pct": 13.625628437535516,
+      "pct": 12.074286667944207,
       "risk": "medium",
       "coinId": "fxusd-f-x-protocol",
       "depType": "collateral",
@@ -54,7 +54,7 @@
     },
     {
       "name": "msETH exposure through productive Curve LP collateral",
-      "pct": 12.03026422365664,
+      "pct": 7.559680047507564e-05,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "msETH token ethereum:0x64351fc9810adad17a690e4e1717df5e7e085160 through Tangent-supported Curve LP collateral",
@@ -69,7 +69,7 @@
     },
     {
       "name": "crvUSD exposure through productive Curve LP collateral",
-      "pct": 7.472930633871261,
+      "pct": 16.96769222593711,
       "risk": "medium",
       "coinId": "crvusd-curve",
       "depType": "collateral",
@@ -86,7 +86,7 @@
     },
     {
       "name": "BOLD exposure through productive Curve LP collateral",
-      "pct": 7.010251422687894,
+      "pct": 4.090856154263862,
       "risk": "low",
       "coinId": "bold-liquity",
       "depType": "collateral",
@@ -103,7 +103,7 @@
     },
     {
       "name": "sDOLA exposure through productive Curve LP collateral",
-      "pct": 3.7446243362319316,
+      "pct": 1.9268596588581244,
       "risk": "medium",
       "coinId": "sdola-inverse-finance",
       "depType": "collateral",
@@ -120,7 +120,7 @@
     },
     {
       "name": "scrvUSD exposure through productive Curve LP collateral",
-      "pct": 3.614532467606388,
+      "pct": 2.317363675380674,
       "risk": "medium",
       "coinId": "scrvusd-curve",
       "depType": "collateral",
@@ -137,7 +137,7 @@
     },
     {
       "name": "PYUSD exposure through productive Curve LP collateral",
-      "pct": 3.0108770336284496,
+      "pct": 5.168271809079313,
       "risk": "low",
       "coinId": "pyusd-paypal",
       "depType": "collateral",
@@ -154,7 +154,7 @@
     },
     {
       "name": "RLUSD exposure through productive Curve LP collateral",
-      "pct": 2.369062632206172,
+      "pct": 1.2027765838176552,
       "risk": "medium",
       "coinId": "rlusd-ripple",
       "depType": "collateral",
@@ -171,7 +171,7 @@
     },
     {
       "name": "USDT exposure through productive Curve LP collateral",
-      "pct": 1.5630129710539276,
+      "pct": 0.6327546282746507,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -188,7 +188,7 @@
     },
     {
       "name": "frxUSD exposure through productive Curve LP collateral",
-      "pct": 1.5323353834129267,
+      "pct": 1.1136423089616463,
       "risk": "low",
       "coinId": "frxusd-frax",
       "depType": "collateral",
@@ -205,7 +205,7 @@
     },
     {
       "name": "WETH exposure through productive Curve LP collateral",
-      "pct": 0.9661651486376488,
+      "pct": 0.16041983481045208,
       "risk": "very-low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Ethereum WETH ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 through Tangent-supported Curve LP collateral",
@@ -219,7 +219,7 @@
     },
     {
       "name": "sUSDS exposure through productive Curve LP collateral",
-      "pct": 0.8089713377381877,
+      "pct": 0.972392158891411,
       "risk": "medium",
       "coinId": "susds-sky",
       "depType": "collateral",
@@ -236,7 +236,7 @@
     },
     {
       "name": "CVX exposure through productive Curve LP collateral",
-      "pct": 0.16243850450939254,
+      "pct": 0.16138967354931197,
       "risk": "very-high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Convex CVX ethereum:0x4e3fbd56cd56c3e72c1403e103b45db9da5b9d2b through Tangent-supported Curve LP collateral",
@@ -250,7 +250,7 @@
     },
     {
       "name": "OUSD exposure through productive Curve LP collateral",
-      "pct": 0.10438040234218512,
+      "pct": 3.8116556641771304e-05,
       "risk": "medium",
       "coinId": "ousd-origin-protocol",
       "depType": "collateral",
@@ -267,7 +267,7 @@
     },
     {
       "name": "cbBTC exposure through productive Curve LP collateral",
-      "pct": 0.002212101021618974,
+      "pct": 0.0016671518466919652,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "cbBTC token ethereum:0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf through Tangent-supported Curve LP collateral",
@@ -283,7 +283,7 @@
     },
     {
       "name": "WBTC exposure through productive Curve LP collateral",
-      "pct": 0.0007279379295617747,
+      "pct": 0.0010576193261624392,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "WBTC token ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 through Tangent-supported Curve LP collateral",
@@ -299,7 +299,7 @@
     },
     {
       "name": "eUSD exposure through productive Curve LP collateral",
-      "pct": 0.0000628711730889489,
+      "pct": 7.008469738641313e-05,
       "risk": "medium",
       "coinId": "eusd-electronic-usd",
       "depType": "collateral",
@@ -316,7 +316,7 @@
     },
     {
       "name": "DUSD exposure through productive Curve LP collateral",
-      "pct": 0.000010957238571908628,
+      "pct": 1.848391295751281e-05,
       "risk": "medium",
       "coinId": "dusd-alto",
       "depType": "collateral",
@@ -333,7 +333,7 @@
     },
     {
       "name": "CRV exposure through productive Curve LP collateral",
-      "pct": 0.000008577395662253582,
+      "pct": 9.160657690890646e-06,
       "risk": "very-high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Curve DAO CRV ethereum:0xd533a949740bb3306d119cc777fa900ba034cd52 through Tangent-supported Curve LP collateral",
@@ -347,7 +347,7 @@
     },
     {
       "name": "OETH exposure through productive Curve LP collateral",
-      "pct": 0.00000254632245341509,
+      "pct": 2.600427908884994e-06,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "OETH token ethereum:0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3 through Tangent-supported Curve LP collateral",
@@ -362,8 +362,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-22",
-    "reviewer": "Issue #945 Wave A reserve refresh 2026-11-22 (21-market collateral-book census)",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos reserve review, issue #945, 2026-12-19",
     "confidence": "verified",
     "sources": [
       {
@@ -423,70 +423,74 @@
         "url": "https://etherscan.io/block/26236645"
       },
       {
-        "label": "Current complete 21-market collateral and authorization census pin",
+        "label": "Previous 21-market census reproduced at block 26471538",
         "url": "https://etherscan.io/block/26471538"
       },
       {
-        "label": "Pinned Ethereum RPC endpoint used for block 26471538 state and numeric-range log reads (keyless)",
+        "label": "Pinned eth_call and eth_getLogs reads at Ethereum block 26663700 (0x1f79952e8ac0515621d6022b94f9b8bcacf3944ffe0871fa31b3215efaaed072, 2026-12-19T10:05:59Z), observed 2026-12-19T12:49:50Z through 12:57:56Z",
         "url": "https://eth-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "Tangent IRCalculator checkpoint accounting and mintable interest",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xb4e1d3bbd2843263d58b4d648c599512cea6e88b?fields=all"
       }
     ],
-    "rationale": "At finalized Ethereum block 26471538, hash 0x0ed7ff86e140f8da55c14e9ee58a6370dfa17efeaeb7eb8e0b4c6086869979e9, timestamp 2026-11-22T15:25:11Z (read via keyless endpoint https://eth-mainnet.g.alchemy.com/v2/), the complete current census contains 21 authorized markets. The prior 18-market baseline at block 26236645 ($5,036,355.30149916) was independently reproduced within floating-point precision (max constituent diff 5.33e-15 percentage points). A full numeric-range delta scan from block 26236645 through 26471538 (plus full-history confirmation from block 24570211) recovers exactly three additional StakeDao Vault factory registrations: frxUSD/crvUSD (0xe1065be419cacaf05477ea77a32cb33e8bcbc7da, block 26284662), crvUSD/ETH/CRV (0xb4edf0dd81b2ad31703b61da098401d0c83607bf, block 26393392), and PYUSD/crvUSD (0xf9fbb128d4569bfc6f97124e13ae32cd6fb6a48b, block 26442041), with zero intervening ControlTower events, zero former-MarketCreator events, and zero USG role events (SetIsMinter, SetIsBurner, SetIsIRProducer, SetIsPegKeeper, OwnershipTransferred). All 21 markets return isMinter=true at block 26471538. Same-block collatToken(), collatOracle(), totalCollateral(), collatDecimals(), and oracle latestAnswer(true) measure $3,274,560.92411909 of protocol-oracle-marked borrower collateral. Each market mark is allocated using its pool's verified native normalized-balance accounting: balance times stored_rates() for seventeen CurveStableSwapNG pools, fixed decimal multipliers for two legacy pools (msETH/WETH and USDT/crvUSD), price_scale() for the WETH/CVX 2-coin crypto pool, and precisions() with price_scale(0..1) for the crvUSD/WETH/CRV tricrypto pool. All 22 measured constituents are explicit and sum to 100%; fifteen exact Ethereum contract matches establish tracked stablecoin collateral dependencies, while seven non-stablecoin instruments (msETH, WETH, CVX, cbBTC, WBTC, CRV, and OETH) remain untracked cryptoasset exposures with matching non-link dispositions. Both registered PegKeepers (0xf89615f75c8161dc185c03020240905f6b66bad9 and 0x8a7f16508d1e8b48bdf36023f378cc04d9506d4e) hold 1,500,000 prefunded USG each (3,000,000 USG total, down from 20,000,000 each at block 26236645) and both report debt()=0, so these self-token inventories remain excluded; USG totalSupply is 5,605,854.67213403 USG (2,605,854.67213403 USG outside PegKeepers), sum of market debt is 2,606,203.11172069 USG, IRCalculator.mintableInterests() is 348.43958666 USG (3,591 wei truncation difference), and badDebt() is zero on all 21 markets. This collateral observation does not certify whole-liability financial reconciliation, funded redemption, custody protections, or stressed realization.",
-    "compositionBasis": "Complete current 21-market borrower-collateral census and deployed oracle marks at finalized Ethereum block 26471538; exact LP constituent attribution by same-block native pool accounting. Prefunded PegKeeper USG remains excluded.",
+    "rationale": "Replaying the previous block 26471538 reproduced $3,274,560.92411909 of collateral and all 22 prior weights within 0.0000000001 percentage points. The current and former MarketCreator logs from block 24570211 through 26663700 contain exactly the same 21 registered market addresses. The two creators and ControlTower returned no events over blocks 26471539 through 26663700. USG returned no minter, burner, interest producer, PegKeeper or ownership changes over that range. At the new pin the ControlTower authorizes the current creator and excludes the former one. All 21 prior markets remain minters with zero badDebt and the same IRCalculator. Each market contributes totalCollateral scaled by collatDecimals and valued with collatOracle.latestAnswer(true). The $2,717,470.20081013 total is allocated using balances times stored_rates for 17 Curve StableSwap NG pools, decimal normalization for msETH/WETH and USDT/crvUSD, price_scale for WETH/CVX and precisions with both price scales for crvUSD/WETH/CRV. The 22 constituent addresses match the prior book, including 15 tracked dependencies. USDC now accounts for 42.4606% and msETH for 0.0000756%. Both authorized PegKeepers hold 1,500,000 USG each and both report zero debt. Removing this prefunded inventory from 5,282,464.038193916 USG total supply leaves 2,282,464.038193916 USG. Adding 32.764008087281025882 mintable and 346.066920492550241313 pending USG interest reconciles to 2,282,842.869122496 USG of MarketViewer debt within 4,303 wei. This is a borrower collateral observation without financial assurance or stressed redemption estimates.",
+    "compositionBasis": "All 21 authorized borrower markets at Ethereum block 26663700 (0x1f79952e8ac0515621d6022b94f9b8bcacf3944ffe0871fa31b3215efaaed072, 2026-12-19T10:05:59Z). Collateral valued at deployed oracle marks, with same-block Curve constituent weights. Prefunded PegKeeper inventory stays outside the book.",
     "scope": "full-composition",
-    "knownUnknownExposure": "The complete 21-market collateral book is identified at the 2026-11-22 pin. Whole-position stressed realization, custody protections of underlying instruments, and complete native-supply financial reconciliation remain unestablished; none is inferred from LP balance/rate accounting.",
+    "knownUnknownExposure": "The complete 21-market collateral book is identified at the 2026-12-19 pin. Whole-position stressed realization, custody protections of underlying instruments, and complete native-supply financial reconciliation remain unestablished; none is inferred from LP balance/rate accounting.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 3,
         "reserveName": "msETH exposure through productive Curve LP collateral",
-        "pct": 12.03026422365664,
+        "pct": 7.559680047507564e-05,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block pool constituent is msETH, an ETH-denominated cryptoasset rather than a tracked stablecoin."
       },
       {
         "reserveIndex": 12,
         "reserveName": "WETH exposure through productive Curve LP collateral",
-        "pct": 0.9661651486376488,
+        "pct": 0.16041983481045208,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block pool constituent is wrapped native ETH, not a tracked stablecoin."
       },
       {
         "reserveIndex": 14,
         "reserveName": "CVX exposure through productive Curve LP collateral",
-        "pct": 0.16243850450939254,
+        "pct": 0.16138967354931197,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block crypto-pool constituent is CVX, a governance token rather than a tracked stablecoin; the very-high legacy risk tier is retained."
       },
       {
         "reserveIndex": 16,
         "reserveName": "cbBTC exposure through productive Curve LP collateral",
-        "pct": 0.002212101021618974,
+        "pct": 0.0016671518466919652,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block pool constituent is cbBTC, a custodial Bitcoin representation rather than a tracked stablecoin."
       },
       {
         "reserveIndex": 17,
         "reserveName": "WBTC exposure through productive Curve LP collateral",
-        "pct": 0.0007279379295617747,
+        "pct": 0.0010576193261624392,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block pool constituent is WBTC, a custodial Bitcoin representation rather than a tracked stablecoin."
       },
       {
         "reserveIndex": 20,
         "reserveName": "CRV exposure through productive Curve LP collateral",
-        "pct": 0.000008577395662253582,
+        "pct": 9.160657690890646e-06,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block tricrypto-pool constituent is CRV, a governance token rather than a tracked stablecoin; the canonical very-high legacy risk tier is applied."
       },
       {
         "reserveIndex": 21,
         "reserveName": "OETH exposure through productive Curve LP collateral",
-        "pct": 0.00000254632245341509,
+        "pct": 2.600427908884994e-06,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Exact same-block pool constituent is OETH, an ETH-denominated cryptoasset rather than a tracked stablecoin."
       }
     ],
-    "compositionAsOf": "2026-11-22"
+    "compositionAsOf": "2026-12-19"
   }
 }

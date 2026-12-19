@@ -138,7 +138,7 @@ only known supply and is not a complete supply denominator:
 npm run safety-score-v9:expiry-queue -- --replay "${replay}"
 ```
 
-The same report enrolls execution reviews, supply plans/partitions/row exclusions,
+The same report enrolls physical-to-USD terms reviews (`physicalToUsd.reviewExpiresAt`, inclusive at UTC midnight subject to the terms age limit), execution reviews, supply plans/partitions/row exclusions,
 native single-route supply, mint/bridge scoped controls and questions, transfer
 scopes, scoped reserve observations and bounded reserve facts. Their boundaries come
 from original authored clocks plus canonical policy budgets (never a +N-day replay),
@@ -367,6 +367,8 @@ snapshot PR; the issue and retained registry artifact are its outputs.
 
 ## 4b. Renew before the boundary, then check and book the ledger sentinels
 
+See the [December 2026 baseline](./safety-score-curation-pre-cliff-baseline.md) for the 2027 cause `C` expiry counts and unresolved supply and redemption reviews.
+
 The same replay also drives the renewal clock. Two by-UTC-week views call the production
 resolvers of §4; both are optional flags on the existing CLI, and the default report
 stays byte-identical:
@@ -388,6 +390,8 @@ a lead-time class today, and every other family renders `—` until an owner ass
 Curated reserve compositions are not week-bucketed: their boundary stays owned by
 `resolveReviewedReserveAdmission()` and they remain in the reserve queue under the same
 window. Keep the horizon calendar a 30-day artifact, never the issue body.
+
+The separate C → U table counts current researched nondisclosure classifications for active assets by pillar and UTC month of the last admitted second. The full calendar stays visible for planning. Only deadlines inside the selected window list individual review IDs. A scope can revert to U if the gap remains unresolved after the reviewed research budget expires.
 
 **Renewal SLA.** Every score-eligible record whose boundary falls before 2027-01-19 is
 renewed from current primary sources, or listed as an issuer wait with a date or event

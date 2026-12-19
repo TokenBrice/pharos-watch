@@ -20,10 +20,14 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-22",
-    "reviewer": "Issue #945 Wave A reserve refresh 2026-11-22",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos reserve review, issue #945, 2026-12-19",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Zephyr Scanner height 932579, previous_height 932578, captured 2026-12-19T12:38:12.788Z. Latest and height-specific reads matched at 2026-12-19T12:59:15Z with x-stale 0 on both",
+        "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?height=932578"
+      },
       {
         "label": "Zephyr reserve snapshot captured 2026-11-22T12:42:30.987Z at height 913184; observed 2026-11-22T15:42:24Z",
         "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc"
@@ -37,12 +41,12 @@
         "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc"
       }
     ],
-    "rationale": "The complete native yield reserve in the newest published scanner snapshot at height 913184, captured 2026-11-22T12:42:30.987Z (observed 2026-11-22T15:42:24Z with x-stale: 0 and total 659 snapshots), is 274072262069981061 ZSD atoms, or 274,072.262069981061 ZSD at 10^12 atoms per unit. That same amount is the complete direct-reserve denominator, establishing one 100% ZSD wrapper slice without an inferred residual or changed category. The snapshot also reports 137311007859215658 circulating ZYS atoms (137,311.007859215658 ZYS) and yield_price 1995996280000 atoms. The pinned protocol source calculates the yield price by dividing the ZSD yield reserve by circulating ZYS and truncating the result; the snapshot's own yield_price is 1995996280000 atoms, which is 0.00000043% below the ratio of the two balances reported in the same snapshot, so the published price is retained verbatim without recomputing or rounding. This review does not assert exact reserve-to-liability reconciliation or independent explorer corroboration. The single-slice composition is unchanged from the October 17 snapshot; only the reserve balance, circulating ZYS, and yield price moved. Underlying ZSD collateral and its unresolved factors stay upstream.",
-    "compositionBasis": "Complete primary native-chain ZSD yield-reserve snapshot at height 913184 and source time 2026-11-22T12:42:30.987Z; 274,072.262069981061 ZSD direct-reserve denominator",
+    "rationale": "At height 932579 the raw yield reserve and share count match the scanner atom fields. The yield reserve holds 223,415.068526440550 ZSD against 111,900.178515715658 circulating ZYS. Dividing the reserve by the share count at 10^12 atoms per unit and truncating to a multiple of 10,000 atoms as in the protocol code reproduces the published yield price of 1,996,556,850,000 atoms at 2026-12-19T12:32:35Z. The entire direct claim remains ZSD. ZEPH exposure belongs to the upstream ZSD book. The scanner provides a protocol observation without independent financial assurance.",
+    "compositionBasis": "Zephyr Scanner reserve height 932579 at 2026-12-19T12:38:12.788Z, with 223,415.068526440550 ZSD in the yield reserve",
     "scope": "full-composition",
     "knownUnknownExposure": "No additional direct ZYS reserve slice is identified; underlying ZSD backing remains the upstream asset's reserve question.",
     "knownUnknownExposurePct": 0,
-    "compositionAsOf": "2026-11-22"
+    "compositionAsOf": "2026-12-19"
   },
   "custodyProfile": {
     "providers": [

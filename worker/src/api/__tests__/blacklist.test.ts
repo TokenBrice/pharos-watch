@@ -111,6 +111,10 @@ describe("handleBlacklist", () => {
     expect(body.total).toBe(0);
   });
 
+  it("rejects oversized address searches before reading D1", async () => {
+    expect((await handleBlacklist(mockD1([]), new URL(`https://x/api/blacklist?q=${"a".repeat(129)}`))).status).toBe(400);
+  });
+
   it("rejects invalid stablecoin ID with 400", async () => {
     const db = mockD1([]);
     const res = await handleBlacklist(db, new URL("https://x/api/blacklist?stablecoin=<script>"));
@@ -198,8 +202,8 @@ describe("handleBlacklist", () => {
     expect(res.status).toBe(400);
   });
 
-  it.each(["a".repeat(48), "a".repeat(49), "a".repeat(200), "a".repeat(201), "%", "_", "\\", "\u8cc7\u7523"])(
-    "matches literal address substrings with no q length cap for %j", async (q) => {
+  it.each(["a".repeat(48), "a".repeat(49), "a".repeat(128), "%", "_", "\\", "\u8cc7\u7523"])(
+    "matches literal address substrings up to the q length cap for %j", async (q) => {
       const { sqlite, db } = fixtures.open();
       const rows = [`before-${q.toUpperCase()}-after`, `before-${q}-after`, `before-${q.slice(0, -1)}-after`]
         .map((address, index) => makeBlacklistRow({

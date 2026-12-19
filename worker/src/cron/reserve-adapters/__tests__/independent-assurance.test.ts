@@ -4,34 +4,37 @@ import { describe, expect, it, afterEach, vi } from "vitest";
 import * as assurance from "@shared/lib/independent-assurance";
 import * as adapters from "@shared/lib/live-reserve-adapters";
 import {
-  getIndependentAssuranceManifest,
-  independentAssuranceSourceTimestamp,
-  IndependentAssuranceManifestSchema,
-  reconcileIndependentAssuranceManifest,
-  type IndependentAssuranceManifest,
+  getIndependentAssuranceManifest as getManifest,
+  independentAssuranceSourceTimestamp as sourceTimestamp,
+  IndependentAssuranceManifestSchema as ManifestSchema,
+  reconcileIndependentAssuranceManifest as reconcile,
+  type IndependentAssuranceManifest as Manifest,
   type IndependentAssuranceProduct,
 } from "@shared/lib/independent-assurance";
+import { NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
-  AUDM_INDEPENDENT_ASSURANCE_PROFILE,
+  AUDM_INDEPENDENT_ASSURANCE_PROFILE as AUDM_PROFILE,
   BRLV_INDEPENDENT_ASSURANCE_PROFILE,
   brlvReportDate,
-  EUROP_INDEPENDENT_ASSURANCE_PROFILE,
-  fetchIndependentAssuranceAdapter,
-  fetchIndependentAssuranceReserves,
+  EUROP_INDEPENDENT_ASSURANCE_PROFILE as EUROP_PROFILE,
+  fetchIndependentAssuranceAdapter as fetchAdapter,
+  fetchIndependentAssuranceReserves as fetchReserves,
   INDEPENDENT_ASSURANCE_ADAPTERS,
-  straitsxIndependentAssuranceProfile,
+  isEuropReportCandidate,
+  straitsxIndependentAssuranceProfile as straitsxProfile,
   verifyIndependentAssuranceReport,
 } from "../independent-assurance";
 import { AGORA_INDEPENDENT_ASSURANCE_PROFILE } from "../agora-independent-assurance-profile";
 import { USDPT_INDEPENDENT_ASSURANCE_PROFILE } from "../anchorage-independent-assurance-profile";
-import { AUDD_INDEPENDENT_ASSURANCE_PROFILE } from "../audd-independent-assurance-profile";
-import { BRLA_NOTION_PIN, buildBrlaReserveSlices, fetchAndVerifyBrlaPdf, verifyBrlaNotionDiscovery } from "../brla-independent-assurance";
-import { CADD_INDEPENDENT_ASSURANCE_PROFILE } from "../cadd-independent-assurance-profile";
+import { AUDD_INDEPENDENT_ASSURANCE_PROFILE as AUDD_PROFILE } from "../audd-independent-assurance-profile";
+import { BRLA_NOTION_PIN as pin, buildBrlaReserveSlices, fetchAndVerifyBrlaPdf, verifyBrlaNotionDiscovery } from "../brla-independent-assurance";
+import { CADD_INDEPENDENT_ASSURANCE_PROFILE as CADD_PROFILE } from "../cadd-independent-assurance-profile";
 import { collectPdfAnchors } from "../helpers";
+import { fetchUsdaIndependentAssuranceReserves, USDA_INDEPENDENT_ASSURANCE_PROFILE } from "../usda-independent-assurance";
 import { getReserveAdapter } from "../index";
 import type { IndependentAssuranceProfile } from "../independent-assurance-types";
-import { USDGO_INDEPENDENT_ASSURANCE_PROFILE } from "../usdgo-transparency";
+import { USDGO_INDEPENDENT_ASSURANCE_PROFILE as USDGO_PROFILE } from "../usdgo-transparency";
 import { validateAdapterOutput } from "../validate";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
 import { installAdapterNetwork } from "./reserve-adapter.test-support";
@@ -45,8 +48,15 @@ import {
 
 const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 const sig = () => new AbortController().signal;
-const pinManifest = (reviewed: IndependentAssuranceManifest) => vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(reviewed);
+const pinManifest = (reviewed: Manifest) => vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(reviewed);
 const PDF_SHA256 = sha256(PDF_BYTES);
+const pdfPin = (pdf: Uint8Array | string = PDF_BYTES) => ({ reportByteLength: pdf.length, reportSha256: sha256(pdf) });
+const anchor = (href: string, label: string) => `<a href="${href}">${label}</a>`;
+const monthlyAnchor = (url: string) => anchor(url, "Supply Reporting (Monthly) Latest: as at 30 November 2026");
+const audxIndex = "https://www.audxtoken.com/transparency";
+const audxReport = "https://www.audxtoken.com/reviewed.pdf";
+const cashKey = "test-independent-assurance:audx:cash";
+const cashSlice = () => ({ sourceKey: cashKey, name: "Cash", risk: "very-low", pct: 100 });
 
 const PROFILE: IndependentAssuranceProfile = {
   adapterName: "test-independent-assurance",
@@ -72,15 +82,14 @@ function htmlConfig(config: LiveReservesConfig, url: string) {
 
 const assuranceLine = (code: string, label: string, amount: string) => ({ code, label, amount });
 
-function manifest(overrides: Partial<IndependentAssuranceManifest> = {}): IndependentAssuranceManifest {
+function manifest(overrides: Partial<Manifest> = {}): Manifest {
   return {
     schemaVersion: 1,
     product: "AUDX",
     profile: "audx-v1",
-    officialIndexUrl: "https://www.audxtoken.com/transparency",
-    reportUrl: "https://www.audxtoken.com/reviewed.pdf",
-    reportSha256: PDF_SHA256,
-    reportByteLength: PDF_BYTES.length,
+    officialIndexUrl: audxIndex,
+    reportUrl: audxReport,
+    ...pdfPin(),
     reportDate: "2026-06-30",
     reportAsOf: "2026-06-30T23:59:00+11:00",
     reportTimeZone: "AEDT",
@@ -100,7 +109,7 @@ function manifest(overrides: Partial<IndependentAssuranceManifest> = {}): Indepe
 }
 
 /** EUROP's reviewed headline carries a 0.41 sub-unit rounding gap over its asset rows. */
-const europManifest = (overrides: Partial<IndependentAssuranceManifest> = {}) => manifest({
+const europManifest = (overrides: Partial<Manifest> = {}) => manifest({
   product: "EUROP",
   profile: "europ-v1",
   unit: "EUR",
@@ -110,10 +119,12 @@ const europManifest = (overrides: Partial<IndependentAssuranceManifest> = {}) =>
   ...overrides,
 });
 
-function responseWithFinalUrl(body: BodyInit, init: ResponseInit, finalUrl?: string): Response {
-  const response = new Response(body, init);
-  if (finalUrl) Object.defineProperty(response, "url", { value: finalUrl });
-  return response;
+function response(body: string | Uint8Array, finalUrl?: string): Response {
+  const headers: Record<string, string> = typeof body === "string" ? { "content-type": "text/html" }
+    : { "content-type": "application/pdf", "content-length": String(body.length) };
+  const result = new Response(body, { headers });
+  if (finalUrl) Object.defineProperty(result, "url", { value: finalUrl });
+  return result;
 }
 
 function installFetch(options?: {
@@ -125,37 +136,28 @@ function installFetch(options?: {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/transparency")) {
-      return responseWithFinalUrl(
-        '<a href="/reviewed.pdf">June 2026 Report</a>',
-        { headers: { "content-type": "text/html" } },
-        options?.indexFinalUrl,
-      );
+      return response('<a href="/reviewed.pdf">June 2026 Report</a>', options?.indexFinalUrl);
     }
     if (options?.rejectPdf) throw new Error("network unreachable");
-    const pdf = options?.pdf ?? PDF_BYTES;
-    return responseWithFinalUrl(
-      pdf, { headers: { "content-type": "application/pdf", "content-length": String(pdf.length) } }, options?.pdfFinalUrl,
-    );
+    return response(options?.pdf ?? PDF_BYTES, options?.pdfFinalUrl);
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
-async function verify(manifestOverride: Partial<IndependentAssuranceManifest> = {}) {
+async function verify(manifestOverride: Partial<Manifest> = {}) {
   return verifyIndependentAssuranceReport({
-    manifest: manifest(manifestOverride), indexUrl: "https://www.audxtoken.com/transparency", indexHost: "www.audxtoken.com",
+    manifest: manifest(manifestOverride), indexUrl: audxIndex, indexHost: "www.audxtoken.com",
     reportHosts: ["www.audxtoken.com"], profile: PROFILE, signal: sig(),
   });
 }
 
 /** Serve exactly the reviewed index and report URLs; any other request fails the test. */
-function stubReviewedFetch(reviewed: IndependentAssuranceManifest, html: string, pdf: Uint8Array, label = "") {
+function stubReviewedFetch(reviewed: Manifest, html: string, pdf: Uint8Array, label = "") {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url === reviewed.officialIndexUrl) return new Response(html, { headers: { "content-type": "text/html" } });
-    if (url === reviewed.reportUrl) {
-      return new Response(pdf, { headers: { "content-type": "application/pdf", "content-length": String(pdf.length) } });
-    }
+    if (url === reviewed.officialIndexUrl) return response(html);
+    if (url === reviewed.reportUrl) return response(pdf);
     throw new Error(`unexpected ${label} request ${url}`);
   }));
 }
@@ -177,52 +179,65 @@ function assuranceCandidate(product: "XSGD" | "XUSD" | "AUDX", url: string, date
   const label = product === "AUDX"
     ? `${product} assurance report ${date}`
     : `${product} SCS Reserve Account Report (${day} ${monthName} ${year})`;
-  return `<a href="${url}">${label}</a>`;
+  return anchor(url, label);
 }
 
-const FIDD_VIEWER_URL = "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october";
-const FIDD_NOVEMBER_VIEWER_URL = "https://fwc.widen.net/s/nextreport/fidelity-digital-assets---fidd-reserve-attestation-report---november";
-const FIDD_VIEWER_HTML = '<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf</title></head><body><a id="download" href="/content/oulzoztl4p/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf?u=zfczv1&amp;download=true">Download</a></body></html>';
-const FIDD_NOVEMBER_VIEWER_HTML = FIDD_VIEWER_HTML.replaceAll("October", "November");
+const fiddViewer = (id: string, month: string) =>
+  `https://fwc.widen.net/s/${id}/fidelity-digital-assets---fidd-reserve-attestation-report---${month}`;
+const fiddHtml = (month: string) => {
+  const file = `Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---${month}.pdf`;
+  return `<html><head><title>${file}</title></head><body><a id="download" href="/content/oulzoztl4p/original/${file}?u=zfczv1&amp;download=true">Download</a></body></html>`;
+};
 
-const assuranceIndexCase = <A extends string, C extends string, P extends IndependentAssuranceProduct>(
-  adapter: A, coinId: C, product: P, html: string, newerLink: string,
-) => ({ adapter, coinId, product, html, newerHtml: html + newerLink });
+function indexCase<A extends string, P extends IndependentAssuranceProduct>(
+  issuer: A, coinId: string, product: P, newerLink: string, html = indexFixture(`${issuer}-independent-assurance.html`),
+) {
+  return { adapter: `${issuer}-independent-assurance` as const, coinId, product, html, newerHtml: html + newerLink };
+}
 
 function assuranceFenceCases() {
-  const ausd = getIndependentAssuranceManifest("AUSD");
+  const ausd = getManifest("AUSD");
   const agoraReviewed =
     `https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com${new URL(ausd.reportUrl).pathname}?X-Amz-Signature=fixture`;
-  const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026"><a href="${FIDD_VIEWER_URL}">October</a></div>`;
-  const fiddNewerIndex = fiddIndex.replace("</div>", `<a href="${FIDD_NOVEMBER_VIEWER_URL}">November</a></div>`);
+  const october = fiddViewer("bk9ks59hxt", "october");
+  const november = fiddViewer("nextreport", "november");
+  const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${anchor(october, "October")}</div>`;
+  const fiddNewerIndex = fiddIndex.replace("</div>", anchor(november, "November") + "</div>");
   const auddIndex = indexFixture("audd-independent-assurance.html");
   const auddHost = "https://www.audd.digital";
   return [
-    assuranceIndexCase("agora-independent-assurance", "ausd-agora", "AUSD", `<a href="${agoraReviewed}">October</a>`,
-      '<a href="https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Nov%20-%20Agora%20Dollar%20Reserve%20Report.pdf">November</a>'),
-    assuranceIndexCase("anchorage-independent-assurance", "usat-tether", "USAT", indexFixture("anchorage-independent-assurance.html"), '<a href="https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf">Nov</a>'),
-    assuranceIndexCase("anchorage-independent-assurance", "usdpt-western-union", "USDPT", indexFixture("usdpt-independent-assurance.html"), '<a href="https://learn.anchorage.com/11.30.26_USDPT_Stablecoin_Attestation_Report.pdf">Nov</a>'),
+    indexCase("agora", "ausd-agora", "AUSD",
+      anchor("https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Nov%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "November"),
+      anchor(agoraReviewed, "October")),
+    indexCase("anchorage", "usat-tether", "USAT",
+      anchor("https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf", "Nov")),
+    indexCase("anchorage", "usdpt-western-union", "USDPT",
+      anchor("https://learn.anchorage.com/11.30.26_USDPT_Stablecoin_Attestation_Report.pdf", "Nov"), indexFixture("usdpt-independent-assurance.html")),
     ...[
       ["/wp-content/uploads/2026/12/202611_AUDC-Agreed-upon-procedures-report-Nov26_.pdf",
         "/wp-content/uploads/2027/01/AUDC-Agreed-upon-procedures-report-Dec26_.pdf"],
       ["/documents/assurance/2026-11-agreed-upon-procedures.pdf", "/documents/assurance/2026-12-agreed-upon-procedures.pdf"],
     ].map(([nov, dec]) => {
       const reportUrl = auddHost + nov;
-      const featured = nov.startsWith("/documents/") ? `<a href="${nov}">Agreed-upon procedures</a>` : "";
-      const html = auddIndex + featured + `<a href="${reportUrl}">November 2026</a>`;
+      const featured = nov.startsWith("/documents/") ? anchor(nov, "Agreed-upon procedures") : "";
+      const html = auddIndex + featured + anchor(reportUrl, "November 2026");
       return {
-        adapter: "audd-independent-assurance", coinId: "audd-novatti", product: "AUDD",
-        reportUrl: featured ? undefined : reportUrl, html, newerHtml: html + `<a href="${auddHost}${dec}">December 2026</a>`,
-      } as const;
+        ...indexCase("audd", "audd-novatti", "AUDD", anchor(auddHost + dec, "December 2026"), html),
+        reportUrl: featured ? undefined : reportUrl,
+      };
     }),
-    assuranceIndexCase("cadd-independent-assurance", "cadd-cad-digital", "CADD", indexFixture("cadd-independent-assurance.html"), '<a href="https://drive.google.com/file/d/1NovFailsClosedPlaceholderID/view?usp=sharing">November 2026 attestation</a>'),
-    assuranceIndexCase("fdusd-independent-assurance", "fdusd-first-digital", "FDUSD", indexFixture("fdusd-independent-assurance.html"), '<div role="listitem" class="transparency-report_item w-dyn-item"><div>Nov 2026</div><a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/cafe_Attestation%20Report%20on%20Reserves%20Account%20Nov.pdf">Download</a></div>'),
-    assuranceIndexCase("rlusd-independent-assurance", "rlusd-ripple", "RLUSD", indexFixture("rlusd-independent-assurance.html"), '<a href="https://ripple.com/RLUSD_Reserve_Report_November_2026.pdf">November</a>'),
-    assuranceIndexCase("sbc-independent-assurance", "sbc-brale", "SBC", `<a href="${getIndependentAssuranceManifest("SBC").reportUrl}">September</a>`, '<a href="https://brale.xyz/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf">October</a>'),
+    indexCase("cadd", "cadd-cad-digital", "CADD",
+      anchor("https://drive.google.com/file/d/1NovFailsClosedPlaceholderID/view?usp=sharing", "November 2026 attestation")),
+    indexCase("fdusd", "fdusd-first-digital", "FDUSD",
+      '<div role="listitem" class="transparency-report_item w-dyn-item"><div>Dec 2026</div><a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/cafe_Attestation%20Report%20on%20Reserves%20Account%20Dec.pdf">Download</a></div>'),
+    indexCase("rlusd", "rlusd-ripple", "RLUSD", anchor("https://ripple.com/RLUSD_Reserve_Report_November_2026.pdf", "November")),
+    indexCase("sbc", "sbc-brale", "SBC",
+      anchor("https://brale.xyz/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf", "October"),
+      anchor(getManifest("SBC").reportUrl, "September")),
     {
       adapter: "fidd-independent-assurance", coinId: "fidd-fidelity", product: "FIDD",
       html: fiddIndex, newerHtml: fiddNewerIndex,
-      options: { extraHtml: { [FIDD_VIEWER_URL]: FIDD_VIEWER_HTML, [FIDD_NOVEMBER_VIEWER_URL]: FIDD_NOVEMBER_VIEWER_HTML } },
+      options: { extraHtml: { [october]: fiddHtml("October"), [november]: fiddHtml("November") } },
     },
   ] as const;
 }
@@ -232,7 +247,7 @@ describe("independent-assurance manifest framework", () => {
     "$adapter keeps the reviewed index and redirect hosts fail-closed and lets a newer report reach the PDF gates",
     async (testCase) => {
       if ("reportUrl" in testCase && testCase.reportUrl) {
-        pinManifest({ ...getIndependentAssuranceManifest(testCase.product), reportUrl: testCase.reportUrl });
+        pinManifest({ ...getManifest(testCase.product), reportUrl: testCase.reportUrl });
       }
       const options = "options" in testCase ? testCase.options : undefined;
       const verifyCase = (html: string, redirects = {}) =>
@@ -255,28 +270,57 @@ describe("independent-assurance manifest framework", () => {
     expect(((await fetchMock.mock.results[call]!.value) as Response).bodyUsed).toBe(true);
   });
 
+  it.each(["IDR", "COP", "MXN"])("admits %s report amounts without assuming a token conversion", (unit) => {
+    const report = ManifestSchema.parse({ ...manifest(), unit });
+    expect(report.unit).toBe(unit);
+    expect(report.nativeQuantityBasis).toBeUndefined();
+  });
+
+  it("reconciles Anzens at the examined minute and retains keyed USTB and cash classifications", async () => {
+    const coin = ACTIVE_STABLECOINS.find((entry) => entry.id === "usda-anzens")!;
+    const reviewed = getManifest("USDA");
+    const config = coin.liveReservesConfig!;
+    expect(config.adapter).toBe(USDA_INDEPENDENT_ASSURANCE_PROFILE.adapterName);
+    pinManifest({ ...reviewed, ...pdfPin() });
+    expect(coin.liveReservesConfig?.scoring?.maxSourceAgeSec).toBe(NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC);
+    const html = anchor(reviewed.reportUrl, "Download latest report") + anchor(reviewed.reportUrl, "November");
+    stubReviewedFetch(reviewed, html, PDF_BYTES);
+    const read = () => fetchUsdaIndependentAssuranceReserves(coin, config, sig());
+    await expect(fetchUsdaIndependentAssuranceReserves(coin, {
+      ...config, inputs: { primary: { kind: "http-json", url: reviewed.officialIndexUrl } },
+    }, sig())).rejects.toThrow("http-html");
+    const result = await read();
+    expect(result.metadata).toMatchObject({
+      sourceTimestamp: Date.parse("2026-11-30T23:59:00Z") / 1000,
+      collateralizationRatio: 4470274 / 3929099,
+    });
+    expect(result.slices.map((row) => ({ ...row, pct: Number(row.pct.toFixed(8)) }))).toEqual(coin.reserves);
+    const newer = anchor(reviewed.reportUrl.replace("2026-11", "2026-12"), "December");
+    stubReviewedFetch(reviewed, html + newer, PDF_BYTES);
+    expect((await read()).warnings?.[0]?.code).toBe("newer-unreviewed-report");
+    stubReviewedFetch(reviewed, html + anchor(reviewed.reportUrl + "?revision=2", "November"), PDF_BYTES);
+    await expect(read()).rejects.toThrow("duplicated");
+    await expect(fetchUsdaIndependentAssuranceReserves({ ...coin, id: "usda-avalon" }, config, sig()))
+      .rejects.toThrow("identity");
+  });
+
   it("rejects an oversized index page before parsing it", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => responseWithFinalUrl(
-      "x".repeat(1024 * 1024 + 1),
-      { headers: { "content-type": "text/html" } },
-      "https://www.audxtoken.com/transparency",
-    )));
+    vi.stubGlobal("fetch", vi.fn(async () => response("x".repeat(1024 * 1024 + 1), audxIndex)));
     await expect(verify()).rejects.toThrow("Response body exceeded 1048576 bytes");
   });
 
   it.each(assuranceFenceCases())(
     "$adapter validates pinned bytes and publishes the reviewed product's measured assets",
     async (testCase) => {
-      const reviewed = getIndependentAssuranceManifest(testCase.product);
+      const reviewed = getManifest(testCase.product);
       pinManifest({
         ...reviewed,
         ...("reportUrl" in testCase && testCase.reportUrl ? { reportUrl: testCase.reportUrl } : {}),
-        reportByteLength: PDF_BYTES.length,
-        reportSha256: sha256(PDF_BYTES),
+        ...pdfPin(),
       });
-      const reconcile = assurance.reconcileIndependentAssuranceManifest;
+      const original = assurance.reconcileIndependentAssuranceManifest;
       vi.spyOn(assurance, "reconcileIndependentAssuranceManifest").mockImplementation((manifest, options) =>
-        reconcile(manifest, options?.reviewedReport ? {
+        original(manifest, options?.reviewedReport ? {
           ...options,
           reviewedReport: { ...options.reviewedReport, reportSha256: PDF_SHA256 },
         } : options));
@@ -322,11 +366,11 @@ describe("independent-assurance manifest framework", () => {
     const coin = audxCoin();
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    await expect(fetchIndependentAssuranceAdapter(coin, {
+    await expect(fetchAdapter(coin, {
       ...coin.liveReservesConfig!,
       adapter: "gemini-independent-assurance",
     }, sig())).rejects.toThrow();
-    await expect(fetchIndependentAssuranceAdapter(coin, {
+    await expect(fetchAdapter(coin, {
       ...coin.liveReservesConfig!,
       adapter: "agora-independent-assurance",
       params: { ...coin.liveReservesConfig!.params, product: "AUDX" },
@@ -337,7 +381,7 @@ describe("independent-assurance manifest framework", () => {
   it.each(["08/09/2026", "08.09.2026"])(
     "rejects AUDX's ambiguous numeric report date %s",
     async (ambiguousDate) => {
-      const reviewed = getIndependentAssuranceManifest("AUDX");
+      const reviewed = getManifest("AUDX");
       const html = `<a href="${reviewed.reportUrl}">31 July 2026 report</a>` +
         `<a href="https://www.audxtoken.com/reports/report-${ambiguousDate}.pdf">AUDX report</a>`;
       await expect(
@@ -349,15 +393,15 @@ describe("independent-assurance manifest framework", () => {
   it.each([200, 429])("drains the AUDX index 429 before retrying once and receiving HTTP %s", async (status) => {
     vi.useFakeTimers();
     const coin = audxCoin();
-    const reviewed = getIndependentAssuranceManifest("AUDX");
-    pinManifest({ ...reviewed, reportByteLength: PDF_BYTES.length, reportSha256: PDF_SHA256 });
+    const reviewed = getManifest("AUDX");
+    pinManifest({ ...reviewed, ...pdfPin() });
     const limited = new Response("rate limited", { status: 429, headers: { "Retry-After": "2" } });
     const index = assuranceCandidate("AUDX", reviewed.reportUrl, reviewed.reportDate);
     const fetch = vi.fn().mockResolvedValueOnce(limited)
       .mockResolvedValueOnce(new Response(index, { status, headers: { "Retry-After": "1" } }))
       .mockResolvedValueOnce(new Response(PDF_BYTES));
     vi.stubGlobal("fetch", fetch);
-    const result = fetchIndependentAssuranceAdapter(coin, coin.liveReservesConfig!, sig());
+    const result = fetchAdapter(coin, coin.liveReservesConfig!, sig());
     const settled = status === 200
       ? expect(result).resolves.toMatchObject({ slices: [expect.objectContaining({ pct: 100 })] })
       : expect(result).rejects.toThrow("HTTP 429");
@@ -386,7 +430,7 @@ describe("independent-assurance manifest framework", () => {
     const coin = ACTIVE_STABLECOINS.find((candidate) => candidate.id === id)!;
     const fetch = vi.fn(async () => new Response("rejected", { status, headers: { "Retry-After": delay } }));
     vi.stubGlobal("fetch", fetch);
-    const result = fetchIndependentAssuranceAdapter(coin, coin.liveReservesConfig!, sig(),
+    const result = fetchAdapter(coin, coin.liveReservesConfig!, sig(),
       timeLeft ? { attemptDeadlineMs: Date.now() + timeLeft } : undefined);
     const rejected = expect(result).rejects.toThrow("HTTP " + status);
     await vi.advanceTimersByTimeAsync(4_000);
@@ -398,16 +442,15 @@ describe("independent-assurance manifest framework", () => {
     "derives %s provenance and prevents independent publication",
     async (conclusion) => {
       const raw = { ...manifest(), conclusion, assuranceTier: undefined };
-      const reviewed = IndependentAssuranceManifestSchema.parse(raw);
+      const reviewed = ManifestSchema.parse(raw);
       expect(reviewed.assuranceTier).toBe(conclusion);
-      expect(IndependentAssuranceManifestSchema.safeParse({ ...raw, assuranceTier: "independent-assurance" }).success).toBe(false);
+      expect(ManifestSchema.safeParse({ ...raw, assuranceTier: "independent-assurance" }).success).toBe(false);
       pinManifest(reviewed);
       const fetchMock = installFetch();
       const coin = audxCoin();
       const config = coin.liveReservesConfig!;
-      await expect(fetchIndependentAssuranceReserves(
-        coin, config, sig(), CASH_PROFILE, AUDX_PARAMS,
-      )).rejects.toThrow("static-validated/issuer-attested");
+      const read = () => fetchReserves(coin, config, sig(), CASH_PROFILE, AUDX_PARAMS);
+      await expect(read()).rejects.toThrow("static-validated/issuer-attested");
       expect(fetchMock).not.toHaveBeenCalled();
 
       const descriptor = adapters.getLiveReserveAdapterDefinition(config.adapter)!;
@@ -418,25 +461,26 @@ describe("independent-assurance manifest framework", () => {
       vi.spyOn(adapters, "getLiveReserveAdapterDefinition").mockReturnValue({
         ...descriptor, evidenceClass: "static-validated", sourceOriginClass: "issuer-attested",
       } as unknown as typeof descriptor);
-      const result = await fetchIndependentAssuranceReserves(coin, config, sig(), CASH_PROFILE, AUDX_PARAMS);
-      expect(result.slices).toEqual([{ sourceKey: "test-independent-assurance:audx:cash", name: "Cash", risk: "very-low", pct: 100 }]);
+      const result = await read();
+      expect(result.slices).toEqual([cashSlice()]);
       expect(result.metadata).toMatchObject({ freshnessMode: "verified", collateralizationRatio: 1.01 });
     },
   );
 
-  it("joins renamed assurance categories by their source asset code", async () => {
-    const reviewed = manifest();
+  function readAudx(reviewed: Manifest, profile = CASH_PROFILE) {
     pinManifest(reviewed);
     installFetch();
     const coin = audxCoin();
-    const result = await fetchIndependentAssuranceReserves(
-      coin,
-      htmlConfig(coin.liveReservesConfig!, reviewed.officialIndexUrl),
-      sig(),
-      { ...PROFILE, classifications: { cash: { name: "Renamed bank reserve", risk: "very-low" } } },
-      AUDX_PARAMS,
-    );
-    const meta = { ...coin, reserves: [{ ...coin.reserves![0]!, sourceKey: "test-independent-assurance:audx:cash" }] };
+    const config = htmlConfig(coin.liveReservesConfig!, reviewed.officialIndexUrl);
+    return fetchReserves(coin, config, sig(), profile, AUDX_PARAMS);
+  }
+
+  it("joins renamed assurance categories by their source asset code", async () => {
+    const coin = audxCoin();
+    const result = await readAudx(manifest(), {
+      ...PROFILE, classifications: { cash: { name: "Renamed bank reserve", risk: "very-low" } },
+    });
+    const meta = { ...coin, reserves: [{ ...coin.reserves![0]!, sourceKey: cashKey }] };
     const clock = Date.parse(`${coin.reserveReview!.reviewedAt}T12:00:00Z`) / 1000;
     const [classification] = buildReviewedReserveClassifications(result.slices, meta, clock);
     expect(classification).toMatchObject({
@@ -448,16 +492,11 @@ describe("independent-assurance manifest framework", () => {
 
   it.each(["200", "0", "-1"])("publishes reported liability %s with degraded evidence", async (liability) => {
     const reviewed = manifest({ liabilities: [assuranceLine("supply", "Supply", liability)], reportedLiabilityTotal: liability });
-    pinManifest(reviewed);
-    installFetch();
-    const coin = audxCoin();
-    const result = await fetchIndependentAssuranceReserves(
-      coin, htmlConfig(coin.liveReservesConfig!, reviewed.officialIndexUrl), sig(), CASH_PROFILE, AUDX_PARAMS,
-    );
-    expect(result.slices).toEqual([{ sourceKey: "test-independent-assurance:audx:cash", name: "Cash", risk: "very-low", pct: 100 }]);
+    const result = await readAudx(reviewed);
+    expect(result.slices).toEqual([cashSlice()]);
     expect(result.metadata?.collateralizationRatio).toBe(liability === "200" ? 0.505 : undefined);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
-    expect(reconcileIndependentAssuranceManifest(reviewed)).toMatchObject({
+    expect(reconcile(reviewed)).toMatchObject({
       reserveShortfall: liability === "200" ? "99" : "0",
       nonPositiveLiabilityCodes: liability === "200" ? [] : ["supply"],
     });
@@ -466,59 +505,56 @@ describe("independent-assurance manifest framework", () => {
   it.each(["assets", "liabilities"] as const)("rejects malformed %s rows", (field) => {
     const reviewed = manifest();
     reviewed[field][0].amount = "not-a-decimal";
-    expect(() => reconcileIndependentAssuranceManifest(reviewed)).toThrow("not a decimal string");
+    expect(() => reconcile(reviewed)).toThrow("not a decimal string");
   });
 
   it("fails closed when the official PDF is unreachable", async () => {
     const fetchMock = installFetch({ rejectPdf: true });
     await expect(verify()).rejects.toThrow("network unreachable");
-    expect(fetchMock).toHaveBeenNthCalledWith(2, "https://www.audxtoken.com/reviewed.pdf", expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, audxReport, expect.any(Object));
   });
 
   it.each([
-    ["XSGD", straitsxIndependentAssuranceProfile("XSGD"), "straitsx-independent-assurance-xsgd.html"],
-    ["XUSD", straitsxIndependentAssuranceProfile("XUSD"), "straitsx-independent-assurance-xusd.html"],
-    ["USDGO", USDGO_INDEPENDENT_ASSURANCE_PROFILE, "usdgo-transparency.html"],
+    ["XSGD", straitsxProfile("XSGD"), "straitsx-independent-assurance-xsgd.html"],
+    ["XUSD", straitsxProfile("XUSD"), "straitsx-independent-assurance-xusd.html"],
+    ["USDGO", USDGO_PROFILE, "usdgo-transparency.html"],
   ] as const)("accepts the trimmed real %s index shape before verifying PDF bytes", async (product, profile, fixture) => {
     await expect(verifyFixtureIndex(product, profile, fixture)).rejects.toThrow("PDF byte length");
   });
 
+  function verifyEurop(...extra: string[]) {
+    const urls = [getManifest("EUROP").reportUrl, ...extra];
+    const media = JSON.stringify(urls.map((source_url) => ({ source_url })));
+    return verifyFixtureIndex("EUROP", EUROP_PROFILE, "", media, extra.length > 0);
+  }
+
   it("accepts EUROP's official WordPress media index before verifying PDF bytes", async () => {
-    const reviewed = getIndependentAssuranceManifest("EUROP");
-    const media = JSON.stringify([{ source_url: reviewed.reportUrl }]);
-    await expect(verifyFixtureIndex("EUROP", EUROP_INDEPENDENT_ASSURANCE_PROFILE, "", media)).rejects.toThrow("PDF byte length");
+    await expect(verifyEurop()).rejects.toThrow("PDF byte length");
   });
 
   it("fails closed when EUROP's media index publishes a newer report", async () => {
-    const reviewed = getIndependentAssuranceManifest("EUROP");
-    const media = JSON.stringify([{ source_url: reviewed.reportUrl }, {
-      source_url: "https://schuman.io/wp-content/uploads/2026/10/SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_30_09_2026.pdf",
-    }]);
-    await expect(
-      verifyFixtureIndex("EUROP", EUROP_INDEPENDENT_ASSURANCE_PROFILE, "", media, true),
-    ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-09-30" } });
+    await expect(verifyEurop(
+      "https://schuman.io/wp-content/uploads/2026/10/SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_30_09_2026.pdf",
+    )).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-09-30" } });
   });
 
   it("treats a differently separated Salvus attestation letter as an EUROP report candidate", async () => {
-    const reviewed = getIndependentAssuranceManifest("EUROP");
     const letter = "https://schuman.io/wp-content/uploads/2026/10/2026.09.30-Schuman-_-Salvus-Attestation_Letter-Signed-All.pdf";
     const auditorReport = "https://schuman.io/wp-content/uploads/2026/10/2026.10.01-Salvus-Rapport_Commissiaires_Comptes.pdf";
-    expect(EUROP_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate(letter, "")).toBe(true);
-    expect(EUROP_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate(auditorReport, "")).toBe(false);
-    const media = JSON.stringify([{ source_url: reviewed.reportUrl }, { source_url: letter }, { source_url: auditorReport }]);
-    await expect(
-      verifyFixtureIndex("EUROP", EUROP_INDEPENDENT_ASSURANCE_PROFILE, "", media, true),
-    ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-09-30", reportUrl: letter } });
+    expect(isEuropReportCandidate(letter)).toBe(true);
+    expect(isEuropReportCandidate(auditorReport)).toBe(false);
+    await expect(verifyEurop(letter, auditorReport))
+      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-09-30", reportUrl: letter } });
   });
 
   it("ignores an unrelated StraitsX whitepaper and reports a newer XSGD report as unreviewed", async () => {
     const fixture = "straitsx-independent-assurance-xsgd.html";
-    await expect(verifyFixtureIndex("XSGD", straitsxIndependentAssuranceProfile("XSGD"), fixture)).rejects.toThrow("PDF byte length");
+    await expect(verifyFixtureIndex("XSGD", straitsxProfile("XSGD"), fixture)).rejects.toThrow("PDF byte length");
 
     const withNewReport = indexFixture(fixture) +
       '<button data-gated-asset="XSGD Attestation Report November 2026" data-gated-url="https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/XSGD_SCS_Reserve_Account_Report_(30_November_2026).pdf"></button>';
     await expect(
-      verifyFixtureIndex("XSGD", straitsxIndependentAssuranceProfile("XSGD"), fixture, withNewReport, true),
+      verifyFixtureIndex("XSGD", straitsxProfile("XSGD"), fixture, withNewReport, true),
     ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30" } });
   });
 
@@ -527,7 +563,7 @@ describe("independent-assurance manifest framework", () => {
     const ambiguous = indexFixture(fixture) +
       '<a href="https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report-revised.pdf">Oct revised</a>';
     await expect(
-      verifyFixtureIndex("USDGO", USDGO_INDEPENDENT_ASSURANCE_PROFILE, fixture, ambiguous),
+      verifyFixtureIndex("USDGO", USDGO_PROFILE, fixture, ambiguous),
     ).rejects.toThrow("reviewed report URL is missing or duplicated");
   });
 
@@ -537,7 +573,7 @@ describe("independent-assurance manifest framework", () => {
       const coin = routedAssuranceCoin(coinId);
       const config = coin.liveReservesConfig!;
       const product = coin.symbol.toUpperCase() as "XSGD" | "XUSD" | "AUDX";
-      const reviewed = getIndependentAssuranceManifest(product);
+      const reviewed = getManifest(product);
       const reviewedCandidate = assuranceCandidate(product, reviewed.reportUrl, reviewed.reportDate);
       const nextYear = Number(reviewed.reportDate.slice(0, 4)) + 1;
       const nextDate = `${nextYear}-07-31`;
@@ -567,7 +603,7 @@ describe("independent-assurance manifest framework", () => {
 
       for (const testCase of cases) {
         stubReviewedFetch(reviewed, testCase.html, testCase.pdf, testCase.name);
-        await expect(fetchIndependentAssuranceAdapter(coin, testCase.config, sig()), testCase.name)
+        await expect(fetchAdapter(coin, testCase.config, sig()), testCase.name)
           .rejects.toThrow(testCase.error);
       }
     },
@@ -583,21 +619,19 @@ describe("independent-assurance manifest framework", () => {
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
   });
 
+  function expectMissingLiability(reviewed: Manifest, code: string) {
+    const liabilities = reviewed.liabilities.filter((row) => row.code !== code);
+    expect(() => reconcile({ ...reviewed, liabilities })).toThrow(/liability total .* does not match manifest/);
+  }
+
   it("fails reconciliation when a positive StraitsX liability is omitted", () => {
     for (const product of ["XUSD", "XSGD"] as const) {
-      const reviewed = getIndependentAssuranceManifest(product);
-      expect(reconcileIndependentAssuranceManifest(reviewed)).toMatchObject({ reportedAssetDifference: "0", reportedLiabilityDifference: "0" });
+      const reviewed = getManifest(product);
+      expect(reconcile(reviewed)).toMatchObject({ reportedAssetDifference: "0", reportedLiabilityDifference: "0" });
       expect(reviewed.liabilities).toContainEqual(expect.objectContaining({ code: "monad", amount: "10" }));
-      expect(() => reconcileIndependentAssuranceManifest({
-        ...reviewed,
-        liabilities: reviewed.liabilities.filter((row) => row.code !== "monad"),
-      })).toThrow(/liability total .* does not match manifest/);
+      expectMissingLiability(reviewed, "monad");
     }
-    const xsgd = getIndependentAssuranceManifest("XSGD");
-    expect(() => reconcileIndependentAssuranceManifest({
-      ...xsgd,
-      liabilities: xsgd.liabilities.filter((row) => row.code !== "xlayer"),
-    })).toThrow(/liability total .* does not match manifest/);
+    expectMissingLiability(getManifest("XSGD"), "xlayer");
   });
 
   it("allows EUROP's reviewed sub-unit headline rounding difference", () => {
@@ -607,58 +641,58 @@ describe("independent-assurance manifest framework", () => {
       liabilities: [assuranceLine("circulation", "Circulation", "6840292.27")],
       reportedLiabilityTotal: "6840292.27",
     });
-    const result = reconcileIndependentAssuranceManifest(base, { reportedAssetTotalTolerance: { absolute: "1", relativePpm: 1 } });
+    const result = reconcile(base, { reportedAssetTotalTolerance: { absolute: "1", relativePpm: 1 } });
     expect(result.collateralizationRatio).toBeGreaterThan(1);
     expect(result.reportedAssetDifference).toBe("0.41");
-    expect(IndependentAssuranceManifestSchema.safeParse(base).success).toBe(true);
+    expect(ManifestSchema.safeParse(base).success).toBe(true);
   });
 
   it("rejects a zero reported asset total before computing a relative difference", () => {
     const zeroAssets = manifest({ assets: [assuranceLine("cash", "Cash", "0")], computedAssetTotal: "0", reportedAssetTotal: "0" });
-    expect(() => reconcileIndependentAssuranceManifest(zeroAssets))
+    expect(() => reconcile(zeroAssets))
       .toThrow("reported asset total must be greater than zero");
   });
 
   it("rejects an EUROP asset discrepancy outside the reviewed tolerance", () => {
-    expect(() => reconcileIndependentAssuranceManifest(europManifest(), {
+    expect(() => reconcile(europManifest(), {
       reportedAssetTotalTolerance: { absolute: "0.4", relativePpm: 1 },
     })).toThrow(/reported asset total differs/);
   });
 
+  const catena = (date: string) => `261001 Catena Reserve Verification Report as at ${date} 2026.pdf`;
+  const audmUrl = (file: string) => `https://cdn.prod.website-files.com/${encodeURIComponent(file)}`;
+  const verifyAudm = (html: string, newer = false) => verifyFixtureIndex("AUDM", AUDM_PROFILE, "", html, newer);
   it.each([
     ["reserve-verification-report-2026-09-30.pdf", "Supply Reporting (Monthly)", "2026-09-30"],
     ["reserve-verification-report-2026-09-31.pdf", "Supply Reporting (Monthly)", null],
     ["reserve-verification-report-2026-09-30.pdf", "as at 1st October 2026", null],
-    ["261001 Catena Reserve Verification Report as at 30th Sept 2026.pdf", "", "2026-09-30"],
+    [catena("30th Sept"), "", "2026-09-30"],
     ["261001 Catena Reserve Verification Report.pdf", "Verification of AUDM Reserves as at 30th September 2026", "2026-09-30"],
     ["260901 Catena Reserve Verification Report as at 1st September 2026.pdf", "", "2026-09-01"],
-    ["261001 Catena Reserve Verification Report as at 30th Sept 2026.pdf", "as at 1st October 2026", null],
-    ["261001 Catena Reserve Verification Report as at 31st Sept 2026.pdf", "", null],
+    [catena("30th Sept"), "as at 1st October 2026", null],
+    [catena("31st Sept"), "", null],
     ["Reserve Verification Report.pdf", "", null],
-    ["261001 Catena Reserve Verification Report as at September 2026.pdf", "", null],
+    [catena("September"), "", null],
   ])("uses an unambiguous AUDM reserve period for %s", (fileName, text, expected) => {
-    expect(AUDM_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate(
-      `https://cdn.prod.website-files.com/${encodeURIComponent(fileName)}`, text,
-    )).toBe(expected);
+    expect(AUDM_PROFILE.reportDateFromCandidate(audmUrl(fileName), text)).toBe(expected);
   });
 
   it("recognizes the migrated AUDM monthly report without treating the quarterly AUP as that report", () => {
-    expect(AUDM_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate(
+    expect(AUDM_PROFILE.isReportCandidate(
       "https://docs.macropod.com/legal/reserve-verification-report-30th-november-2026.pdf", "Supply Reporting (Monthly)",
     )).toBe(true);
-    expect(AUDM_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate(
+    expect(AUDM_PROFILE.isReportCandidate(
       "https://docs.macropod.com/legal/agreed-upon-procedures-report-2026-06.pdf", "Independent Quarterly Reconciliation",
     )).toBe(false);
   });
 
   it("verifies the migrated AUDM monthly index before checking exact report bytes", async () => {
-    const reviewed = getIndependentAssuranceManifest("AUDM");
+    const reviewed = getManifest("AUDM");
     // The live index dates the ordinal-filename link through its anchor label.
     const html = `<a href="${reviewed.reportUrl}">Supply Reporting (Monthly)Monthly reports detailing supply, reserves, and issued tokens. Latest: as at 30 November 2026.</a>
       <a href="https://docs.macropod.com/legal/agreed-upon-procedures-report-2026-06.pdf">Independent Quarterly Reconciliation</a>`;
-    await expect(verifyFixtureIndex("AUDM", AUDM_INDEPENDENT_ASSURANCE_PROFILE, "", html))
-      .rejects.toThrow("PDF byte length");
-    await expect(verifyFixtureIndex("AUDM", AUDM_INDEPENDENT_ASSURANCE_PROFILE, "",
+    await expect(verifyAudm(html)).rejects.toThrow("PDF byte length");
+    await expect(verifyAudm(
       `${html}<a href="https://docs.macropod.com/legal/reserve-verification-report-2026-12-31.pdf">Monthly report</a>`, true))
       .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-12-31" } });
   });
@@ -671,13 +705,9 @@ describe("independent-assurance manifest framework", () => {
     ["mixed incomplete", septemberReport, "as at September 2026"],
     ["missing", "Reserve Verification Report.pdf", "Monthly report"],
   ])("rejects an AUDM index with a %s reserve date", async (_label, fileName, text) => {
-    const reviewed = getIndependentAssuranceManifest("AUDM");
-    const candidate = `https://cdn.prod.website-files.com/${encodeURIComponent(fileName)}`;
-    // The reviewed anchor keeps the live, datable label so only the malformed
-    // candidate introduces the ambiguity under test.
-    await expect(verifyFixtureIndex("AUDM", AUDM_INDEPENDENT_ASSURANCE_PROFILE, "",
-      `<a href="${reviewed.reportUrl}">Supply Reporting (Monthly) Latest: as at 30 November 2026</a><a href="${candidate}">${text}</a>`,
-    )).rejects.toThrow("ambiguous report date");
+    const reviewed = getManifest("AUDM");
+    await expect(verifyAudm(monthlyAnchor(reviewed.reportUrl) + anchor(audmUrl(fileName), text)))
+      .rejects.toThrow("ambiguous report date");
   });
 
   const issuerAttestedCoin = (coinId: "brlv-crown" | "audm-macropod") => {
@@ -696,11 +726,11 @@ describe("independent-assurance manifest framework", () => {
       expect(descriptor?.evidenceClass).toBe("static-validated");
       expect(adapters.getLiveReserveAdapterDefinition("issuer-attested-report")?.sourceOriginClass).toBe("issuer-attested");
 
-      const reviewed = getIndependentAssuranceManifest(product);
+      const reviewed = getManifest(product);
       expect(reviewed.conclusion).toBe("issuer-attested");
       expect(reviewed.assuranceTier).toBe("issuer-attested");
       expect(reviewed.liabilities.length).toBeGreaterThan(0);
-      expect(reconcileIndependentAssuranceManifest(reviewed)).toMatchObject({
+      expect(reconcile(reviewed)).toMatchObject({
         reportedAssetDifference: "0", reportedLiabilityDifference: "0",
         reserveShortfall: "0", nonPositiveLiabilityCodes: [],
       });
@@ -711,11 +741,10 @@ describe("independent-assurance manifest framework", () => {
     "dispatches %s through the exported adapter and classifies measured slices",
     async (coinId) => {
       const { coin, config, product } = issuerAttestedCoin(coinId);
-      const reviewed = { ...getIndependentAssuranceManifest(product), reportSha256: PDF_SHA256, reportByteLength: PDF_BYTES.length };
+      const reviewed = { ...getManifest(product), ...pdfPin() };
       pinManifest(reviewed);
-
-      stubReviewedFetch(reviewed, `<a href="${reviewed.reportUrl}">Supply Reporting (Monthly) Latest: as at 30 November 2026</a>`, PDF_BYTES);
-      const result = await fetchIndependentAssuranceAdapter(coin, config, sig());
+      stubReviewedFetch(reviewed, monthlyAnchor(reviewed.reportUrl), PDF_BYTES);
+      const result = await fetchAdapter(coin, config, sig());
       expect(result.metadata).toMatchObject({ freshnessMode: "verified" });
       expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
       if (product === "AUDM") {
@@ -729,7 +758,7 @@ describe("independent-assurance manifest framework", () => {
   );
 
   it("pins BRLV NT-12/2026 to 2026-12-03 while dating any new Dec 2026 hash to month end", async () => {
-    const reviewed = getIndependentAssuranceManifest("BRLV");
+    const reviewed = getManifest("BRLV");
     expect(brlvReportDate(reviewed.reportUrl)).toBe("2026-12-03");
     const futureDec = "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_deadbeef00.pdf";
     expect(brlvReportDate(futureDec)).toBe("2026-12-31");
@@ -759,7 +788,7 @@ describe("assurance adapter descriptor provenance", () => {
         boundCoins += 1;
         const product = (coin.liveReservesConfig.params as { product: IndependentAssuranceProduct }).product;
         products.add(product);
-        const manifest = getIndependentAssuranceManifest(product);
+        const manifest = getManifest(product);
         const independent = manifest.assuranceTier === "independent-assurance";
         expect({
           adapter: adapterKey, product, evidenceClass: definition!.evidenceClass, sourceOriginClass: definition!.sourceOriginClass,
@@ -769,7 +798,7 @@ describe("assurance adapter descriptor provenance", () => {
           evidenceClass: independent ? "independent" : "static-validated",
           sourceOriginClass: independent ? "independent-assurance" : "issuer-attested",
         });
-        expect(definition!.primaryInputKinds).toContain("http-html");
+        expect(definition!.primaryInputKinds).toContain(coin.liveReservesConfig.inputs.primary.kind);
       }
       expect(boundCoins, `no active coin is bound to ${adapterKey}`).toBeGreaterThan(0);
     }
@@ -777,7 +806,7 @@ describe("assurance adapter descriptor provenance", () => {
   });
 });
 
-const agoraManifest = getIndependentAssuranceManifest("AUSD");
+const agoraManifest = getManifest("AUSD");
 const agoraProfile = AGORA_INDEPENDENT_ASSURANCE_PROFILE;
 // Agora returns prepared HTML only; it reports no out-of-band newer entry.
 const prepareAgora = async (html: string) =>
@@ -850,25 +879,34 @@ describe("Agora reviewed October examination", () => {
   });
 
   it("preserves measured categories and excludes created supply without asset netting", () => {
-    expect(reconcileIndependentAssuranceManifest(agoraManifest, agoraProfile.reconciliation)).toMatchObject({
+    expect(reconcile(agoraManifest, agoraProfile.reconciliation)).toMatchObject({
       computedAssetTotal: "149579516", liabilityTotal: "148916181", reportedAssetDifference: "1",
     });
     expect(agoraManifest.adjustments).toEqual([expect.objectContaining({ kind: "excluded-circulation", amount: "27187864" })]);
     expect(agoraManifest.adjustments![0]).not.toHaveProperty("alreadyNettedIntoAssets");
-    expect(() => reconcileIndependentAssuranceManifest({ ...agoraManifest, reportedAssetTotal: "149579518" }, agoraProfile.reconciliation)).toThrow("reported asset total");
+    expect(() => reconcile({ ...agoraManifest, reportedAssetTotal: "149579518" }, agoraProfile.reconciliation)).toThrow("reported asset total");
   });
 
   it("requires netted asset adjustments to declare their accounting treatment", () => {
     const adjustment = { code: "net-cash", label: "Net cash", amount: "-1", treatment: "Already deducted from asset row" };
-    expect(IndependentAssuranceManifestSchema.safeParse({ ...agoraManifest, adjustments: [adjustment] }).success).toBe(false);
-    expect(IndependentAssuranceManifestSchema.safeParse({ ...agoraManifest, adjustments: [{ ...adjustment, alreadyNettedIntoAssets: true }] }).success).toBe(true);
-    expect(IndependentAssuranceManifestSchema.safeParse({ ...agoraManifest, adjustments: [{ ...adjustment, kind: "excluded-circulation" }] }).success).toBe(true);
+    const accepts = (extra = {}) => ManifestSchema.safeParse({
+      ...agoraManifest, adjustments: [{ ...adjustment, ...extra }],
+    }).success;
+    expect(accepts()).toBe(false);
+    expect(accepts({ alreadyNettedIntoAssets: true })).toBe(true);
+    expect(accepts({ kind: "excluded-circulation" })).toBe(true);
   });
 });
 
+function expectUniqueLiabilities(manifest: Manifest) {
+  const codes = manifest.liabilities.map((row) => row.code);
+  expect(new Set(codes).size).toBe(codes.length);
+  for (const row of manifest.liabilities) expect(Number(row.amount)).toBeGreaterThan(0);
+}
+
 describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", () => {
   it("reconciles October reserves with both chain redeemable liabilities", () => {
-    const manifest = getIndependentAssuranceManifest("USAT");
+    const manifest = getManifest("USAT");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.conclusion).toBe("unmodified");
     expect(manifest.attestorIdentification).toMatchObject({
@@ -878,19 +916,17 @@ describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", ()
     });
     // The report clock is bound to the reviewed report date instead of a literal
     // that every new monthly report rewrites.
-    expect(independentAssuranceSourceTimestamp(manifest)).toBe(Date.parse(manifest.reportAsOf) / 1000);
+    expect(sourceTimestamp(manifest)).toBe(Date.parse(manifest.reportAsOf) / 1000);
     // Reconciliation itself enforces computed-total-equals-sum and the cent bound.
-    expect(reconcileIndependentAssuranceManifest(manifest).reportedAssetDifference).toBe("0");
+    expect(reconcile(manifest).reportedAssetDifference).toBe("0");
     // Independent bigint sum: assets total the manifest's computed total without
     // trusting the reconciler's own decimal sum.
     expect(minorUnitsSum(manifest.assets.map((row) => row.amount))).toBe(minorUnitsSum([manifest.computedAssetTotal]));
-    const codes = manifest.liabilities.map((row) => row.code);
-    expect(new Set(codes).size).toBe(codes.length);
-    for (const row of manifest.liabilities) expect(Number(row.amount)).toBeGreaterThan(0);
+    expectUniqueLiabilities(manifest);
   });
 
   it("selects the reviewed USDPT report on the USDPT index and names a newer unreviewed report", async () => {
-    const reviewed = getIndependentAssuranceManifest("USDPT");
+    const reviewed = getManifest("USDPT");
     const html =
       '<div class="accordion-dates-grid">' +
       '<a href="https://learn.anchorage.com/05.31.26_USDPT_Stablecoin_Attestation_Report_signed.pdf">May</a>' +
@@ -909,41 +945,36 @@ describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", ()
 });
 
 describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
-  const manifest = getIndependentAssuranceManifest("AUDD");
+  const manifest = getManifest("AUDD");
 
   it("reviews the November 2026 agreed-upon-procedures report and reconciles every chain's circulation", () => {
     expect(manifest.assuranceTier).toBe("agreed-upon-procedures");
-    expect(independentAssuranceSourceTimestamp(manifest)).toBe(1796083140);
-    expect(reconcileIndependentAssuranceManifest(manifest, AUDD_INDEPENDENT_ASSURANCE_PROFILE.reconciliation))
+    expect(sourceTimestamp(manifest)).toBe(1796083140);
+    expect(reconcile(manifest, AUDD_PROFILE.reconciliation))
       .toMatchObject({
         computedAssetTotal: "10419563.29", liabilityTotal: "10258637.66", reportedAssetDifference: "0", reportedLiabilityDifference: "0.01",
       });
     for (const chain of ["stellar", "xrpl", "ethereum", "solana", "hedera", "base", "xdc", "redbelly", "arc"]) {
       expect(manifest.liabilities.some((row) => row.code === chain && Number(row.amount) > 0)).toBe(true);
     }
-    const codes = manifest.liabilities.map((row) => row.code);
-    expect(new Set(codes).size).toBe(codes.length);
-    for (const row of manifest.liabilities) expect(Number(row.amount)).toBeGreaterThan(0);
+    expectUniqueLiabilities(manifest);
   });
 
   it("rejects discrepancies beyond the cent-rounding bound or relative cap", () => {
-    for (const reportedLiabilityTotal of ["10258637.72", "10258637.60"]) {
-      expect(() => reconcileIndependentAssuranceManifest(
-        { ...manifest, reportedLiabilityTotal }, AUDD_INDEPENDENT_ASSURANCE_PROFILE.reconciliation,
-      )).toThrow("reported liability total differs");
+    for (const change of [
+      { reportedLiabilityTotal: "10258637.72" }, { reportedLiabilityTotal: "10258637.60" },
+      { liabilities: [assuranceLine("small", "Small circulation", "1.00")], reportedLiabilityTotal: "1.01" },
+    ]) {
+      expect(() => reconcile({ ...manifest, ...change }, AUDD_PROFILE.reconciliation))
+        .toThrow("reported liability total differs");
     }
-    expect(() => reconcileIndependentAssuranceManifest({
-      ...manifest,
-      liabilities: [assuranceLine("small", "Small circulation", "1.00")],
-      reportedLiabilityTotal: "1.01",
-    }, AUDD_INDEPENDENT_ASSURANCE_PROFILE.reconciliation)).toThrow("reported liability total differs");
   });
 
   it("rejects a candidate whose date cannot be derived from its filename", async () => {
     const html = indexFixture("audd-independent-assurance.html") +
       '<a href="https://www.audd.digital/wp-content/uploads/2026/10/AUDC-Agreed-upon-procedures-report-Undated.pdf">Undated</a>';
     await expect(verifyFixtureIndex(
-      "AUDD", AUDD_INDEPENDENT_ASSURANCE_PROFILE, "audd-independent-assurance.html", html,
+      "AUDD", AUDD_PROFILE, "audd-independent-assurance.html", html,
     )).rejects.toThrow("ambiguous report date");
   });
 
@@ -951,12 +982,12 @@ describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
 
 describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
   it("reviews the October 30 2026 reasonable assurance report and reconciles CAD circulation across Base, Solana, Arc, Tempo and Ethereum", () => {
-    const manifest = getIndependentAssuranceManifest("CADD");
+    const manifest = getManifest("CADD");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.conclusion).toBe("unmodified");
     expect(manifest.attestor).toBe("Baker Tilly WM LLP");
     expect(manifest.reportAsOf).toBe("2026-10-30T23:59:00Z");
-    expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({
+    expect(reconcile(manifest)).toMatchObject({
       computedAssetTotal: "2114306.37", liabilityTotal: "2103529.34", reportedAssetDifference: "0", reportedLiabilityDifference: "0",
     });
     expect(manifest.assets).toEqual([assuranceLine("cad-cash", "Canadian Dollar Cash", "2114306.37")]);
@@ -969,15 +1000,15 @@ describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
   });
 
   it("rewrites Drive share links to direct downloads and dates candidates from anchor text", async () => {
-    const prepared = await CADD_INDEPENDENT_ASSURANCE_PROFILE.prepareIndexHtml!(
+    const prepared = await CADD_PROFILE.prepareIndexHtml!(
       indexFixture("cadd-independent-assurance.html"),
       sig(),
       undefined,
     );
-    const reportUrl = getIndependentAssuranceManifest("CADD").reportUrl;
+    const reportUrl = getManifest("CADD").reportUrl;
     expect(prepared).not.toContain("view?usp=sharing");
     expect(prepared).toContain(reportUrl);
-    const date = CADD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate!;
+    const date = CADD_PROFILE.reportDateFromCandidate!;
     for (const [href, text, expected] of [
       ["", "June 2026 attestation", "2026-06-30"],
       ["", "July 2026 attestation", "2026-07-31"],
@@ -987,55 +1018,43 @@ describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
       ["https://drive.google.com/other.pdf", "October 2026 attestation", "2026-10-31"],
       ["", "Daily Reserve Ratio Reports", null],
     ] as const) expect(date(href, text), text).toBe(expected);
-    expect(CADD_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate("", "Daily Reserve Ratio Reports ")).toBe(false);
-    expect(CADD_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate("", "June 2026 attestation")).toBe(true);
+    expect(CADD_PROFILE.isReportCandidate("", "Daily Reserve Ratio Reports ")).toBe(false);
+    expect(CADD_PROFILE.isReportCandidate("", "June 2026 attestation")).toBe(true);
   });
 
   it("rejects an attestation whose anchor text carries no date", async () => {
     const html = indexFixture("cadd-independent-assurance.html") +
       '<a href="https://drive.google.com/file/d/1AAAAAAA/view?usp=sharing">Attestation</a>';
     await expect(verifyFixtureIndex(
-      "CADD", CADD_INDEPENDENT_ASSURANCE_PROFILE, "cadd-independent-assurance.html", html,
+      "CADD", CADD_PROFILE, "cadd-independent-assurance.html", html,
     )).rejects.toThrow("ambiguous report date");
   });
 
 });
 
-const notionBlock = <T>(id: string, type: string, properties: T) =>
-  ({ spaceId: "space", value: { value: { id, type, properties } } });
+const notionBlock = (id: string, type: string, title: string, extra = {}, fields = {}) =>
+  ({ spaceId: "space", value: { value: { id, type, properties: { title: [[title]], ...extra }, ...fields } } });
 const recordMap = <T>(block: T) => ({ recordMap: { block } });
-
-const ROOT_RECORD = recordMap({
-  [BRLA_NOTION_PIN.rootPageId]: {
-    spaceId: "space",
-    value: {
-      value: {
-        id: BRLA_NOTION_PIN.rootPageId, type: "page", properties: { title: [[BRLA_NOTION_PIN.rootPageTitle]] },
-        content: BRLA_NOTION_PIN.rootContent,
-      },
-    },
-  },
+const rootPage = () => recordMap({
+  [pin.rootPageId]: notionBlock(pin.rootPageId, "page", pin.rootPageTitle, {}, { content: [...pin.rootContent] }),
+});
+const yearPage = (source: string = pin.attachmentSource, extra = {}) => recordMap({
+  [pin.yearBlockId]: notionBlock(pin.yearBlockId, "header", pin.yearTitle),
+  [pin.reportBlockId]: notionBlock(pin.reportBlockId, "file", pin.attachmentTitle, { source: [[source]] }),
+  ...extra,
 });
 
-const yearHeader = notionBlock(BRLA_NOTION_PIN.yearBlockId, "header", { title: [[BRLA_NOTION_PIN.yearTitle]] });
-const reportFileBlock = (source: string) =>
-  notionBlock(BRLA_NOTION_PIN.reportBlockId, "file", { title: [[BRLA_NOTION_PIN.attachmentTitle]], source: [[source]] });
-const YEAR_RECORD = recordMap({
-  [BRLA_NOTION_PIN.yearBlockId]: yearHeader,
-  [BRLA_NOTION_PIN.reportBlockId]: reportFileBlock(BRLA_NOTION_PIN.attachmentSource),
-});
-
-const SIGNED_URL = `https://file.notion.com/f/f/space/${BRLA_NOTION_PIN.attachmentId}/Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf?table=block&id=${BRLA_NOTION_PIN.reportBlockId}&spaceId=space&expirationTimestamp=1792454400000&signature=signature`;
+const SIGNED_URL = `https://file.notion.com/f/f/space/${pin.attachmentId}/Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf?table=block&id=${pin.reportBlockId}&spaceId=space&expirationTimestamp=1792454400000&signature=signature`;
 const BRLA_PDF_STUB = "%PDF-";
 
 function brlaStubManifest() {
-  return { ...getIndependentAssuranceManifest("BRLA"), reportSha256: sha256(BRLA_PDF_STUB), reportByteLength: BRLA_PDF_STUB.length };
+  return { ...getManifest("BRLA"), ...pdfPin(BRLA_PDF_STUB) };
 }
 
 const BRLA_INDEX_URL = "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a";
 
 function installBrlaFetch(options: { rootRecord?: unknown; yearRecord?: unknown; signedUrl?: string; indexUrl?: string } = {}) {
-  const { rootRecord = ROOT_RECORD, yearRecord = YEAR_RECORD, signedUrl = SIGNED_URL, indexUrl = BRLA_INDEX_URL } = options;
+  const { rootRecord = rootPage(), yearRecord = yearPage(), signedUrl = SIGNED_URL, indexUrl = BRLA_INDEX_URL } = options;
   const loadPageChunkUrl = "https://brladigital.notion.site/api/v3/loadPageChunk";
   const signedFileUrlsUrl = "https://brladigital.notion.site/api/v3/getSignedFileUrls";
   return installAdapterNetwork({
@@ -1043,9 +1062,9 @@ function installBrlaFetch(options: { rootRecord?: unknown; yearRecord?: unknown;
     json: {
       [loadPageChunkUrl]: async (request: Request) => {
         const body = JSON.parse(await request.clone().text()) as { pageId?: string };
-        const record = body.pageId === BRLA_NOTION_PIN.rootPageId
+        const record = body.pageId === pin.rootPageId
           ? rootRecord
-          : body.pageId === BRLA_NOTION_PIN.yearBlockId
+          : body.pageId === pin.yearBlockId
             ? yearRecord
             : recordMap({});
         return { json: record, url: request.url };
@@ -1056,21 +1075,23 @@ function installBrlaFetch(options: { rootRecord?: unknown; yearRecord?: unknown;
   });
 }
 
-const discoveryArgs = (overrides: Record<string, unknown> = {}) => ({
-  manifest: getIndependentAssuranceManifest("BRLA"), indexUrl: BRLA_INDEX_URL, indexHost: "brladigital.notion.site",
-  reportHosts: ["file.notion.so", "file.notion.com"], signal: AbortSignal.timeout(1000), ...overrides,
-});
+function discover(options?: Parameters<typeof installBrlaFetch>[0]) {
+  installBrlaFetch(options);
+  return verifyBrlaNotionDiscovery({
+    manifest: getManifest("BRLA"), indexUrl: BRLA_INDEX_URL, indexHost: "brladigital.notion.site",
+    reportHosts: ["file.notion.so", "file.notion.com"], signal: AbortSignal.timeout(1000),
+  });
+}
 
 describe("BRLA Notion reviewed discovery", () => {
   it("resolves the reviewed October report through pinned block identity", async () => {
-    installBrlaFetch();
-    const result = await verifyBrlaNotionDiscovery(discoveryArgs());
+    const result = await discover();
     expect(result.signedUrl).toBe(SIGNED_URL);
     expect(result.sourceTimestamp).toBe(Math.floor(Date.parse("2026-10-31T23:59:59+00:00") / 1000));
   });
 
   it("retains the original examined instant, conclusion and exact October artifact", () => {
-    const manifest = getIndependentAssuranceManifest("BRLA");
+    const manifest = getManifest("BRLA");
     expect(manifest).toMatchObject({
       reportDate: "2026-10-31",
       reportAsOf: "2026-10-31T23:59:59+00:00",
@@ -1082,8 +1103,8 @@ describe("BRLA Notion reviewed discovery", () => {
       extraction: { pageCount: 5 },
     });
     expect(manifest.reportUrl).toContain("/3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6/");
-    expect(BRLA_NOTION_PIN.reportBlockId).toBe("41a7f28f-0ae4-80a0-a0ae-ecf0f8b6ab4b");
-    expect(BRLA_NOTION_PIN.attachmentId).toBe("3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6");
+    expect(pin.reportBlockId).toBe("41a7f28f-0ae4-80a0-a0ae-ecf0f8b6ab4b");
+    expect(pin.attachmentId).toBe("3fb1ac9a-e7fc-4996-82f3-ccdb66bd93c6");
     expect(manifest.assets.map(({ amount }) => amount)).toEqual(["951268.75", "46262566.18", "323403.89", "128358011.34", "5429215.09"]);
   });
 
@@ -1131,54 +1152,44 @@ describe("BRLA Notion reviewed discovery", () => {
 
   it.each([
     ["page identity drifted", { properties: { title: [["Rebranded page"]] } }],
-    ["index structure changed", { content: [...BRLA_NOTION_PIN.rootContent, "new-block-id"] }],
+    ["index structure changed", { content: [...pin.rootContent, "new-block-id"] }],
   ])("rejects a changed Notion root with %s", async (error, changes) => {
-    const rootRecord = structuredClone(ROOT_RECORD);
-    Object.assign(rootRecord.recordMap.block[BRLA_NOTION_PIN.rootPageId].value.value, changes);
-    installBrlaFetch({ rootRecord });
-    await expect(verifyBrlaNotionDiscovery(discoveryArgs())).rejects.toThrow(error);
+    const rootRecord = rootPage();
+    Object.assign(rootRecord.recordMap.block[pin.rootPageId].value.value, changes);
+    await expect(discover({ rootRecord })).rejects.toThrow(error);
   });
 
   it("fails closed when the report attachment drifts", async () => {
-    installBrlaFetch({
-      yearRecord: recordMap({
-        [BRLA_NOTION_PIN.yearBlockId]: yearHeader,
-        [BRLA_NOTION_PIN.reportBlockId]: reportFileBlock("attachment:drifted:Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf"),
-      }),
-    });
-    await expect(verifyBrlaNotionDiscovery(discoveryArgs())).rejects.toThrow("attachment drifted");
+    const yearRecord = yearPage("attachment:drifted:Avenia_-_Transparency_Report_-_20261031_(Audit_Attestation).pdf");
+    await expect(discover({ yearRecord })).rejects.toThrow("attachment drifted");
   });
 
   it("keeps the reviewed report and names a newer unreviewed report in the 2026 tree", async () => {
     const novemberBlockId = "4d77f28f-0ae4-80fb-bd17-f3ca9b5d3490";
-    installBrlaFetch({
-      yearRecord: recordMap({
-        ...YEAR_RECORD.recordMap.block,
-        [novemberBlockId]: notionBlock(novemberBlockId, "file", { title: [["Avenia - Transparency Report - 20261130 (Audit Attestation).pdf"]] }),
-      }),
+    const yearRecord = yearPage(undefined, {
+      [novemberBlockId]: notionBlock(novemberBlockId, "file", "Avenia - Transparency Report - 20261130 (Audit Attestation).pdf"),
     });
-    await expect(verifyBrlaNotionDiscovery(discoveryArgs())).resolves.toMatchObject({
+    await expect(discover({ yearRecord })).resolves.toMatchObject({
       newerUnreviewedReport: { reportDate: "2026-11-30" },
     });
   });
 
-  it("fails closed when the signed URL identity drifts", async () => {
-    installBrlaFetch({ signedUrl: "https://file.notion.so/f/f/space/other-attachment/report.pdf?table=block&id=other-block&signature=x" });
-    await expect(verifyBrlaNotionDiscovery(discoveryArgs())).rejects.toThrow("signed URL attachment identity drifted");
-  });
-
-  it("fails closed on a non-reviewed signed URL host", async () => {
-    installBrlaFetch({ signedUrl: `https://evil.example/${BRLA_NOTION_PIN.attachmentId}/report.pdf?table=block&id=${BRLA_NOTION_PIN.reportBlockId}` });
-    await expect(verifyBrlaNotionDiscovery(discoveryArgs())).rejects.toThrow("signed URL host is not reviewed");
+  it.each([
+    ["when the signed URL identity drifts", "https://file.notion.so/f/f/space/other-attachment/report.pdf?table=block&id=other-block&signature=x",
+      "signed URL attachment identity drifted"],
+    ["on a non-reviewed signed URL host", `https://evil.example/${pin.attachmentId}/report.pdf?table=block&id=${pin.reportBlockId}`,
+      "signed URL host is not reviewed"],
+  ])("fails closed %s", async (_, signedUrl, error) => {
+    await expect(discover({ signedUrl })).rejects.toThrow(error);
   });
 
   it("reconciles all four chain liabilities to BRL and rejects an omitted chain", () => {
-    const manifest = getIndependentAssuranceManifest("BRLA");
-    expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({
+    const manifest = getManifest("BRLA");
+    expect(reconcile(manifest)).toMatchObject({
       computedAssetTotal: "181324465.25", liabilityTotal: "174122944.01", reportedAssetDifference: "0", reportedLiabilityDifference: "0",
     });
     expect(manifest.liabilities).toContainEqual({ code: "moonbeam", label: "Moonbeam Chain BRLA redeemable tokens", amount: "4294.09" });
-    expect(() => reconcileIndependentAssuranceManifest({
+    expect(() => reconcile({
       ...manifest,
       liabilities: manifest.liabilities.filter((row) => row.code !== "moonbeam"),
     })).toThrow("liability total 174118649.92 does not match manifest 174122944.01");
@@ -1186,34 +1197,23 @@ describe("BRLA Notion reviewed discovery", () => {
 });
 
 describe("BRLA PDF byte verification", () => {
-  const verifySignedBrlaPdf = (manifest: Parameters<typeof fetchAndVerifyBrlaPdf>[0]["manifest"]) => fetchAndVerifyBrlaPdf({
-    manifest, signedUrl: SIGNED_URL, reportHosts: ["file.notion.so", "file.notion.com"], signal: AbortSignal.timeout(1000),
-  });
-
-  const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0x25, 0xaa, 0xbb]);
-  const manifest = { ...getIndependentAssuranceManifest("BRLA"), reportSha256: sha256(bytes), reportByteLength: bytes.length };
-
-  function installBinaryFetch(changed = false) {
+  it.each([["accepts reviewed bytes", false], ["rejects drifted bytes", true]] as const)("%s", async (_, changed) => {
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0x25, 0xaa, 0xbb]);
+    const manifest = { ...getManifest("BRLA"), ...pdfPin(bytes) };
     const body = new Uint8Array(bytes);
     if (changed) body[body.length - 1] = 0xcc;
-    return installAdapterNetwork({ json: { [SIGNED_URL]: new Response(body, { headers: { "content-type": "application/pdf" } }) } });
-  }
-
-  it("accepts reviewed bytes", async () => {
-    installBinaryFetch();
-    const result = await verifySignedBrlaPdf(manifest);
-    expect(result.byteLength).toBe(bytes.length);
-  });
-
-  it("rejects drifted bytes", async () => {
-    installBinaryFetch(true);
-    await expect(verifySignedBrlaPdf(manifest)).rejects.toThrow("PDF SHA-256");
+    installAdapterNetwork({ json: { [SIGNED_URL]: new Response(body, { headers: { "content-type": "application/pdf" } }) } });
+    const result = fetchAndVerifyBrlaPdf({
+      manifest, signedUrl: SIGNED_URL, reportHosts: ["file.notion.so", "file.notion.com"], signal: AbortSignal.timeout(1000),
+    });
+    if (changed) await expect(result).rejects.toThrow("PDF SHA-256");
+    else expect((await result).byteLength).toBe(bytes.length);
   });
 });
 
 describe("BRLA asset classification", () => {
   it("publishes an unknown-class slice and degrades for an unreviewed asset code", () => {
-    const reviewed = getIndependentAssuranceManifest("BRLA");
+    const reviewed = getManifest("BRLA");
     const { slices, unknownExposurePct, warnings } = buildBrlaReserveSlices({
       ...reviewed,
       assets: [...reviewed.assets, assuranceLine("unreviewed-holdings", "Unreviewed holdings", "123.45")],
@@ -1226,7 +1226,7 @@ describe("BRLA asset classification", () => {
   });
 
   it("rejects an unparsable asset amount", () => {
-    const reviewed = getIndependentAssuranceManifest("BRLA");
+    const reviewed = getManifest("BRLA");
     expect(() => buildBrlaReserveSlices({
       ...reviewed, assets: [assuranceLine("cash-and-cash-equivalents", "Cash", "not-a-number")],
     })).toThrow("unparsable asset amount");

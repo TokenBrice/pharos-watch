@@ -57,8 +57,8 @@ function fixtureNetwork(
       return ok;
     };
   return {
-    json: { [CATALOG_RESERVE_URL]: respond(CATALOG_RESERVE_URL, SAMPLE_PAYLOAD) },
-    html: { [MENTO_DASHBOARD_URL]: respond(MENTO_DASHBOARD_URL, MENTO_DASHBOARD_HTML_FIXTURE) },
+    json: { [RESERVE_URL]: respond(RESERVE_URL, samplePayload()) },
+    html: { [DASHBOARD_URL]: respond(DASHBOARD_URL, FRAGMENT_HTML) },
   };
 }
 
@@ -74,8 +74,8 @@ vi.mock("../mento-redemption", async (importOriginal) => {
   };
 });
 
-const SAMPLE_PAYLOAD = {
-  ...RAW_SAMPLE_PAYLOAD,
+const samplePayload = () => ({
+  ...structuredClone(RAW_SAMPLE_PAYLOAD),
   collateral: {
     assets: RAW_SAMPLE_PAYLOAD.collateral.assets.map((asset) => ({
       ...asset,
@@ -83,31 +83,29 @@ const SAMPLE_PAYLOAD = {
       ...(["axlUSDC", "axlEUROC"].includes(asset.symbol) ? { chain: "celo" } : {}),
     })),
   },
-};
+});
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const CURRENT_DASHBOARD_HTML = readGzipTextFixture(new URL("./fixtures/mento-reserve-composition.html.gz", import.meta.url));
-// `refresh:html-fixtures` prepends this header; it is the fixture's own notion
-// of "now", so dashboard-timestamp expectations and replay clocks ride it
-// instead of a pinned second.
-const CURRENT_DASHBOARD_CAPTURED_AT =
+// Refreshes move the capture clock and payload together.
+const CAPTURED_AT =
   /<!--\s*captured-at:\s*(\d{4}-\d{2}-\d{2}T[\d:]+Z)\s*-->/.exec(CURRENT_DASHBOARD_HTML)?.[1] ?? "";
-const CURRENT_DASHBOARD_NOW_SEC =
-  Math.floor(Date.parse(CURRENT_DASHBOARD_CAPTURED_AT) / 1000) + 5 * 60 * 60;
+const CAPTURE_NOW =
+  Math.floor(Date.parse(CAPTURED_AT) / 1000) + 5 * 60 * 60;
 /** A dashboard payload more than 3 days behind its own capture is a stale-upstream regression. */
-const CURRENT_DASHBOARD_MAX_PAYLOAD_LAG_SEC = 3 * 24 * 60 * 60;
+const MAX_LAG_SEC = 3 * 24 * 60 * 60;
 
 // Real catalog endpoints for the mento adapter's two HTTP sources.
-const CATALOG_RESERVE_URL = "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve";
-const MENTO_DASHBOARD_URL = "https://reserve.mento.org/";
+const RESERVE_URL = "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve";
+const DASHBOARD_URL = "https://reserve.mento.org/";
 
-const USDM_ADDRESS = "0x765de816845861e75a25fca122bb6898b8b1282a";
-const USDC_ADDRESS = "0xceba9300f2b948710d2653dd7b07f33a8b32118c";
-const USDT_ADDRESS = "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e";
-const BRLM_TOKEN_ADDRESS = "0xe8537a3d056da446677b9e9d6c5db704eaab4787";
-const EXCHANGE_ID_1 = `0x${"11".repeat(32)}`;
-const EXCHANGE_ID_2 = `0x${"22".repeat(32)}`;
-const EXCHANGE_ID_3 = `0x${"33".repeat(32)}`;
+const USDM = "0x765de816845861e75a25fca122bb6898b8b1282a";
+const USDC = "0xceba9300f2b948710d2653dd7b07f33a8b32118c";
+const USDT = "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e";
+const BRLM = "0xe8537a3d056da446677b9e9d6c5db704eaab4787";
+const POOL_A = `0x${"11".repeat(32)}`;
+const POOL_B = `0x${"22".repeat(32)}`;
+const POOL_C = `0x${"33".repeat(32)}`;
 // The Mento fork's Liquity v2 selectors (see mento-redemption.ts).
 const LIQUITY_V2_DEBT_SELECTOR = "0x45507998"; // getBoldDebt()
 const LIQUITY_V2_SHUTDOWN_SELECTOR = "0x58569081"; // shutdownTime()
@@ -118,22 +116,17 @@ function encodeExchangeIds(ids: string[]): `0x${string}` {
   return encodeAbiParameters([{ type: "bytes32[]" }], [ids as `0x${string}`[]]) as `0x${string}`;
 }
 
-function encodePoolExchange(overrides: {
-  asset0: string;
-  asset1: string;
-  bucket0: bigint;
-  bucket1: bigint;
-  spread: bigint;
-}): `0x${string}` {
+// Whole-token buckets and basis points on the 1e24 Fixidity scale.
+function pool(asset0: string, asset1: string, bucket0: bigint, bucket1: bigint, bps = 5n) {
   return encodeAbiParameters(MENTO_POOL_EXCHANGE_ABI_PARAMETERS, [{
-    asset0: overrides.asset0 as `0x${string}`,
-    asset1: overrides.asset1 as `0x${string}`,
+    asset0: asset0 as `0x${string}`,
+    asset1: asset1 as `0x${string}`,
     pricingModule: BROKER_PRICING_MODULE,
-    bucket0: overrides.bucket0,
-    bucket1: overrides.bucket1,
+    bucket0: bucket0 * 10n ** 18n,
+    bucket1: bucket1 * 10n ** 18n,
     lastBucketUpdate: 0n,
     config: {
-      spread: overrides.spread,
+      spread: bps * 10n ** 20n,
       referenceRateFeedID: BROKER_FEED,
       referenceRateResetFrequency: 360n,
       minimumReports: 1n,
@@ -145,89 +138,81 @@ function encodePoolExchange(overrides: {
 const BIPOOL_MANAGER = MENTO_BIPOOL_MANAGER_ADDRESS.toLowerCase();
 const rpcKey = (calldata: string) => `celo:${BIPOOL_MANAGER}:${calldata}`;
 const exchangeIdsKey = rpcKey(MENTO_GET_EXCHANGE_IDS_SELECTOR);
-const poolExchangeKey = (exchangeId: string) =>
-  rpcKey(`${MENTO_GET_POOL_EXCHANGE_SELECTOR}${exchangeId.slice(2)}`);
+const poolCall = (id: string) => `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${id.slice(2)}`;
+const poolKey = (id: string) => rpcKey(poolCall(id));
 
-// The historical hand-built dashboard fragment used by the header-fallback
-// cases; its embedded timestamp is the verified-freshness clock those runs
-// publish.
-const MENTO_DASHBOARD_HTML_FIXTURE = String.raw`troves\":[{}],\"timestamp\":\"2026-05-11T23:21:16.007Z\"},\"dataUpdateCount\":1`;
-const DASHBOARD_FRAGMENT_TS_SEC = Math.floor(Date.parse("2026-05-11T23:21:16.007Z") / 1000);
+// The historical header-fallback cases use this fragment for their verified clock.
+const FRAGMENT_HTML = String.raw`troves\":[{}],\"timestamp\":\"2026-05-11T23:21:16.007Z\"},\"dataUpdateCount\":1`;
+const FRAGMENT_TS = Math.floor(Date.parse("2026-05-11T23:21:16.007Z") / 1000);
 
-/**
- * Builds a minimal dashboard payload carrying the given escaped `cdp_backings`
- * rows. `dataUpdatedAt` (2026-05-17T13:46:16.506Z) is the replay clock for
- * runs that consume it.
- */
-function dashboardHtmlWithCdpBackings(backings: Array<Record<string, unknown>>): string {
+// Escaped cdp_backings with the 2026-05-17T13:46:16.506Z replay clock.
+function cdpHtml(backings: Array<Record<string, unknown>>): string {
   const backingsJson = JSON.stringify(backings).replaceAll('"', '\\"');
   return `cdp_backings\\":${backingsJson},\\"dataUpdateCount\\":1,\\"dataUpdatedAt\\":1779025576506`;
 }
-const OVERRIDE_DASHBOARD_TS_SEC = 1_779_025_576;
-const OVERRIDE_DASHBOARD_NOW_SEC = OVERRIDE_DASHBOARD_TS_SEC + 120;
+const CDP_TS = 1_779_025_576;
+const CDP_NOW = CDP_TS + 120;
 
-// Per-stablecoin cdp_backings rows whose totals match the SAMPLE_PAYLOAD
-// analytics trove sums exactly, so CDP-coin replays pass the dashboard-vs-API
-// coherence gate.
-const SAMPLE_CDP_TOTALS: Record<string, { collateral_usd: number; debt_usd: number }> = {
+// Dashboard totals matching the analytics troves for the coherence gate.
+const CDP_TOTALS: Record<string, { collateral_usd: number; debt_usd: number }> = {
   GBPm: { collateral_usd: 213_427.5, debt_usd: 102_821.25 },
   JPYm: { collateral_usd: 171_960.48, debt_usd: 105_336.2 },
   CHFm: { collateral_usd: 143_361.85, debt_usd: 90_307.02 },
 };
 
-function sampleMatchingDashboardHtml(stablecoin: keyof typeof SAMPLE_CDP_TOTALS): string {
-  return dashboardHtmlWithCdpBackings([{
+function matchingHtml(stablecoin: keyof typeof CDP_TOTALS): string {
+  return cdpHtml([{
     stablecoin,
     collateral_token: "USDm",
-    ...SAMPLE_CDP_TOTALS[stablecoin],
+    ...CDP_TOTALS[stablecoin],
     status: "active",
   }]);
 }
 
-interface MentoNetworkOptions {
-  reserveJson?: unknown;
-  dashboardHtml?: string;
-  rpc?: Record<string, AdapterRpcValue>;
-  block?: AdapterNetworkSpec["block"];
+function mentoNetwork({
+  reserveJson = samplePayload(), dashboardHtml = CURRENT_DASHBOARD_HTML, ...options
+}: Pick<AdapterNetworkSpec, "rpc" | "block"> & { reserveJson?: unknown; dashboardHtml?: string } = {}): AdapterNetworkSpec {
+  return { json: { [RESERVE_URL]: reserveJson }, html: { [DASHBOARD_URL]: dashboardHtml }, ...options };
 }
 
-function mentoNetwork(options: MentoNetworkOptions = {}): AdapterNetworkSpec {
-  return {
-    json: { [CATALOG_RESERVE_URL]: options.reserveJson ?? SAMPLE_PAYLOAD },
-    html: { [MENTO_DASHBOARD_URL]: options.dashboardHtml ?? CURRENT_DASHBOARD_HTML },
-    ...(options.rpc ? { rpc: options.rpc } : {}),
-    ...(options.block ? { block: options.block } : {}),
-  };
+function brokerConfig(id = "cusd-celo", address = USDC): LiveReservesConfig {
+  const { config } = resolveAdapterCoin("mento", id);
+  const pools = [{ selfTokenAddress: USDM, counterAsset: { address } }];
+  return { ...config, params: { redemption: { kind: "broker-pool", pools } } };
 }
 
-function catalogConfig(coinId: string, params?: Record<string, unknown>): LiveReservesConfig {
-  const { config } = resolveAdapterCoin("mento", coinId);
-  return params ? { ...config, params: params as LiveReservesConfig["params"] } : config;
+function brokerReader(network: AdapterNetwork) {
+  const ctx = { chainRpcs: network.chainRpcs, requestCache: new Map() };
+  const config = brokerConfig();
+  return (id = "cusd-celo") => fetchMentoReserves({ id } as never, config, new AbortController().signal, ctx);
 }
 
-function brokerPoolConfig(coinId: string, pools: Array<{
-  selfTokenAddress: string;
-  counterAssetAddress: string;
-  counterAssetLabel?: string;
-  sourceUrls?: string[];
-}>): LiveReservesConfig {
-  return catalogConfig(coinId, {
-    redemption: {
-      kind: "broker-pool",
-      pools: pools.map((pool) => ({
-        selfTokenAddress: pool.selfTokenAddress,
-        counterAsset: {
-          address: pool.counterAssetAddress,
-          ...(pool.counterAssetLabel ? { label: pool.counterAssetLabel } : {}),
-        },
-      })),
-      ...(pools[0]?.sourceUrls ? { sourceUrls: pools[0]!.sourceUrls } : {}),
-    },
+function fragmentNetwork(options: AdapterNetworkSpec = {}) {
+  return installAdapterNetwork({ ...mentoNetwork({ dashboardHtml: FRAGMENT_HTML }), ...options });
+}
+
+function publicNodeFallback(spec: AdapterNetworkSpec) {
+  const chainRpcs = buildChainRpcs(undefined, "test-key");
+  const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+  const network = installAdapterNetwork({ ...spec, chains: { celo: publicNode } });
+  const transport = mockFetch([
+    { match: drpc, respond: () => ({ stall: true }) },
+    { match: forno, respond: () => ({ stall: true }) },
+    { match: () => true, respond: (request) => network.fetchSpy(request) },
+  ]);
+  return { chainRpcs, drpc, forno, publicNode, network, transport };
+}
+
+function runCdp(coinId: string, dashboardHtml: string, params: Record<string, unknown> = { redemption: undefined, cdpSystem: undefined }) {
+  return runAdapter("mento", coinId, {
+    network: mentoNetwork({ dashboardHtml }), params, nowSec: CDP_NOW,
   });
 }
 
-function directCtx(network: AdapterNetwork, requestCache: Map<string, Promise<unknown>>): AdapterContext {
-  return { chainRpcs: network.chainRpcs, requestCache };
+function runJpyRow(row: Record<string, unknown>) {
+  return runCdp("jpym-mento", cdpHtml([
+    { stablecoin: "JPYm", ...CDP_TOTALS.JPYm }, row,
+  ]), { redemption: undefined });
 }
 
 function mentoStateSelectors(network: AdapterNetwork): unknown[] {
@@ -245,6 +230,10 @@ afterEach(() => {
 });
 
 describe("mento adapter", () => {
+  const asset = (symbol: string, chain: string | undefined, percentage: number, address?: string) =>
+    ({ symbol, chain, ...(address ? { address } : {}), percentage });
+  const compose = (...assets: ReturnType<typeof asset>[]) => adaptMentoReserveComposition({ collateral: { assets } });
+
   it("retains measured bridge shares separately from native issuer holdings", () => {
     const captured = JSON.parse(readFileSync(join(FIXTURES_DIR, "mento-reserve-2026-09-30.json"), "utf8"));
     const result = adaptMentoReserveComposition(captured.payload);
@@ -260,25 +249,19 @@ describe("mento adapter", () => {
   });
 
   it.each([undefined])("withholds USDT0 without a reviewed chain (%s)", (chain) => {
-    const result = adaptMentoReserveComposition({ collateral: { assets: [
-      { symbol: "USDT0", chain, percentage: 10 },
-      { symbol: "USDT0", chain: "monad", percentage: 10 },
-      { symbol: "USDC", chain: "ethereum", percentage: 80 },
-    ] } });
+    const result = compose(asset("USDT0", chain, 10), asset("USDT0", "monad", 10), asset("USDC", "ethereum", 80));
     expect(result.slices.filter((slice) => slice.coinId === "usdt-tether").reduce((sum, slice) => sum + slice.pct, 0)).toBe(10);
     expect(result.slices.find((slice) => slice.name === "USDT0")?.coinId).toBeUndefined();
     expect(result.warnings?.some((warning) => warning.code === "unverified-mento-representation")).toBe(true);
   });
 
   it("maps Celo and Ethereum sfrxUSD separately and withholds unverified representations", () => {
-    const result = adaptMentoReserveComposition({ collateral: { assets: [
-      { symbol: "AUSD", chain: "ethereum", percentage: 60 },
-      { symbol: "sfrxUSD", chain: "celo", percentage: 20 },
-      { symbol: "sfrxUSD", chain: "ethereum", percentage: 6 },
-      { symbol: "sfrxUSD", chain: "ethereum", address: "0xcf62F905562626CfcDD2261162a51fd02Fc9c5b6", percentage: 4 },
-      { symbol: "sfrxUSD", chain: "base", percentage: 5 },
-      { symbol: "sfrxUSD", chain: "ethereum", address: "0x00000000fD8C4B8A413A06821456801295921a71", percentage: 5 },
-    ] } });
+    const result = compose(
+      asset("AUSD", "ethereum", 60), asset("sfrxUSD", "celo", 20), asset("sfrxUSD", "ethereum", 6),
+      asset("sfrxUSD", "ethereum", 4, "0xcf62F905562626CfcDD2261162a51fd02Fc9c5b6"),
+      asset("sfrxUSD", "base", 5),
+      asset("sfrxUSD", "ethereum", 5, "0x00000000fD8C4B8A413A06821456801295921a71"),
+    );
     expect(result.slices.find((slice) => slice.sourceKey === "mento:reserve:sfrxusd")).toMatchObject({
       pct: 20, risk: "medium", coinId: "sfrxusd-frax", depType: "collateral",
       intermediary: {
@@ -288,10 +271,9 @@ describe("mento adapter", () => {
     const native = result.slices.find((slice) => slice.sourceKey === "mento:reserve:sfrxusd-ethereum");
     expect(native).toMatchObject({ pct: 4, risk: "medium", coinId: "sfrxusd-frax", depType: "collateral" });
     expect(native?.intermediary).toBeUndefined();
-    expect(result.slices.filter((slice) => slice.name === "sfrxUSD")).toMatchObject([
-      { pct: 11 }, { pct: 5 },
-    ]);
-    expect(result.slices.filter((slice) => slice.name === "sfrxUSD").every((slice) => !slice.coinId)).toBe(true);
+    const unverified = result.slices.filter((slice) => slice.name === "sfrxUSD");
+    expect(unverified).toMatchObject([{ pct: 11 }, { pct: 5 }]);
+    expect(unverified.every((slice) => !slice.coinId)).toBe(true);
     expect(result.warnings?.filter((warning) => warning.code === "unverified-mento-representation")).toHaveLength(3);
   });
 
@@ -305,16 +287,15 @@ describe("mento adapter", () => {
     const rpcUrl = "https://mento-ethereum.test/";
     const network = installAdapterNetwork({
       chains: { ethereum: rpcUrl },
-      json: { [CATALOG_RESERVE_URL]: { collateral: { assets: [
-        { symbol: "USDC", chain: "ethereum", percentage: 70 },
-        { symbol: "CELO", chain: "celo", percentage: 29 },
-        { symbol: "sfrxUSD", chain: "ethereum", percentage: 1, balance: "3.17815096513e-7",
+      json: { [RESERVE_URL]: { collateral: { assets: [
+        asset("USDC", "ethereum", 70), asset("CELO", "celo", 29),
+        { ...asset("sfrxUSD", "ethereum", 1), balance: "3.17815096513e-7",
           sources: [{ type: "wallet", identifier: wallet }] },
       ] } } },
-      html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
+      html: { [DASHBOARD_URL]: FRAGMENT_HTML },
       rpc: { [`ethereum:${token}:${encodeBalanceOfCallData(wallet)}`]: onchain },
     });
-    const ctx = directCtx(network, new Map<string, Promise<unknown>>());
+    const ctx = { chainRpcs: network.chainRpcs, requestCache: new Map<string, Promise<unknown>>() };
     const signal = new AbortController().signal;
     const results = await Promise.all(["cusd-celo", "ceur-celo"].map((id) => {
       const { coin, config } = resolveAdapterCoin("mento", id);
@@ -336,35 +317,28 @@ describe("mento adapter", () => {
   });
 
   it("extracts the historical dashboard reserve payload timestamp", () => {
-    expect(extractMentoDashboardTimestamp(MENTO_DASHBOARD_HTML_FIXTURE)).toBe(DASHBOARD_FRAGMENT_TS_SEC);
+    expect(extractMentoDashboardTimestamp(FRAGMENT_HTML)).toBe(FRAGMENT_TS);
   });
 
   it("extracts the current cdp_backings dashboard timestamp with deeper escaped quotes", () => {
-    // Asserted against the fixture's own `captured-at` header rather than a
-    // pinned second: the payload timestamp moves with every
-    // `refresh:html-fixtures` run, so an exact pin re-reds on each refresh
-    // while proving nothing extra. The window still fails on the real
-    // regressions — the extractor returning null (anchor/escape-depth drift),
-    // a value that is not a sane epoch-second integer, or a payload that lags
-    // its own capture by days.
-    expect(Number.isNaN(Date.parse(CURRENT_DASHBOARD_CAPTURED_AT))).toBe(false);
-    const capturedAtSec = Math.floor(Date.parse(CURRENT_DASHBOARD_CAPTURED_AT) / 1000);
+    // Check epoch seconds and capture lag without pinning a particular refresh.
+    expect(Number.isNaN(Date.parse(CAPTURED_AT))).toBe(false);
+    const capturedAtSec = Math.floor(Date.parse(CAPTURED_AT) / 1000);
     const timestamp = extractMentoDashboardTimestamp(CURRENT_DASHBOARD_HTML);
 
     expect(timestamp).toEqual(expect.any(Number));
     expect(Number.isSafeInteger(timestamp)).toBe(true);
-    // The dashboard payload is rendered just before the capture, never after it
-    // (one hour of slack absorbs upstream clock skew).
+    // Allow one hour of upstream clock skew.
     expect(timestamp).toBeLessThanOrEqual(capturedAtSec + 3_600);
-    expect(timestamp).toBeGreaterThan(capturedAtSec - CURRENT_DASHBOARD_MAX_PAYLOAD_LAG_SEC);
+    expect(timestamp).toBeGreaterThan(capturedAtSec - MAX_LAG_SEC);
   });
 
   it("ignores unrelated timestamps that appear outside the troves/dataUpdateCount anchor window", () => {
     const buildManifest =
       String.raw`buildManifest\":{\"timestamp\":\"2099-01-01T00:00:00.000Z\"},\"polyfillFiles\":[]`;
-    const html = `${buildManifest}${"x".repeat(1024)}${MENTO_DASHBOARD_HTML_FIXTURE}`;
+    const html = `${buildManifest}${"x".repeat(1024)}${FRAGMENT_HTML}`;
 
-    expect(extractMentoDashboardTimestamp(html)).toBe(DASHBOARD_FRAGMENT_TS_SEC);
+    expect(extractMentoDashboardTimestamp(html)).toBe(FRAGMENT_TS);
   });
 
   it("returns null when only a bare timestamp appears without troves/dataUpdateCount anchors", () => {
@@ -374,80 +348,52 @@ describe("mento adapter", () => {
     expect(extractMentoDashboardTimestamp(html)).toBeNull();
   });
 
-  it("emits a structural integrity warning when fewer than 3 reserve entries are parsed", () => {
-    const twoEntryPayload = {
-      collateral: {
-        assets: [
-          { symbol: "USDC", percentage: 80 },
-          { symbol: "WETH", percentage: 20 },
-        ],
-      },
-    };
+  function reserveMix(percentages: Record<string, number>) {
+    const assets = Object.entries(percentages).map(([symbol, percentage]) => ({ symbol, percentage }));
+    return adaptMentoReserveComposition({ collateral: { assets } });
+  }
 
-    const result = adaptMentoReserveComposition(twoEntryPayload);
+  it("emits a structural integrity warning when fewer than 3 reserve entries are parsed", () => {
+    const result = reserveMix({ USDC: 80, WETH: 20 });
     expect(result.warnings).toBeDefined();
     expect(result.warnings!.some((warning) => warning.code === "mento-low-entry-count")).toBe(true);
   });
 
   it("rejects reserve payloads whose percentages do not cover the full reserve mix", () => {
-    const lowPctPayload = {
-      collateral: {
-        assets: [
-          { symbol: "USDC", percentage: 10 },
-          { symbol: "WETH", percentage: 5 },
-          { symbol: "CELO", percentage: 3 },
-        ],
-      },
-    };
-
-    expect(() => adaptMentoReserveComposition(lowPctPayload)).toThrow("sum to 18.0%");
+    expect(() => reserveMix({ USDC: 10, WETH: 5, CELO: 3 })).toThrow("sum to 18.0%");
   });
 
-  it("throws on missing collateral assets", () => {
-    expect(() => parseMentoReserveComposition({})).toThrow("layout-changed");
-  });
-
-  it("throws when collateral assets contain no usable entries", () => {
-    expect(() => parseMentoReserveComposition({
-      collateral: {
-        assets: [{ symbol: 123, percentage: "40" }],
-      },
-    })).toThrow("layout-changed");
+  it.each([
+    ["throws on missing collateral assets", () => ({})],
+    ["throws when collateral assets contain no usable entries", () => ({ collateral: { assets: [{ symbol: 123, percentage: "40" }] } })],
+  ] as const)("%s", (_, payload) => {
+    expect(() => parseMentoReserveComposition(payload())).toThrow("layout-changed");
   });
 
   it("parses active CDP troves for a requested Mento stablecoin", () => {
-    const entries = parseMentoCdpComposition(SAMPLE_PAYLOAD, "GBPm");
+    const entries = parseMentoCdpComposition(samplePayload(), "GBPm");
+    const gbp = { stablecoin: "GBPm", collateralToken: "USDm" };
     expect(entries).toEqual([
-      {
-        stablecoin: "GBPm",
-        collateralToken: "USDm",
-        collateralUsd: 173_427.5,
-        debtUsd: 82_821.25,
-        ratio: 2.09,
-      },
-      {
-        stablecoin: "GBPm",
-        collateralToken: "USDm",
-        collateralUsd: 40_000,
-        debtUsd: 20_000,
-        ratio: 2,
-      },
+      { ...gbp, collateralUsd: 173_427.5, debtUsd: 82_821.25, ratio: 2.09 },
+      { ...gbp, collateralUsd: 40_000, debtUsd: 20_000, ratio: 2 },
     ]);
   });
+
+  const jpyTrove = () => ({ stablecoin: "JPYm", status: "active", collateral_token: "USDm", collateral_usd: 200, debt_usd: 100 });
 
   it.each([
     { collateral_usd: undefined }, { collateral_usd: -1 }, { collateral_usd: 0 },
     { debt_usd: "900" }, { debt_usd: null }, { collateral_token: undefined },
     { collateral_token: "" }, { status: undefined }, { status: 1 },
   ])("rejects malformed relevant CDP rows rather than publishing a readable subset: %j", (invalid) => {
-    const valid = { stablecoin: "JPYm", status: "active", collateral_token: "USDm", collateral_usd: 200, debt_usd: 100 };
+    const valid = jpyTrove();
     const payload = { cdp_troves: { troves: [valid, { ...valid, collateral_usd: 800, debt_usd: 900, ...invalid }] } };
     expect(() => adaptMentoCdpComposition(payload, "JPYm")).toThrow(/mento: invalid/);
   });
 
   it("ignores malformed amounts in explicitly inactive and unrelated-currency CDP rows", () => {
     const result = adaptMentoCdpComposition({ cdp_troves: { troves: [
-      { stablecoin: "JPYm", status: "active", collateral_token: "USDm", collateral_usd: 200, debt_usd: 100 },
+      jpyTrove(),
       { stablecoin: "JPYm", status: "closed", collateral_usd: "unavailable" },
       { stablecoin: "CHFm", status: null, debt_usd: "unavailable" },
     ] } }, "JPYm");
@@ -458,32 +404,19 @@ describe("mento adapter", () => {
   it.each([{ collateral_usd: "800" }, { debt_usd: undefined }, { collateral_usd: -1 }])(
     "rejects malformed relevant dashboard backing rows even beside valid totals: %j",
     async (invalid) => {
-      await expect(runAdapter("mento", "jpym-mento", {
-        network: mentoNetwork({ dashboardHtml: dashboardHtmlWithCdpBackings([
-          { stablecoin: "JPYm", ...SAMPLE_CDP_TOTALS.JPYm },
-          { stablecoin: "JPYm", collateral_usd: 800, debt_usd: 900, ...invalid },
-        ]) }),
-        params: { redemption: undefined },
-        nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-      })).rejects.toThrow("dashboard CDP backing amounts");
+      await expect(runJpyRow({ stablecoin: "JPYm", collateral_usd: 800, debt_usd: 900, ...invalid }))
+        .rejects.toThrow("dashboard CDP backing amounts");
     },
   );
 
   it("ignores malformed dashboard rows outside the requested currency", async () => {
-    const { result } = await runAdapter("mento", "jpym-mento", {
-      network: mentoNetwork({ dashboardHtml: dashboardHtmlWithCdpBackings([
-        { stablecoin: "JPYm", ...SAMPLE_CDP_TOTALS.JPYm },
-        { stablecoin: "CHFm", collateral_usd: "unavailable" },
-      ]) }),
-      params: { redemption: undefined },
-      nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    });
+    const { result } = await runJpyRow({ stablecoin: "CHFm", collateral_usd: "unavailable" });
     expect(result.metadata?.totalCollateralUsd).toBe(171_960.48);
     expectWarnings(result, []);
   });
 
   it("maps CDP troves into USDm reserve slices and collateralization metadata", () => {
-    const result = adaptMentoCdpComposition(SAMPLE_PAYLOAD, "GBPm");
+    const result = adaptMentoCdpComposition(samplePayload(), "GBPm");
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
       cdpStablecoin: "GBPm",
@@ -496,17 +429,17 @@ describe("mento adapter", () => {
   });
 
   it("stamps CDP composition with verified dashboard freshness when available", () => {
-    const result = adaptMentoCdpComposition(SAMPLE_PAYLOAD, "GBPm", DASHBOARD_FRAGMENT_TS_SEC);
+    const result = adaptMentoCdpComposition(samplePayload(), "GBPm", FRAGMENT_TS);
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
-      sourceTimestamp: DASHBOARD_FRAGMENT_TS_SEC,
+      sourceTimestamp: FRAGMENT_TS,
       details: { freshnessSource: "same-run-render-clock" },
     });
   });
 
   it("annotates freshness as explicitly unverified with reason metadata", () => {
-    const result = adaptMentoReserveComposition(SAMPLE_PAYLOAD);
+    const result = adaptMentoReserveComposition(samplePayload());
     expect(result.metadata).toMatchObject({
       freshnessMode: "unverified",
       details: {
@@ -517,26 +450,13 @@ describe("mento adapter", () => {
   });
 
   it("emits an unknown-asset warning for symbols not in TOKEN_CONFIG", () => {
-    const unknownTokenPayload = {
-      collateral: {
-        assets: [
-          { symbol: "USDC", percentage: 50 },
-          { symbol: "WETH", percentage: 30 },
-          { symbol: "NEW_TOKEN", percentage: 10 },
-          { symbol: "CELO", percentage: 10 },
-        ],
-      },
-    };
-    const result = adaptMentoReserveComposition(unknownTokenPayload);
+    const result = reserveMix({ USDC: 50, WETH: 30, NEW_TOKEN: 10, CELO: 10 });
     expect(result.warnings).toBeDefined();
     expect(result.warnings!.some((warning) => warning.code === "unknown-asset" && warning.message.includes("NEW_TOKEN"))).toBe(true);
   });
 
   it("retains a raw percentage census deviation without changing unrounded positive dust", () => {
-    const result = adaptMentoReserveComposition({ collateral: { assets: [
-      { symbol: "USDC", chain: "ethereum", percentage: 99.49 },
-      { symbol: "CELO", chain: "celo", percentage: 0.01 },
-    ] } });
+    const result = compose(asset("USDC", "ethereum", 99.49), asset("CELO", "celo", 0.01));
     expect(result.metadata?.diag?.rawSumDeviation).toBeCloseTo(0.5, 12);
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBe(99.5);
     expect(result.slices.some((slice) => slice.pct === 0.01)).toBe(true);
@@ -546,7 +466,7 @@ describe("mento adapter", () => {
     const { result } = await runAdapter("mento", "cusd-celo", {
       params: { redemption: undefined },
       network: mentoNetwork(),
-      nowSec: CURRENT_DASHBOARD_NOW_SEC,
+      nowSec: CAPTURE_NOW,
     });
 
     expect(result.metadata).toMatchObject({
@@ -564,49 +484,49 @@ describe("mento adapter", () => {
     { reserveFails: false, dashboardFails: true },
   ])("uses observed HTTP header fallback: $reserveFails / $dashboardFails", async ({ reserveFails, dashboardFails }) => {
     const rejectedIdentities = [
-      ...(reserveFails ? [`${CATALOG_RESERVE_URL}:browser`] : []),
-      ...(dashboardFails ? [`${MENTO_DASHBOARD_URL}:browser`] : []),
+      ...(reserveFails ? [`${RESERVE_URL}:browser`] : []),
+      ...(dashboardFails ? [`${DASHBOARD_URL}:browser`] : []),
     ];
     const identities: Array<{ url: string; identity: string; referer: string | null }> = [];
 
     const { result } = await runAdapter("mento", "cusd-celo", {
       network: fixtureNetwork(rejectedIdentities, identities),
-      nowSec: DASHBOARD_FRAGMENT_TS_SEC + 120,
+      nowSec: FRAGMENT_TS + 120,
     });
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
-      sourceTimestamp: DASHBOARD_FRAGMENT_TS_SEC,
+      sourceTimestamp: FRAGMENT_TS,
     });
-    for (const [url, fallback] of [[CATALOG_RESERVE_URL, reserveFails], [MENTO_DASHBOARD_URL, dashboardFails]] as const) {
+    for (const [url, fallback] of [[RESERVE_URL, reserveFails], [DASHBOARD_URL, dashboardFails]] as const) {
       expect(identities.filter((request) => request.url === url).map(({ identity }) => identity))
         .toEqual(fallback ? ["browser", "neutral"] : ["browser"]);
     }
     expect(identities.filter(({ identity }) => identity === "browser").map(({ referer }) => referer))
-      .toEqual([MENTO_DASHBOARD_URL, MENTO_DASHBOARD_URL]);
+      .toEqual([DASHBOARD_URL, DASHBOARD_URL]);
   });
 
   it("retains both failed HTTP causes for reserve JSON", async () => {
-    const rejectedIdentities = [`${CATALOG_RESERVE_URL}:browser`, `${CATALOG_RESERVE_URL}:neutral`];
+    const rejectedIdentities = [`${RESERVE_URL}:browser`, `${RESERVE_URL}:neutral`];
 
     const caught = await runAdapter("mento", "cusd-celo", {
       network: fixtureNetwork(rejectedIdentities),
-      nowSec: DASHBOARD_FRAGMENT_TS_SEC + 120,
+      nowSec: FRAGMENT_TS + 120,
     }).catch((error: unknown) => error);
 
     expect(caught).toBeInstanceOf(Error);
-    for (const cause of ["HTTP 401", "HTTP 403", CATALOG_RESERVE_URL]) {
+    for (const cause of ["HTTP 401", "HTTP 403", RESERVE_URL]) {
       expect((caught as Error).message).toContain(cause);
     }
   });
 
   it("degrades freshness when both dashboard identities fail", async () => {
-    const rejectedIdentities = [`${MENTO_DASHBOARD_URL}:browser`, `${MENTO_DASHBOARD_URL}:neutral`];
+    const rejectedIdentities = [`${DASHBOARD_URL}:browser`, `${DASHBOARD_URL}:neutral`];
 
     const { result } = await runAdapter("mento", "cusd-celo", {
       params: { redemption: undefined },
       network: fixtureNetwork(rejectedIdentities),
-      nowSec: DASHBOARD_FRAGMENT_TS_SEC + 120,
+      nowSec: FRAGMENT_TS + 120,
     });
 
     expect(result.metadata?.freshnessMode).toBe("unverified");
@@ -617,17 +537,9 @@ describe("mento adapter", () => {
   it("publishes the analytics-API composition degraded when dashboard and API CDP totals diverge", async () => {
     // Live 2026-09-09 discrepancy shape: the dashboard reports materially
     // different GBPm totals than the analytics API troves sum to.
-    const { result } = await runAdapter("mento", "gbpm-mento", {
-      network: mentoNetwork({
-        dashboardHtml: dashboardHtmlWithCdpBackings([
-          { stablecoin: "GBPm", collateral_token: "USDm", collateral_usd: 774_785.9598798637, debt_usd: 315_700.2296351052, status: "active" },
-        ]),
-      }),
-      // The subject is the dashboard-vs-API gate, not the optional on-chain
-      // redemption telemetry.
-      params: { redemption: undefined, cdpSystem: undefined },
-      nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    });
+    const { result } = await runCdp("gbpm-mento", cdpHtml([
+      { stablecoin: "GBPm", collateral_token: "USDm", collateral_usd: 774_785.9598798637, debt_usd: 315_700.2296351052, status: "active" },
+    ]));
 
     // Policy E4: both sources were readable, so the analytics-API composition
     // still publishes — degraded, carrying both sides' totals and the pct.
@@ -635,14 +547,14 @@ describe("mento adapter", () => {
     expectWarnings(result, ["mento-cdp-coherence-diverged"]);
     expect(result.metadata).toMatchObject({
       cdpStablecoin: "GBPm",
-      totalCollateralUsd: SAMPLE_CDP_TOTALS.GBPm.collateral_usd,
-      totalDebtUsd: SAMPLE_CDP_TOTALS.GBPm.debt_usd,
+      totalCollateralUsd: CDP_TOTALS.GBPm.collateral_usd,
+      totalDebtUsd: CDP_TOTALS.GBPm.debt_usd,
       details: {
         cdpCoherenceDivergence: {
           dashboardCollateralUsd: 774_785.9598798637,
           dashboardDebtUsd: 315_700.2296351052,
-          apiCollateralUsd: SAMPLE_CDP_TOTALS.GBPm.collateral_usd,
-          apiDebtUsd: SAMPLE_CDP_TOTALS.GBPm.debt_usd,
+          apiCollateralUsd: CDP_TOTALS.GBPm.collateral_usd,
+          apiDebtUsd: CDP_TOTALS.GBPm.debt_usd,
         },
       },
     });
@@ -653,13 +565,9 @@ describe("mento adapter", () => {
     { stablecoin: "JPYm", coinId: "jpym-mento" },
     { stablecoin: "CHFm", coinId: "chfm-mento" },
   ] as const)("accepts $stablecoin when dashboard and API CDP totals agree to 8 decimals", async ({ stablecoin, coinId }) => {
-    const { result } = await runAdapter("mento", coinId, {
-      network: mentoNetwork({ dashboardHtml: sampleMatchingDashboardHtml(stablecoin) }),
-      params: { redemption: undefined, cdpSystem: undefined },
-      nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    });
+    const { result } = await runCdp(coinId, matchingHtml(stablecoin));
 
-    const { collateral_usd: collateralUsd, debt_usd: debtUsd } = SAMPLE_CDP_TOTALS[stablecoin];
+    const { collateral_usd: collateralUsd, debt_usd: debtUsd } = CDP_TOTALS[stablecoin];
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
       details: { freshnessSource: "same-run-render-clock" },
@@ -672,71 +580,63 @@ describe("mento adapter", () => {
   });
 
   it("degrades when the dashboard renames cdp_backings and the coherence gate cannot run", async () => {
-    const renamedDashboard = sampleMatchingDashboardHtml("GBPm").replace("cdp_backings", "cdp_backing_rows");
+    const renamedDashboard = matchingHtml("GBPm").replace("cdp_backings", "cdp_backing_rows");
 
-    const { result } = await runAdapter("mento", "gbpm-mento", {
-      network: mentoNetwork({ dashboardHtml: renamedDashboard }),
-      params: { redemption: undefined, cdpSystem: undefined },
-      nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    });
+    const { result } = await runCdp("gbpm-mento", renamedDashboard);
 
     // The CDP composition still publishes, but the lost cross-check must be
     // surfaced as degraded — never silently skipped.
     expectWarningEffect(result, "mento-cdp-coherence-unavailable", "degraded");
     expect(result.metadata).toMatchObject({
       cdpStablecoin: "GBPm",
-      totalCollateralUsd: SAMPLE_CDP_TOTALS.GBPm.collateral_usd,
+      totalCollateralUsd: CDP_TOTALS.GBPm.collateral_usd,
     });
   });
 });
 
 describe("mento redemption telemetry", () => {
+  const blockTime = CAPTURE_NOW - 60;
+  const brlGuard = (id: string, counter: string, amount: number) =>
+    brokerGuardFixture(id, BRLM, counter, amount, blockTime);
+  const runBrlPools = (rpc: Record<string, AdapterRpcValue>, params?: Record<string, unknown>) =>
+    runAdapter("mento", "brlm-mento", {
+      network: mentoNetwork({ block: { number: 12345, timestamp: blockTime }, rpc }),
+      params, nowSec: CAPTURE_NOW,
+    });
+  const runBrlCensus = (ids: AdapterRpcValue) => runAdapter("mento", "brlm-mento", {
+    network: mentoNetwork({ rpc: { [exchangeIdsKey]: ids } }), nowSec: CAPTURE_NOW,
+  });
+  const stall = (message: string) => new Promise<never>((_resolve, reject) => {
+    setTimeout(() => reject(new Error(message)), 8_500);
+  });
+  async function expireRead() {
+    await vi.advanceTimersByTimeAsync(8_000); // redemption deadline
+    await vi.advanceTimersByTimeAsync(1_000); // stalled RPC gives up
+  }
+  const rpcDown = () => { throw new Error("rpc down"); };
+  const openBroker = (capacityUsd: number, feeBps: number, sourceUrls: string[]) => ({
+    capacityUsd, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain",
+    routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder",
+    settlementDelaySec: 0, feeBps, sourceUrls,
+  });
+
   it("computes broker-pool capacity from the catalog-bound pool and converts a 5 bps spread", async () => {
-    const { result, network } = await runAdapter("mento", "brlm-mento", {
-      network: mentoNetwork({
-        block: { number: 12345, timestamp: CURRENT_DASHBOARD_NOW_SEC - 60 },
-        rpc: {
-          ...brokerGuardFixture(EXCHANGE_ID_1, BRLM_TOKEN_ADDRESS, USDM_ADDRESS, 1000, CURRENT_DASHBOARD_NOW_SEC - 60),
-          [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2]),
-          [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
-            asset0: BRLM_TOKEN_ADDRESS,
-            asset1: USDM_ADDRESS,
-            bucket0: 0n,
-            bucket1: 1_000n * 10n ** 18n,
-            // 5e20 of the 1e24 Fixidity scale = 5 bps.
-            spread: 5n * 10n ** 20n,
-          }),
-          // A pool that matches no configured counter asset is skipped.
-          [poolExchangeKey(EXCHANGE_ID_2)]: encodePoolExchange({
-            asset0: USDT_ADDRESS,
-            asset1: USDC_ADDRESS,
-            bucket0: 5_000n * 10n ** 18n,
-            bucket1: 0n,
-            spread: 10n ** 22n,
-          }),
-        },
-      }),
-      nowSec: CURRENT_DASHBOARD_NOW_SEC,
+    const { result, network } = await runBrlPools({
+      ...brlGuard(POOL_A, USDM, 1000),
+      [exchangeIdsKey]: encodeExchangeIds([POOL_A, POOL_B]),
+      [poolKey(POOL_A)]: pool(BRLM, USDM, 0n, 1000n),
+      // A pool that matches no configured counter asset is skipped.
+      [poolKey(POOL_B)]: pool(USDT, USDC, 5000n, 0n, 100n),
     });
 
     const { coin } = resolveAdapterCoin("mento", "brlm-mento");
     const redemption = coin.liveReservesConfig!.params!.redemption! as { sourceUrls: string[] };
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 1_000,
-      capacityKind: "live-direct-bounded",
-      freshnessKind: "same-run-onchain",
-      routeStatus: "open",
-      routeStatusSource: "onchain",
-      holderEligibility: "any-holder",
-      settlementDelaySec: 0,
-      feeBps: 5,
-      sourceUrls: redemption.sourceUrls,
-    });
+    expect(result.metadata?.redemption).toMatchObject(openBroker(1_000, 5, redemption.sourceUrls));
     expectWarnings(result, []);
     expect(brokerInventoryCalls(network.rpcCalls)).toEqual([
       MENTO_GET_EXCHANGE_IDS_SELECTOR,
-      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
-      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
+      poolCall(POOL_A),
+      poolCall(POOL_B),
     ]);
     expect(network.rpcCalls.filter(({ selector }) => selector === MENTO_GET_POOL_EXCHANGE_SELECTOR)).toMatchObject([
       { viaMulticall: true },
@@ -751,21 +651,11 @@ describe("mento redemption telemetry", () => {
     [BROKER_ORACLE, "medianTimestamp(address)"],
     [BROKER, "getAmountOut(address,bytes32,address,address,uint256)"],
   ])("omits Broker telemetry without erasing composition when %s %s fails", async (contract, signature) => {
-    const guards = brokerGuardFixture(EXCHANGE_ID_1, BRLM_TOKEN_ADDRESS, USDM_ADDRESS, 1000, CURRENT_DASHBOARD_NOW_SEC - 60);
-    guards[`celo:${contract}:${toFunctionSelector(signature)}`] = null;
-    const { result } = await runAdapter("mento", "brlm-mento", {
-      network: mentoNetwork({
-        block: { number: 12345, timestamp: CURRENT_DASHBOARD_NOW_SEC - 60 },
-        rpc: {
-          ...guards,
-          [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1]),
-          [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
-            asset0: BRLM_TOKEN_ADDRESS, asset1: USDM_ADDRESS,
-            bucket0: 1000n * 10n ** 18n, bucket1: 1000n * 10n ** 18n, spread: 5n * 10n ** 20n,
-          }),
-        },
-      }),
-      nowSec: CURRENT_DASHBOARD_NOW_SEC,
+    const { result } = await runBrlPools({
+      ...brlGuard(POOL_A, USDM, 1000),
+      [`celo:${contract}:${toFunctionSelector(signature)}`]: null,
+      [exchangeIdsKey]: encodeExchangeIds([POOL_A]),
+      [poolKey(POOL_A)]: pool(BRLM, USDM, 1000n, 1000n),
     });
     expect(result.slices.length).toBeGreaterThan(0);
     expect(result.metadata?.redemption).toBeUndefined();
@@ -773,87 +663,46 @@ describe("mento redemption telemetry", () => {
   });
 
   it("sums matched counter-asset buckets and takes the max spread as the fee", async () => {
-    const { result } = await runAdapter("mento", "brlm-mento", {
-      network: mentoNetwork({
-        block: { number: 12345, timestamp: CURRENT_DASHBOARD_NOW_SEC - 60 },
-        rpc: {
-          ...brokerGuardFixture(EXCHANGE_ID_1, BRLM_TOKEN_ADDRESS, USDC_ADDRESS, 1000, CURRENT_DASHBOARD_NOW_SEC - 60),
-          ...brokerGuardFixture(EXCHANGE_ID_2, BRLM_TOKEN_ADDRESS, USDT_ADDRESS, 2500, CURRENT_DASHBOARD_NOW_SEC - 60),
-          [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2]),
-          [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
-            asset0: BRLM_TOKEN_ADDRESS,
-            asset1: USDC_ADDRESS,
-            bucket0: 0n,
-            bucket1: 1_000n * 10n ** 18n,
-            spread: 5n * 10n ** 20n,
-          }),
-          [poolExchangeKey(EXCHANGE_ID_2)]: encodePoolExchange({
-            asset0: USDT_ADDRESS,
-            asset1: BRLM_TOKEN_ADDRESS,
-            bucket0: 2_500n * 10n ** 18n,
-            bucket1: 0n,
-            // 1e22 of the 1e24 Fixidity scale = 100 bps (1%).
-            spread: 10n ** 22n,
-          }),
-        },
-      }),
-      params: {
-        redemption: {
-          kind: "broker-pool",
-          pools: [
-            { selfTokenAddress: BRLM_TOKEN_ADDRESS, counterAsset: { address: USDC_ADDRESS, label: "USDC" } },
-            { selfTokenAddress: BRLM_TOKEN_ADDRESS, counterAsset: { address: USDT_ADDRESS, label: "USDT" } },
-          ],
-          sourceUrls: ["https://docs.mento.org/mento/build-on-mento/smart-contracts/bipoolmanager"],
-        },
+    const { result } = await runBrlPools({
+      ...brlGuard(POOL_A, USDC, 1000),
+      ...brlGuard(POOL_B, USDT, 2500),
+      [exchangeIdsKey]: encodeExchangeIds([POOL_A, POOL_B]),
+      [poolKey(POOL_A)]: pool(BRLM, USDC, 0n, 1000n),
+      [poolKey(POOL_B)]: pool(USDT, BRLM, 2500n, 0n, 100n),
+    }, {
+      redemption: {
+        kind: "broker-pool",
+        pools: [
+          { selfTokenAddress: BRLM, counterAsset: { address: USDC, label: "USDC" } },
+          { selfTokenAddress: BRLM, counterAsset: { address: USDT, label: "USDT" } },
+        ],
+        sourceUrls: ["https://docs.mento.org/mento/build-on-mento/smart-contracts/bipoolmanager"],
       },
-      nowSec: CURRENT_DASHBOARD_NOW_SEC,
     });
 
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 3_500,
-      capacityKind: "live-direct-bounded",
-      freshnessKind: "same-run-onchain",
-      routeStatus: "open",
-      routeStatusSource: "onchain",
-      holderEligibility: "any-holder",
-      settlementDelaySec: 0,
-      feeBps: 100,
-      sourceUrls: ["https://docs.mento.org/mento/build-on-mento/smart-contracts/bipoolmanager"],
-    });
+    expect(result.metadata?.redemption).toMatchObject(openBroker(3_500, 100, [
+      "https://docs.mento.org/mento/build-on-mento/smart-contracts/bipoolmanager",
+    ]));
     expectWarnings(result, []);
   });
 
   it("completes Broker redemption through PublicNode and discards a reorged shared census", async () => {
     vi.useFakeTimers();
-    const startedAt = DASHBOARD_FRAGMENT_TS_SEC * 1000;
+    const startedAt = FRAGMENT_TS * 1000;
     vi.setSystemTime(startedAt - startedAt % 15_000);
-    const chainRpcs = buildChainRpcs(undefined, "test-key");
-    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
     let hash = `0x${"11".repeat(32)}`;
-    const discoveryCall = `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`;
+    const discoveryCall = poolCall(POOL_A);
     const rpc: Record<string, AdapterRpcValue> = {
-      ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
-      ...brokerGuardFixture(EXCHANGE_ID_3, USDM_ADDRESS, USDT_ADDRESS, 2, DASHBOARD_FRAGMENT_TS_SEC),
-      [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2, EXCHANGE_ID_3]),
-      [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
-        asset0: USDM_ADDRESS, asset1: USDC_ADDRESS,
-        bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
-      }),
-      [poolExchangeKey(EXCHANGE_ID_2)]: null,
-      [poolExchangeKey(EXCHANGE_ID_3)]: () => encodePoolExchange({
-        asset0: USDT_ADDRESS,
-        asset1: USDM_ADDRESS,
-        bucket0: 2n * 10n ** 18n,
-        bucket1: 0n,
-        spread: (hash.startsWith("0x11") ? 1n : 2n) * 10n ** 22n,
-      }),
+      ...brokerGuardFixture(POOL_A, USDM, USDC, 1, FRAGMENT_TS),
+      ...brokerGuardFixture(POOL_C, USDM, USDT, 2, FRAGMENT_TS),
+      [exchangeIdsKey]: encodeExchangeIds([POOL_A, POOL_B, POOL_C]),
+      [poolKey(POOL_A)]: pool(USDM, USDC, 0n, 1n),
+      [poolKey(POOL_B)]: null,
+      [poolKey(POOL_C)]: () => pool(USDT, USDM, 2n, 0n, hash.startsWith("0x11") ? 100n : 200n),
     };
-    const network = installAdapterNetwork({
-      chains: { celo: publicNode },
-      json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
-      html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
-      block: { number: 12345, timestamp: DASHBOARD_FRAGMENT_TS_SEC },
+    const { network, chainRpcs, transport, drpc, forno, publicNode } = publicNodeFallback({
+      ...mentoNetwork({ dashboardHtml: FRAGMENT_HTML }),
+      block: { number: 12345, timestamp: FRAGMENT_TS },
       rpc: {
         ...rpc,
         "eth_getBlockByNumber:latest": () => ({ hash }),
@@ -861,22 +710,12 @@ describe("mento redemption telemetry", () => {
       },
     });
     const ctx: AdapterContext = { chainRpcs, requestCache: new Map() };
-    const transport = mockFetch([
-      { match: drpc, respond: () => ({ stall: true }) },
-      { match: forno, respond: () => ({ stall: true }) },
-      { match: () => true, respond: (request) => network.fetchSpy(request) },
-    ]);
     const observe = async (id: string, counterAssetAddress: string) => {
-      const result = fetchMentoReserves(
-        { id } as never,
-        brokerPoolConfig(id, [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress }]),
-        new AbortController().signal,
-        ctx,
-      );
+      const result = fetchMentoReserves({ id } as never, brokerConfig(id, counterAssetAddress), new AbortController().signal, ctx);
       await vi.advanceTimersByTimeAsync(1_500);
       return result;
     };
-    const usdc = await observe("cusd-celo", USDC_ADDRESS);
+    const usdc = await observe("cusd-celo", USDC);
     expect(usdc.metadata?.redemption).toMatchObject({ capacityUsd: 1, feeBps: 5, freshnessKind: "same-run-onchain" });
     const hosts = transport.getHistory().filter(({ method }) => method === "POST").map(({ url }) => new URL(url).hostname);
     expect(hosts.slice(0, 2)).toEqual([new URL(drpc).hostname, new URL(forno).hostname]);
@@ -887,7 +726,7 @@ describe("mento redemption telemetry", () => {
     }
 
     hash = `0x${"22".repeat(32)}`;
-    const reorged = await observe("ceur-celo", USDT_ADDRESS);
+    const reorged = await observe("ceur-celo", USDT);
     expect(reorged.metadata?.redemption).toBeUndefined();
     expect(reorged.warnings).toContainEqual(expect.objectContaining({
       code: "mento-redemption-telemetry-failed", message: expect.stringContaining("observation block hash changed"),
@@ -895,30 +734,25 @@ describe("mento redemption telemetry", () => {
     expect(brokerInventoryCalls(network.rpcCalls).filter((data) => data === MENTO_GET_EXCHANGE_IDS_SELECTOR)).toHaveLength(1);
     expect([...ctx.requestCache!.keys()].some((key) => key.startsWith("mento-bipool"))).toBe(false);
 
-    const recovered = await observe("ceur-celo", USDT_ADDRESS);
+    const recovered = await observe("ceur-celo", USDT);
     expect(recovered.metadata?.redemption).toMatchObject({ capacityUsd: 2, feeBps: 200, freshnessKind: "same-run-onchain" });
     expect(brokerInventoryCalls(network.rpcCalls).filter((data) => data === MENTO_GET_EXCHANGE_IDS_SELECTOR)).toHaveLength(2);
   });
 
   it("withholds Broker capacity when only a different fork can serve the pool census at the same height", async () => {
     const primaryUrl = "https://primary.example/", forkUrl = "https://fork.example/";
-    const discoveryData = `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`.slice(2);
-    const block = { number: 123, timestamp: DASHBOARD_FRAGMENT_TS_SEC, hash: `0x${"aa".repeat(32)}` };
-    const primary = installAdapterNetwork({
-      ...mentoNetwork({ dashboardHtml: MENTO_DASHBOARD_HTML_FIXTURE }),
+    const discoveryData = poolCall(POOL_A).slice(2);
+    const block = { number: 123, timestamp: FRAGMENT_TS, hash: `0x${"aa".repeat(32)}` };
+    const primary = fragmentNetwork({
       chains: { celo: primaryUrl }, block,
       rpc: {
-        ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
-        [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1]),
+        ...brokerGuardFixture(POOL_A, USDM, USDC, 1, FRAGMENT_TS),
+        [exchangeIdsKey]: encodeExchangeIds([POOL_A]),
       },
     });
     const fork = installAdapterNetwork({
       chains: { celo: forkUrl }, block: { ...block, hash: `0x${"bb".repeat(32)}` },
-      rpc: {
-        [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
-          asset0: USDM_ADDRESS, asset1: USDC_ADDRESS, bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
-        }),
-      },
+      rpc: { [poolKey(POOL_A)]: pool(USDM, USDC, 0n, 1n) },
     });
     const primaryRpc = primary.chainRpcs.get("celo")!;
     primaryRpc.endpoints = [primaryRpc.endpoints[0]!, fork.chainRpcs.get("celo")!.endpoints[0]!];
@@ -930,11 +764,7 @@ describe("mento redemption telemetry", () => {
       { match: forkUrl, body: unavailable },
       { match: () => true, respond: (request) => primary.fetchSpy(request) },
     ]);
-    const result = await fetchMentoReserves({ id: "cusd-celo" } as never,
-      brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]),
-      new AbortController().signal,
-      directCtx(primary, new Map()),
-    );
+    const result = await brokerReader(primary)();
     expect(result.metadata?.redemption).toBeUndefined();
     const discovery = transport.getHistory().filter(({ body }) => body?.includes(discoveryData));
     expect(discovery.map(({ url }) => url)).toEqual([primaryUrl, forkUrl]);
@@ -945,51 +775,23 @@ describe("mento redemption telemetry", () => {
     vi.useFakeTimers();
     try {
       let exchangeTwoAttempts = 0;
-      const network = installAdapterNetwork({
-        json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
-        html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
-        block: { number: 12345, timestamp: DASHBOARD_FRAGMENT_TS_SEC },
+      const network = fragmentNetwork({
+        block: { number: 12345, timestamp: FRAGMENT_TS },
         rpc: {
-          ...brokerGuardFixture(EXCHANGE_ID_3, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
-          [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2, EXCHANGE_ID_3]),
-          [poolExchangeKey(EXCHANGE_ID_1)]: null,
-          [poolExchangeKey(EXCHANGE_ID_2)]: () => {
-            exchangeTwoAttempts += 1;
-            if (exchangeTwoAttempts === 1) {
-              return new Promise<never>((_resolve, reject) => {
-                setTimeout(() => reject(new Error("broker read stalled")), 8_500);
-              });
-            }
-            return null;
+          ...brokerGuardFixture(POOL_C, USDM, USDC, 1, FRAGMENT_TS),
+          [exchangeIdsKey]: encodeExchangeIds([POOL_A, POOL_B, POOL_C]),
+          [poolKey(POOL_A)]: null,
+          [poolKey(POOL_B)]: () => {
+            return ++exchangeTwoAttempts === 1 ? stall("broker read stalled") : null;
           },
-          [poolExchangeKey(EXCHANGE_ID_3)]: encodePoolExchange({
-            asset0: USDM_ADDRESS,
-            asset1: USDC_ADDRESS,
-            bucket0: 0n,
-            bucket1: 10n ** 18n,
-            spread: 5n * 10n ** 20n,
-          }),
+          [poolKey(POOL_C)]: pool(USDM, USDC, 0n, 1n),
         },
       });
-      const requestCache = new Map<string, Promise<unknown>>();
-      const ctx = directCtx(network, requestCache);
-      const config = brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]);
-
-      const firstPromise = fetchMentoReserves(
-        { id: "cusd-celo" } as never,
-        config,
-        new AbortController().signal,
-        ctx,
-      );
-      await vi.advanceTimersByTimeAsync(8_000); // the redemption deadline fires
-      await vi.advanceTimersByTimeAsync(1_000); // the stalled RPC read gives up
+      const read = brokerReader(network);
+      const firstPromise = read();
+      await expireRead();
       const firstResult = await firstPromise;
-      const secondResult = await fetchMentoReserves(
-        { id: "ceur-celo" } as never,
-        config,
-        new AbortController().signal,
-        ctx,
-      );
+      const secondResult = await read("ceur-celo");
 
       expect(firstResult.metadata?.redemption).toBeUndefined();
       expect(firstResult.warnings).toContainEqual(expect.objectContaining({
@@ -999,11 +801,11 @@ describe("mento redemption telemetry", () => {
       expect(secondResult.metadata?.redemption).toMatchObject({ capacityUsd: 1 });
       expect(brokerInventoryCalls(network.rpcCalls)).toEqual([
         MENTO_GET_EXCHANGE_IDS_SELECTOR,
-        `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
-        `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
-        `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
-        `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
-        `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_3.slice(2)}`,
+        poolCall(POOL_A),
+        poolCall(POOL_B),
+        poolCall(POOL_A),
+        poolCall(POOL_B),
+        poolCall(POOL_C),
       ]);
     } finally {
       vi.useRealTimers();
@@ -1015,12 +817,7 @@ describe("mento redemption telemetry", () => {
       { length: 65 },
       (_, index) => `0x${index.toString(16).padStart(64, "0")}`,
     );
-    const { result, network } = await runAdapter("mento", "brlm-mento", {
-      network: mentoNetwork({
-        rpc: { [exchangeIdsKey]: encodeExchangeIds(oversizedExchangeIds) },
-      }),
-      nowSec: CURRENT_DASHBOARD_NOW_SEC,
-    });
+    const { result, network } = await runBrlCensus(encodeExchangeIds(oversizedExchangeIds));
 
     expect(result.slices.find((slice) => slice.sourceKey === "mento:reserve:axlusdc"))
       .toMatchObject({ pct: 1, coinId: "usdc-circle", depType: "collateral" });
@@ -1032,18 +829,7 @@ describe("mento redemption telemetry", () => {
 
   it("reports a closed FX market as informational, not a degraded reserve read", async () => {
     redemptionOverride.error = new MentoFxMarketClosedError();
-    const network = installAdapterNetwork({
-      json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
-      html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
-    });
-    const config = brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]);
-
-    const result = await fetchMentoReserves(
-      { id: "cusd-celo" } as never,
-      config,
-      new AbortController().signal,
-      directCtx(network, new Map()),
-    );
+    const result = await brokerReader(fragmentNetwork())();
 
     expect(result.slices.length).toBeGreaterThan(0);
     expect(result.metadata?.redemption).toBeUndefined();
@@ -1052,32 +838,11 @@ describe("mento redemption telemetry", () => {
   });
 
   it("does not retain a failed exchange-id promise as a successful cache entry", async () => {
-    const network = installAdapterNetwork({
-      json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
-      html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
-      rpc: {
-        [exchangeIdsKey]: () => {
-          throw new Error("rpc down");
-        },
-      },
-    });
-    const requestCache = new Map<string, Promise<unknown>>();
-    const ctx = directCtx(network, requestCache);
-    const config = brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]);
-
-    const first = await fetchMentoReserves(
-      { id: "cusd-celo" } as never,
-      config,
-      new AbortController().signal,
-      ctx,
-    );
+    const network = fragmentNetwork({ rpc: { [exchangeIdsKey]: rpcDown } });
+    const read = brokerReader(network);
+    const first = await read();
     const callsAfterFirstCoin = network.rpcCalls.length;
-    const second = await fetchMentoReserves(
-      { id: "ceur-celo" } as never,
-      config,
-      new AbortController().signal,
-      ctx,
-    );
+    const second = await read("ceur-celo");
 
     expectWarnings(first, ["mento-redemption-telemetry-failed"]);
     expectWarnings(second, ["mento-redemption-telemetry-failed"]);
@@ -1088,24 +853,10 @@ describe("mento redemption telemetry", () => {
   it("bounds optional redemption telemetry without discarding reserve composition", async () => {
     vi.useFakeTimers();
     try {
-      const network = installAdapterNetwork({
-        json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
-        html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
-        rpc: {
-          [exchangeIdsKey]: () => new Promise<never>((_resolve, reject) => {
-            setTimeout(() => reject(new Error("broker scan stalled")), 8_500);
-          }),
-        },
-      });
-      const resultPromise = fetchMentoReserves(
-        { id: "cusd-celo" } as never,
-        brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]),
-        new AbortController().signal,
-        directCtx(network, new Map()),
-      );
+      const network = fragmentNetwork({ rpc: { [exchangeIdsKey]: () => stall("broker scan stalled") } });
+      const resultPromise = brokerReader(network)();
 
-      await vi.advanceTimersByTimeAsync(8_000); // the redemption deadline fires
-      await vi.advanceTimersByTimeAsync(1_000); // the stalled RPC read gives up
+      await expireRead();
       const result = await resultPromise;
 
       expect(result.metadata?.redemption).toBeUndefined();
@@ -1116,16 +867,7 @@ describe("mento redemption telemetry", () => {
   });
 
   it("fails closed when the broker-pool onchain read fails, leaving reserve slices unaffected", async () => {
-    const { result, network } = await runAdapter("mento", "brlm-mento", {
-      network: mentoNetwork({
-        rpc: {
-          [exchangeIdsKey]: () => {
-            throw new Error("rpc down");
-          },
-        },
-      }),
-      nowSec: CURRENT_DASHBOARD_NOW_SEC,
-    });
+    const { result, network } = await runBrlCensus(rpcDown);
 
     expect(result.metadata?.redemption).toBeUndefined();
     expectWarnings(result, ["mento-redemption-telemetry-failed"]);
@@ -1133,8 +875,7 @@ describe("mento redemption telemetry", () => {
     expect(network.rpcCalls.some(({ data }) => data.startsWith(MENTO_GET_POOL_EXCHANGE_SELECTOR))).toBe(false);
   });
 
-  it("computes GBPm capacity and fee through PublicNode within the redemption deadline", async () => {
-    vi.useFakeTimers();
+  function liquityNetwork(available: boolean) {
     const { coin } = resolveAdapterCoin("mento", "gbpm-mento");
     const liquity = coin.liveReservesConfig!.params!.redemption! as {
       collateralRegistryAddress: string;
@@ -1143,33 +884,29 @@ describe("mento redemption telemetry", () => {
       tokenAddress: string;
       sourceUrls: string[];
     };
-
-    const chainRpcs = buildChainRpcs(undefined, "test-key");
-    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
-    const network = installAdapterNetwork({
-      ...mentoNetwork({
-        block: { number: 12345, timestamp: OVERRIDE_DASHBOARD_NOW_SEC - 60 },
-        dashboardHtml: sampleMatchingDashboardHtml("GBPm"),
-        rpc: {
-          [`celo:${liquity.activePoolAddress.toLowerCase()}:${LIQUITY_V2_DEBT_SELECTOR}`]: 500n * 10n ** 18n,
-          [`celo:${liquity.troveManagerAddress.toLowerCase()}:${LIQUITY_V2_SHUTDOWN_SELECTOR}`]: `0x${"0".repeat(64)}`,
-          // 5e15 of the 18-decimal rate scale = 50 bps.
-          [`celo:${liquity.collateralRegistryAddress.toLowerCase()}:${LIQUITY_V2_REDEMPTION_RATE_SELECTOR}`]: 5n * 10n ** 15n,
-          [`celo:${liquity.tokenAddress.toLowerCase()}:totalSupply()`]: 1_000n * 10n ** 18n,
-        },
-      }),
-      chains: { celo: publicNode },
+    const network = mentoNetwork({
+      dashboardHtml: matchingHtml("GBPm"),
+      ...(available ? { block: { number: 12345, timestamp: CDP_NOW - 60 } } : {}),
+      rpc: {
+        [`celo:${liquity.activePoolAddress.toLowerCase()}:${LIQUITY_V2_DEBT_SELECTOR}`]: available ? 500n * 10n ** 18n : null,
+        [`celo:${liquity.troveManagerAddress.toLowerCase()}:${LIQUITY_V2_SHUTDOWN_SELECTOR}`]: available ? `0x${"0".repeat(64)}` : null,
+        // 5e15 of the 18-decimal rate scale = 50 bps.
+        [`celo:${liquity.collateralRegistryAddress.toLowerCase()}:${LIQUITY_V2_REDEMPTION_RATE_SELECTOR}`]: available ? 5n * 10n ** 15n : null,
+        [`celo:${liquity.tokenAddress.toLowerCase()}:totalSupply()`]: available ? 1_000n * 10n ** 18n : null,
+      },
     });
-    const transport = mockFetch([
-      { match: drpc, respond: () => ({ stall: true }) },
-      { match: forno, respond: () => ({ stall: true }) },
-      { match: () => true, respond: (request) => network.fetchSpy(request) },
-    ]);
+    return { network, liquity };
+  }
+
+  it("computes GBPm capacity and fee through PublicNode within the redemption deadline", async () => {
+    vi.useFakeTimers();
+    const { network: spec, liquity } = liquityNetwork(true);
+    const { network, chainRpcs, transport, drpc, forno, publicNode } = publicNodeFallback(spec);
     const pending = runAdapter("mento", "gbpm-mento", {
       network,
       ctx: { chainRpcs },
       params: { cdpSystem: undefined },
-      nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
+      nowSec: CDP_NOW,
     });
     await vi.advanceTimersByTimeAsync(8_000);
     const { result } = await pending;
@@ -1192,25 +929,10 @@ describe("mento redemption telemetry", () => {
   });
 
   it("fails closed when the liquity-v2-cr onchain read fails, leaving reserve slices unaffected", async () => {
-    const liquity = resolveAdapterCoin("mento", "gbpm-mento").coin.liveReservesConfig!.params!.redemption! as {
-      collateralRegistryAddress: string;
-      troveManagerAddress: string;
-      activePoolAddress: string;
-      tokenAddress: string;
-    };
-
     const { result } = await runAdapter("mento", "gbpm-mento", {
-      network: mentoNetwork({
-        dashboardHtml: sampleMatchingDashboardHtml("GBPm"),
-        rpc: {
-          [`celo:${liquity.activePoolAddress.toLowerCase()}:${LIQUITY_V2_DEBT_SELECTOR}`]: null,
-          [`celo:${liquity.troveManagerAddress.toLowerCase()}:${LIQUITY_V2_SHUTDOWN_SELECTOR}`]: null,
-          [`celo:${liquity.collateralRegistryAddress.toLowerCase()}:${LIQUITY_V2_REDEMPTION_RATE_SELECTOR}`]: null,
-          [`celo:${liquity.tokenAddress.toLowerCase()}:totalSupply()`]: null,
-        },
-      }),
+      network: liquityNetwork(false).network,
       params: { cdpSystem: undefined },
-      nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
+      nowSec: CDP_NOW,
     });
 
     expect(result.slices).toHaveLength(1);
@@ -1223,37 +945,41 @@ describe("mento redemption telemetry", () => {
 
 describe("GBPm whole-system accounting", () => {
   const system = gbpmSource.liveReservesConfig.params.cdpSystem;
-  const gbpmTroves = [
-    { stablecoin: "GBPm", status: "active", collateral_token: "USDm", collateral_amount: "100", collateral_usd: 100, debt_amount: "20", debt_usd: 27 },
-    { stablecoin: "GBPm", status: "active", collateral_token: "USDm", collateral_amount: "50", collateral_usd: 50, debt_amount: "10", debt_usd: 13.5 },
-  ];
+  const trove = (collateral: number, debt: number, debt_usd: number | null) => ({
+    stablecoin: "GBPm", status: "active", collateral_token: "USDm",
+    collateral_amount: String(collateral), collateral_usd: collateral, debt_amount: String(debt), debt_usd,
+  });
+  const troves = (debtUsd: number | null = 13.5) => ({ cdp_troves: { troves: [trove(100, 20, 27), trove(50, 10, debtUsd)] } });
+  const gbpHtml = (collateral_usd: number, debt_usd: number) =>
+    cdpHtml([{ stablecoin: "GBPm", collateral_usd, debt_usd }]);
   function network(rpc: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
     return {
       ...mentoNetwork({
-        reserveJson: { cdp_troves: { troves: gbpmTroves } },
-        dashboardHtml: dashboardHtmlWithCdpBackings([{ stablecoin: "GBPm", collateral_usd: 800, debt_usd: 337.5 }]),
+        reserveJson: troves(),
+        dashboardHtml: gbpHtml(800, 337.5),
       }),
-      block: { number: 12345, timestamp: OVERRIDE_DASHBOARD_TS_SEC + 10 },
+      block: { number: 12345, timestamp: CDP_TS + 10 },
       rpc: {
         [`${system.activePoolAddress}:getCollBalance()`]: 700n * 10n ** 18n,
         [`${system.defaultPoolAddress}:getCollBalance()`]: 100n * 10n ** 18n,
         [`${system.activePoolAddress}:getBoldDebt()`]: 200n * 10n ** 18n,
         [`${system.defaultPoolAddress}:getBoldDebt()`]: 50n * 10n ** 18n,
-        "collToken()": `0x${"0".repeat(24)}${USDM_ADDRESS.slice(2)}`,
+        "collToken()": `0x${"0".repeat(24)}${USDM.slice(2)}`,
         ...rpc,
       },
     };
   }
-  const params = { cdpStablecoin: "GBPm", cdpSystem: system, redemption: undefined };
+  const runSystem = (input = network()) => runAdapter("mento", "gbpm-mento", {
+    network: input, nowSec: CDP_NOW,
+    params: { cdpStablecoin: "GBPm", cdpSystem: { ...system }, redemption: undefined },
+  });
 
   it("uses both pools at one block and preserves GBP/USD conversion instead of treasury totals", async () => {
-    const observed = await runAdapter("mento", "gbpm-mento", {
-      network: network(), params, nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    });
+    const observed = await runSystem();
     expectWarnings(observed.result, []);
     expect(observed.result.metadata).toMatchObject({
       totalCollateralUsd: 800, totalDebtUsd: 337.5, collateralizationRatio: 800 / 337.5,
-      sourceTimestamp: OVERRIDE_DASHBOARD_TS_SEC,
+      sourceTimestamp: CDP_TS,
       details: { totalDebtNative: 250, debtFxUsd: 1.35, cdpScope: "active-pool-plus-default-pool", treasuryTroveCount: 2 },
     });
     expect(observed.result.metadata?.cdpActiveTroves).toBeUndefined();
@@ -1268,41 +994,37 @@ describe("GBPm whole-system accounting", () => {
       [`${system.defaultPoolAddress}:getCollBalance()`]: 0n,
       [`${system.defaultPoolAddress}:getBoldDebt()`]: 0n,
     });
-    input.block = { number: 12345, timestamp: OVERRIDE_DASHBOARD_TS_SEC - 30 };
-    input.html = { [MENTO_DASHBOARD_URL]: dashboardHtmlWithCdpBackings([{ stablecoin: "GBPm", collateral_usd: 700, debt_usd: 270 }]) };
-    const { result } = await runAdapter("mento", "gbpm-mento", { network: input, params, nowSec: OVERRIDE_DASHBOARD_NOW_SEC });
+    input.block = { number: 12345, timestamp: CDP_TS - 30 };
+    input.html = { [DASHBOARD_URL]: gbpHtml(700, 270) };
+    const { result } = await runSystem(input);
     expectWarnings(result, []);
-    expect(result.metadata).toMatchObject({ totalCollateralUsd: 700, totalDebtUsd: 270, sourceTimestamp: OVERRIDE_DASHBOARD_TS_SEC - 30 });
+    expect(result.metadata).toMatchObject({ totalCollateralUsd: 700, totalDebtUsd: 270, sourceTimestamp: CDP_TS - 30 });
   });
 
   it("fails closed when the FX source clock is unavailable", async () => {
     const input = network();
-    input.html = { [MENTO_DASHBOARD_URL]: "<html>No reserve clock</html>" };
-    await expect(runAdapter("mento", "gbpm-mento", { network: input, params, nowSec: OVERRIDE_DASHBOARD_NOW_SEC }))
+    input.html = { [DASHBOARD_URL]: "<html>No reserve clock</html>" };
+    await expect(runSystem(input))
       .rejects.toThrow("missing CDP FX source timestamp");
   });
 
   it.each([
     ["default pool read fails", { [`${system.defaultPoolAddress}:getBoldDebt()`]: null }],
-    ["collateral identity changes", { "collToken()": `0x${"0".repeat(24)}${USDC_ADDRESS.slice(2)}` }],
+    ["collateral identity changes", { "collToken()": `0x${"0".repeat(24)}${USDC.slice(2)}` }],
   ])("fails closed when %s", async (_label, rpc) => {
-    await expect(runAdapter("mento", "gbpm-mento", {
-      network: network(rpc), params, nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    })).rejects.toThrow("accounting or collateral identity mismatch");
+    await expect(runSystem(network(rpc))).rejects.toThrow("accounting or collateral identity mismatch");
   });
 
   it.each([0, -1, 30, null])("rejects invalid or inconsistent FX conversion %s", async (debtUsd) => {
     const input = network();
-    input.json = { [CATALOG_RESERVE_URL]: { cdp_troves: { troves: [gbpmTroves[0], { ...gbpmTroves[1], debt_usd: debtUsd }] } } };
-    await expect(runAdapter("mento", "gbpm-mento", {
-      network: input, params, nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
-    })).rejects.toThrow(/conversion/);
+    input.json = { [RESERVE_URL]: troves(debtUsd) };
+    await expect(runSystem(input)).rejects.toThrow(/conversion/);
   });
 
   it("still degrades a material disagreement with whole-system dashboard totals", async () => {
     const input = network();
-    input.html = { [MENTO_DASHBOARD_URL]: dashboardHtmlWithCdpBackings([{ stablecoin: "GBPm", collateral_usd: 1600, debt_usd: 337.5 }]) };
-    const { result } = await runAdapter("mento", "gbpm-mento", { network: input, params, nowSec: OVERRIDE_DASHBOARD_NOW_SEC });
+    input.html = { [DASHBOARD_URL]: gbpHtml(1600, 337.5) };
+    const { result } = await runSystem(input);
     expectWarningEffect(result, "mento-cdp-coherence-diverged", "degraded");
     expect(result.metadata?.totalCollateralUsd).toBe(800);
   });

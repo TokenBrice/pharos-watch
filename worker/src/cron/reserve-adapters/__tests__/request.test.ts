@@ -264,6 +264,39 @@ describe("adapter request cache", () => {
     }));
   });
 
+  it.each([false, true])("drains failed sibling reads with bounded cleanup (timeout=%s)", async (timeout) => {
+    const coin = CONFIGURED_COINS.find(row => row.liveReservesConfig.adapter === "falcon")!;
+    const signal = new AbortController().signal;
+    const run = createReserveAdapterRunner({ signal, adapterCtx: {}, adapterTimeoutMs: 20, telemetry: createAdapterLatencyCollector() });
+    let drained = false;
+    const config = coin.liveReservesConfig;
+    await expect(run(coin, { ...config, inputs: { primary: config.inputs.primary } }, {
+      ...getReserveAdapter("falcon")!,
+      async fetch(_coin, _config, attempt, ctx) {
+        const sibling = ctx!.ioLimiter!.run("read", () => new Promise<never>((_, reject) => {
+          attempt.addEventListener("abort", () => setTimeout(() => { drained = true; reject(Error("late")); }, 1));
+        }));
+        const other = ctx!.ioLimiter!.run("other", () => timeout ? new Promise<never>(() => {}) : Promise.reject(Error("first")));
+        return Promise.all([sibling, other]).then(() => ({ slices: [] }));
+      },
+    })).rejects.toThrow(timeout ? "adapter-timeout" : "first");
+    expect(drained).toBe(true);
+    expect(signal.aborted).toBe(false);
+  });
+
+  it("isolates validated text reads from pending and retained cache entries", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("body")));
+    for (const read of [fetchTextWithRetry, fetchTextResponseWithRetry]) {
+      const args = ["https://issuer.example", new AbortController().signal, 1000, newRequestCtx()] as const;
+      await read(...args, { validateResponse: () => {} });
+      expect(args[3].requestCache.size).toBe(0);
+      const validateResponse = vi.fn();
+      await Promise.all([read(...args), read(...args, { validateResponse })]);
+      await read(...args, { validateResponse });
+      expect(validateResponse).toHaveBeenCalledTimes(2);
+    }
+  });
+
   it("keeps same-URL JSON GETs separate when Headers instances differ", async () => {
     const network = installAdapterNetwork({
       json: { "https://issuer.example/reserves": (request: Request) => ({ json: { origin: request.headers.get("origin") } }) },
@@ -432,7 +465,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
     for (const redirect of policies) {
       await expect(request(ctx, { redirect })).resolves.toEqual({ redirect });
     }
-    await expect(request(ctx)).resolves.toEqual({ redirect: "follow" });
+    await expect(request(ctx)).resolves.toEqual({ redirect: method === "GET" ? "follow" : "manual" });
     expect(network.fetchSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -470,7 +503,7 @@ describe.each(["GET", "POST"] as const)("JSON %s transport identity", (method) =
     const network = installAdapterNetwork({ json: { [url]: { ok: true } } });
     const ctx = newRequestCtx();
     const name = method === "GET" ? "accept" : "content-type";
-    const options = { headers: { [name]: "application/json", "user-agent": ADAPTER_USER_AGENT }, redirect: "follow" as const };
+    const options = { headers: { [name]: "application/json", "user-agent": ADAPTER_USER_AGENT }, redirect: method === "GET" ? "follow" as const : "manual" as const };
     expect(await Promise.all([request(ctx), request(ctx, options)])).toEqual([{ ok: true }, { ok: true }]);
     await request(ctx, { headers: new Headers(options.headers) });
     expect(network.fetchSpy).toHaveBeenCalledOnce();
@@ -727,6 +760,23 @@ describe("JSON POST retry and size limits", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("applies family ceilings to intake and telemetry before decoding", async () => {
+    const url = "https://issuer.example/";
+    const signal = new AbortController().signal;
+    for (const [mib, read] of [
+      [8, fetchJsonWithRetry], [4, fetchTextWithRetry], [4, fetchBinaryResponseWithRetry],
+      [2, fetchJsonPostWithRetry.bind(null, url, { jsonrpc: "2.0" })],
+    ] as const) {
+      const ctx = newRequestCtx();
+      const cap = mib * 1024 * 1024;
+      vi.stubGlobal("fetch", async () => new Response("{}", { headers: { "Content-Length": String(cap + 1) } }));
+      const options = { maxRetries: 0 };
+      await expect(mib === 2 ? read(signal, 1000, ctx, options) : read(url, signal, 1000, ctx, options))
+        .rejects.toMatchObject({ code: "resource-budget-exceeded" });
+      expect(getRequestResourceSnapshot(ctx, "test")).toMatchObject({ bodyCapBytes: cap, rejectedBodies: 1 });
+    }
   });
 
   it("enforces maxResponseBytes on JSON POST responses", async () => {

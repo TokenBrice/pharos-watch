@@ -40,7 +40,7 @@
   ],
   "liveReservesConfig": {
     "adapter": "liquity-v2-branches",
-    "version": 1,
+    "version": 2,
     "semantics": "collateral-mix",
     "breakerScope": "usdq-quill",
     "display": {
@@ -60,6 +60,36 @@
         "contract": "0x358d90036e70542ae24b3813c0efecc1f8811442",
         "selector": "0xc52861f2",
         "decimals": 18
+      },
+      "sourceUrls": [
+        "https://docs.quill.finance/documentation/contract-addresses.md"
+      ],
+      "mechanismMetrics": {
+        "supplyTokenAddress": "0xdb9e8f82d6d45fff803161f2a5f75543972b229a",
+        "branchPriceSelector": "0x4ea15f37",
+        "stabilityPoolDepositsSelector": "0xf71c6940",
+        "branches": [
+          {
+            "name": "WETH",
+            "troveManagerAddress": "0x9d2ad9712f3905f3e7803c92d027a197b4c8da90",
+            "stabilityPoolAddress": "0x60f8d7cff7822b564758114a9ef557a651296604"
+          },
+          {
+            "name": "wstETH (Lido)",
+            "troveManagerAddress": "0xa57aae77fbb22f9c1fb55d516e44b856614e143e",
+            "stabilityPoolAddress": "0xb2c4e8c5486d3623365526fdd1232578d1646da3"
+          },
+          {
+            "name": "weETH (Ether.fi)",
+            "troveManagerAddress": "0xf645d67733b76e9d69908108d2eef6bec53dd7c8",
+            "stabilityPoolAddress": "0x90ace556c09465ca9fbe8fd3e2a1246ac20c70f1"
+          },
+          {
+            "name": "SCR",
+            "troveManagerAddress": "0x862ec870184a66fd3ed6bd7e122bc18355002076",
+            "stabilityPoolAddress": "0x31d6efc07ae8f9291932b0ac8ebc794b85696376"
+          }
+        ]
       },
       "branches": [
         {

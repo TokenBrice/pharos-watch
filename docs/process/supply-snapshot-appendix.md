@@ -2,6 +2,8 @@
 
 > **Agent navigation** — Start with the [supply contract](../supply-snapshot.md) and [ADR-8](../architecture.md#adr-8). Search by ticker, asset ID or issue number, or jump to [native supply](#native-supply-reviews), [provider perimeters](#provider-perimeters), [coverage](#coverage-reviews) or [chain dropouts](#chain-dropout-reviews).
 
+## Using supply review evidence
+
 These records describe what reviewers observed and decided at the time. References to current values, approvals and unresolved gaps are relative to each review. Use `REVIEWED_ONCHAIN_SUPPLY_PLANS`, `SUPPLY_PERIMETER_CHANGES` and `REVIEWED_CHAIN_SUPPLY_COLLAPSES` for active policy. A pin alone cannot authorize publication, change a roster or restate history.
 
 ## Native supply reviews
@@ -102,6 +104,10 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 `marketWide` marks a redefinition large enough to break whole-market comparisons (GHO, about $429M); an entry without it (Quantoz USDQ and EURQ, about $1M each; Falcon USDf, about $163.6M, Ripio wPEN, about $9.4K, and Apyx apxUSD, about $18.8M, whose v6.80 reviewed gap-fill refusals take effect at their `changedAt`, 2026-11-13 23:00 UTC) withholds only its own asset's comparisons. GHO adoption is 2026-11-13 10:30 UTC (1794565800), matching v6.77 activation; the 08:03 UTC on-chain reads are earlier evidence, not adoption.
 
 ## Coverage reviews
+
+### Freedom Dollar circulating supply
+
+On December 19, 2026, [CoinGecko](https://api.coingecko.com/api/v3/coins/freedom-dollar) reported 12 million fUSD for both total and circulating supply. [Freedom Dollar](https://www.freedomdollar.com/en) reported 12 million minted and about 5.4 million circulating after excluding its public audit wallet and Freedom Swap balance. The difference is about 6.6 million tokens. The [reserve verification instructions](https://www.freedomdollar.com/en/verify-reserves) do not reconcile both exclusions against issuance at one height. Pharos has no reviewed Zano reader for that reconciliation. Keep `fusd-freedom-dollar` on `coingecko-fallback` without subtracting issuer estimates or restating history.
 
 ### RWAUSDi price and circulation review
 

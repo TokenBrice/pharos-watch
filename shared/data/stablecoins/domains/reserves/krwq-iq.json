@@ -98,7 +98,8 @@
     "scope": "full-composition",
     "knownUnknownExposure": "Collateral categories and reviewed holder/control bindings are identified. Cross-chain circulating liabilities, legal segregation, bankruptcy treatment and rehypothecation terms remain unverified.",
     "knownUnknownExposurePct": 0,
-    "nonLinkDispositions": []
+    "nonLinkDispositions": [],
+    "compositionSource": "live-adapter"
   },
   "custodyProfile": {
     "providers": [

@@ -124,6 +124,7 @@ const CORPUS_NOT_REPLAYABLE_NAMES = [
   "audd-independent-assurance", "audx-independent-assurance", "brla-independent-assurance", "cadd-independent-assurance",
   "europ-independent-assurance", "fdusd-independent-assurance", "fidd-independent-assurance", "gemini-independent-assurance",
   "issuer-attested-report", "rlusd-independent-assurance", "sbc-independent-assurance",
+  "usda-independent-assurance",
   "straitsx-independent-assurance", "paxos-independent-assurance", "myrc-independent-assurance",
 ] as const;
 export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
@@ -138,19 +139,20 @@ export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
     "audx-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
     "europ-independent-assurance": "Hash-pinned issuer report: the replayable capture is the byte-pinned PDF plus its discovery index, not a JSON/HTML wire payload; owned by its adapter test file.",
     "straitsx-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
+    "usda-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
   },
 );
 
 const CORPUS_BACKLOG_NAMES = [
   "money-llamma", "hylo-solana", "3jane-usd3", "accountable", "anzen-usdz", "moc-doc", "moc-v3-buckets",
-  "astherus-earn-wrapper", "blast-usdb-yield-manager", "bridge-transparency", "cap-vault", "chainlink-nav",
+  "astherus-earn-wrapper", "bridge-transparency", "cap-vault", "chainlink-nav",
   "chronicle-nav", "chainlink-por", "circle-transparency", "collateral-positions-api", "crvusd", "curated-validated",
   "usdai-hub", "dola-inverse", "erc4626-single-asset", "escrow-balance", "evm-branch-balances", "parallelizer-balances",
   "xdai-bridge", "xpr-account-balances", "flying-tulip-ftusd", "frax-balance-sheet", "fx",
   "sodax-sonic", "gho", "hive-hbd-protocol", "idle-cdo-epoch-variant", "infinifi", "initia-wrapper-vault",
   "kava-cdp", "hliquity-hedera", "krwq-custodian", "liquity-v1", "liquity-native-active-pool", "liquity-v2-branches",
   "m0", "m0-wrapper-underlying", "megausd-custody", "mento", "origin-vault-balances",
-  "quantoz-transparency", "re-metrics", "reserve-protocol-dtf", "sgforge-coinvertible", "saturn-pyusdx",
+  "quantoz-transparency", "re-metrics", "reserve-protocol-dtf", "sgforge-coinvertible",
   "solstice-attestation", "superstate-liquidity", "united-por", "usdgo-transparency",
   "usdai-proof-of-reserves", "usd1-bundle-oracle", "yamato", "youves-tezos", "zephyr-scanner", "djed-cardano",
   "dgld-gold-mapper", "matrixdock-frs", "icp-gldt", "avant-reserves-api", "onre-holdings-csv",
@@ -332,7 +334,7 @@ const BTCFI_HANDLERS_ENDPOINT = "https://www.btcfi.one/api/getAvailableBtcfiHand
 // values). The coin's real config is the chain=tron feed, so the replay also
 // answers the same-run TronGrid PSM probe from the adapter test's pinned words.
 const USDD_LATEST_ENDPOINT = "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron";
-const USDD_TRON_GRID_ENDPOINT = "https://api.trongrid.io/wallet/triggerconstantcontract";
+const USDD_TRON_GRID_ENDPOINT = "https://api.trongrid.io/walletsolidity/triggerconstantcontract";
 const USDD_NOW_SEC = 1_774_281_600 + 3_600;
 const USDD_HISTORY_ENDPOINT = "https://app-api.usdd.io/data-platform/collateral-history?chain=tron"
   + `&startTime=${USDD_NOW_SEC * 1000 - 86_400_000}&endTime=${USDD_NOW_SEC * 1000}`;
@@ -823,9 +825,8 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
     makinaNetworkSpec(),
     "a position's updated_at timestamp is dropped",
     makinaNetworkSpec({ allocations: MAKINA_ALLOCATIONS_DRIFTED }),
-    // Just after the oldest captured position update, which bounds the result's
-    // freshness below both envelope generated_at instants.
-    { nowSec: 1_785_265_103 + 600, outcome: "degraded" },
+    // Replay after both generated_at instants. The oldest position still bounds freshness.
+    { nowSec: 1_785_317_301, outcome: "degraded" },
   ),
   reservoir: jsonReplay(
     "rusd-reservoir",

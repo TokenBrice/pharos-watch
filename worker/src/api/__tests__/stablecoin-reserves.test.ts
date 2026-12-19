@@ -404,7 +404,8 @@ describe("handleStablecoinReserves", () => {
     const now = nowSec();
     const slices = [{ name: "Test Farm", pct: 100, risk: "low" as const }];
     const storedMetadata = {
-      freshnessMode: "not-applicable",
+      freshnessMode: "verified",
+      sourceTimestamp: now,
       yieldBasisCollateralPct: 89.7,
       redemption: {
         sourceUrls: [
@@ -434,7 +435,7 @@ describe("handleStablecoinReserves", () => {
     expect(body.provenance).toEqual({
       evidenceClass: "independent",
       sourceModel: "dynamic-mix",
-      freshnessMode: "not-applicable",
+      freshnessMode: storedMetadata.freshnessMode,
       scoringEligible: true,
       scoringRejectionReasons: [],
     });

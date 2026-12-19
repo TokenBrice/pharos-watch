@@ -4,7 +4,7 @@ Policy for every new `worker/migrations/` file; `worker/migrations/MANIFEST.md` 
 
 ## Additive migrations
 
-The first three migrations in the reference and quantity rollout introduce the fields below. Before either Worker activates, apply all pending migrations through 0318. The [release procedure](../deployment-process.md#reference-and-supply-rollout) records the migration floor and deployment order.
+The original reference and quantity rollout required migrations through 0318 before either Worker activated. The first three migrations introduced the fields below. The [release procedure](../deployment-process.md#reference-and-supply-rollout) records the migration floor and deployment order.
 
 | Migration | Additive change | Retained compatibility |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ The first three migrations in the reference and quantity rollout introduce the f
 
 The schema changes populate no historical evidence. Run any quantity backfill, depeg repair or legacy receipt resolution through its reviewed write path after schema application.
 
-The rollout also applies `0315_mint_burn_rollback_protection.sql`, `0316_supply_history_guard_native_unavailable.sql`, `0317_depeg_pending_closure_rollback_guard.sql`, and `0318_supply_history_guard_legacy_snapshot.sql`, now absorbed into [`0000_baseline.sql`](../../worker/migrations/0000_baseline.sql) by the #2408 squash. Migration 0315 rewrites reviewed mint/burn rows and guards legacy classification and publication policy. Migration 0316 keeps a legacy price repair from restoring an implied quantity on an explicitly unavailable daily snapshot. Migration 0317 preserves clocked closure pendings if legacy confirmation would change the recorded benchmark or publish an inconsistent peak. Migration 0318 protects a legacy first close when its stock matches an assessment in the live cache and guards measured quantities against incompatible legacy repairs. Migrations 0316 through 0318 add triggers without rewriting history. The guards stay installed on Worker rollback.
+The rollout also applied `0315_mint_burn_rollback_protection.sql`, `0316_supply_history_guard_native_unavailable.sql`, `0317_depeg_pending_closure_rollback_guard.sql`, and `0318_supply_history_guard_legacy_snapshot.sql`, whose schema is included in [`0000_baseline.sql`](../../worker/migrations/0000_baseline.sql) for #2408. Migration 0315 rewrites reviewed mint/burn rows and guards legacy classification and publication policy. Migration 0316 keeps a legacy price repair from restoring an implied quantity on an explicitly unavailable daily snapshot. Migration 0317 preserves clocked closure pendings if legacy confirmation would change the recorded benchmark or publish an inconsistent peak. Migration 0318 protects a legacy first close when its stock matches an assessment in the live cache and guards measured quantities against incompatible legacy repairs. Migrations 0316 through 0318 add triggers without rewriting history. The guards stay installed on Worker rollback.
 
 1. Select the next unused sequence from the manifest. Never rename or reuse a deployed filename.
 2. Add `-- rollout-safety: backward-compatible` to the migration.
@@ -45,7 +45,7 @@ It must also add a row to the manifest's **Reviewed Data Migrations** table docu
 - the pre-deploy Time Travel bookmark and rollback plan; and
 - the expected minimum or maximum affected-row bound.
 
-The migration gate replays each reviewed data migration from its immediate pre-migration schema, seeds representative existing rows for every DML target, and then executes the migration. A table created by the same migration has no pre-migration rows, so its state is covered by the fresh replay instead of a seeded fixture. A new pre-existing target table requires a representative fixture in `scripts/ci/check-worker-migrations.ts`; an empty fresh-database replay is not sufficient evidence. Migration 0236 is the only annotation grandfather and remains approved through its explicit manifest row.
+The migration gate replays each reviewed data migration from its immediate pre-migration schema, seeds representative existing rows for every DML target, and then executes the migration. A table created by the same migration has no pre-migration rows, so its state is covered by the fresh replay instead of a seeded fixture. A new pre-existing target table requires a representative fixture in `scripts/ci/check-worker-migrations.ts`; an empty fresh-database replay is not sufficient evidence. Migration 0236 was the only annotation exception. Its review remains archived in the manifest. With no active reviewed DML, keep the six-column header and adjacent separator in the active review table.
 
 A data-migration annotation is review evidence, not permission for destructive cleanup. If the previous Worker can no longer use the affected rows, use a separate cleanup rollout after the compatible Worker has soaked.
 

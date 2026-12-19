@@ -4,6 +4,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { fetchLeverupLvusdReserves } from "../leverup-lvusd";
 import {
+  evaluateAdapterSnapshotAdmission,
   installAdapterNetwork,
   type AdapterRpcValue,
   runAdapter,
@@ -13,7 +14,7 @@ import {
   expectWarnings,
 } from "./reserve-adapter.test-support";
 import { leverupObservation as fixture, leverupOctoberObservation } from "./fixtures/leverup-lvusd";
-import { EIP1967_IMPLEMENTATION_SLOT } from "../onchain-identity";
+import { NUMERIC_CORPUS_FIXTURES, saturnField, saturnSlot, legacyM, pyusdx, usdc } from "./fixtures/numeric-corpus-fixtures";
 import { adaptThreeJaneUsd3Snapshot } from "../3jane-usd3";
 
 const coin = {
@@ -167,209 +168,80 @@ describe("LeverUp LVUSD reserve census", () => {
   });
 });
 
-const ADDRESSES = {
-  wrapper: "0x23238f20b894f29041f48d88ee91131c395aaa71",
-  implementation: "0x496a4a33b6181f4536203488d9a05ac1429e702c",
-  pyusdx: "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
-  other: "0x00000000000000000000000000000000000000ab",
-} as const;
-
-const SUPPLY = 64_224_919_545249n;
-const BALANCE = 64_224_919_545249n;
-
-function word(value: bigint): `0x${string}` {
-  return `0x${value.toString(16).padStart(64, "0")}`;
-}
-
-function addressWord(address: string): `0x${string}` {
-  return word(BigInt(address));
-}
-
-function installReads(overrides: {
-  implementation?: string;
-  pyusdx?: string;
-  supply?: bigint;
-  balance?: bigint;
-  paused?: bigint;
-  pausedResult?: string | null;
-  decimals?: bigint;
-  alternativeAssets?: string | null;
-} = {}): AdapterNetworkSpec {
-  const decimals = overrides.decimals ?? 6n;
-  const wrapper = ADDRESSES.wrapper.toLowerCase();
-  const pyusdx = ADDRESSES.pyusdx.toLowerCase();
-  return {
-    rpc: {
-      [`eth_getStorageAt:${wrapper}:${EIP1967_IMPLEMENTATION_SLOT}`]:
-        addressWord(overrides.implementation ?? ADDRESSES.implementation),
-      [`${wrapper}:pyusdx()`]: addressWord(overrides.pyusdx ?? ADDRESSES.pyusdx),
-      [`${wrapper}:totalSupply()`]: word(overrides.supply ?? SUPPLY),
-      [`${wrapper}:decimals()`]: word(decimals),
-      [`${pyusdx}:balanceOf(address)`]: word(overrides.balance ?? BALANCE),
-      [`${pyusdx}:decimals()`]: word(decimals),
-      [`${wrapper}:paused()`]: overrides.pausedResult === undefined
-        ? word(overrides.paused ?? 0n)
-        : overrides.pausedResult,
-      [`${wrapper}:totalAssets()`]: overrides.alternativeAssets === undefined ? word(0n) : overrides.alternativeAssets,
-    },
-  };
-}
-
-async function fetchFixture(
-  overrides: Parameters<typeof installReads>[0] = {},
-  options: { validate?: false } = {},
-) {
-  const { result } = await runAdapter("saturn-pyusdx", "usdat-saturn", {
-    network: installAdapterNetwork(installReads(overrides)),
-    ...options,
-  });
-  return result;
-}
-
 describe("saturn-pyusdx adapter", () => {
-  it("emits the measured 100% PYUSDx slice with the canonical PYUSD dependency", async () => {
-    const output = await fetchFixture();
-
-    expect(output.slices).toEqual([
-      {
-        sourceKey: "saturn-pyusdx:pyusd",
-        name: "PYUSDx held by Saturn USDat",
-        pct: 100,
-        risk: "low",
-        coinId: "pyusd-paypal",
-        depType: "wrapper",
-      },
-    ]);
-    expect(output.metadata).toMatchObject({
-      freshnessMode: "not-applicable",
-      details: { proofKind: "saturn-pyusdx-wrapper-balance" },
-      wrapperAddress: ADDRESSES.wrapper,
-      implementationAddress: ADDRESSES.implementation,
-      pyusdxAddress: ADDRESSES.pyusdx,
-      totalSupplyRaw: SUPPLY.toString(),
-      underlyingBalanceRaw: BALANCE.toString(),
-      alternativeAssetsRaw: "0",
-      wrapperDecimals: 6,
-      underlyingDecimals: 6,
-      collateralizationRatio: 1,
-      redemption: {
-        capacityUsd: 64_224_919.545249,
-        capacityRatioOfSupply: 1,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        holderEligibility: "whitelisted-primary",
-        settlementDelaySec: 0,
-      },
+  const { network, nowSec } = NUMERIC_CORPUS_FIXTURES["saturn-pyusdx"];
+  const held = `${usdc}:balanceOf(address)`, base = `${pyusdx}:balanceOf(address)`;
+  const book = (amount: bigint) => ({ "totalAssets()": amount, [saturnField("0x06b3efd6")]: amount, [held]: amount });
+  const run = (changes: Record<string, AdapterRpcValue> = {}, age = 0) =>
+    runAdapter("saturn-pyusdx", "usdat-saturn", {
+      network: { ...network, rpc: { ...network.rpc, ...changes } }, nowSec: nowSec + age, validate: false,
     });
-    expect(output.warnings).toBeUndefined();
+
+  it("tracks the changing book, including observed zero and a raw unit of dust", async () => {
+    const zero = await run({ ...book(0n), "totalSupply()": 74261066379516n, [base]: 74261066379516n });
+    expect(zero.result.slices).toMatchObject([{ coinId: "pyusd-paypal", pct: 100, depType: "collateral" }]);
+    const next = await run({ ...book(1808287176928n), [base]: 73614732409879n });
+    expect(next.result.slices[1].pct).toBeCloseTo(2.397527, 6);
+    const dust = await run({ ...book(1n), [base]: 75423019586806n });
+    expect(dust.result.slices[1].pct).toBeGreaterThan(0);
   });
 
-  it("binds wrapper backing and implementation to one block across an upgrade", async () => {
-    let head = 100;
-    const spec = installReads();
-    spec.block = { number: 100, timestamp: 1_757_000_000 };
-    spec.rpc!["eth_getBlockByNumber:latest"] = () => ({ number: head++, timestamp: 1_757_000_000 });
-    spec.rpc![`eth_getStorageAt:${ADDRESSES.wrapper}:${EIP1967_IMPLEMENTATION_SLOT}`] = ({ block }) =>
-      addressWord(block === "0x64" ? ADDRESSES.implementation : ADDRESSES.other);
-    spec.rpc![`${ADDRESSES.wrapper}:paused()`] = ({ block }) => {
-      head += 1;
-      return word(block === "0x64" ? 1n : 0n);
-    };
-    spec.rpc![`${ADDRESSES.pyusdx}:balanceOf(address)`] = ({ block }) =>
-      word(block === "0x64" ? BALANCE : BALANCE / 2n);
-    const { result, network } = await runAdapter("saturn-pyusdx", "usdat-saturn", { network: spec });
-    expect(head).toBeGreaterThan(100);
-    expect(result.metadata).toMatchObject({
-      collateralizationRatio: 1,
-      implementationAddress: ADDRESSES.implementation,
-      observedBlock: { chain: "ethereum", number: 100, timestamp: 1_757_000_000 },
-      redemption: { routeStatus: "paused" },
+  it("ignores excess and excludes a positive short book from scoring", async () => {
+    const extra = await run({ [base]: 73513740172080n, [held]: 1909279414729n, [`${legacyM}:balanceOf(address)`]: 2n });
+    expect(extra.result.metadata?.details).toMatchObject({
+      unallocatedPyusdxRaw: "1", unallocatedUsdcRaw: "1", unallocatedMRaw: "2", backingRaw: "75423019586807",
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
-    expect(network.rpcCalls.some((call) => call.method === "eth_getStorageAt")).toBe(true);
-    expect(new Set(network.rpcCalls.map((call) => call.block))).toEqual(new Set(["0x64"]));
+    expect(extra.result.warnings).toMatchObject([{ code: "saturn-unallocated-balances", effect: "info" }]);
+    expect(evaluateAdapterSnapshotAdmission(extra, nowSec).eligible).toBe(true);
+    const missing = await run({ [held]: 0n, [base]: 75423019586807n });
+    expect(missing.result.slices).toMatchObject([{ coinId: "pyusd-paypal", pct: 100 }]);
+    expect(missing.result.metadata?.details).toMatchObject({ usdcAdmittedRaw: "0", deficitRaw: "1909279414728" });
+    expect(evaluateAdapterSnapshotAdmission(missing, nowSec).reasons).toContain("degraded-snapshot");
+    const short = await run({ [base]: 1909279414728n });
+    expect(short.result.slices.map(s => s.pct)).toEqual([50, 50]);
+    expect(short.result.metadata?.details).toMatchObject({ deficitRaw: "71604460757351" });
+    expect(short.result.warnings).toMatchObject([{ code: "reserve-undercollateralized", effect: "degraded" }]);
+    expect(evaluateAdapterSnapshotAdmission(short, nowSec).reasons).toContain("degraded-snapshot");
+    expect((await run({ [base]: 0n })).result.slices).toMatchObject([{ coinId: "usdc-circle", pct: 100 }]);
   });
 
-  it("withholds backing when the implementation cannot be read at the pin", async () => {
-    const spec = installReads();
-    spec.rpc![`eth_getStorageAt:${ADDRESSES.wrapper}:${EIP1967_IMPLEMENTATION_SLOT}`] = ({ block }) =>
-      block === "latest" ? addressWord(ADDRESSES.implementation) : null;
-    await expect(runAdapter("saturn-pyusdx", "usdat-saturn", { network: spec }))
-      .rejects.toThrow("implementation slot returned malformed payload");
+  it.each([
+    [saturnSlot, null, "implementation-mismatch"], [saturnSlot, usdc, "implementation-mismatch"],
+    ["pyusdx()", usdc, "token-mismatch"], ["M_TOKEN()", usdc, "token-mismatch"],
+    ["totalSupply()", 0n, "zero-supply"], ["totalSupply()", 1n, "unreconciled-alternatives"],
+    [held, null, "required-read-unavailable"], ["totalAssets()", `0x${"00".repeat(64)}`, "required-read-unavailable"],
+    [saturnField("0x06b3efd6", legacyM), 1n, "legacy-m-drift"],
+    [saturnField("0x98abb5ea"), 0n, "usdc-cap-drift"], [saturnField("0x98abb5ea", legacyM), 1n, "legacy-m-drift"],
+    [saturnField("0xe366da2c"), 18n, "decimals-mismatch"], [`${usdc}:decimals()`, 18n, "decimals-mismatch"],
+  ] as const)("rejects %s drift (%s)", async (field, value, reason) => {
+    await expect(run({ [field]: value })).rejects.toThrow(reason);
   });
 
-  it("fails closed when the EIP-1967 implementation slot drifts", async () => {
-    await expect(fetchFixture({ implementation: ADDRESSES.other })).rejects.toThrow("EIP-1967 implementation identity mismatch");
+  it("rejects empty backing and out-of-budget headers", async () => {
+    await expect(run({ ...book(0n), [base]: 0n })).rejects.toThrow("empty-backing");
+    await expect(run({}, 601)).rejects.toThrow("invalid-block-pin");
+    await expect(run({}, -601)).rejects.toThrow("invalid-block-pin");
+    await expect(runAdapter("saturn-pyusdx", "usdat-saturn", { network, nowSec,
+      ctx: { observedBlock: { chain: "ethereum", number: network.block.number, timestamp: nowSec - 1 } },
+    })).rejects.toThrow("observation block header");
   });
 
-  it("fails closed when pyusdx() does not resolve to the pinned PYUSDx token", async () => {
-    await expect(fetchFixture({ pyusdx: ADDRESSES.other })).rejects.toThrow("pyusdx() identity mismatch");
+  it("binds the implementation and every state read to the same canonical hash at 600 seconds", async () => {
+    const { result, network: { fetchSpy } } = await run({ "paused()": 1n }, 600);
+    expect(result.metadata?.redemption).toEqual({ routeStatus: "paused", routeStatusSource: "onchain",
+      routeStatusReason: expect.stringContaining("paused()") });
+    expect(result.warnings).toMatchObject([{ code: "route-paused", effect: "degraded" }]);
+    const reads = fetchSpy.mock.calls.map(([, init]) => JSON.parse(String(init?.body))).flat()
+      .filter(({ method }) => method === "eth_getStorageAt" || method === "eth_call");
+    expect(reads.map(r => r.method)).toEqual(["eth_getStorageAt", "eth_call"]);
+    for (const read of reads) expect(read.params.at(-1)).toEqual({ blockHash: network.block.hash, requireCanonical: true });
   });
 
-  it("publishes PYUSDx below supply as degraded instead of erroring (E4)", async () => {
-    const output = await fetchFixture({ balance: 59_000_000_000000n }, { validate: false });
-    expect(output.slices).toEqual([
-      {
-        sourceKey: "saturn-pyusdx:pyusd",
-        name: "PYUSDx held by Saturn USDat",
-        pct: 100,
-        risk: "low",
-        coinId: "pyusd-paypal",
-        depType: "wrapper",
-      },
-    ]);
-    expect(output.metadata?.collateralizationRatio).toBeCloseTo(59_000_000 / 64_224_919.545249, 6);
-    expect(output.warnings).toEqual([
-      expect.objectContaining({
-        code: "reserve-undercollateralized",
-        effect: "degraded",
-        severity: "warning",
-        message: "Saturn USDat PYUSDx balance covers 91.86% of USDat supply",
-      }),
-    ]);
-  });
-
-  it.each([word(1n), null, `${word(0n)}${"00".repeat(32)}`])("rejects incomplete alternative backing scope: %s", async (alternativeAssets) => {
-    await expect(fetchFixture({ alternativeAssets })).rejects.toThrow(/alternative-backing scope unavailable|requires a reviewed multi-asset reserve scope/);
-  });
-
-  it("rejects a uint256 observation outside the declared uint8 decimal domain", async () => {
-    await expect(fetchFixture({ decimals: 256n })).rejects.toThrow("decimals returned malformed payload");
-  });
-
-  it("degrades zero supply and reports a paused MultiMint route as paused", async () => {
-    const output = await fetchFixture({ supply: 0n, paused: 1n }, { validate: false });
-    expect(output.metadata?.collateralizationRatio).toBeUndefined();
-    expect(output.metadata?.redemption).toMatchObject({
-      routeStatus: "paused",
-      routeStatusSource: "onchain",
-      routeStatusReason: "Saturn USDat MultiMint paused() returned true on-chain",
-    });
-    expect(output.warnings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }),
-        expect.objectContaining({ code: "route-paused", effect: "degraded" }),
-      ]),
-    );
-  });
-
-  it.each([null, word(2n), `${word(0n)}${"00".repeat(32)}`])("degrades the route to unknown when paused() is unreadable: %s", async (pausedResult) => {
-    const output = await fetchFixture({ pausedResult }, { validate: false });
-
-    expect(output.metadata?.redemption).toMatchObject({
-      routeStatus: "unknown",
-      // P1-01: an unreadable probe falls back instead of claiming live on-chain provenance.
-      routeStatusSource: "static-config",
-      routeStatusReason: "Could not verify Saturn USDat MultiMint paused() route status",
-    });
-    expect(output.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        code: "saturn-pyusdx-route-unverified",
-        effect: "degraded",
-      }),
-    ]));
+  it.each([null, 2n, `0x${"00".repeat(64)}`])("degrades unreadable pause %s without capacity", async (value) => {
+    const { result } = await run({ "paused()": value });
+    expect(result.metadata?.redemption).toEqual({ routeStatus: "unknown", routeStatusSource: "static-config",
+      routeStatusReason: expect.stringContaining("Could not verify") });
+    expect(result.warnings).toMatchObject([{ code: "saturn-pyusdx-route-unverified", effect: "degraded" }]);
   });
 });
 

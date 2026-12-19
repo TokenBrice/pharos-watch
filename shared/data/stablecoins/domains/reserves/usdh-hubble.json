@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "USDC in Hubble Peg Stability Module",
-      "pct": 94.2011,
+      "pct": 94.5801,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -22,7 +22,7 @@
     },
     {
       "name": "mSOL CDP collateral (market0)",
-      "pct": 2.7885,
+      "pct": 2.3698,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Marinade Finance (mSOL) posted in Hubble borrowing market0",
@@ -36,7 +36,7 @@
     },
     {
       "name": "USDH self-collateral in Kamino kUSDH-USDC vault (market2)",
-      "pct": 1.5962,
+      "pct": 1.606,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Hubble USDH held inside deprecated Kamino kUSDH-USDC Orca vault posted as Hubble market2 collateral",
@@ -50,7 +50,7 @@
     },
     {
       "name": "SOL CDP collateral (market0)",
-      "pct": 1.0161,
+      "pct": 1.1053,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Native SOL posted in Hubble borrowing market0",
@@ -64,7 +64,7 @@
     },
     {
       "name": "daoSOL CDP collateral (market0)",
-      "pct": 0.2009,
+      "pct": 0.1774,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "MonkeDAO / SPL stake pool (daoSOL) posted in Hubble borrowing market0",
@@ -78,7 +78,7 @@
     },
     {
       "name": "USDC in Kamino kUSDH-USDC vault (market2)",
-      "pct": 0.113,
+      "pct": 0.1137,
       "risk": "high",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -105,7 +105,7 @@
     },
     {
       "name": "Other CDP collateral (stSOL, Portal WETH, RAY, Solend cSOL, and impaired/unpriced Sollet soBTC, LDO, soFTT, SRM dust)",
-      "pct": 0.0841,
+      "pct": 0.0476,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Lido stSOL, Wormhole Portal WETH, Raydium RAY, Solend cSOL, and residual impaired/Scope-unpriced Sollet soBTC, Wormhole LDO, Sollet soFTT, and SRM posted in Hubble borrowing market0 and market1",
@@ -119,12 +119,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-22",
-    "reviewer": "Reserve renewal 2026-11-22 (issue #2148 batch B pinned Solana Account Archive pass)",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos reserve review, issue #945, 2026-12-19",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Pinned Solana Account Archive reads at finalized slot 472595150 (blockhash fdLiDwvY5dGFgPJGE68cNWcMkKySCg7YCAZsMJQdWDL, 2026-11-22T15:43:01Z)",
+        "label": "Alchemy Account Archive getAccountInfo at Solana finalized slot 483362580 (66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79, 2026-12-19T10:06:07Z), observed 2026-12-19T12:48:43Z through 12:55:17Z",
         "url": "https://solana-mainnet.g.alchemy.com/v2/"
       },
       {
@@ -148,52 +148,88 @@
         "url": "https://explorer.solana.com/address/3NJYftD5sjVfxSnUdZ1wVML8f3aC6mp1CXCL6L7TnU8C"
       },
       {
-        "label": "DefiLlama Solana mint-exact spot prices (2026-11-22; bounds impaired Sollet soBTC $84.36 and Scope FixedPrice placeholder dust)",
-        "url": "https://coins.llama.fi/prices/current/solana:9n4nbM75f5Ui33ZbPYXn59EwSgE8CGsHtAeTH5YFeJ9E"
+        "label": "Hubble mainnet market registry, including market1 B6gckY3KmWR2u1gwruE55Hxoj5uqiTTtuXLbE6Bu7bZq",
+        "url": "https://www.npmjs.com/package/@hubbleprotocol/hubble-config/v/8.0.0"
+      },
+      {
+        "label": "Hubble borrowing program IDL for PSM, borrowing markets, collateral vaults and global configuration",
+        "url": "https://www.npmjs.com/package/@hubbleprotocol/hubble-sdk/v/8.0.5"
+      },
+      {
+        "label": "Kamino strategy and Orca position layouts",
+        "url": "https://www.npmjs.com/package/@kamino-finance/kliquidity-sdk/v/16.0.1"
+      },
+      {
+        "label": "Scope OraclePrices and OracleMappings layouts",
+        "url": "https://www.npmjs.com/package/@kamino-finance/scope-sdk/v/14.1.0"
+      },
+      {
+        "label": "Solido stSOL exchange rate at account 49Yi1TKkNyYjPAFdR9LBvoHcUjuPX4Df5T5yv39w2XTn",
+        "url": "https://github.com/lidofinance/solido/blob/master/program/src/state.rs"
+      },
+      {
+        "label": "Solend cSOL reserve 8PbodeaosQP19SjYFx855UMqWxH2HynZLdBXmsrbac36 and collateral mint mapping",
+        "url": "https://api.solend.fi/v1/markets/configs?scope=all"
+      },
+      {
+        "label": "Solend reserve layout and lending balances",
+        "url": "https://www.npmjs.com/package/@solendprotocol/solend-sdk/v/0.14.27"
+      },
+      {
+        "label": "DefiLlama historical Sollet soBTC, SRM and soFTT mint quotes from 09:53:00Z to 10:03:58Z on December 19 2026",
+        "url": "https://coins.llama.fi/prices/historical/1797674767/solana:9n4nbM75f5Ui33ZbPYXn59EwSgE8CGsHtAeTH5YFeJ9E,solana:SRMuApVNdxXokk5GT7XD5cUUgXMBCoAz2LHeuAoKWRt,solana:AGFEad2et2ZJif9jaGpdMixQqvW5i81aBdvKe7PHNfz3,solana:HZRCwxP2Vq9PCpPXooayhJ2bxTpo5xfpQrwB1svh332p"
+      },
+      {
+        "label": "Solana token list mapping Portal LDO to underlying Ethereum LDO",
+        "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/src/tokens/solana.tokenlist.json"
+      },
+      {
+        "label": "DefiLlama historical CoinGecko LDO reference, December 19 2026 at 10:06:38Z, used only to bound Portal dust",
+        "url": "https://coins.llama.fi/prices/historical/1797674767/coingecko:lido-dao"
       }
     ],
-    "rationale": "Single-slot finalized Solana Account Archive renewal at slot 472595150 (blockhash fdLiDwvY5dGFgPJGE68cNWcMkKySCg7YCAZsMJQdWDL, 2026-11-22T15:43:01Z; docs.hubbleprotocol.io currently fails DNS, so on-chain program state decoded with official @hubbleprotocol/hubble-config@8.0.0 and hubble-sdk@8.0.5 IDLs is authoritative). USDH mint supply is 1,121,043.234924 USDH. Issuance-path liabilities at the same slot total 1,121,091.034524 USDH (+47.799600 USDH, +0.0043% reconciliation): PSM Reserve PDA 7AvwR...c747 records 1,056,080.632049 USDC deposited and 1,056,080.632049 USDH minted (matching psmVault 3U8M8...hJwN SPL USDC balance exactly; separate PSM fee treasury HoXoF...dSFi holds 26,119.459282 USDC and is excluded; protocol USDH fee/treasury/stability-pool accounts holding 15,507.41 / 13,378.99 / 36,913.18 USDH sit inside circulating supply and are excluded from backing), plus borrowing-market debt of 45,846.416470 USDH in market0 (4.0894%), 2.058051 USDH in market1 (0.0002%), and 19,161.927954 USDH in market2 (1.7092%). Each market's own debt is attributed directly to its active depositedCollateral (verified vault-by-vault to match deposited + inactive SPL balances to the atomic unit). For market2 (21,041.140914 kUSDH-USDC shares), Scope[42] is a FixedPrice (type=23) $1.00 placeholder; direct on-chain look-through of deprecated Kamino WhirlpoolStrategy Cfuy5T6...dXXEN (status=2) and Orca position GdS4B...5r (liquidity=0) shows 26,985.584074 USDH in tokenAVault and 1,910.591992 USDC in tokenBVault across 27,528.883627 sharesIssued, splitting market2's 1.7092% liability into 1.5962% self-referential USDH (disposition: self-reserve, ownLiability: true) and 0.1130% USDC. For market0, active collateral is valued from same-slot Scope live feeds (mSOL 892.936041 at $99.70 = $89,025.46; SOL 461.154581 at $70.35 = $32,440.24; daoSOL 72.645844 via Scope[10]*Scope[0] at $88.29 = $6,413.73; Portal WETH 0.317106 at $1,715.54 = $544.01; RAY 22.303263 at $1.31 = $29.30) and Solido on-chain exchange rate (stSOL 22.850616 at 1.296276 SOL/stSOL = $2,083.69). Market0 tokenId 2 (0.104830 Sollet soBTC, mint 9n4nb...J9E) is post-FTX impaired Sollet BTC trading near $84.36 (~$8.84), not canonical BTC ($60,756.44 on Scope[2], which overstated it by 720x in August); Scope indices 19 (LDO), 5 (soFTT), and 3 (SRM) are FixedPrice 1e-6 placeholders, and DefiLlama/CoinGecko mint-exact spots bound all four impaired/placeholder assets combined at ~$23.66 (0.0181% of market0 collateral, 0.0007% of total USDH), grouped with stSOL, Portal WETH, RAY, and market1 Solend cSOL (0.844600 cSOL = $71.10 at Solend reserve rate 1.196604 SOL/cSOL) into the 0.0841% residual slice. Independent 4-decimal rounding sums to 99.9999% with no artificial plug.",
-    "compositionBasis": "Single-slot finalized Solana Account Archive decode at slot 472595150 (blockhash fdLiDwvY5dGFgPJGE68cNWcMkKySCg7YCAZsMJQdWDL, 2026-11-22T15:43:01Z): PSM minted/deposited USDC and per-market borrowing debt normalized over issuance-path liabilities (reconciling to USDH supply within 0.0043%), with direct Kamino kUSDH-USDC vault look-through, live Scope/Solido/Solend on-chain pricing, and DefiLlama/CoinGecko bounds for impaired Sollet soBTC and Scope FixedPrice dust",
-    "compositionAsOf": "2026-11-22",
+    "rationale": "The PSM records 1,053,875.398879 USDH minted against the same amount of USDC deposited and present in the PSM vault. Markets 0, 1 and 2 record 41,227.844793, 2.058690 and 19,161.927954 USDH borrowed. The sum with PSM issuance exceeds mint supply of 1,114,219.383609 USDH by 47.846707 USDH (0.004294%). This difference remains unresolved. All nonempty collateral vaults match deposited plus inactive amounts to the atomic unit. Only active deposits enter the allocation. Market 0 totals approximately $114,568.03. Scope prices value 859.166540887 mSOL at $85.40891617, 569.884059237 SOL at $60.05541838, and 72.645843523 daoSOL at 1.2592757953463012 SOL each. The residual includes 11.850615966 stSOL at the Solido ratio of 1.29627708 SOL, 0.31408948 Portal WETH, 22.303263 RAY and the impaired or placeholder-priced positions. Market 1 holds 0.844600405 Solend cSOL at 1.19830016 SOL per share. Market 2 holds 21,041.140914 kUSDH-USDC shares. The deprecated strategy reports 27,527.798461 shares issued, zero Orca position liquidity and vault balances of 26,984.520325 USDH and 1,910.516679 USDC. The resulting 93.3881% own-liability share remains circular. Independent rounding gives 99.9999%.",
+    "compositionBasis": "Solana finalized slot 483362580 (66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79, 2026-12-19T10:06:07Z). Each issuance route is weighted by its recorded liabilities over 1,114,267.230316 USDH. Active collateral values determine weights within each market. The PSM and Kamino vault balances were read directly.",
+    "compositionAsOf": "2026-12-19",
     "scope": "full-composition",
-    "knownUnknownExposure": "Market0 retains four tiny residual positions lacking reliable live Scope feeds at slot 472595150: impaired Sollet soBTC (0.104830, Scope[2] uses generic BTC), Wormhole LDO (33.570024), Sollet soFTT (37.678774), and SRM (23.780016), where Scope indices 19, 5, and 3 carry FixedPrice 1e-6 placeholders. Mint-exact market spots bound all four combined at ~$23.66 (0.0007% of total USDH), included inside the 0.0841% Other CDP collateral slice. Kamino kUSDH-USDC strategy Cfuy5T6...dXXEN is deprecated (status=2) with 100.019843 burned shares between sharesIssued (27,528.883627) and sharesMint supply (27,428.863784) plus negligible uncollected Orca fees (2.59 USDH, 2.53 USDC), which do not change the 93.39% USDH / 6.61% USDC look-through ratio. Active borrow/redemption execution outside PSM (blockRedeem=true on GlobalConfig; blockPsmBurn=false with 50 bps fee) remains unverified by transaction replay.",
+    "knownUnknownExposure": "Scope index 2 quotes generic BTC. The impaired 0.104830 Sollet soBTC uses a mint-specific $128.0478 reference. Indices 3, 5, 19 and 42 use fixed prices. Historical mint quotes for 23.780016 SRM and 37.678603 soFTT, plus a $0.224211504 underlying LDO proxy for 33.570024 Portal LDO, put the four dust positions including soBTC at approximately $26.22. The Portal proxy does not establish executable value. Kamino vault balances exclude uncollected Orca fees of 2.590958 USDH and 2.530711 USDC. Shares issued exceed mint supply by 100.019843. GlobalConfig blocks ordinary redemption and permits PSM burns with a 50 bps fee. This review does not test execution.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
         "reserveName": "mSOL CDP collateral (market0)",
-        "pct": 2.7885,
+        "pct": 2.3698,
         "disposition": "untracked-exogenous-asset",
         "rationale": "mSOL is an exogenous liquid-staked cryptoasset rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "USDH self-collateral in Kamino kUSDH-USDC vault (market2)",
-        "pct": 1.5962,
+        "pct": 1.606,
         "disposition": "self-reserve",
         "ownLiability": true,
-        "rationale": "At Solana slot 472595150, deprecated Kamino WhirlpoolStrategy Cfuy5T6...dXXEN holds 26,985.584074 USDH and 1,910.591992 USDC with zero Orca Whirlpool liquidity; 93.3881% of market2's kUSDH-USDC collateral is Hubble USDH itself, a circular own-liability claim rather than independent backing."
+        "rationale": "At slot 483362580 the Kamino vaults hold 26,984.520325 USDH and 1,910.516679 USDC with zero Orca liquidity. The USDH portion is an own-liability claim."
       },
       {
         "reserveIndex": 3,
         "reserveName": "SOL CDP collateral (market0)",
-        "pct": 1.0161,
+        "pct": 1.1053,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Native SOL is an exogenous cryptoasset rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 4,
         "reserveName": "daoSOL CDP collateral (market0)",
-        "pct": 0.2009,
+        "pct": 0.1774,
         "disposition": "untracked-exogenous-asset",
         "rationale": "daoSOL is an exogenous liquid-staked cryptoasset rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 6,
         "reserveName": "Other CDP collateral (stSOL, Portal WETH, RAY, Solend cSOL, and impaired/unpriced Sollet soBTC, LDO, soFTT, SRM dust)",
-        "pct": 0.0841,
+        "pct": 0.0476,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "The grouped residual collateral consists of exogenous Solana cryptoassets and protocol receipts (plus ~$23.66 of impaired/Scope-placeholder dust), not tracked stablecoin dependencies."
+        "rationale": "The remaining CDP positions are exogenous Solana assets and protocol receipts, including about $26.22 of impaired or placeholder-priced dust."
       }
     ]
   },

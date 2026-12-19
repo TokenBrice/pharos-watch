@@ -227,15 +227,18 @@ export async function overlayFallbackCuratedAggregateSupply(
     if (meta.id === SFRAX_STOCK_PERIMETER.assetId) {
       asset.supplyPerimeter = onChainMcap.supplyPerimeter;
     }
-    if (prefersOnChainSupplyMcap(meta)) {
+    if (prefersOnChainSupplyMcap(meta) || onChainMcap.nativeChainPartition) {
       asset.circulatingPrevDay = null;
       asset.circulatingPrevWeek = null;
       asset.circulatingPrevMonth = null;
       delete asset.supplyUnavailableReason;
       delete asset.supplyRestored;
+      delete asset.supplyRestoreMode;
       delete asset.supplyGapFill;
       delete asset.supplyChainGuard;
-      delete asset.chainPartition;
     }
+    delete asset.chainPartition;
+    if (onChainMcap.nativeChainPartition) asset.nativeChainPartition = onChainMcap.nativeChainPartition;
+    else delete asset.nativeChainPartition;
   }
 }

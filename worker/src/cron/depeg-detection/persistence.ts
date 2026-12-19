@@ -5,7 +5,7 @@ import type { DepegPersistenceCommand } from "./types";
 
 function buildDepegPersistenceStatement(
   db: D1Database,
-  command: DepegPersistenceCommand,
+  command: Exclude<DepegPersistenceCommand, { type: "delete-event" }>,
 ): D1PreparedStatement {
   switch (command.type) {
     case "upsert-pending":
@@ -51,17 +51,6 @@ function buildDepegPersistenceStatement(
       return db
         .prepare("UPDATE depeg_events SET recovery_first_seen_at = NULL, recovery_last_seen_at = NULL, recovery_evidence_source = NULL, recovery_usd_first_seen_at = NULL, recovery_usd_observed_at = NULL WHERE id = ? AND (recovery_first_seen_at IS NOT NULL OR recovery_last_seen_at IS NOT NULL OR recovery_usd_observed_at IS NOT NULL OR recovery_usd_first_seen_at IS NOT NULL)")
         .bind(command.id);
-    case "delete-event":
-      // Retain canonical source rows, including unsealed incidents. Evaluate
-      // references in the delete itself so a concurrent link cannot be missed.
-      return db.prepare(`DELETE FROM depeg_events WHERE id = ?
-        AND NOT EXISTS (
-          SELECT 1 FROM depeg_resolver_incidents
-          WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
-        )`).bind(command.id);
   }
 }
 
@@ -93,18 +82,32 @@ export async function persistDepegCommands(
 ): Promise<number> {
   if (commands.length === 0) return 0;
   const eventAssetIds = await loadEventAssetIds(db, commands);
-  const groups = new Map<string, D1PreparedStatement[]>();
+  const groups = new Map<string, { statements: D1PreparedStatement[]; duplicateIds: number[] }>();
 
   for (const command of commands) {
     const assetId = command.type === "upsert-pending"
       ? command.payload.stablecoinId
       : eventAssetIds.get(command.id) ?? `event:${command.id}`;
-    const group = groups.get(assetId) ?? [];
-    group.push(buildDepegPersistenceStatement(db, command));
+    const group = groups.get(assetId) ?? { statements: [], duplicateIds: [] };
+    if (command.type === "delete-event") group.duplicateIds.push(command.id);
+    else group.statements.push(buildDepegPersistenceStatement(db, command));
     groups.set(assetId, group);
   }
 
-  for (const statements of groups.values()) {
+  for (const { statements, duplicateIds } of groups.values()) {
+    // Keep a large duplicate repair inside the same atomic batch as its keeper.
+    if (duplicateIds.length > 0) {
+      // Retain canonical source rows, including unsealed incidents. Evaluate
+      // references in the delete itself so a concurrent link cannot be missed.
+      statements.push(db.prepare(`DELETE FROM depeg_events WHERE id IN (SELECT value FROM json_each(?))
+        AND NOT EXISTS (
+          SELECT 1 FROM depeg_resolver_incidents
+          WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
+        )`).bind(JSON.stringify(duplicateIds)));
+    }
     await executeAtomicBatch(db, statements);
   }
   return commands.length;
