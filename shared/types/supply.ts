@@ -12,7 +12,7 @@ import { FxReferenceEvidenceMapSchema, SelectedPegReferencesSchema } from "./fx-
 import { SfraxStockPerimeterObservationSchema } from "./sfrax-supply";
 import { ContractDeploymentSchema } from "./stablecoin-meta-primitives";
 import { ListingClassSchema } from "./stablecoin-taxonomy";
-import { NonNegativeFiniteSchema, StrictIsoDateSchema, UnixSecondsSchema } from "./safety-schema-primitives";
+import { NonNegativeFiniteSchema, Sha256Schema, StrictIsoDateSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 import { PriceDerivationSchema } from "./price";
 
 /** Canonical producer refusal, not a measured zero or a provider-history fallback. */
@@ -134,7 +134,21 @@ export const ChainPartitionProvenanceSchema = z.object({
   ratio: z.number().finite().positive(),
   admission: z.enum(["entered", "retained", "carried"]),
 });
-export type ChainPartitionProvenance = z.infer<typeof ChainPartitionProvenanceSchema>;
+
+/** Separate additive field so share-only list readers can ignore native census evidence. */
+export const NativeChainPartitionProvenanceSchema = z.strictObject({
+  basis: z.literal("onchain-native"),
+  observedAt: z.number().int().positive(),
+  onchainUsd: z.number().finite().positive(),
+  ratio: z.literal(1),
+  admission: z.enum(["entered", "carried"]),
+  chainRowsSha256: Sha256Schema,
+});
+
+/** Both wire fields project into the same internal split lineage. */
+export type ChainPartitionProvenance =
+  | z.infer<typeof ChainPartitionProvenanceSchema>
+  | z.infer<typeof NativeChainPartitionProvenanceSchema>;
 
 /** Current-chain dropout evidence; historical aggregate buckets are never rewritten by this lane. */
 export const SupplyChainGuardProvenanceSchema = z.object({
@@ -269,6 +283,7 @@ const StablecoinDataRawSchema = z.object({
   supplyGapFill: SupplyGapFillProvenanceSchema.optional(),
   supplyChainGuard: SupplyChainGuardProvenanceSchema.optional(),
   chainPartition: ChainPartitionProvenanceSchema.optional(),
+  nativeChainPartition: NativeChainPartitionProvenanceSchema.optional(),
   ...supplyQuantityFields,
   supplyChangeBaselines: SupplyChangeBaselinesSchema.optional(),
   commodityEntitlement: CommodityEntitlementSchema.optional(),
@@ -287,6 +302,16 @@ const StablecoinDataRawSchema = z.object({
   frozenAt: StrictIsoDateSchema.optional(),
 });
 
+export function matchesNativePartitionLineage(asset: Pick<z.infer<typeof StablecoinDataRawSchema>,
+  "chainPartition" | "nativeChainPartition" | "supplySource" | "supplyObservedAt" | "supplyRestored" | "supplyUnavailableReason" | "supplyGapFill"
+>): boolean {
+  const proof = asset.nativeChainPartition;
+  return proof === undefined || (asset.chainPartition === undefined && asset.supplyGapFill === undefined &&
+    asset.supplyUnavailableReason === undefined &&
+    (asset.supplySource === "onchain-total-supply" || asset.supplySource === "onchain-circulating-supply") &&
+    asset.supplyObservedAt === proof.observedAt && proof.admission === (asset.supplyRestored ? "carried" : "entered"));
+}
+
 /** JSON wire shape after legacy aliases and optional observations have been normalized. */
 export const StablecoinDataOutputSchema = StablecoinDataRawSchema.omit({ gecko_id: true }).extend({
   geckoId: z.string().nullable(),
@@ -303,9 +328,9 @@ export const StablecoinDataOutputSchema = StablecoinDataRawSchema.omit({ gecko_i
   circulatingPrevDay: SupplyBucketsSchema,
   circulatingPrevWeek: SupplyBucketsSchema,
   circulatingPrevMonth: SupplyBucketsSchema,
-});
+}).refine(matchesNativePartitionLineage);
 
-export const StablecoinDataSchema = StablecoinDataRawSchema.transform((asset) => ({
+export const StablecoinDataSchema = StablecoinDataRawSchema.refine(matchesNativePartitionLineage).transform((asset) => ({
   id: asset.id,
   name: asset.name,
   symbol: asset.symbol,
@@ -339,6 +364,7 @@ export const StablecoinDataSchema = StablecoinDataRawSchema.transform((asset) =>
   ...(asset.supplyGapFill != null ? { supplyGapFill: asset.supplyGapFill } : {}),
   ...(asset.supplyChainGuard != null ? { supplyChainGuard: asset.supplyChainGuard } : {}),
   ...(asset.chainPartition != null ? { chainPartition: asset.chainPartition } : {}),
+  ...(asset.nativeChainPartition != null ? { nativeChainPartition: asset.nativeChainPartition } : {}),
   ...(asset.supplyChangeBaselines !== undefined ? { supplyChangeBaselines: asset.supplyChangeBaselines } : {}),
   ...(asset.commodityEntitlement !== undefined ? { commodityEntitlement: asset.commodityEntitlement } : {}),
   ...(asset.priceQuoteBasis !== undefined ? { priceQuoteBasis: asset.priceQuoteBasis } : {}),

@@ -334,6 +334,7 @@ export async function fetchFiatCoinGeckoTokens(
         let supplyObservedAt = mcap && meta.geckoId ? cgData[meta.geckoId]?.last_updated_at ?? null : null;
         let supplyObservedAtKind: PeggedAsset["supplyObservedAtKind"];
         let chainCirculating: PeggedAsset["chainCirculating"] = {};
+        let nativeChainPartition: PeggedAsset["nativeChainPartition"];
         let supplyPerimeter: PeggedAsset["supplyPerimeter"];
         let circulatingNative: number | undefined;
 
@@ -349,6 +350,7 @@ export async function fetchFiatCoinGeckoTokens(
             supplyObservedAtKind = aggregateOnChainMcap.observedAtKind;
             chainCirculating = toPublicChainCirculating(aggregateOnChainMcap.chainCirculating);
             supplyPerimeter = aggregateOnChainMcap.supplyPerimeter;
+            nativeChainPartition = aggregateOnChainMcap.nativeChainPartition;
           }
         }
 
@@ -451,7 +453,7 @@ export async function fetchFiatCoinGeckoTokens(
           circulatingPrevDay: null,
           circulatingPrevWeek: null,
           circulatingPrevMonth: null,
-          chainCirculating,
+          chainCirculating, nativeChainPartition,
         });
         if (!attachPartition || !partitionCandidateIds.has(meta.id)) return asset;
         partitionReads.set(meta.id, async () => {

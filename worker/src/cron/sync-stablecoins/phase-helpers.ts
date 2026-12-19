@@ -434,6 +434,7 @@ export async function fillMissingSupplyHistory(
       // A pre-cutover cached partition does not distinguish free float from escrow.
       asset.chainCirculating = {};
       delete asset.chainPartition;
+      delete asset.nativeChainPartition;
     }
     const current = getCirculatingRawOrNull(asset);
     const valuation = asset.circulatingNative != null && asset.valuationPriceUsd != null

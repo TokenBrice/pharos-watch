@@ -44,11 +44,18 @@ const DEX_UPDATED_AT = 1_783_891_100;
 const SOURCE_GENERATION = `report-cards:${SAFETY_SCORE_METHODOLOGY_VERSION}:${CLOCK_SEC}`;
 const LEGACY_IDS = ["usdc-circle", "usdt-tether"] as const;
 
-function nativeDraft(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  const dexLiqMap = {
-    "usdc-circle": { updatedAt: DEX_UPDATED_AT },
-    "usdt-tether": { updatedAt: DEX_UPDATED_AT },
+function dexFixture(updatedAt = DEX_UPDATED_AT, dexLiqMap: NativeSafetyScoreV9Input["dexLiqMap"] = {
+  "usdc-circle": { updatedAt },
+  "usdt-tether": { updatedAt },
+}) {
+  const dexGenerationId = `dex-liquidity-${updatedAt}`;
+  return {
+    dexLiqMap, dexGenerationId,
+    dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(dexLiqMap, dexGenerationId),
   };
+}
+
+function nativeDraft(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     schemaVersion: 4,
     captureKind: "native-v9-inputs",
@@ -81,12 +88,8 @@ function nativeDraft(overrides: Record<string, unknown> = {}): Record<string, un
     dexDeploymentSupplyCoverageById: {},
     liveToFallbackCoins: [],
     activeAssetIds: ["usdc-circle", "usdt-tether"],
-    dexGenerationId: `dex-liquidity-${DEX_UPDATED_AT}`,
+    ...dexFixture(),
     redemptionGenerationId: "redemption-backstops-unavailable",
-    dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(
-      dexLiqMap,
-      `dex-liquidity-${DEX_UPDATED_AT}`,
-    ),
     redemptionPayloadFingerprint: computeRedemptionPayloadFingerprint({}, "redemption-backstops-unavailable"),
     registryFingerprint: "c".repeat(64),
     inputMethodologyVersions: {
@@ -95,7 +98,6 @@ function nativeDraft(overrides: Record<string, unknown> = {}): Record<string, un
       pegScore: [],
       redemptionBackstop: [],
     },
-    dexLiqMap,
     ...overrides,
   };
 }
@@ -177,15 +179,31 @@ describe("native Safety Score V9 input", () => {
     wrongClock.evidence.freshness.ageSec++;
     expect(() => nativeInput({ pipelineGapByAssetId: { "usdc-circle": [wrongClock] } })).toThrow(/freshness clock/);
   });
-  it("captures optional shadow split provenance into identity only when the packet carries it", () => {
-    const rows = { "usdc-circle": { ethereum: { current: 1_000 } } };
-    const p = { basis: "onchain-share", observedAt: CLOCK_SEC - 9, onchainUsd: 1, ratio: 1, admission: "carried" } as const;
-    const { chainSplitProvenanceById, rejectedAssetIds } = captureChainSplitProvenance(
-      [{ id: "usdc-circle", chainPartition: p }, { id: "x", chainPartition: { ...p, ratio: -1 } }, { id: "y" }], rows, CLOCK_SEC);
-    expect([rejectedAssetIds, chainSplitProvenanceById["usdc-circle"]?.originalSplitSec]).toEqual([["x"], CLOCK_SEC - 9]);
-    const legacy = nativeInput({ chainCirculatingById: rows });
+  it("captures optional split provenance into identity only when the packet carries it", () => {
+    const id = "usdc-circle";
+    const legacy = nativeInput();
+    const rows = legacy.chainCirculatingById;
+    const observedAt = CLOCK_SEC - 9;
+    const chainPartition = { basis: "onchain-share", observedAt, onchainUsd: 1_000, ratio: 1, admission: "carried" } as const;
+    const share = { id, supplySource: "coingecko-fallback", chainPartition };
+    const capture = (...assets: Parameters<typeof captureChainSplitProvenance>[0]) =>
+      captureChainSplitProvenance(assets, rows, CLOCK_SEC, CLOCK_SEC);
+    const { chainSplitProvenanceById, rejectedAssetIds } = capture(share,
+      { ...share, id: "x", chainPartition: { ...chainPartition, ratio: -1 } }, { id: "y" });
+    expect([rejectedAssetIds, chainSplitProvenanceById[id]?.originalSplitSec]).toEqual([["x"], observedAt]);
+    const nativeChainPartition = { ...chainPartition, basis: "onchain-native", chainRowsSha256: chainSplitProvenanceById[id]!.chainRowsSha256 } as const;
+    const native = { id, supplySource: "onchain-circulating-supply", supplyRestored: true, supplyObservedAt: observedAt,
+      circulating: { peggedUSD: 1_000 }, chainCirculating: rows[id], nativeChainPartition };
+    expect(capture(native).chainSplitProvenanceById[id]).toEqual({ ...chainSplitProvenanceById[id], basis: "onchain-native" });
+    for (const invalid of [
+      { ...native, supplyObservedAt: CLOCK_SEC }, { ...native, supplyRestored: false }, { ...native, chainPartition },
+      { ...native, supplySource: share.supplySource }, { ...share, supplySource: native.supplySource },
+      { ...native, chainCirculating: { ethereum: { current: 999 } } },
+    ]) expect(capture(invalid).rejectedAssetIds).toEqual([id]);
+    expect(captureChainSplitProvenance([native], { [id]: { ethereum: { current: 999 } } }, CLOCK_SEC, CLOCK_SEC)
+      .rejectedAssetIds).toEqual([id]);
     expect(legacy.chainSplitProvenanceById).toBeUndefined();
-    expect(nativeInput({ chainCirculatingById: rows, chainSplitProvenanceById }).baseInputGenerationId).not.toBe(legacy.baseInputGenerationId);
+    expect(nativeInput({ chainSplitProvenanceById }).baseInputGenerationId).not.toBe(legacy.baseInputGenerationId);
   });
   it("rejects independently mismatched writer identities", async () => {
     const input = nativeInput();
@@ -490,17 +508,8 @@ describe("native Safety Score V9 input", () => {
     });
 
     it("rejects a DEX row set that does not cover exactly the active assets", () => {
-      expect(() =>
-        normalizeNativeV9Input(
-          nativeDraft({
-            dexLiqMap: { "usdc-circle": { updatedAt: DEX_UPDATED_AT } },
-            dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(
-              { "usdc-circle": { updatedAt: DEX_UPDATED_AT } },
-              `dex-liquidity-${DEX_UPDATED_AT}`,
-            ),
-          }),
-        ),
-      ).toThrow(/DEX active rows mismatch/);
+      const partial = { "usdc-circle": { updatedAt: DEX_UPDATED_AT } };
+      expect(() => nativeInput(dexFixture(DEX_UPDATED_AT, partial))).toThrow(/DEX active rows mismatch/);
     });
 
     it("rejects an evidence journal record newer than the scoring clock", () => {
@@ -523,35 +532,17 @@ describe("native Safety Score V9 input", () => {
     });
 
     it("rejects DEX rows whose timestamps disagree with the DEX freshness generation", () => {
-      const dexLiqMap = {
+      const inconsistent = {
         "usdc-circle": { updatedAt: DEX_UPDATED_AT },
         "usdt-tether": { updatedAt: DEX_UPDATED_AT - 10 },
       };
-      expect(() =>
-        normalizeNativeV9Input(
-          nativeDraft({
-            dexLiqMap,
-            dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(
-              dexLiqMap,
-              `dex-liquidity-${DEX_UPDATED_AT}`,
-            ),
-          }),
-        ),
-      ).toThrow(/DEX rows do not match the DEX freshness generation/);
+      expect(() => nativeInput(dexFixture(DEX_UPDATED_AT, inconsistent)))
+        .toThrow(/DEX rows do not match the DEX freshness generation/);
     });
 
     it("rejects a DEX generation id that does not match the active-row generation", () => {
-      expect(() =>
-        normalizeNativeV9Input(
-          nativeDraft({
-            dexGenerationId: `dex-liquidity-${DEX_UPDATED_AT - 1}`,
-            dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(
-              { "usdc-circle": { updatedAt: DEX_UPDATED_AT }, "usdt-tether": { updatedAt: DEX_UPDATED_AT } },
-              `dex-liquidity-${DEX_UPDATED_AT - 1}`,
-            ),
-          }),
-        ),
-      ).toThrow(/DEX generation .* does not match active-row generation/);
+      expect(() => nativeInput(dexFixture(DEX_UPDATED_AT - 1, dexFixture().dexLiqMap)))
+        .toThrow(/DEX generation .* does not match active-row generation/);
     });
 
     it("rejects an empty redemption map that claims current freshness", () => {
@@ -586,11 +577,8 @@ describe("native Safety Score V9 input", () => {
     });
 
     it("accepts the producer at the scoring clock and rejects negative schema ages", () => {
-      const dexLiqMap = { "usdc-circle": { updatedAt: CLOCK_SEC }, "usdt-tether": { updatedAt: CLOCK_SEC } };
       const draft = nativeDraft({
-        dexLiqMap,
-        dexGenerationId: `dex-liquidity-${CLOCK_SEC}`,
-        dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(dexLiqMap, `dex-liquidity-${CLOCK_SEC}`),
+        ...dexFixture(CLOCK_SEC),
         inputFreshness: {
           dexLiquidity: { updatedAt: CLOCK_SEC, ageSeconds: 0, stale: false },
           redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
@@ -607,26 +595,13 @@ describe("native Safety Score V9 input", () => {
 
     it("rejects a producer timestamp later than the scoring clock", () => {
       const updatedAt = CLOCK_SEC + 60;
-      const dexLiqMap = {
-        "usdc-circle": { updatedAt },
-        "usdt-tether": { updatedAt },
-      };
-      expect(() =>
-        normalizeNativeV9Input(
-          nativeDraft({
-            dexLiqMap,
-            dexGenerationId: `dex-liquidity-${updatedAt}`,
-            dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(
-              dexLiqMap,
-              `dex-liquidity-${updatedAt}`,
-            ),
-            inputFreshness: {
-              dexLiquidity: { updatedAt, ageSeconds: 0, stale: false },
-              redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-            },
-          }),
-        ),
-      ).toThrow(/later than scoring clock/);
+      expect(() => nativeInput({
+        ...dexFixture(updatedAt),
+        inputFreshness: {
+          dexLiquidity: { updatedAt, ageSeconds: 0, stale: false },
+          redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
+        },
+      })).toThrow(/later than scoring clock/);
     });
 
     it("rejects a lane age that does not match the clock-derived age", () => {
@@ -652,19 +627,8 @@ describe("native Safety Score V9 input", () => {
         safetyScoreV9SupplyAttributionById: { "usdc-circle": attribution },
         aggregateCirculatingById: { "usdc-circle": { circulating: { peggedUSD: 2 }, observedAtSec: CLOCK_SEC } },
       })).safetyScoreV9SupplyAttributionById["usdc-circle"]).toEqual(attribution);
-      expect(() =>
-        normalizeNativeV9Input(
-          nativeDraft({
-            safetyScoreV9SupplyAttributionById: {
-              "not-tracked": {
-                model: "canonical-lock-mint-partition-v1",
-                observedAtSec: CLOCK_SEC,
-                currentSupplyUsdByChain: { ethereum: 1, arbitrum: 1 },
-              },
-            },
-          }),
-        ),
-      ).toThrow(/targets inactive asset/);
+      expect(() => nativeInput({ safetyScoreV9SupplyAttributionById: { "not-tracked": attribution } }))
+        .toThrow(/targets inactive asset/);
     });
   });
 });

@@ -81,7 +81,8 @@ export const SafetyScoreV9SupplyAttributionSourceSchema = z
     activeAssetIds: z.array(z.string().min(1)),
     aggregateCirculatingById: AggregateCirculatingByIdSchema,
     chainCirculatingById: ChainCirculatingByIdSchema,
-    // Shadow-only original split lineage; absent on sources whose input carried none.
+    // Legacy sources without the stablecoins generation cannot bind their split.
+    updatedAt: z.number().int().nonnegative().optional(),
     chainSplitProvenanceById: z.record(z.string(), ChainSplitProvenanceSchema).optional(),
     navPriceById: NavPriceByIdSchema.default({}),
     censusProjection: DeploymentSupplyCensusProjectionSchema.optional(),
@@ -100,7 +101,7 @@ export type SafetyScoreV9SupplyAttributionInput = Pick<
   | "activeAssetIds"
   | "aggregateCirculatingById"
   | "chainCirculatingById"
-> & Partial<Pick<SafetyScoreV9SupplyAttributionSource, "navPriceById" | "chainSplitProvenanceById">>;
+> & Partial<Pick<SafetyScoreV9SupplyAttributionSource, "navPriceById" | "chainSplitProvenanceById" | "updatedAt">>;
 
 /** The census input surface: the whole active population, never the attribution allowlist. */
 export interface SafetyScoreV9DeploymentSupplyCensusSourceView {

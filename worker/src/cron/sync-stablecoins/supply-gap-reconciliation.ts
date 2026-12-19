@@ -788,6 +788,8 @@ async function applyCuratedOnChainSupplyGap(input: {
 
   if (onChainMcap.chainCirculating) {
     input.candidate.asset.chainCirculating = toPublicChainCirculating(onChainMcap.chainCirculating);
+    delete input.candidate.asset.chainPartition;
+    input.candidate.asset.nativeChainPartition = onChainMcap.nativeChainPartition;
   }
 
   return { mcap: onChainMcap.mcap, observedAt };

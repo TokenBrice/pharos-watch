@@ -1,5 +1,7 @@
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID, type V9StructuralSignal } from "../../types/safety-score-v9";
 import type { V9AssetFactsV3 } from "../../types/safety-score-v9-facts";
+import { sortedRecord } from "../compare";
+import { domainDigest } from "./primitives";
 import { isKnownRequired } from "./control-primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "./policy";
 
@@ -17,6 +19,17 @@ export const ECONOMIC_PARTITION_V1 = Object.freeze({
     "witry-brix": "4102c1e29d1c2eae3f41e94b0e4a2b4add5627a53520c9c0b025f8a9dae12840",
   }),
 });
+
+export function economicPartitionInventoryDigest(assetId: string): string | undefined {
+  const ledger: Readonly<Record<string, string>> = ECONOMIC_PARTITION_V1.inventoryByAsset;
+  return Object.hasOwn(ledger, assetId) ? ledger[assetId] : undefined;
+}
+
+/** Exact inventory binding for native and apportioned splits: the captured current chain rows. */
+export function chainSplitRowsSha256(rows: Readonly<Record<string, { current: number }>>): string {
+  return domainDigest("safety-score-v9.chain-split-rows.v1",
+    sortedRecord(Object.fromEntries(Object.entries(rows).map(([label, row]) => [label, { current: row.current }]))));
+}
 
 const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
 const splitCeiling = policy.chainSupplyMaxAgeBySource.maxAgeSecBySource[V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID]!;

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { safetyScoreV9SupplyAttributionExpectedAssetIds } from "../safety-score-v9/supply-attribution";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import { buildNativeV9InputCacheEntry } from "../safety-score-v9/native-input";
 import {
@@ -28,6 +29,9 @@ describe("Safety Score V9 supply-attribution source", () => {
     );
 
     expect(parsed).toEqual(source);
+    expect(safetyScoreV9SupplyAttributionExpectedAssetIds(parsed)).not.toContain("syrupusdt-maple");
+    const legacy = { ...parsed, updatedAt: undefined };
+    expect(safetyScoreV9SupplyAttributionExpectedAssetIds(legacy)).toContain("syrupusdt-maple");
     expect(parsed).toMatchObject({
       baseInputGenerationId: input.baseInputGenerationId,
       sourceGeneration: input.sourceGeneration,

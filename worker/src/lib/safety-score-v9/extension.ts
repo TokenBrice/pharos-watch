@@ -215,6 +215,8 @@ export function buildSafetyScoreV9BaselineExtensionFromNormalizedInput(
 
 export interface SafetyScoreV9BaselineExtensionSource {
   extension: SafetyScoreV9FactSetExtensionV2;
+  /** The selected registry stays local to compilation and never enters the extension wire format. */
+  readonly metaById: ReadonlyMap<string, V9ExtensionRegistryMeta>;
   assets(ids?: readonly string[]): IterableIterator<ExtensionAsset>;
 }
 
@@ -356,7 +358,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
   const assetIds = options.assetIds === undefined
       ? fixedInput.activeAssetIds
       : fixedInput.activeAssetIds.filter((assetId) => options.assetIds!.has(assetId));
-  return { extension, *assets(ids = assetIds) {
+  return { extension, metaById, *assets(ids = assetIds) {
     for (const assetId of ids) {
       const reuseScopeRoot = createV9ControlExecutionScopeRootReuse();
       // Asset-local admission boundary (R8): a curation, adapter, or
