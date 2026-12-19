@@ -145,7 +145,7 @@ describe("optional RPC family endpoint pacing", () => {
     vi.restoreAllMocks();
   });
 
-  it("annualizes the dated JLTXX cash distribution alone and rejects incoherent evidence", async () => {
+  it("annualizes dated JLTXX single- and multi-day distributions and rejects incoherent evidence", async () => {
     const body = readFileSync(new NodeUrl("../reserve-adapters/__tests__/fixtures/jpmorgan-nav.html", import.meta.url), "utf8");
     const read = (text: string) => {
       vi.stubGlobal("fetch", async () => new Response(text));
@@ -156,10 +156,22 @@ describe("optional RPC family endpoint pacing", () => {
       currentApy: expect.closeTo(((1 + 0.000101703) ** 365 - 1) * 100, 9),
       sourceObservedAt: Date.parse("2026-10-01") / 1000, exchangeRate: null,
     });
-    for (const value of ["", "0.000101703%", "0.000101703\n- **Daily Distribution Rate"]) {
+    // Friday 3-day weekend accrual (0.000331554 / 3 vs 4.03% Daily Yield) and 4-day holiday weekend.
+    const friday = body.replace("3.71%", "4.03%").replace("0.000101703", "0.000331554");
+    expect(await read(friday)).toMatchObject({
+      currentApy: expect.closeTo(((1 + 0.000331554 / 3) ** 365 - 1) * 100, 9),
+    });
+    const holiday = body.replace("3.71%", "4.03%").replace("0.000101703", "0.000442072");
+    expect(await read(holiday)).toMatchObject({
+      currentApy: expect.closeTo(((1 + 0.000442072 / 4) ** 365 - 1) * 100, 9),
+    });
+    expect(await read(body.replace("3.71%", "0.00%").replace("0.000101703", "0.000000000"))).toMatchObject({ currentApy: 0 });
+    for (const value of ["", "0.000101703%", "0.000101703\n- **Daily Distribution Rate", "0.000250000"]) {
       expect(await read(body.replace("0.000101703", value))).toBeNull();
     }
     expect(await read(body.replace("Rate As of 10/01", "Rate As of 10/02"))).toBeNull();
+    expect(await read(body.replace("Daily Yield As of 10/01", "Daily Yield As of 10/02"))).toBeNull();
+    expect(await read(body.replace("- **Daily Yield As of 10/01/2026**: 3.71%\n", ""))).toBeNull();
     vi.setSystemTime(new Date("2026-10-09"));
     await expect(read(body)).rejects.toThrow(/stale/);
   });

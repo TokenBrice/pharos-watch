@@ -22,17 +22,38 @@ export async function fetchJpmorganJltxxSource(
   const { metadata } = parseJpmorganNav(result.body, unixNowSec());
   const nav = metadata?.navPerToken;
   const sourceObservedAt = metadata?.sourceTimestamp;
-  if (typeof nav !== "number" || typeof sourceObservedAt !== "number") return null;
-  const rows = result.body.split(/\r?\n/).filter((line) => line.startsWith("- **Daily Distribution Rate"));
-  if (rows.length !== 1) return null;
+  if (typeof nav !== "number" || nav <= 0 || typeof sourceObservedAt !== "number") return null;
+  const lines = result.body.split(/\r?\n/);
+  const rows = lines.filter((line) => line.startsWith("- **Daily Distribution Rate"));
+  const yieldRows = lines.filter((line) => line.startsWith("- **Daily Yield"));
+  if (rows.length !== 1 || yieldRows.length !== 1) return null;
   const distribution = /^- \*\*Daily Distribution Rate As of (\d{2})\/(\d{2})\/(\d{4})\*\*: (0\.\d{1,9})$/.exec(rows[0]);
-  if (!distribution) return null;
+  const dailyYieldMatch = /^- \*\*Daily Yield As of (\d{2})\/(\d{2})\/(\d{4})\*\*: (\d{1,2}\.\d{2})%$/.exec(yieldRows[0]);
+  if (!distribution || !dailyYieldMatch) return null;
   const [, month, day, year, amount] = distribution;
-  if (`${year}-${month}-${day}` !== metadata?.details?.dealingDate) return null;
+  const [, yMonth, yDay, yYear, dailyYieldText] = dailyYieldMatch;
+  const dealingDate = metadata?.details?.dealingDate;
+  if (`${year}-${month}-${day}` !== dealingDate || `${yYear}-${yMonth}-${yDay}` !== dealingDate) return null;
 
-  // Reinvest the per-share cash distribution at transaction NAV each day.
-  // The rounded daily yield and standardized 7 Day SEC Yield are not inputs.
-  const apy = 100 * Math.expm1(365 * Math.log1p(Number(amount) / nav));
+  // Money market funds declare multi-day accrual factors ahead of weekends and
+  // market holidays (typically 3 days on Fridays, 4 on long weekends). Cross-check
+  // against the fund's same-date Daily Yield to derive and verify integer accrual
+  // days without a hardcoded holiday calendar, then compound the per-day factor.
+  const amountNum = Number(amount);
+  const dailyYieldPct = Number(dailyYieldText);
+  const singleDayAnnualizedPct = (amountNum / nav) * 365 * 100;
+  let accrualDays = 1;
+  if (dailyYieldPct === 0) {
+    if (singleDayAnnualizedPct > 0.005) return null;
+  } else {
+    accrualDays = Math.round(singleDayAnnualizedPct / dailyYieldPct);
+    const tolerancePct = Math.max(0.05, dailyYieldPct * 0.005);
+    if (accrualDays < 1 || accrualDays > 5 ||
+        Math.abs(singleDayAnnualizedPct / accrualDays - dailyYieldPct) > tolerancePct) {
+      return null;
+    }
+  }
+  const apy = 100 * Math.expm1(365 * Math.log1p((amountNum / nav) / accrualDays));
   if (!isDeterministicApyWithinSanityBounds(apy)) return null;
   return {
     sourceKey, yieldSource, yieldType, currentApy: apy, apyBase: apy, apyReward: null,

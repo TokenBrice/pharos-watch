@@ -325,35 +325,70 @@ describe("pinned native yield", () => {
     for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("before=419842012&limit=1");
   });
 
-  it("rejects stale, incomplete, unindexed and unavailable XPR reads", async () => {
+  it("rejects stale, incomplete, unindexed and unavailable XPR reads and fails over on 504", async () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     expect(await run(now, 49)).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
     fetch.mockResolvedValueOnce(Response.json(info));
     await expect(run(now + 86400)).rejects.toThrow("clock");
+    // Failover when get_info primary returns 503 and primary Hyperion returns 504;
+    // the failed Hyperion host is dropped for the remaining delta reads.
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json(info))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(Response.json(market))
+      .mockResolvedValueOnce(Response.json(delta("accounts", { amount: 323364.324118, symbol: "XMD" })))
+      .mockResolvedValueOnce(Response.json(delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })));
+    const recovered = await run();
+    expect(recovered?.currentApy).toBeCloseTo(3.03970632, 7);
+    const failoverCalls = fetch.mock.calls.slice(-6);
+    expect(String(failoverCalls[1]![0])).toBe("https://api-xprnetwork-main.saltant.io/v1/chain/get_info");
+    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.Accept).toBe("application/json");
+    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.["User-Agent"]).toBeTruthy();
+    expect(failoverCalls.slice(-3).every(([url]) => String(url).startsWith("https://proton.eosusa.io/"))).toBe(true);
+    // Once the primary Hyperion host failed, a later failure on the fallback does not retry the failed primary.
+    fetch.mockResolvedValueOnce(Response.json(info))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(Response.json(market))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }));
+    await expect(run()).rejects.toThrow("invalid-response");
     for (const body of [{ ...market, last_indexed_block: pin - 1 }, { deltas: [] }]) {
-      fetch.mockResolvedValueOnce(Response.json(info)).mockResolvedValueOnce(Response.json(body));
+      fetch.mockResolvedValueOnce(Response.json(info))
+        .mockResolvedValueOnce(Response.json(body))
+        .mockResolvedValueOnce(Response.json(body));
       await expect(run()).rejects.toThrow("invalid-response");
     }
-    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
     await expect(run()).rejects.toThrow("invalid-response");
   });
 
-  it("binds sUSDh to its Stacks tip and rejects the empty-reserve par fallback", async () => {
+  it("binds sUSDh to its Stacks tip, admits mid-run blocks up to wall clock, and rejects par fallback", async () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     const tip = "ab".repeat(32);
-    const read = (balance: string, rows: Record<string, number>[] = []) => {
-      fetch.mockResolvedValueOnce(Response.json({ canonical: true, height: 9754084, block_time: now - 12, index_block_hash: "0x" + tip }));
+    const read = (balance: string, rows: Record<string, number>[] = [], blockTime = now - 12) => {
+      fetch.mockResolvedValueOnce(Response.json({ canonical: true, height: 9754084, block_time: blockTime, index_block_hash: "0x" + tip }));
       for (const result of ["0x0703", "0x03", ...["7acac41", balance, "692a2fd8d03b"].map((s) => "0x0701" + s.padStart(32, "0"))]) {
         fetch.mockResolvedValueOnce(Response.json({ okay: true, result }));
       }
       return fetchHermeticaStakingSource(now, signal, prices("usdh-hermetica", 1), 50,
         mockD1([{ match: "FROM yield_history", rows }]));
     };
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime((now + 90) * 1000);
+      expect(await read("8768258bc0c1", [], now + 45)).toMatchObject({
+        observationKind: "anchor-only", sourceObservedAt: now + 45, exchangeRate: 1.28756801,
+      });
+      fetch.mockResolvedValueOnce(Response.json({ canonical: true, height: 9754084, block_time: now + 120, index_block_hash: "0x" + tip }));
+      await expect(fetchHermeticaStakingSource(now, signal, prices("usdh-hermetica", 1), 50, mockD1([]))).rejects.toThrow("clock");
+    } finally {
+      vi.useRealTimers();
+    }
     expect(await read("8768258bc0c1")).toMatchObject({
       observationKind: "anchor-only", sourceObservedAt: now - 12, exchangeRate: 1.28756801, sourceTvlUsd: 1488813.76264385,
     });
-    for (const [url] of fetch.mock.calls.slice(1)) expect(url).toContain("?tip=" + tip);
+    for (const [url] of fetch.mock.calls.slice(-5)) expect(url).toContain("?tip=" + tip);
     const prior = now - 12 - 7 * 86400;
     expect(await read("8768258bc0c1", [{ exchange_rate: 1.287, source_observed_at: prior }]))
       .toMatchObject({ comparisonAnchorObservedAt: prior, currentApy: expect.closeTo(2.329, 1) });
