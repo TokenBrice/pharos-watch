@@ -136,36 +136,7 @@ export interface ReviewedChainTvlDisposition {
   reason: string;
 }
 
-export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [
-  {
-    flag: "chain-tvl-drop:plasma",
-    baselineValue: 15078497.956037538,
-    observedValue: 13096665.748184178,
-    acceptsLevel: true,
-    retiredStablecoinId: null,
-    reviewedAt: "2026-12-16T22:35:00Z",
-    expiresAt: "2026-12-30T22:35:00Z",
-    evidenceUrls: [
-      "https://github.com/TokenBrice/pharos-watch/issues/2435",
-      "https://api.pharos.watch/api/dex-liquidity",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Drop began at 2026-12-12T17:16Z exactly with Liquidity v7.67's paused-Balancer correction: USDT Balancer attribution fell $2.028M against a $2.038M chain decline in that onset run (held baseline $15.078M vs current $13.097M, -$1.982M net after minor subsequent recovery). Retained pools are intact (failedSources empty; global TVL flat at $6.699B). Accept the corrected level once.",
-  },
-  {
-    flag: "chain-tvl-drop:berachain",
-    baselineValue: 7140603.5176386,
-    observedValue: 3687209.051198201,
-    acceptsLevel: true,
-    retiredStablecoinId: null,
-    reviewedAt: "2026-12-16T22:35:00Z",
-    expiresAt: "2026-12-30T22:35:00Z",
-    evidenceUrls: [
-      "https://github.com/TokenBrice/pharos-watch/issues/2435",
-      "https://api.pharos.watch/api/dex-liquidity",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Drop began at 2026-12-16T06:16Z when USDe Kodiak attribution fell $3.437M. Current staging confirms the $3.447M SAIL.r/USDe pool has zero volume and deadPoolSignature: true, triggering intentional dead-pool exclusion. Accept the post-exclusion level once.",
-  },
-];
+export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [];
 
 const MAJOR_TVL_CLIFF_FLAG_PREFIX = "major-tvl-cliff:";
 

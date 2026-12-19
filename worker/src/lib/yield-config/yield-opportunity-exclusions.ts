@@ -27,8 +27,8 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
   },
   {
     projects: ["sovryn-dex"],
-    since: "2026-11-07", reviewedAt: "2026-12-16", nextReviewAt: "2026-12-30", owner: "ops",
-    reason: "Sovryn's recovery manifest is unchanged since 2026-11-10 and still records lending-pool withdrawal restrictions with no set change date; its latest editorial update adds no new on-chain action. All nine live DefiLlama sovryn-dex yield rows on Rootstock reported zero APY on 2026-12-16. Hold pending confirmed full withdrawal restoration. https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611",
+    since: "2026-11-07", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
+    reason: "All nine Rootstock sovryn-dex rows on https://yields.llama.fi/pools reported zero APY on 2026-12-19. Sovryn's Nov 10 manifest records withdrawal restrictions at its Nov 7 checkpoint. Neither the feed nor the manifest verifies full withdrawals, reconciled losses or reviewed repairs. Keep the hold pending those checks. https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611",
   },
   {
     projects: ["truefi"],
@@ -50,8 +50,8 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
       "16086e0b-cd47-41ec-8c4e-9b157c24ae6d", "cd52bdc8-a5d3-438e-af73-bdaaa3084630",
       "48c597dc-9367-4b4a-aa10-49b9755c4c2e", "9a2f1f81-0a6e-441d-8219-c13b3520bd57",
     ],
-    since: "2026-11-07", reviewedAt: "2026-12-16", nextReviewAt: "2026-12-30", owner: "ops",
-    reason: "Five of ten held pool UUIDs appeared in the 2026-12-16 DefiLlama yield feed, all under blend-pools-v2 on Stellar, so its adapter still targets the incumbent V2 contracts. V2.1 remains a proposal with no discussion activity since 2026-10-09. Keep the hold scoped to those UUIDs and review V2.1 separately. https://github.com/blend-capital/blend-contracts-v2/discussions/64",
+    since: "2026-11-07", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
+    reason: "On 2026-12-19 five of ten held Stellar UUIDs matched https://yields.llama.fi/pools (Fixed USDC, XLM and EURC, YieldBlox XLM and USDC). The V2.1 proposal discussion remains open with its latest update on Oct 9. These matches do not verify incumbent recovery. Keep the ten UUIDs on hold and review any new deployments separately. https://github.com/blend-capital/blend-contracts-v2/discussions/64",
   },
   {
     projects: ["loopscale", "loopscale-lending"],
@@ -70,8 +70,8 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
         "2ce146c4-4443-50eb-851b-fc7d37a3cd0a",
       ],
     },
-    since: "2026-11-18", reviewedAt: "2026-12-16", nextReviewAt: "2026-12-30", owner: "ops",
-    reason: "K3 paused sBOLD after the vault drain; re-verified 2026-12-16 at finalized Ethereum block 26644181 (paused, 4.5935 BOLD / 4.372e19 shares, convertToAssets(1e18)=0) and the live DefiLlama yields feed lists zero k3 project rows. Owner lifecycle decision on #2106 has no fixed deadline and #2106 stays open pending K3's recovery outcome. Remove only after verified vault reopening, reconciled backing and a current exact-vault holder rate: https://x.com/i/article/2123376353923764224",
+    since: "2026-11-18", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
+    reason: "On 2026-12-19 at finalized Ethereum block 26664492, the sBOLD vault remained paused with 4.779790 BOLD against 4.372e19 shares and convertToAssets(1e18) returned zero. https://yields.llama.fi/pools listed no k3 rows. Keep the hold until verified vault reopening, backing reconciliation and an exact-vault holder rate. The owner awaits K3's recovery outcome under #2106 without a fixed lifecycle deadline. https://etherscan.io/block/26664492 https://x.com/i/article/2123376353923764224",
   },
 ];
 

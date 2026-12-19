@@ -49,19 +49,6 @@ export interface ReviewedSupplyValueRebaseline {
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    stablecoinId: "xgld-unitas",
-    baselineUsd: 12_058_175.75,
-    reviewedAt: Date.UTC(2026, 11, 16, 17, 10) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 17, 10) / 1000,
-    evidenceUrls: [
-      "https://docs.unitas.so/overview/xgld.md",
-      "https://bscscan.com/block/139718670",
-      "https://bscscan.com/token/0xe60106a5cab7e7c64830919d36ab20caaf50ac91",
-      "https://api.coingecko.com/api/v3/coins/unitas-gold",
-    ],
-    reason: "Re-authored 2026-12-16 17:10 UTC at the current level after BNB Chain mints continued past the 9.81M level reviewed on Dec 12 (2,623.21 xGLD). Finalized reads total 3,305.103883 xGLD: BSC block 139,718,670 reads 3,305.08507, Base block 71,248,467 reads 0.018813, and Ethereum block 26,644,213 and Mantle block 104,654,619 read 0. CoinGecko lists 3,288.79 circulating (0.5% behind) at $3,648.35, so the stock values at $12,058,175.75. The live coingecko-fallback publication of $11,970,297 is within the band. Backing remains unverified.",
-  },
-  {
     stablecoinId: "eurcv-societe-generale-forge",
     baselineUsd: 712_524_272,
     reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
@@ -76,43 +63,16 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
   },
   {
     stablecoinId: "sparkusdc-spark",
-    baselineUsd: 27_882_096,
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
+    baselineUsd: 21_016_944.94,
+    reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000,
+    expiresAt: Date.UTC(2027, 0, 2, 13, 3) / 1000,
     evidenceUrls: [
-      "https://basescan.org/tx/0xa282842270f42ce984d5928ea0e72d5bdd1fa3dbff39d151e086739e986a9ca0",
+      "https://basescan.org/address/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a#readContract",
+      "https://basescan.org/block/71349800",
+      "https://basescan.org/block/72469627",
+      "https://api.pharos.watch/api/stablecoins",
     ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Genuine Base vault deposits on the single sparkUSDC deployment: between Base blocks 70,513,000 and 71,349,800, shares rose from 2.899M to 25.580M and totalAssets rose from 3.161M to 27.895M USDC (including a 3.25M-share deposit in the cited tx). Matches the live $27,882,096 publication.",
-  },
-  {
-    stablecoinId: "hyusd-hylo",
-    baselineUsd: 5_806_697,
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
-    evidenceUrls: [
-      "https://solscan.io/token/5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Verified real contraction from 15.72M to 6.41M on 2026-12-12 (#2669). Finalized Solana slot 482,372,010 and CoinGecko agree on 5.954M hyUSD, matching the live $5,806,697 DefiLlama publication at ~$0.9753.",
-  },
-  {
-    stablecoinId: "sbc-brale",
-    baselineUsd: 19_015_158,
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
-    evidenceUrls: [
-      "https://solscan.io/token/DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Verified Solana supply recovery from 5.94M to 15.97M SBC at finalized Solana slot 482,372,010; CoinGecko confirms $18.94M aggregate, matching the live $19,015,158 publication.",
-  },
-  {
-    stablecoinId: "zsd-zephyr-protocol",
-    baselineUsd: 264_212,
-    reviewedAt: Date.UTC(2026, 11, 16, 22, 35) / 1000,
-    expiresAt: Date.UTC(2026, 11, 30, 22, 35) / 1000,
-    evidenceUrls: [
-      "https://zephyrprotocol.com/api/v1/livestats",
-    ],
-    reason: "Reviewed 2026-12-16 22:35 UTC. Clears the held 2026-12-06 pre-rollover baseline ($103,483 from depeg pricing). Zephyr scanner reports 280,741 ZSD unchanged (0 daily delta) with price recovered to ~$0.9411, matching the live $264,212 publication. Preserves #2545 alert eligibility.",
+    reason: "Re-reviewed 2026-12-19 13:03 UTC. The single Base vault contracted after the December deposits. Between blocks 71,349,800 (Dec 16 22:32:15 UTC) and 72,469,627 (Dec 19 12:45:01 UTC), totalSupply fell from 25,579,736 to 19,271,881 shares and totalAssets from 27,895,418 to 21,022,969 USDC. The underlying stayed Base USDC and convertToAssets(1e18) rose from 1.090527 to 1.090862 USDC. The published $21,016,944.94 uses the same share count and a $1.090550 valuation. This supersedes the $27.88M review and the held $3.28M pre-deposit comparison.",
   },
   {
     stablecoinId: "eusd-own",
