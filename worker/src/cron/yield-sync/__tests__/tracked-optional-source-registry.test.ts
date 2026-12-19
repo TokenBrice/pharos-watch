@@ -6,7 +6,6 @@ import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-s
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import * as native from "../sources-optional-native-p3";
-import { makeChainRpcs } from "../../../test-helpers/chain-rpc-fixtures.test-support";
 import {
   STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY,
   TRACKED_OPTIONAL_SOURCE_REGISTRY,
@@ -80,7 +79,8 @@ describe("tracked optional source registry coverage", () => {
   it.each(["enosys", "hermetica"] as const)("gates standalone %s before dispatch", async (key) => {
     const reader = STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === OPTIONAL_YIELD_SOURCES[key].sourceKey)!;
     const staking = vi.spyOn(native, "fetchHermeticaStakingSource");
-    const ctx = { db: mockD1(), startSec: 1_797_616_000, chainRpcs: makeChainRpcs(["flare"]) };
+    // Empty chainRpcs exercises production dispatch where Flare uses its reviewed keyless fallback.
+    const ctx = { db: mockD1(), startSec: 1_797_616_000, chainRpcs: new Map() };
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 500 }));
     try {
       for (const safetyScore of [undefined, 49, Number.NaN, 101]) {

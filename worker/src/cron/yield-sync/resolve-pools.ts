@@ -302,6 +302,8 @@ function finalOpportunityTvlFloor(stablecoinId: string, chain: string | null | u
  * Removes lending-opportunity / fixed-yield / structured-tranche candidates when
  * stablecoin supply is unavailable, measured sourceTvlUsd is missing, or TVL is
  * below max(chain absolute floor, supply share). Never admits on absolute floor alone.
+ * Non-publishable `anchor-only` history seeds bypass this floor so transient price
+ * outages do not interrupt 7-day anchor continuity; publishable observations still pass.
  * Native yield types (nav-appreciation, rebase, governance-set, lending-vault) are untouched.
  * Discovery-time size gates keep their absolute-floor fallback when supply is missing.
  */
@@ -318,7 +320,7 @@ export function enforceExternalOpportunityTvlEligibility(
     const entry = resolved[readIdx]!;
     const source = entry.yield;
     const yieldType = source?.yieldType;
-    if (!source || !yieldType || !FINAL_TVL_ELIGIBILITY_YIELD_TYPES[yieldType]) {
+    if (!source || !yieldType || source.observationKind === "anchor-only" || !FINAL_TVL_ELIGIBILITY_YIELD_TYPES[yieldType]) {
       resolved[writeIdx] = entry;
       writeIdx += 1;
       continue;

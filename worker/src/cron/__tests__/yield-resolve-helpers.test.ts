@@ -120,12 +120,20 @@ describe("enforceExternalOpportunityTvlEligibility", () => {
     expect(resolved[0]?.yield?.sourceKey).toBe("defillama-auto:dusd:ethereum");
   });
 
-  it("drops null-TVL lending-opportunity while leaving null-TVL nav-appreciation intact", () => {
+  it("drops null-TVL lending-opportunity while leaving null-TVL nav-appreciation and anchor-only seeds intact", () => {
     const resolved: ResolvedYieldEntry[] = [
       makeEntry("usde-ethena", "USDe", {
         yieldType: "lending-opportunity",
         sourceKey: "protocol-api:maple:usde",
         sourceTvlUsd: null,
+      }),
+      makeEntry("deuro-deuro", "dEURO", {
+        yieldType: "lending-opportunity",
+        sourceKey: "onchain:deuro-deuro",
+        sourceTvlUsd: null,
+        dataSource: "onchain",
+        observationKind: "anchor-only",
+        exchangeRate: 2.1178,
       }),
       makeEntry("sdai-maker", "sDAI", {
         yieldType: "nav-appreciation",
@@ -139,13 +147,18 @@ describe("enforceExternalOpportunityTvlEligibility", () => {
       resolved,
       new Map([
         ["usde-ethena", 5_000_000_000],
+        ["deuro-deuro", 916_000],
         ["sdai-maker", 3_000_000_000],
       ]),
     );
 
     expect(drops).toEqual({ "tvl-null": 1, "tvl-thin": 0, "supply-unavailable": 0 });
-    expect(resolved).toHaveLength(1);
+    expect(resolved).toHaveLength(2);
     expect(resolved[0]).toMatchObject({
+      id: "deuro-deuro",
+      yield: { observationKind: "anchor-only", sourceTvlUsd: null },
+    });
+    expect(resolved[1]).toMatchObject({
       id: "sdai-maker",
       yield: { yieldType: "nav-appreciation", sourceTvlUsd: null },
     });

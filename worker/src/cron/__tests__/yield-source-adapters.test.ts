@@ -480,10 +480,15 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS)).resolves.toBeNull();
     });
 
-    it("returns null without a chain RPC for its deployment", async () => {
+    it("returns null without a chain RPC unless the config pins a reviewed keyless endpoint", async () => {
       stubBranchRpc(config, buildBranchValues(config));
 
-      await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, new Map())).resolves.toBeNull();
+      const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, new Map(), prices(config.stablecoinId));
+      if (config.extraRpcUrls?.length) {
+        expect(result?.currentApy).toBeCloseTo(7.5, 10);
+      } else {
+        expect(result).toBeNull();
+      }
     });
   });
 });

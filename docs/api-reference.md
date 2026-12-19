@@ -1167,7 +1167,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.71",
+  "currentVersion": "8.72",
   "methodologyVersion": "10.68"
 }
 ```
@@ -1186,7 +1186,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.71"
+  "methodologyVersion": "8.72"
 }
 ```
 
@@ -1204,8 +1204,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.71",
-  "methodologyVersion": "8.71"
+  "currentVersion": "8.72",
+  "methodologyVersion": "8.72"
 }
 ```
 
