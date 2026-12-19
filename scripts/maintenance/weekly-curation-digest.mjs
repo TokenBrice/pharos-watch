@@ -619,7 +619,7 @@ export function analyzeNoticeHealth(coins, nowMs = Date.now()) {
     if (status(coin) !== "active" || !Array.isArray(coin.notices)) continue;
     for (const notice of coin.notices) {
       report.totalNotices += 1;
-      const row = { coinId: coin.id, title: String(notice?.title ?? "") };
+      const row = { coinId: coin.id, title: String(notice?.title ?? ""), kind: notice?.kind };
       const asOfValid = isValidIsoDateOnly(notice?.asOf);
       if (!asOfValid) report.invalidDates.push({ ...row, field: "asOf", value: notice?.asOf ?? null });
       const deadlineRequired = notice?.kind === "deadline";
@@ -664,7 +664,11 @@ export function renderNoticeHealth(report) {
   const label = (row) => `- ${row.coinId} — "${row.title}"`;
   const pushRows = (rows, detail) => {
     for (const row of rows.slice(0, MAX_NOTICE_HEALTH_ROWS)) lines.push(`${label(row)} (${detail(row)})`);
-    if (rows.length > MAX_NOTICE_HEALTH_ROWS) lines.push(`- ...and ${rows.length - MAX_NOTICE_HEALTH_ROWS} more`);
+    const omitted = rows.slice(MAX_NOTICE_HEALTH_ROWS);
+    if (omitted.length === 0) return;
+    const pausedIds = new Set(omitted.filter((row) => row.kind === "paused").map((row) => row.coinId));
+    const suffix = pausedIds.size ? ` (paused: ${[...pausedIds].join(", ")})` : "";
+    lines.push(`- ...and ${omitted.length} more${suffix}`);
   };
   pushRows(report.expiredDeadlines, (row) => `deadline ${row.deadline}, expired ${row.daysAgo}d ago`);
   pushRows(report.invalidDates, (row) => `${row.field} ${row.value == null ? "missing" : `invalid: ${JSON.stringify(row.value)}`}`);
