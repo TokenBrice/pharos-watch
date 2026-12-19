@@ -47,13 +47,15 @@ async function readFirstHost<T extends z.ZodType>(
   schema: T,
   signal: AbortSignal,
   timeoutMs = XPR_REQUEST_TIMEOUT_MS,
-): Promise<{ host: string; data: z.infer<T> }> {
+): Promise<{ host: string; data: z.infer<T>; failed: string[] }> {
   let lastError: unknown = new Error("native-yield:invalid-response");
+  const failed: string[] = [];
   for (const host of hosts) {
     try {
-      return { host, data: await read(`${host}${path}`, schema, signal, undefined, timeoutMs) };
+      return { host, data: await read(`${host}${path}`, schema, signal, undefined, timeoutMs), failed };
     } catch (error) {
       if (signal.aborted) throw error;
+      failed.push(host);
       lastError = error;
     }
   }
@@ -115,7 +117,7 @@ async function xprRow<T extends z.ZodType>(
   const pin = info.last_irreversible_block_num;
   const path = "/v2/history/get_deltas" +
     `?code=${code}&scope=lending.loan&table=${table}&primary_key=${key}&before=${pin}&limit=1`;
-  const { host, data: { deltas: [row] } } = await readFirstHost(hosts, path, z.object({
+  const { host, data: { deltas: [row] }, failed } = await readFirstHost(hosts, path, z.object({
     last_indexed_block: z.number().int().min(pin),
     deltas: z.tuple([z.object({
       code: z.literal(code), table: z.literal(table), scope: z.literal("lending.loan"),
@@ -124,7 +126,7 @@ async function xprRow<T extends z.ZodType>(
     })]),
   }), signal);
   if (!(row.timestamp <= info.last_irreversible_block_time)) throw new Error("xmd:unconfirmed-row");
-  return { host, row };
+  return { host, row, failed };
 }
 
 export async function fetchMetalXSource(
@@ -134,11 +136,12 @@ export async function fetchMetalXSource(
   const { data: info } = await readFirstHost(XPR_INFO_HOSTS, "/v1/chain/get_info", xprInfo, signal);
   requireFresh(Math.floor(info.last_irreversible_block_time / 1000), startSec);
   let hyperionHosts: readonly string[] = XPR_HYPERION_HOSTS;
-  const pinHost = (winner: string) => {
-    hyperionHosts = [winner, ...XPR_HYPERION_HOSTS.filter((h) => h !== winner)];
+  const updateHosts = (winner: string, failed: readonly string[]) => {
+    const failedSet = new Set(failed);
+    hyperionHosts = [winner, ...hyperionHosts.filter((h) => h !== winner && !failedSet.has(h))];
   };
   const marketRes = await xprRow(info, signal, "lending.loan", "markets", "1145919564", market, hyperionHosts);
-  pinHost(marketRes.host);
+  updateHosts(marketRes.host, marketRes.failed);
   const row = marketRes.row;
   const m = row.data;
   const sourceObservedAt = Math.floor(m.variable_accrual_time / 1000);
@@ -149,7 +152,7 @@ export async function fetchMetalXSource(
   const cashRes = await xprRow(info, signal, "xmd.token", "accounts", "4476248", z.object({
     amount: z.number().positive(), symbol: z.literal("XMD"),
   }), hyperionHosts);
-  pinHost(cashRes.host);
+  updateHosts(cashRes.host, cashRes.failed);
   const cash = cashRes.row;
   const units = Math.round(cash.data.amount * 1e6);
   if (!Number.isSafeInteger(units) || units / 1e6 !== cash.data.amount) throw new Error("xmd:cash-precision");
@@ -217,7 +220,6 @@ export async function fetchHermeticaStakingSource(
     throw new Error("hermetica:unreconciled-rate");
   }
   const sourceTvlUsd = yieldTokenTvlUsd(reserve, 8, prices?.get(id));
-  if (sourceTvlUsd == null) return null;
 
   const sourceKey = buildOnChainSourceKey(id);
   const maxAge = getComparisonAnchorStaleThresholdMs("onchain", sourceKey) / 1000;
@@ -239,6 +241,7 @@ export async function fetchHermeticaStakingSource(
     previousRate: anchor ? { exchangeRate: anchor.exchange_rate, recordedAt: anchor.source_observed_at } : undefined,
   });
   if (!source) throw new Error("hermetica:invalid-return");
+  if (source.observationKind !== "anchor-only" && sourceTvlUsd == null) return null;
   return {
     ...source, chain: variant.variantChain, yieldSource: variant.yieldSource,
     yieldType: "lending-opportunity", venueProtocol: "hermetica",

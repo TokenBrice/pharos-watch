@@ -331,15 +331,27 @@ describe("pinned native yield", () => {
     expect(fetch).not.toHaveBeenCalled();
     fetch.mockResolvedValueOnce(Response.json(info));
     await expect(run(now + 86400)).rejects.toThrow("clock");
-    // Failover when primary Hyperion returns 504, pinning the fallback host for remaining delta reads.
-    fetch.mockResolvedValueOnce(Response.json(info))
+    // Failover when get_info primary returns 503 and primary Hyperion returns 504;
+    // the failed Hyperion host is dropped for the remaining delta reads.
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json(info))
       .mockResolvedValueOnce(new Response(null, { status: 504 }))
       .mockResolvedValueOnce(Response.json(market))
       .mockResolvedValueOnce(Response.json(delta("accounts", { amount: 323364.324118, symbol: "XMD" })))
       .mockResolvedValueOnce(Response.json(delta("markets.enbl", { underlying_symbol, mint_enabled: true, redeem_enabled: true })));
     const recovered = await run();
     expect(recovered?.currentApy).toBeCloseTo(3.03970632, 7);
-    expect(fetch.mock.calls.slice(-3).every(([url]) => String(url).startsWith("https://proton.eosusa.io/"))).toBe(true);
+    const failoverCalls = fetch.mock.calls.slice(-6);
+    expect(String(failoverCalls[1]![0])).toBe("https://api-xprnetwork-main.saltant.io/v1/chain/get_info");
+    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.Accept).toBe("application/json");
+    expect((failoverCalls[1]![1]?.headers as Record<string, string>)?.["User-Agent"]).toBeTruthy();
+    expect(failoverCalls.slice(-3).every(([url]) => String(url).startsWith("https://proton.eosusa.io/"))).toBe(true);
+    // Once the primary Hyperion host failed, a later failure on the fallback does not retry the failed primary.
+    fetch.mockResolvedValueOnce(Response.json(info))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(Response.json(market))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }));
+    await expect(run()).rejects.toThrow("invalid-response");
     for (const body of [{ ...market, last_indexed_block: pin - 1 }, { deltas: [] }]) {
       fetch.mockResolvedValueOnce(Response.json(info))
         .mockResolvedValueOnce(Response.json(body))
