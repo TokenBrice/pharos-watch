@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BUDGETS,
   capture,
@@ -18,6 +18,13 @@ import {
 } from "../probe-page-performance.mjs";
 
 describe("production performance probe", () => {
+  beforeEach(() => {
+    vi.stubEnv("SITE_SESSION_SIGNING_KEY", undefined);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("covers scaled desktop widths and a real mobile DPR", () => {
     expect(VIEWPORTS).toEqual([
       { width: 1440, height: 1000, dpr: 1 }, { width: 1920, height: 960, dpr: 2 },
@@ -168,7 +175,6 @@ describe("production performance probe", () => {
     } finally {
       clock.mockRestore();
       vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
     }
   });
   it.each([
