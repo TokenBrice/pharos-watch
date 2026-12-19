@@ -2,9 +2,10 @@
   "id": "usds-sky",
   "mintAuthority": {
     "mintPath": "user-collateralized-governed",
-    "authorityPosture": "unbounded-operationally-governed",
+    "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Discretionary native expansion and operational-envelope changes require public token governance through the 48-hour Chief/Pause route. Formula interest and funded activity compensation may execute immediately within reviewed envelopes. The system remains economically unbounded; own locked-token concentration and downstream strategy/custody dependencies are disclosed.",
+    "headline": "On December 19, 2026, one delegate could cast over half the SKY deposited in Chief, while discretionary execution still required a 48-hour delay.",
+    "summary": "On 2026-12-19 at Ethereum block 26664583 (13:03:23 UTC), one delegate could cast 54.621577% of the SKY deposited in Chief. That voting power came from 19 active Lockstake positions across 17 on-chain owner addresses. The previously reviewed Safe required 3 of 5 signatures, up from 2 of 3 in October. Beneficial ownership and affiliations remain unresolved. The separate 48-hour Pause delay still applies to discretionary execution. Native issuance remains economically unbounded. Formula interest and funded activity payments can execute without that delay.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -426,9 +427,17 @@
         {
           "label": "Public calldata-bound DSPause clock",
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe286431454714f511008713973d3b053a2d38f3"
+        },
+        {
+          "label": "Ethereum voting snapshot, December 19, 2026",
+          "url": "https://etherscan.io/block/26664583"
+        },
+        {
+          "label": "Sky VoteDelegate source and ABI",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x11a1bfb94234d79355c154a677da2fbe216510b5?fields=sources,abi"
         }
       ],
-      "evidence": "Reviewed at Ethereum26118754. Complete class, member, census and typed authority/provenance bindings replace signer-prose rooting. Sky reference screens: effective annual500000ppm, keeper coefficient1000ppm, max fixed300DAI below10ppm native supply, funded minimum repeat4800s; one-day repeat upper78970497DAI≈6895.9809ppm, conservative integer6896.48-hour exposure2740+13792=16532ppm≤50000. Current LockstakeClipper stopped3/Mom ward0 is governor-only latent;legacy Mom ward1 is distinct. D3M positive suck-to-Vow/+grab is paired fee/donation accounting, not atomic heal or loss replacement; Compound residual250692566wei and allfive zero-line/Art ilks remain visible. External D3M reported-asset truth/upgrade and allocator strategy valuation, Teleport remote13-of24authentication, PSM pocket custody-key preimage and Spotter oracle provenance remain Backing/strategy trust diagnostics, not missing chosen-recipient issuance or cap-raise gates. Supplemental Vat.hope authority moves existing credit only, not new supply. Safe own-stake affiliation remains unknown and its three unsafe urns prevent immediate full redelegation; the conservative feasible own-position route still meets the owner doctrine. Current delegated casters, including all observed secondary spell support, cannot pass alone with other-holder votes. No realized keeper flow, hard total supply ceiling, reserve reconciliation or 48-hour delay for every mint is asserted.",
+      "evidence": "Voting update at Ethereum block 26664583 on 2026-12-19. The VoteDelegate contract 0x11a1bfb94234d79355c154a677da2fbe216510b5 held enough delegated votes to move its support from the leading proposal to a new one and exceed the remaining approvals, assuming other votes stayed fixed. Chief still enforces its lift clock. The Safe identified in October changed from 2 of 3 to 3 of 5. The earlier controller census no longer supports governance qualification for DAI or USDS. A new census must reconcile all active casters, replacement rights and competing proposals at one block. Historical review at Ethereum block 26118754 on 2026-10-04. Complete class, member, census and typed authority/provenance bindings replace signer-prose rooting. Sky reference screens: effective annual500000ppm, keeper coefficient1000ppm, max fixed300DAI below10ppm native supply, funded minimum repeat4800s; one-day repeat upper78970497DAI≈6895.9809ppm, conservative integer6896.48-hour exposure2740+13792=16532ppm≤50000. At that block the current LockstakeClipper was stopped (3) with Mom ward 0. The legacy instance retained Mom ward 1. D3M positive suck-to-Vow/+grab is paired fee/donation accounting, not atomic heal or loss replacement; Compound residual250692566wei and allfive zero-line/Art ilks remain visible. External D3M reported-asset truth/upgrade and allocator strategy valuation, Teleport remote13-of24authentication, PSM pocket custody-key preimage and Spotter oracle provenance remain Backing/strategy trust diagnostics, not missing chosen-recipient issuance or cap-raise gates. Supplemental Vat.hope authority moves existing credit only, not new supply. No realized keeper flow, hard total supply ceiling, reserve reconciliation or 48-hour delay for every mint is asserted.",
       "reviewer": "Sol v10.05 operational-governance campaign (SkyData)",
       "reviewedAt": "2026-10-04",
       "disposition": "scoreable"

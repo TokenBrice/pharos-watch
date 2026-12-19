@@ -413,7 +413,6 @@ describe("wrapper-local reviewed registry intake contract", () => {
 
 const CLOCK_SEC = Date.parse("2027-02-01T00:00:00.000Z") / 1_000;
 const LAPSED_REVIEWED_AT = "2026-10-01";
-const LAPSED_REVIEWED_AT_SEC = Date.parse(`${LAPSED_REVIEWED_AT}T00:00:00.000Z`) / 1_000;
 const FRESH_REVIEWED_AT = "2027-01-20";
 
 function questionFixture(
@@ -456,11 +455,11 @@ function compileWithQuestion(reviewedAt: string | null) {
 
 describe("Safety Score v9 durable custody lapse (documentation class)", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   type Compilation = ReturnType<typeof compileWithQuestions>;
-  function expectLapsedWitness(asset: Compilation["asset"], gapId: string) {
+  function expectLapsedWitness(asset: Compilation["asset"], gapId: string, reviewedAt = LAPSED_REVIEWED_AT) {
     const gap = asset.gaps.find((row) => row.gapId === gapId)!;
     expect(asset.evidence.filter((row) => gap.evidenceRefIds.includes(row.evidenceId) &&
       row.sourceId === "stablecoin-meta.mint-authority.scoped-question")).toMatchObject([
-      { observedAtSec: LAPSED_REVIEWED_AT_SEC, freshness: { state: "stale" } },
+      { observedAtSec: Date.parse(reviewedAt) / 1_000, freshness: { state: "stale" } },
     ]);
     return gap;
   }
@@ -489,7 +488,8 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
     expect(control.factorStatuses?.keyCustody).toMatchObject({
       gapIds: [gapId], observationState: offset > 0 ? "missing" : "stale",
     });
-    expect(["C", "U"]).toContain(expectLapsedWitness(asset, gapId).causeProof.cause);
+    const question = review.scopedQuestions!.find((q) => q.controlRef.startsWith("xrpl:"))!;
+    expect(["C", "U"]).toContain(expectLapsedWitness(asset, gapId, question.reviewedAt).causeProof.cause);
     if (offset <= 0) return;
     delete review.scopedQuestions;
     const baseline = buildSafetyScoreV9Candidate({ ...input, registry: { metaById: new Map(ACTIVE_META_BY_ID).set(id, meta) } });

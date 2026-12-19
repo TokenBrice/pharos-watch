@@ -175,6 +175,8 @@ For any controller that can pass the governance route alone:
 
 Controllers that cannot pass alone need no identification. Minority-veto power is not affirmative expansion approval: a 200-bps veto holder does not automatically become a unilateral expansion controller. Review separately any route that removes/bypasses the veto, overrides admission or restructures voting equity.
 
+When a new observation contradicts a controller census, retain the original review, expiry, supply proof and graph. Point `controllerCensusProofRef` to an open proof with the new pin. DAI and USDS share this proof through the Sky Vat book. Both lose voting qualification and report a null largest-controller share until the census reconciles. A dated delegate share measures votes the delegate could cast at that block. Beneficial ownership, replacement rights and the Pause execution delay require separate evidence.
+
 Historical voting evidence remains useful after D29 scoring retires; the pinned Convex VoterProxy observation (Ethereum block 26118754) is recorded in the [evidence log](./process/report-cards-evidence-log.md#convex-voting-evidence--ethereum-block-26118754) and supports operator/replacement reach, not a concentration-only cap or an accusation about holders. Proved own-locked stake and minority veto are different facts. Actual current admitted topology and engine replay determine scores; historical process disqualification is not a permanent numeric assignment.
 
 ### Execution classes, typed roots and diagnostics (`10.05`)

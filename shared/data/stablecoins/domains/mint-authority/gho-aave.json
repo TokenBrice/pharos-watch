@@ -56,10 +56,10 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x5300a1a15135ea4dc7ad5a167152c01efc9b192a",
-          "reviewedAt": "2026-10-11",
-          "observedAt": "2026-10-11",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol curation campaign 2026-10-11 (C36GHO)",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos 2026-12-19 executor review (Codex)",
           "confidence": "verified",
           "sources": [
             {
@@ -81,17 +81,33 @@
             {
               "label": "Pinned Ethereum runtime, owner and all three GHO roles at block 26165719, 2026-10-11T00:47:47Z",
               "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "GhoToken at block 26664488. The executor holds DEFAULT_ADMIN_ROLE, FACILITATOR_MANAGER_ROLE and BUCKET_MANAGER_ROLE. The ten facilitators require separate review.",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f?fields=all"
+            },
+            {
+              "label": "Governance implementation at block 26664488. Level 1 retains 259200 seconds of voting and zero execution cooldown. The 86400-second proposal cooldown precedes payload visibility.",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x58bcb647c4beff253b4b6996c62f737b783f2cdd?fields=all"
+            },
+            {
+              "label": "Ethereum 26664488 at 2026-12-19T12:44:23Z, read at 13:16 UTC. Executor runtime and selector inventory match. The ordinary route requires activation after creation, voting to end and the 86400-second payload delay to elapse, for a minimum of 345603 seconds.",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ethereum 26664488, read 2026-12-19 at 13:18 UTC. PayloadsController owns the executor. Both proxy implementations match the reviewed runtimes. Owner CALL and delegatecall retain a local minimum delay of zero.",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
             }
           ],
           "pin": {
-            "position": "26165719",
-            "hash": "0x00587986baad89aea13d080173eab122777387afed59d3e01a581ffe9c38ab54",
+            "position": "26664488",
+            "hash": "0x825a6e2a097ea91a7e0dcf854597024346622ea2fa9657caff8afdb4a64ca9b2",
             "runtimeIdentity": "sha256:8c604a38d041e5836c3eb1960ee826eca38582abae736bd27684984cea506216",
             "signerIdentity": "onlyOwner:ethereum:0xdabad81af85554e9ae636395611c58f7ec1aaec5; local adverse upper envelope only, upstream governance timing and bypasses remain uncertified"
           },
           "observedState": {
-            "position": "26165719",
-            "hash": "0x00587986baad89aea13d080173eab122777387afed59d3e01a581ffe9c38ab54",
+            "position": "26664488",
+            "hash": "0x825a6e2a097ea91a7e0dcf854597024346622ea2fa9657caff8afdb4a64ca9b2",
             "runtimeIdentity": "sha256:8c604a38d041e5836c3eb1960ee826eca38582abae736bd27684984cea506216",
             "signerIdentity": "onlyOwner:ethereum:0xdabad81af85554e9ae636395611c58f7ec1aaec5; local adverse upper envelope only, upstream governance timing and bypasses remain uncertified"
           },
@@ -190,8 +206,8 @@
                 "arbitraryCallVerified": true,
                 "sourceRuntimeCorrespondence": "verified",
                 "executorPin": {
-                  "position": "26165719",
-                  "hash": "0x00587986baad89aea13d080173eab122777387afed59d3e01a581ffe9c38ab54",
+                  "position": "26664488",
+                  "hash": "0x825a6e2a097ea91a7e0dcf854597024346622ea2fa9657caff8afdb4a64ca9b2",
                   "runtimeIdentity": "sha256:8c604a38d041e5836c3eb1960ee826eca38582abae736bd27684984cea506216",
                   "signerIdentity": "onlyOwner:ethereum:0xdabad81af85554e9ae636395611c58f7ec1aaec5; local adverse upper envelope only, upstream governance timing and bypasses remain uncertified"
                 },

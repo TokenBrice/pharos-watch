@@ -2872,19 +2872,18 @@
         "implementationIdentity": "sha256:26240ce4ecc5bc7462ddd4f9869e04ee6a983ec725079d8ef127a7044305d5d0"
       },
       "holder": "any-holder",
-      "reviewedAt": "2026-11-22T15:57:20.270Z",
-      "expiresAt": "2026-12-22T00:00:00.000Z",
+      "reviewedAt": "2026-12-19T12:57:00.000Z",
+      "expiresAt": "2027-01-18T00:00:00.000Z",
       "evidenceIds": [
-        "verified-source:b80bae70efe3395821b6993ada8361716b7929d53ffa09ed8ce9621e4b9a52c5",
-        "pinned-identity:ethereum:26471602:0x721c4070de036bc8800296dd9f7bd5412f1476a968e69407bde6cc717de78c9e",
+        "verified-source:1152d0fc5b9e98cd396835eb03f2bc75d73eb1fcfdc35ff780e0b249309c6025",
+        "pinned-identity:ethereum:26664513:0x81573ea7ec7a3f12a07d5d0604a00a809daff2ecb288467ca26d2ef876111023",
         "balance-layout:account-slot:0xd2841a5d2692465040bd5e06a6f3b37483952c866e0f304dc0e03f76a1f8a0b4"
       ],
       "sourceUrls": [
-        "https://eth.blockscout.com/api/v2/smart-contracts/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
-        "https://eth.blockscout.com/api/v2/smart-contracts/0xd1f1c3f485063712873285bf4ef25ab068f13893",
+        "https://sourcify.dev/server/v2/contract/1/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc?fields=all",
+        "https://sourcify.dev/server/v2/contract/1/0xd1f1c3f485063712873285bf4ef25ab068f13893?fields=all",
+        "https://sourcify.dev/server/v2/contract/1/0xd377919fa87120584b21279a491f82d5265a139c?fields=all",
         "https://docs.3jane.xyz/",
-        "https://eth.blockscout.com/api/v2/smart-contracts/0xd377919fa87120584b21279a491f82d5265a139c",
-        "https://api-ethereum-mainnet.n.dwellir.com",
         "https://eth-mainnet.g.alchemy.com/v2/"
       ],
       "producer": {

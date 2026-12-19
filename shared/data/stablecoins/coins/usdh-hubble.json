@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "94.2011% USDC in the Peg Stability Module and 5.7989% CDP-backed issuance; the reviewed CDP branch is split across mSOL, self-referential USDH and USDC inside the deprecated Kamino kUSDH-USDC vault, SOL, daoSOL, and residual collateral including impaired Sollet soBTC.",
+  "collateral": "The Peg Stability Module accounts for 94.5801% of issuance in USDC. The remaining 5.4199% comes from CDPs backed by mSOL, SOL, daoSOL, USDH and USDC in the deprecated Kamino kUSDH-USDC vault, and other collateral including impaired Sollet soBTC.",
   "pegMechanism": "Borrowers mint USDH against overcollateralized Solana vaults, while the Peg Stability Module supports zero-slippage USDH/USDC conversion and holds deposited USDC as direct backing",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {

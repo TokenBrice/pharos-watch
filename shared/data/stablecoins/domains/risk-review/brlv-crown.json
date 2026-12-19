@@ -96,7 +96,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Base is the canonical BRLV issuance deployment. The verified token is an ERC-4626-style wrapper over BRLY, and its issuer-facing mint path creates the native Base liability. BRLVCanonicalGateway is canonical-side bridge machinery for remote burn/mint accounting, not an independent issuance chain; its controls are represented below.",
+        "reviewNote": "Base is the canonical BRLV issuance deployment. At Base block 72471000 the upgraded token mints BRLV directly. The gateway accounts for remote requests separately.",
         "mappingVersion": "bridge-route-facts-v2",
         "observedAt": "2026-08-16",
         "canonicalChain": "base",
@@ -220,15 +220,15 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "lockboxOrEscrow": "The gateway burns canonical BRLV collateral on remote burns and tracks totalBridgedSupply; no separate escrowed bridge representation is used on Base.",
-          "trustedPeerOrRemote": "bridgedMint and bridgedBurn validate configured remote domains and replay hashes before cross-chain accounting and relayer requests.",
-          "rateLimits": "No separate aggregate or per-call bridge rate limit was identified; totalBridgedSupply and availableSurplus are route-accounting invariants, not rate limits.",
-          "pausersAdminsUpgraders": "The gateway is a UUPS proxy; its default admin can grant bridge roles and UPGRADE_ROLE immediately."
+          "lockboxOrEscrow": "The gateway tracks totalBridgedSupply without moving canonical collateral on these calls.",
+          "trustedPeerOrRemote": "Both calls require enabled domains. The burn path checks replay using legacy transaction hashes and new transaction hash and log index pairs.",
+          "rateLimits": "The gateway records the requested remote amount without a per-call issuance cap.",
+          "pausersAdminsUpgraders": "The gateway administrator can grant bridge roles and UPGRADE_ROLE immediately. The token administrator 0x239d4a also holds gateway UPGRADE_ROLE. Mint Authority covers the separate ability to activate retained native token permissions through replacement."
         },
-        "capDescription": "The gateway can request remote representation mints and burn canonical collateral; totalBridgedSupply and availableSurplus provide supply-conserving route accounting but do not make this native Mint Authority.",
+        "capDescription": "The gateway emits remote mint requests and tracks remote burns. It no longer checks availableSurplus or calls mintAssets or burnAssets.",
         "canRaiseCap": false,
-        "observedAt": "2026-08-16",
-        "observedBlock": 50068610,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
         "sources": [
           {
             "label": "BRLVCanonicalGateway Base proxy",
@@ -241,9 +241,29 @@
           {
             "label": "Base gateway RoleGranted history",
             "url": "https://base.blockscout.com/api/v2/addresses/0x7e0d3f1a390209d87d9e1425d03066eb567a9844/logs?topic=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d"
+          },
+          {
+            "label": "Base canonical gateway implementation at block 72471000",
+            "url": "https://basescan.org/address/0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c#code"
+          },
+          {
+            "label": "Base 72471000, 2026-12-19T12:49:35Z, 0xcb3f277a6dc15bf4090104ae3d0546a8c5b86b6af801225b20d520e3a61354ea. Proxy slots, runtime, roles and role administrators. Token and rewards role and upgrade logs through this block.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Gateway UPGRADE_ROLE grant to the token administrator at Base block 70372325",
+            "url": "https://basescan.org/tx/0x05a03f6cc2065471f9e0351a74f33f884c92a4838e4b85971ba5a225d73143a0"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Base block 50068610, the gateway proxy resolves to verified BRLVCanonicalGateway implementation 0xc25f26268c634057611151e76b4e8a3b51a35688. Its bridgedMint path validates configured remote domains, calls BRLV mintAssets, increments totalBridgedSupply, and emits an off-chain relayer request; bridgedBurn validates the remote domain and replay hash, decrements totalBridgedSupply, and calls BRLV burnAssets. This is canonical-side bridge machinery, not an independent native issuance chain."
+        "evidence": "Historical gateway logic. At Base block 50068610, the gateway proxy resolves to verified BRLVCanonicalGateway implementation 0xc25f26268c634057611151e76b4e8a3b51a35688. Its bridgedMint path validates configured remote domains, calls BRLV mintAssets, increments totalBridgedSupply, and emits an off-chain relayer request; bridgedBurn validates the remote domain and replay hash, decrements totalBridgedSupply, and calls BRLV burnAssets. This is canonical-side bridge machinery, not an independent native issuance chain. At Base block 72471000 the gateway used 0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c. The new implementation increments or decrements totalBridgedSupply without minting or burning native collateral. At Base 72505500, 0x239d4a24efa36a8987b86184c080ace26b3a8968 held gateway UPGRADE_ROLE alongside the separate DEFAULT_ADMIN_ROLE holder 0xc2f5fc350f579b8990180dab115ab6e0a3e118c3."
       },
       {
         "id": "brlv-base-canonical-gateway-default-admin",
@@ -384,7 +404,7 @@
       },
       {
         "id": "brlv-base-rewards-remote-claims",
-        "label": "BRLVRewards remote-domain bridgedSharesMint branch",
+        "label": "BRLVRewards remote-domain bridgedMint branch",
         "routeRefs": [
           "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
         ],
@@ -399,25 +419,57 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "trustedPeerOrRemote": "Remote-domain reward claims call gateway.bridgedSharesMint; the gateway validates remote domains and tracks totalBridgedSupply for the bridge route.",
-          "caps": "Canonical-domain reward claims call brlv.mintShares against gateway.availableSurplus(); the remote branch is bridge machinery and is not independent native issuance.",
+          "trustedPeerOrRemote": "Remote claims call gateway.bridgedMint. The gateway checks the domain and increments totalBridgedSupply.",
+          "caps": "The gateway checks no surplus limit. Direct canonical reward minting belongs to Mint Authority.",
           "pausersAdminsUpgraders": "BRLVRewards is a UUPS proxy; its active UPGRADE_ROLE and DEFAULT_ADMIN_ROLE controllers are recorded as separate Bridge Risk controls."
         },
-        "capDescription": "The BRLVRewards remote branch can mint bridge representations through the canonical gateway; its canonical-domain surplus-bounded branch remains in Mint Authority.",
+        "capDescription": "The rewards proxy can request remote mints on enabled domains through the canonical gateway.",
         "canRaiseCap": false,
-        "observedAt": "2026-07-15",
-        "observedBlock": 48678900,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
         "sources": [
           {
             "label": "BRLVRewards Base proxy",
             "url": "https://basescan.org/address/0x5315c03f8cf027d1b67dac72ef9eec8988d80f88#code"
           },
           {
-            "label": "Verified Base BRLVRewards implementation",
+            "label": "Historical BRLVRewards implementation before block 70431004",
             "url": "https://base.blockscout.com/address/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
+          },
+          {
+            "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+            "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+          },
+          {
+            "label": "Base canonical gateway implementation at block 72471000",
+            "url": "https://basescan.org/address/0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c#code"
+          },
+          {
+            "label": "Base 72471000, 2026-12-19T12:49:35Z, 0xcb3f277a6dc15bf4090104ae3d0546a8c5b86b6af801225b20d520e3a61354ea. Proxy slots, runtime, roles and role administrators. Token and rewards role and upgrade logs through this block.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+            "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
+          },
+          {
+            "label": "Direct rewards MINTER_ROLE grant at Base block 39688224",
+            "url": "https://basescan.org/tx/0xb2cfd0ddfc667b9a2c4397d172e4189cac99f086b26dfb5e32f3713b221299dd"
+          },
+          {
+            "label": "Rewards MINTER_ROLE grant to the certificate at Base block 44042901",
+            "url": "https://basescan.org/tx/0xd13e092482cdf90fb7be69daf5d7a2c63818d65c9f3ea00941bfdfd641ed57bd"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "The verified BRLVRewards source distinguishes canonical-domain claims, which call brlv.mintShares against gateway.availableSurplus(), from remote-domain claims, which call gateway.bridgedSharesMint. The remote branch is a bridge representation capability and is retained here separately from the native canonical reward control."
+        "evidence": "Historical only. Before block 70431004 BRLVRewards called mintShares against gateway.availableSurplus() for canonical claims and bridgedSharesMint for remote domains. At Base 72505500 the unpaused rewards proxy held gateway MINTER_ROLE. Both the direct key 0xe4ebf321b9bcbc17d56e22c77cdea54865c5f703 and RewardsCertificate 0x21cbca668e59103d3bfbe475ff8a2d2f89ebf460 can request remote claims via claimRewards. The certificate’s CLAIM_ROLE selects the domain and amount for the NFT owner. Remote claims call gateway.bridgedMint on enabled domains. The canonical branch calls brlv.mint without checking surplus and belongs to Mint Authority."
       },
       {
         "id": "brlv-base-rewards-upgrade-role",
@@ -438,7 +490,7 @@
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "pausersAdminsUpgraders": "The active UPGRADE_ROLE can replace the BRLVRewards UUPS implementation without a timelock, including the remote-domain bridgedSharesMint branch."
+          "pausersAdminsUpgraders": "The active UPGRADE_ROLE can replace BRLVRewards without a timelock, including the remote bridgedMint branch."
         },
         "observedAt": "2026-07-15",
         "observedBlock": 48678900,
