@@ -835,11 +835,12 @@ describe("syncBlacklist", () => {
       expect(db.getHistory().some((e) => e.sql.includes("blacklist-amount-repair-queue-enqueue"))).toBe(true);
     });
 
-    it("degrades instead of rejecting when the current-balance debt lane throws", async () => {
+    it.each([0, 0.999])("degrades when the current-balance debt lane throws with retry jitter %s", async (jitter) => {
+      // Three D1 retry waits can cross a second before the producer publishes.
+      vi.spyOn(Math, "random").mockReturnValue(jitter);
       const db = makeDb([], [{ match: "FROM cache AS debt", rows: [], throwError: new Error("D1_ERROR: internal error; reference = overloaded") }]);
       emptyOk();
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog()]));
-      const nowSec = Math.floor(Date.now() / 1000);
       const pending = runSync({ db });
       await vi.runAllTimersAsync();
       const { result, meta } = await pending;
@@ -850,7 +851,8 @@ describe("syncBlacklist", () => {
       expect(meta).toMatchObject({
         reason: "blacklist-current-balance-debt-repair-failed", currentBalanceDebtOutcome: "failed",
         currentBalanceDebtReason: "repair-threw", configsAttempted: CONTRACT_CONFIGS.length,
-        configsSucceeded: CONTRACT_CONFIGS.length, rowsWritten: 1, outputPublishedAt: nowSec,
+        configsSucceeded: CONTRACT_CONFIGS.length, rowsWritten: 1,
+        outputPublishedAt: Math.floor(Date.now() / 1000),
       });
     });
 
