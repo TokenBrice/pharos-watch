@@ -1,5 +1,21 @@
 [
   {
+    "version": "10.69",
+    "title": "Verify chain allocations and revise Saturn, XO and Sky evidence",
+    "date": "2026-12-19",
+    "effectiveAt": 1797706800,
+    "summary": "Safety checks the original observation behind each required chain split. USDat uses measured collateral weights. XO loses its former M backing assumption. DAI and USDS lose voting qualification pending a new controller census.",
+    "impact": [
+      "For syrupUSDT, sUSDat, sDOLA, srUSD, XGLD and wiTRY, a provider allocation must match the reviewed deployment inventory, generation and exact amounts. Aggregate and split clocks age independently. Without this proof or an independently valid economic packet, the affected asset has a technical gap. Observer expiry leaves the inventory intact.",
+      "USDat v3 treats PYUSDx through MoonPay and direct USDC as collateral in one Ethereum book. This replaces the fixed serial PYUSD claim and its parent ceiling. Only a current admitted observation establishes weights. A measured shortfall with positive backing loses scoring credit immediately. With zero backing there is no composition to publish. The last accepted v3 observation can remain eligible for up to 48 hours from its original fetch. sUSDat retains its separate USDat parent.",
+      "The Solana authority change invalidates XO’s former M vault, inherited exposure and prior incident review. The migrated allocation and holder claim lack sufficient evidence. The listing remains active under review.",
+      "One delegate could cast 54.62% of deposited SKY at Ethereum block 26,664,583. Beneficial ownership remains unresolved. Both DAI and USDS show the unqualified voting assessment, preserving the independent execution delay and the original October review expiries.",
+      "Refresh verified reserve compositions, BRLV permissions, XRPL signer evidence and the USD3 execution review. The new USD3 review requires fresh producer evidence. GLDT’s NFT unlock fee cannot establish the cost or capacity of a cash redemption."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.68",
     "title": "JLTXX N-MFP3 monthly look-through, sfrxUSD v1.2.0 observer restore and pUSD dust tolerance",
     "date": "2026-12-18",

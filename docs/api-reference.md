@@ -519,7 +519,8 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 | Optional field | Type | Meaning |
 |---|---|---|
-| `chainPartition` | object | Banded on-chain shares attached to a CoinGecko-detail cap, with `basis: "onchain-share"`, `observedAt` (Unix seconds of the original complete on-chain read), `onchainUsd` (that read's units × admitted supply price), `ratio` (on-chain USD / CoinGecko total at admission), and `admission: "entered" \| "retained" \| "carried"`. CoinGecko aggregate buckets, source and clock are unchanged. Unreadable legs or deadline-skipped reads may carry shares onto the fresh cap within the shared restore ceiling; whole-row supply restoration also labels valid partition evidence `carried`. Original observation fields remain unchanged, so no fresh read is claimed. Only prior `entered`/`retained` admission grants retain hysteresis; a fresh read after `carried` must pass entry. Canonical/escrow residuals remain unattributed. Absent provenance means no admitted on-chain share partition. |
+| `chainPartition` | object | Banded on-chain shares attached to a CoinGecko-detail cap, with `basis: "onchain-share"`, `observedAt` (Unix seconds of the original complete on-chain read), `onchainUsd` (that read's units × admitted supply price), `ratio` (on-chain USD / CoinGecko total at admission), and `admission: "entered" \| "retained" \| "carried"`. CoinGecko aggregate buckets, source and clock are unchanged. Unreadable legs or deadline-skipped reads may carry shares onto the fresh cap within the shared restore ceiling; whole-row supply restoration also labels valid partition evidence `carried`. Original observation fields remain unchanged, so no fresh read is claimed. Only prior `entered`/`retained` admission grants retain hysteresis; a fresh read after `carried` must pass entry. Canonical/escrow residuals remain unattributed. |
+| `nativeChainPartition` | object | Optional proof of a complete native census for `onchain-total-supply` or `onchain-circulating-supply`. Mutually exclusive with `chainPartition`. Its `basis` is `onchain-native`, `observedAt` equals `supplyObservedAt`, `onchainUsd` equals the aggregate, `ratio` is 1 and `chainRowsSha256` binds current amounts by chain label. Admission is `entered` on a fresh read or `carried` on whole-row restoration. Older readers can ignore this field. Neither field present means no split proof. |
 | `supplyGapFill` | object | Bounded CoinGecko raise for one missing metadata chain identity. Carries `method: "coingecko-single-missing-chain"`, `admission: "entered" \| "retained"`, `missingChainId`, `canonicalSource: "defillama"`, `canonicalCurrentUsd`, `supplementalSource: "coingecko"`, `supplementalCurrentUsd`, `ratio`, `maxRatio`, and `observedAt`. Optional `carryForwardRuns` counts bounded no-decision carries. |
 | `supplyGapFill.withheldHistoricalBuckets` | `("day" \| "week" \| "month")[]` | Non-empty when present; omitted when no historical bucket is withheld. Names the missing chain's historical buckets published as `null` because existing chain observations are incomplete or do not conserve the corresponding DefiLlama aggregate within `max($0.01, DL bucket × 1e-6)`, or because DefiLlama did not observe that aggregate bucket. Existing chain values are never scaled; an admitted aggregate bucket retains its CoinGecko series value, while an unobserved DefiLlama aggregate bucket stays unavailable. |
 | `supplyGapFill.withheldHistoricalBucketReasons` | `Partial<Record<"day" \| "week" \| "month", "history-unobserved" \| "nonconserving">>` | Present exactly when `withheldHistoricalBuckets` is present; its keys equal those withheld buckets. `"history-unobserved"` means the DefiLlama aggregate bucket or any existing chain's bucket value is unobserved. `"nonconserving"` means all values were observed but the existing chains' sum differs from the DefiLlama aggregate beyond the conservation tolerance above. |
@@ -1106,10 +1107,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.68",
-    "versionLabel": "v4.68",
-    "currentVersion": "4.68",
-    "currentVersionLabel": "v4.68",
+    "version": "4.69",
+    "versionLabel": "v4.69",
+    "currentVersion": "4.69",
+    "currentVersionLabel": "v4.69",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,
@@ -1168,7 +1169,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 ```json
 {
   "currentVersion": "8.72",
-  "methodologyVersion": "10.68"
+  "methodologyVersion": "10.69"
 }
 ```
 

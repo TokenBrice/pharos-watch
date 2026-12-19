@@ -10,7 +10,7 @@ The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/N
 ## Methodology Identity
 
 - Active model: <!-- GENERATED-START: report-cards-active-model -->`v10`<!-- GENERATED-END: report-cards-active-model -->
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.68`<!-- GENERATED-END: methodology-version-safety-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.69`<!-- GENERATED-END: methodology-version-safety-score -->
 - Public breakdown/publication schema v8, API wrapper v9 and score trace v4; retained older publications require explicit historical dispatch or refusal, never fabricated causes or route identity
 - Policy: `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`, parsed and digested by `shared/lib/safety-score-v9/policy.ts`
 - **Evaluation build:** `SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST` in `shared/data/safety-score-v9/evaluation-build-manifest-v1.ts` binds the offline candidate runtime import graph: captured fixed-input normalization, extension construction, fact-set compilation, evaluation and projection, including executable admission schemas, reviewed score-input data and full-catalog bytes/decoder. Edits anywhere in that evaluation-time closure rotate replay/publication identity; domain `safety-score-v9.evaluation-build.v2` hashes reviewed JSON data by its stable parsed value, so formatting/key-order-only edits do not, while executable sources stay byte-hashed. Capture-only network observers/producers and build-time generators are outside it; exact-input/fact digests bind their admitted output. Capture binding and runtime identity consumers are unchanged.
@@ -28,6 +28,10 @@ The [v10.30 history](https://pharos.watch/methodology/scoring-changelog/#scoring
 V10.01 introduces cause-aware scoring after the V10 major release. Internal `safety-score-v9` implementation names and API route paths remain unchanged; public body schemas distinguish technical availability from NR. Digest snapshots label their grade distribution from the captured methodology major version, preserving V9 editions rather than relabelling history.
 
 ## V10 Model
+
+In v10.69, a provider allocation for syrupUSDT, sUSDat, sDOLA, srUSD, XGLD or wiTRY must cover the exact reviewed deployments, including observed zeros. Pharos checks the original split time separately from aggregate freshness and binds it to the captured generation and chain amounts. A missing proof without an independent economic observation leaves that asset unavailable. The [allocation rules](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) survive expiry of an optional observer.
+
+Saturn USDat now has two eligible collateral types. The [reserve adapter](process/live-reserves-appendix.md) measures PYUSDx and USDC in one book. A measured basket replaces the former serial claim on PYUSD. The staked token retains its separate dependency on USDat. For XO the previous M vault no longer supports an allocation. DAI and USDS share the [voting evidence](mint-authority-scoring.md) that led to withdrawal of their prior governance qualification.
 
 See also [Rating rules and grade bands](#rating-rules-and-grade-bands), [Evidence causes and scoring inputs](#evidence-causes-and-scoring-inputs), [Morpho lender collateral-book Backing (v10.19)](#morpho-lender-collateral-book-backing-v1019), [Report schema v9](#report-schema-v9), [Report schema v8](#report-schema-v8).
 
