@@ -65,6 +65,8 @@ function installRpcFixture(failingSecondWindow = false) {
         const pin = call.params[1] as { blockHash: string };
         const data = (call.params[0] as { data: string }).data;
         result = data === "0x0e136b19" ? word(0) : word(failingSecondWindow && pin.blockHash === word(98) ? 101 : 100);
+      } else if (call.method === "eth_getStorageAt") {
+        result = word(0);
       } else if (call.method === "eth_getLogs") {
         result = [];
       } else {
@@ -111,6 +113,14 @@ function draft(f: AdmissionFixture): ReviewedConservationEntry[] {
 }
 
 describe("conservation admission CLI journal and write boundary", () => {
+  it("keeps the reviewed XAUH implementation guard without a replacement semantic file", async () => {
+    const f = fixture();
+    installRpcFixture();
+    await expect(runAdmissionAuditCli([
+      "--ids", "xauh-herculis", "--out", f.directory, "--to-block", "102", "--window-blocks", "2",
+    ], f)).rejects.toThrow("invariant-view-mismatch");
+  });
+
   it("reports reviewed unsupported identities without credentials, network, or a fabricated audited range", async () => {
     const f = fixture();
     const unsupported = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "a7a5-old-vector")!;

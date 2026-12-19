@@ -585,6 +585,21 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
 
+  // XAUH Ethereum only. Keep the reviewed law available to the admission audit
+  // while historical mint prices and extended-lane capacity remain unresolved.
+  {
+    chain: ETHEREUM,
+    stablecoinId: "xauh-herculis",
+    contractSource: "primary",
+    enabled: false,
+    dustThreshold: 10,
+    startBlock: 25_904_429,
+    tier: "extended",
+    startBlockSource: "alchemy-ethereum-coverage-floor-2026-09-04-reviewed-2026-12-19",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+
   // alUSDb (Alchemix V3, Base only). Archive code reads are empty at block
   // 50,552,481 and nonempty at 50,552,482, where the deployer mints 10 alUSDb.
   {
