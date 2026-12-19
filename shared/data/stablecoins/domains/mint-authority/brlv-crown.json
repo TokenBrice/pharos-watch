@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "BRLV's canonical native issuance is on Base. Crown's issuer relay, the Base token DEFAULT_ADMIN and UPGRADE_ROLE paths, and the canonical-domain BRLVRewards branch remain in Mint Authority; Ethereum bridgedBRLV, the Base canonical gateway's cross-chain branch, and bridge-only role administrators are scored under Bridge Risk.",
+    "summary": "On Base, the issuer relay and BRLVRewards can mint BRLV without an on-chain reserve check. A rewards key chooses the amount and recipient directly. A separate claim key can mint to a certificate holder. The token, rewards, certificate and gateway upgrade paths can change native issuance without delay. Bridge Risk covers remote requests and representations.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -12,31 +12,57 @@
       ],
       "proxyAddresses": [
         "0xd2047ebdb205ee6862b69ae9fb3501652cc97d36",
-        "0x5315c03f8cf027d1b67dac72ef9eec8988d80f88"
+        "0x5315c03f8cf027d1b67dac72ef9eec8988d80f88",
+        "0x21cbca668e59103d3bfbe475ff8a2d2f89ebf460",
+        "0x7e0d3f1a390209d87d9e1425d03066eb567a9844"
       ],
       "implementationAddresses": [
-        "0x1750731729b27cfd00ea55bc61e9dcfade2273f3",
-        "0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
+        "0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb",
+        "0xf47470552fb6dcbe057e41db77909d457a9e3da8",
+        "0x5d194c6e48be89e9a251f05126c499d0548ff9cf",
+        "0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c"
       ],
       "adminAddresses": [
         "0x239d4a24efa36a8987b86184c080ace26b3a8968",
         "0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a",
         "0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f",
-        "0x548634f237eae194f5e20982c9819d917fe17f04"
+        "0x548634f237eae194f5e20982c9819d917fe17f04",
+        "0x8ce4d15cdd2d19f8abdd51488ca77a28510d9056",
+        "0xc2f5fc350f579b8990180dab115ab6e0a3e118c3"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "BRLV Base DEFAULT_ADMIN / UPGRADE_ROLE manager - EOA 0x239d4a",
-      "observedAt": "2026-10-01",
-      "observedBlock": 52024106,
+      "observedAt": "2026-12-19",
+      "observedBlock": 72505500,
       "sources": [
         {
-          "label": "BRLV Base token verified implementation",
-          "url": "https://base.blockscout.com/address/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
+          "label": "BRLV implementation after the upgrade at Base block 70429854",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
         },
         {
-          "label": "BRLVRewards verified implementation",
-          "url": "https://base.blockscout.com/address/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
+          "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+          "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+        },
+        {
+          "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+          "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
+        },
+        {
+          "label": "Canonical gateway implementation after the upgrade at Base block 70426728",
+          "url": "https://basescan.org/address/0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c#code"
+        },
+        {
+          "label": "Crown whitepaper, Base contract addresses and rewards program, read December 19",
+          "url": "https://docs.crown-brlv.com/whitepaper.md"
+        },
+        {
+          "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+          "url": "https://base-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+          "url": "https://api-base-mainnet-archive.n.dwellir.com"
         }
       ]
     },
@@ -66,38 +92,42 @@
         "address": "0x239d4a24efa36a8987b86184c080ace26b3a8968",
         "executionScope": {
           "controllerDeployment": "base:0x239d4a24efa36a8987b86184c080ace26b3a8968",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "verified",
           "sources": [
             {
-              "label": "Exact BRLV implementation and inherited access/UUPS source",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
+              "label": "BRLV implementation after the upgrade at Base block 70429854",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
             },
             {
-              "label": "Underlying BRLY implementation; native token holds mint and burn roles",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5"
+              "label": "Canonical gateway implementation after the upgrade at Base block 70426728",
+              "url": "https://basescan.org/address/0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c#code"
             },
             {
-              "label": "Base RPC role census and state at block 52199500",
-              "url": "https://mainnet.base.org"
+              "label": "Gateway UPGRADE_ROLE grant to the token administrator at Base block 70372325",
+              "url": "https://basescan.org/tx/0x05a03f6cc2065471f9e0351a74f33f884c92a4838e4b85971ba5a225d73143a0"
             },
             {
-              "label": "Pinned Base block 60861112 (0x3a0aab8, 2026-11-22T15:49:58.000Z, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112",
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
               "url": "https://base-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0x239d4a24efa36a8987b86184c080ace26b3a8968"
           },
           "observedState": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0x239d4a24efa36a8987b86184c080ace26b3a8968"
           },
@@ -155,18 +185,17 @@
               "entrypointKind": "evm-selector",
               "entrypoints": [
                 "0x40c10f19",
-                "0xf1310724",
-                "0x528c198a",
                 "0x9dc29fac",
-                "0x085ce8d5",
-                "0xee7a7c04",
                 "0x8456cb59",
-                "0x3f4ba83a"
+                "0x3f4ba83a",
+                "0x6abf7081",
+                "0xfaed47fd"
               ],
               "callMode": "call",
               "capabilities": [
                 "mint",
                 "burn",
+                "seize",
                 "freeze"
               ],
               "capSemantics": {
@@ -209,6 +238,7 @@
                 "upgrade",
                 "mint",
                 "burn",
+                "seize",
                 "freeze",
                 "parameter-change"
               ],
@@ -236,6 +266,43 @@
               ],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "gateway-native-role-upgrade",
+              "targetDeployment": "base:0x7e0d3f1a390209d87d9e1425d03066eb567a9844",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x3659cfe6",
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "upgrade",
+                "mint",
+                "burn",
+                "seize",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "brlv-crown"
+              ],
+              "affectedDeployments": [
+                "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
@@ -249,9 +316,9 @@
         "canRaiseCap": true,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-22",
-        "observedBlock": 60861112,
-        "evidence": "At Base block 48678900, hasRole(DEFAULT_ADMIN_ROLE, 0x239d4a24efa36a8987b86184c080ace26b3a8968) returned true on 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 and eth_getCode returned 0x. getRoleAdmin(UPGRADE_ROLE) returned DEFAULT_ADMIN_ROLE. Verified token implementation source makes _authorizeUpgrade require UPGRADE_ROLE, so this zero-delay EOA can grant that role and authorize a token implementation change as well as manage minters. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(DEFAULT_ADMIN_ROLE, 0x239d4a) is still true, getRoleAdmin(UPGRADE_ROLE) is DEFAULT_ADMIN_ROLE and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112.",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "At Base block 48678900, hasRole(DEFAULT_ADMIN_ROLE, 0x239d4a24efa36a8987b86184c080ace26b3a8968) returned true on 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 and eth_getCode returned 0x. getRoleAdmin(UPGRADE_ROLE) returned DEFAULT_ADMIN_ROLE. Verified token implementation source makes _authorizeUpgrade require UPGRADE_ROLE, so this zero-delay EOA can grant that role and authorize a token implementation change as well as manage minters. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(DEFAULT_ADMIN_ROLE, 0x239d4a) is still true, getRoleAdmin(UPGRADE_ROLE) is DEFAULT_ADMIN_ROLE and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112. Base block 72505500 supersedes the earlier implementation review. DEFAULT_ADMIN_ROLE can grant mint, arbitrary burn, pause, blocklist and UUPS upgrade roles immediately. The new token manages its own blocklist and no longer wraps BRLY. This key also holds gateway UPGRADE_ROLE, granted at block 70372325. The gateway retains BRLV MINTER_ROLE and BURNER_ROLE. Its current code only tracks remote supply changes, but a replacement could exercise both native roles immediately.",
         "sources": [
           {
             "label": "BRLV Base token",
@@ -268,42 +335,38 @@
         "address": "0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea",
         "executionScope": {
           "controllerDeployment": "base:0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "verified",
           "sources": [
             {
-              "label": "BRLV exact native mint and inherited source",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
+              "label": "BRLV implementation after the upgrade at Base block 70429854",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
             },
             {
               "label": "UniversalGaslessDelegate runtime-corresponding source; EOA signature and self-call authorization",
               "url": "https://sourcify.dev/server/v2/contract/8453/0x0000fb7702036ff9f76044a501ac1aa74cbab16b?fields=all"
             },
             {
-              "label": "Underlying BRLY mint authorization",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5"
-            },
-            {
-              "label": "Base RPC state and complete role histories at block 52199500",
-              "url": "https://mainnet.base.org"
-            },
-            {
-              "label": "Pinned Base block 60861112 (0x3a0aab8, 2026-11-22T15:49:58.000Z, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112",
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
               "url": "https://base-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b",
             "signerIdentity": "0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea"
           },
           "observedState": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b",
             "signerIdentity": "0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea"
           },
@@ -323,9 +386,7 @@
               "targetDeployment": "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x40c10f19",
-                "0xf1310724",
-                "0x528c198a"
+                "0x40c10f19"
               ],
               "callMode": "call",
               "capabilities": [
@@ -399,15 +460,16 @@
         "directMintAbility": "direct",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-22",
-        "observedBlock": 60861112,
-        "evidence": "At Base block 48679023, hasRole(MINTER_ROLE, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea) returned true. Its EIP-7702 designation code is 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b, so the signer remains an EOA account delegated to UniversalGaslessDelegate rather than an independently governed contract. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(MINTER_ROLE, 0x8e7e9b) is still true and its code is still the EIP-7702 designation 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112.",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "At Base block 48679023, hasRole(MINTER_ROLE, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea) returned true. Its EIP-7702 designation code is 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b, so the signer remains an EOA account delegated to UniversalGaslessDelegate rather than an independently governed contract. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(MINTER_ROLE, 0x8e7e9b) is still true and its code is still the EIP-7702 designation 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112. Base block 72505500 supersedes the earlier implementation review. MINTER_ROLE still allows mint(address,uint256) without a collateral check or amount cap. The EIP-7702 delegate still requires the signer or a self-call. Direct signer transactions remain possible. The delegate was unpaused. Its signed or self-call executor can call external targets. The scope covers this signer’s BRLV permissions across the four Base contracts, including the direct signer path that bypasses delegated execution. It makes no custody or unrelated target claim.",
         "sources": [
           {
             "label": "BRLV Base token",
             "url": "https://basescan.org/address/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36#code"
           }
-        ]
+        ],
+        "timelockDelaySec": 0
       },
       {
         "chain": "base",
@@ -420,57 +482,70 @@
         "authorityType": "contract",
         "directMintAbility": "direct",
         "canRaiseCap": false,
-        "observedAt": "2026-07-15",
-        "observedBlock": 48678900,
-        "evidence": "At Base block 48678900, hasRole(MINTER_ROLE, 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88) returned true. Its ERC-1967 implementation slot resolved to verified BRLVRewards implementation 0x6818b4b2c3cc572726aed81a836b5e069519ad0a. The canonical-domain reward branch calls brlv.mintShares against gateway.availableSurplus(), so this role remains in Mint Authority for surplus-bounded canonical reward issuance; its remote-domain gateway.bridgedSharesMint branch is separately scored under Bridge Risk.",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "Historical only. At block 48678900 the previous implementation used mintShares and gateway.availableSurplus() for canonical rewards and bridgedSharesMint for remote claims. The upgrade at 70431004 superseded that logic. At Base 72505500, BRLVRewards retains token MINTER_ROLE and BURNER_ROLE. Unpaused claimRewards(uint256,bytes32,address) accepts a positive amount and nonzero recipient from either rewards minter. On the canonical domain it calls brlv.mint directly without a surplus, points or amount ceiling. Token pause and blocklist checks still apply. The implementation exposes no native burn call. Remote claims call gateway.bridgedMint.",
         "sources": [
           {
             "label": "BRLVRewards Base",
             "url": "https://basescan.org/address/0x5315c03f8cf027d1b67dac72ef9eec8988d80f88#code"
           },
           {
-            "label": "BRLVRewards verified implementation",
+            "label": "Historical BRLVRewards implementation before block 70431004",
             "url": "https://base.blockscout.com/address/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
+          },
+          {
+            "label": "BRLV implementation after the upgrade at Base block 70429854",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
+          },
+          {
+            "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+            "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
           }
-        ]
+        ],
+        "timelockDelaySec": 0
       },
       {
         "chain": "base",
         "address": "0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a",
         "executionScope": {
           "controllerDeployment": "base:0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "verified",
           "sources": [
             {
-              "label": "Exact BRLV and UUPS upgrade authorization source",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
+              "label": "BRLV implementation after the upgrade at Base block 70429854",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
             },
             {
-              "label": "Underlying BRLY source and token-authorized collateral mint/burn",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5"
-            },
-            {
-              "label": "Base RPC role census, EOA code and proxy slots at block 52199500",
-              "url": "https://mainnet.base.org"
-            },
-            {
-              "label": "Pinned Base block 60861112 (0x3a0aab8, 2026-11-22T15:49:58.000Z, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112",
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
               "url": "https://base-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a"
           },
           "observedState": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a"
           },
@@ -498,6 +573,7 @@
                 "upgrade",
                 "mint",
                 "burn",
+                "seize",
                 "freeze",
                 "parameter-change"
               ],
@@ -533,8 +609,8 @@
         "directMintAbility": "upgrade-only",
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-22",
-        "observedBlock": 60861112,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
         "sources": [
           {
             "label": "BRLV Base token verified implementation",
@@ -545,45 +621,53 @@
             "url": "https://basescan.org/address/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36#code"
           }
         ],
-        "evidence": "At Base block 48678900, hasRole(UPGRADE_ROLE, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a) returned true and eth_getCode returned 0x. The zero-admin-slot proxy resolves to implementation 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, whose verified _authorizeUpgrade requires UPGRADE_ROLE, giving this EOA an immediate Base token upgrade path. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(UPGRADE_ROLE, 0xcdfc72) is still true and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112."
+        "evidence": "At Base block 48678900, hasRole(UPGRADE_ROLE, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a) returned true and eth_getCode returned 0x. The zero-admin-slot proxy resolves to implementation 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, whose verified _authorizeUpgrade requires UPGRADE_ROLE, giving this EOA an immediate Base token upgrade path. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(UPGRADE_ROLE, 0xcdfc72) is still true and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112. Base block 72505500 supersedes the earlier implementation review. This UPGRADE_ROLE holder upgraded the token at block 70429854. The new UUPS implementation still allows immediate replacement by this role."
       },
       {
         "chain": "base",
         "address": "0x548634f237eae194f5e20982c9819d917fe17f04",
         "executionScope": {
           "controllerDeployment": "base:0x548634f237eae194f5e20982c9819d917fe17f04",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "verified",
           "sources": [
             {
-              "label": "Exact BRLVRewards and UUPS upgrade authorization source",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
+              "label": "BRLV implementation after the upgrade at Base block 70429854",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
             },
             {
-              "label": "Exact BRLV source; rewards holds both MINTER_ROLE and BURNER_ROLE",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
+              "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+              "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
             },
             {
-              "label": "Base RPC role census, EOA code and proxy slots at block 52199500",
-              "url": "https://mainnet.base.org"
+              "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+              "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
             },
             {
-              "label": "Pinned Base block 60861112 (0x3a0aab8, 2026-11-22T15:49:58.000Z, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112",
+              "label": "Certificate UPGRADE_ROLE grant to the rewards upgrader at Base block 44141556",
+              "url": "https://basescan.org/tx/0xc64c78e32b4feffd25dd55d8c1e9719859e011e8b26a83721ebbaaccc6509ea5"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
               "url": "https://base-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0x548634f237eae194f5e20982c9819d917fe17f04"
           },
           "observedState": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0x548634f237eae194f5e20982c9819d917fe17f04"
           },
@@ -611,6 +695,42 @@
                 "upgrade",
                 "mint",
                 "burn",
+                "seize",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "brlv-crown"
+              ],
+              "affectedDeployments": [
+                "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "certificate-implementation-upgrade",
+              "targetDeployment": "base:0x21cbca668e59103d3bfbe475ff8a2d2f89ebf460",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x3659cfe6",
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "upgrade",
+                "mint",
                 "parameter-change"
               ],
               "capSemantics": {
@@ -645,8 +765,8 @@
         "directMintAbility": "upgrade-only",
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-22",
-        "observedBlock": 60861112,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
         "sources": [
           {
             "label": "BRLVRewards Base",
@@ -657,7 +777,7 @@
             "url": "https://base.blockscout.com/address/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
           }
         ],
-        "evidence": "At Base block 48678900, hasRole(UPGRADE_ROLE, 0x548634f237eae194f5e20982c9819d917fe17f04) returned true and eth_getCode returned 0x. The zero-admin-slot rewards proxy resolves to implementation 0x6818b4b2c3cc572726aed81a836b5e069519ad0a, whose verified _authorizeUpgrade requires UPGRADE_ROLE, giving this EOA an immediate upgrade path over the canonical reward minter; any remote-domain bridgedSharesMint change is separately scored under Bridge Risk. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(UPGRADE_ROLE, 0x548634) on BRLVRewards is still true and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112."
+        "evidence": "At Base block 48678900, hasRole(UPGRADE_ROLE, 0x548634f237eae194f5e20982c9819d917fe17f04) returned true and eth_getCode returned 0x. The zero-admin-slot rewards proxy resolves to implementation 0x6818b4b2c3cc572726aed81a836b5e069519ad0a, whose verified _authorizeUpgrade requires UPGRADE_ROLE, giving this EOA an immediate upgrade path over the canonical reward minter; any remote-domain bridgedSharesMint change is separately scored under Bridge Risk. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(UPGRADE_ROLE, 0x548634) on BRLVRewards is still true and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112. Base block 72505500 supersedes the earlier implementation review. This UPGRADE_ROLE holder upgraded rewards at block 70431004. A replacement can still use the token mint and burn roles held by the rewards proxy. The same key holds UPGRADE_ROLE on RewardsCertificate. Its separate, immediate UUPS replacement path can use the certificate’s rewards MINTER_ROLE to choose a recipient and amount without the present NFT ownership check. The rewards implementation exposes no burn entrypoint for the certificate."
       },
       {
         "chain": "base",
@@ -672,8 +792,8 @@
         "canRaiseCap": false,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-22",
-        "observedBlock": 60861112,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
         "sources": [
           {
             "label": "Exact BRLV arbitrary-from burn, collateral burn and share burn implementation",
@@ -692,45 +812,41 @@
             "url": "https://mainnet.base.org"
           }
         ],
-        "evidence": "At Base block 52199500/hash 0x7f20bc54788ebd038c690e34e78405673180c5042c482148002307b825899a67, hasRole(BURNER_ROLE) is true for this EOA and MINTER_ROLE/UPGRADE_ROLE/PAUSE_ROLE are false. The complete native token RoleGranted/RoleRevoked census records its grant by DEFAULT_ADMIN 0x239d4a in transaction 0x6743b5e85bd2e65ade33cc19ee86139c87422710daeb0e7836914885e9ddc749; the role admin is DEFAULT_ADMIN. Its runtime is the EIP-7702 designation to UniversalGaslessDelegate. Verified BRLV burn(address,uint256) and burnShares(address,uint256) destroy arbitrary holders' shares without their approval; burnAssets(uint256) destroys the root vault's BRLY collateral without retiring BRLV shares. The native BRLV proxy's parent BURNER_ROLE makes that collateral call executable. Amounts are balance-limited, not bounded to the operator's holdings or to a fixed loss ceiling: all holder claims and root collateral are reachable. The delegate requires this EOA's signature or a self-call; direct signer transactions bypass delegate-only KillSwitch restrictions. This is unbounded native claim impairment and zero-delay destructive authority, not mint ability or a bridge-only burn exemption. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(BURNER_ROLE, 0x09dd89) is still true, MINTER_ROLE/UPGRADE_ROLE/PAUSE_ROLE are false, its code is still the UniversalGaslessDelegate designation, and the BRLV proxy still holds BRLY MINTER_ROLE and BURNER_ROLE. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112.",
+        "evidence": "At Base block 52199500/hash 0x7f20bc54788ebd038c690e34e78405673180c5042c482148002307b825899a67, hasRole(BURNER_ROLE) is true for this EOA and MINTER_ROLE/UPGRADE_ROLE/PAUSE_ROLE are false. The complete native token RoleGranted/RoleRevoked census records its grant by DEFAULT_ADMIN 0x239d4a in transaction 0x6743b5e85bd2e65ade33cc19ee86139c87422710daeb0e7836914885e9ddc749; the role admin is DEFAULT_ADMIN. Its runtime is the EIP-7702 designation to UniversalGaslessDelegate. Verified BRLV burn(address,uint256) and burnShares(address,uint256) destroy arbitrary holders' shares without their approval; burnAssets(uint256) destroys the root vault's BRLY collateral without retiring BRLV shares. The native BRLV proxy's parent BURNER_ROLE makes that collateral call executable. Amounts are balance-limited, not bounded to the operator's holdings or to a fixed loss ceiling: all holder claims and root collateral are reachable. The delegate requires this EOA's signature or a self-call; direct signer transactions bypass delegate-only KillSwitch restrictions. This is unbounded native claim impairment and zero-delay destructive authority, not mint ability or a bridge-only burn exemption. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(BURNER_ROLE, 0x09dd89) is still true, MINTER_ROLE/UPGRADE_ROLE/PAUSE_ROLE are false, its code is still the UniversalGaslessDelegate designation, and the BRLV proxy still holds BRLY MINTER_ROLE and BURNER_ROLE. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112. Base block 72505500 supersedes the earlier implementation review. BURNER_ROLE can still burn any unblocked holder’s BRLV without allowance while unpaused. The previous burnShares and BRLY collateral burn paths are gone. The EIP-7702 signature or self-call check does not restrict direct signer transactions. The delegate was unpaused. Its signed or self-call executor can call external targets. The scope covers this signer’s BRLV permissions across the four Base contracts, including the direct signer path that bypasses delegated execution. It makes no custody or unrelated target claim.",
         "executionScope": {
           "controllerDeployment": "base:0x09dd8946662a9d60dbba9538d211cf45f819faba",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "verified",
           "sources": [
             {
-              "label": "Exact BRLV arbitrary-from and underlying collateral burn source",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
-            },
-            {
-              "label": "Underlying BRLY burn authorization and root liability reach",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5"
+              "label": "BRLV implementation after the upgrade at Base block 70429854",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
             },
             {
               "label": "Verified UniversalGaslessDelegate source and pinned designation",
               "url": "https://sourcify.dev/server/v2/contract/8453/0x0000fb7702036ff9f76044a501ac1aa74cbab16b?fields=all"
             },
             {
-              "label": "Pinned Base role and controller-runtime reads",
-              "url": "https://mainnet.base.org"
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
             },
             {
-              "label": "Pinned Base block 60861112 (0x3a0aab8, 2026-11-22T15:49:58.000Z, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112",
-              "url": "https://base-mainnet.g.alchemy.com/v2/"
+              "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b",
             "signerIdentity": "0x09dd8946662a9d60dbba9538d211cf45f819faba"
           },
           "observedState": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b",
             "signerIdentity": "0x09dd8946662a9d60dbba9538d211cf45f819faba"
           },
@@ -750,9 +866,7 @@
               "targetDeployment": "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x9dc29fac",
-                "0x085ce8d5",
-                "0xee7a7c04"
+                "0x9dc29fac"
               ],
               "callMode": "call",
               "capabilities": [
@@ -825,38 +939,38 @@
         "address": "0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f",
         "executionScope": {
           "controllerDeployment": "base:0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f",
-          "reviewedAt": "2026-11-22",
-          "observedAt": "2026-11-22",
-          "expiresAt": "2026-12-22",
-          "reviewer": "Pharos #945 Wave B renewal 2026-11-22",
+          "reviewedAt": "2026-12-19",
+          "observedAt": "2026-12-19",
+          "expiresAt": "2027-01-18",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "confidence": "verified",
           "sources": [
             {
-              "label": "Exact rewards role administration and arbitrary implementation replacement",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
+              "label": "BRLV implementation after the upgrade at Base block 70429854",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
             },
             {
-              "label": "Exact BRLV mint/burn calls available to a replacement rewards implementation",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55bc61e9dcfade2273f3"
+              "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+              "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
             },
             {
-              "label": "Base RPC creation-to-pin role histories and EOA code at block 52199500",
-              "url": "https://mainnet.base.org"
-            },
-            {
-              "label": "Pinned Base block 60861112 (0x3a0aab8, 2026-11-22T15:49:58.000Z, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112",
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
               "url": "https://base-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f"
           },
           "observedState": {
-            "position": "0x3a0aab8",
-            "hash": "0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59",
+            "position": "0x452589c",
+            "hash": "0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07",
             "runtimeIdentity": "0x",
             "signerIdentity": "0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f"
           },
@@ -914,19 +1028,17 @@
               "targetDeployment": "base:0x5315c03f8cf027d1b67dac72ef9eec8988d80f88",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x74e7a84d",
-                "0x0b515b53"
+                "0xcafa0309"
               ],
               "callMode": "call",
               "capabilities": [
-                "mint",
-                "burn"
+                "mint"
               ],
               "capSemantics": {
-                "kind": "collateral-gated",
+                "kind": "unbounded",
                 "bound": null
               },
-              "claimImpairment": "bounded",
+              "claimImpairment": "unbounded",
               "economicLossScope": "global-claim",
               "unavoidableDelaySec": 0,
               "activation": "disabled-reactivatable",
@@ -1005,6 +1117,7 @@
                 "upgrade",
                 "mint",
                 "burn",
+                "seize",
                 "parameter-change"
               ],
               "capSemantics": {
@@ -1040,11 +1153,11 @@
         "label": "BRLVRewards DEFAULT_ADMIN / UPGRADE_ROLE manager - EOA 0x7ecf4c",
         "role": "proxy-admin",
         "authorityType": "eoa",
-        "directMintAbility": "upgrade-only",
+        "directMintAbility": "can-authorize",
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-22",
-        "observedBlock": 60861112,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
         "sources": [
           {
             "label": "BRLVRewards Base",
@@ -1055,7 +1168,223 @@
             "url": "https://base.blockscout.com/address/0x6818b4b2c3cc572726aed81a836b5e069519ad0a"
           }
         ],
-        "evidence": "At Base block 48678900, hasRole(DEFAULT_ADMIN_ROLE, 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f) returned true and eth_getCode returned 0x. getRoleAdmin(UPGRADE_ROLE) returned DEFAULT_ADMIN_ROLE; therefore this zero-delay EOA can grant or revoke the rewards implementation's UPGRADE_ROLE, independently of the current 0x548634 holder. Its remote-domain upgrade surface is separately scored under Bridge Risk. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(DEFAULT_ADMIN_ROLE, 0x7ecf4c) on BRLVRewards is still true, getRoleAdmin(UPGRADE_ROLE) is DEFAULT_ADMIN_ROLE and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112."
+        "evidence": "At Base block 48678900, hasRole(DEFAULT_ADMIN_ROLE, 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f) returned true and eth_getCode returned 0x. getRoleAdmin(UPGRADE_ROLE) returned DEFAULT_ADMIN_ROLE; therefore this zero-delay EOA can grant or revoke the rewards implementation's UPGRADE_ROLE, independently of the current 0x548634 holder. Its remote-domain upgrade surface is separately scored under Bridge Risk. Re-read 2026-10-27 at Base block 53163625 (hash 0xb7390e1a3cb400ad835ec5aeeaef54c49da241a740527059d6f8e8fbb7d4db35, timestamp 2026-10-27T15:56:37Z, mainnet.base.org; event census via base-rpc.publicnode.com): hasRole(DEFAULT_ADMIN_ROLE, 0x7ecf4c) on BRLVRewards is still true, getRoleAdmin(UPGRADE_ROLE) is DEFAULT_ADMIN_ROLE and eth_getCode is 0x. EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, with zero admin slots; proxy and implementation runtime keccak hashes (BRLV 0x8c6ffe80..., BRLVRewards 0x67df5769..., BRLY 0x6684fa7d..., UniversalGaslessDelegate 0x5bac0e79...) equal those at block 52199500. No RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged log was emitted by the three proxies in blocks 52199500-53163625, so the creation-to-pin role census carries forward unchanged. Renewal re-read 2026-10-29 at Base block 53254880 (hash 0x2d4012109ba1c460f1c671a1337f1667cce94ba5720459c541cb848b84f2d976, timestamp 2026-10-29T18:38:27Z, mainnet.base.org): the EIP-1967 implementation slots still resolve token proxy 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 to 0x1750731729b27cfd00ea55bc61e9dcfade2273f3, BRLVRewards proxy 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88 to 0x6818b4b2c3cc572726aed81a836b5e069519ad0a and BRLY 0x57323db6d883811c17877d075e05ad9e2ed41519 to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5, all three admin slots are still zero, and the runtime keccak hashes are unchanged: BRLV 0x8c6ffe80b35aca0f3a6dd7bc44dab4a8ade3b0acf848a8ce3e29f5022edd0b49, BRLVRewards 0x67df5769668c45155573599cc0d6ac73080c8ec9b2bcf1e4acd465892ab68d60, BRLY 0x6684fa7d09dc5d44af21ce24c58f134ad56c983b4b3c38be437a9d8abe39fd2b and UniversalGaslessDelegate 0x5bac0e79111f492e9fc5d109addc52da3937f20d2119bc0829c6e55dce7d8b15. A topic-filtered log scan of the three proxies over blocks 53163625-53254880 returned no RoleGranted, RoleRevoked, RoleAdminChanged, Upgraded or AdminChanged event, so this range shows no role, admin or implementation change. Re-read 2026-11-22 at pinned Base block 60861112 (0x3a0aab8, hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): role state, runtime code/keccaks, and proxy implementations unchanged with 0 role/upgrade logs in blocks 53254880..60861112. Base block 72505500 supersedes the earlier implementation review. DEFAULT_ADMIN_ROLE can immediately grant rewards MINTER_ROLE, PAUSE_ROLE or UPGRADE_ROLE. Canonical claims now mint directly without a surplus check. A replacement can also exercise the token burn role."
+      },
+      {
+        "chain": "base",
+        "address": "0xe4ebf321b9bcbc17d56e22c77cdea54865c5f703",
+        "deploymentRefs": [
+          "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+        ],
+        "label": "BRLVRewards MINTER_ROLE, direct claim key 0xe4ebf3",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "At Base 72505500 this account had empty code, nonce 47 and rewards MINTER_ROLE. It can call claimRewards (0xcafa0309) directly with the canonical domain, an arbitrary positive amount and an unblocked recipient. There is no certificate, surplus, points or delay requirement. DEFAULT_ADMIN_ROLE on rewards controls this grant.",
+        "sources": [
+          {
+            "label": "Direct rewards MINTER_ROLE grant at Base block 39688224",
+            "url": "https://basescan.org/tx/0xb2cfd0ddfc667b9a2c4397d172e4189cac99f086b26dfb5e32f3713b221299dd"
+          },
+          {
+            "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+            "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+          },
+          {
+            "label": "BRLV implementation after the upgrade at Base block 70429854",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ],
+        "canRaiseCap": false
+      },
+      {
+        "chain": "base",
+        "address": "0x21cbca668e59103d3bfbe475ff8a2d2f89ebf460",
+        "deploymentRefs": [
+          "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+        ],
+        "label": "BRLVRewards MINTER_ROLE, RewardsCertificate proxy",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "Crown identifies this proxy as the BRLV Rewards Token. Its brlvRewards() points to 0x5315c03f8cf027d1b67dac72ef9eec8988d80f88. At Base 72505500 it held rewards MINTER_ROLE and the legacy rewards BURNER_ROLE. Only appendClaim (0xaeae875b) forwards a claim to rewards. It requires CLAIM_ROLE, an unpaused certificate and an existing, unrevoked NFT. The NFT owner receives the selected amount. appendAssetClaim only records an entry. The retained burn grant has no corresponding rewards entrypoint.",
+        "sources": [
+          {
+            "label": "Crown whitepaper, Base contract addresses and rewards program, read December 19",
+            "url": "https://docs.crown-brlv.com/whitepaper.md"
+          },
+          {
+            "label": "Rewards MINTER_ROLE grant to the certificate at Base block 44042901",
+            "url": "https://basescan.org/tx/0xd13e092482cdf90fb7be69daf5d7a2c63818d65c9f3ea00941bfdfd641ed57bd"
+          },
+          {
+            "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+            "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
+          },
+          {
+            "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+            "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+          },
+          {
+            "label": "BRLV implementation after the upgrade at Base block 70429854",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ],
+        "canRaiseCap": false
+      },
+      {
+        "chain": "base",
+        "address": "0x38e47312ad5745c06fe097f997057dee31453737",
+        "deploymentRefs": [
+          "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+        ],
+        "label": "RewardsCertificate CLAIM_ROLE, delegated key 0x38e473",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "The token’s legacy CLAIM_ROLE does not mint. This same EIP-7702 key independently holds certificate CLAIM_ROLE. It can call appendClaim(uint256,uint256,uint256,bytes32) directly or via UniversalGaslessDelegate. It selects the amount and domain. For an eligible NFT the certificate calls claimRewards for ownerOf(tokenId), with no points reconciliation, date uniqueness check, surplus ceiling or timelock. Freezing alone does not revoke the NFT. The key does not need rewards MINTER_ROLE itself.",
+        "sources": [
+          {
+            "label": "Certificate CLAIM_ROLE grant at Base block 43923821",
+            "url": "https://basescan.org/tx/0x32ea354c1df2afcf903e83126b7ac1df0eaf1d0bd668cedc1e8904176f843472"
+          },
+          {
+            "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+            "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
+          },
+          {
+            "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+            "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+          },
+          {
+            "label": "BRLV implementation after the upgrade at Base block 70429854",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
+          },
+          {
+            "label": "UniversalGaslessDelegate runtime-corresponding source; EOA signature and self-call authorization",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x0000fb7702036ff9f76044a501ac1aa74cbab16b?fields=all"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ],
+        "canRaiseCap": false
+      },
+      {
+        "chain": "base",
+        "address": "0x8ce4d15cdd2d19f8abdd51488ca77a28510d9056",
+        "deploymentRefs": [
+          "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+        ],
+        "label": "RewardsCertificate DEFAULT_ADMIN_ROLE, delegated key 0x8ce4d1",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "This EIP-7702 key holds certificate DEFAULT_ADMIN_ROLE. It can directly grant CLAIM_ROLE and NFT MINTER_ROLE or grant UPGRADE_ROLE and replace the certificate immediately. A replacement can exercise the proxy’s rewards mint permission. The EIP-7702 designation does not constrain direct signer transactions.",
+        "sources": [
+          {
+            "label": "Certificate initialization and administrator grant at Base block 43920029",
+            "url": "https://basescan.org/tx/0xea800917c779a937fb0b01e20c8d83e26179937dc53f694215cd0152c984273c"
+          },
+          {
+            "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+            "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
+          },
+          {
+            "label": "BRLVRewards implementation after the upgrade at Base block 70431004",
+            "url": "https://basescan.org/address/0xf47470552fb6dcbe057e41db77909d457a9e3da8#code"
+          },
+          {
+            "label": "UniversalGaslessDelegate runtime-corresponding source; EOA signature and self-call authorization",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x0000fb7702036ff9f76044a501ac1aa74cbab16b?fields=all"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ]
+      },
+      {
+        "chain": "base",
+        "address": "0xc2f5fc350f579b8990180dab115ab6e0a3e118c3",
+        "deploymentRefs": [
+          "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36"
+        ],
+        "label": "Canonical gateway administrator, latent BRLV mint and burn authority",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-19",
+        "observedBlock": 72505500,
+        "evidence": "At Base 72505500 the gateway retained both native token roles. Its current implementation has no token mint or burn call. This code-empty DEFAULT_ADMIN_ROLE key can immediately grant gateway UPGRADE_ROLE and install an implementation that exercises both roles. The existing gateway upgrader is the token administrator 0x239d4a. Only the native replacement power is counted here.",
+        "sources": [
+          {
+            "label": "Gateway initialization and administrator grant at Base block 39687030",
+            "url": "https://basescan.org/tx/0xb9d5b8242271ac2018fb14bc2782553fd32c712b86d9476b80d728aec10de2fc"
+          },
+          {
+            "label": "Gateway UPGRADE_ROLE grant to the token administrator at Base block 70372325",
+            "url": "https://basescan.org/tx/0x05a03f6cc2065471f9e0351a74f33f884c92a4838e4b85971ba5a225d73143a0"
+          },
+          {
+            "label": "Canonical gateway implementation after the upgrade at Base block 70426728",
+            "url": "https://basescan.org/address/0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c#code"
+          },
+          {
+            "label": "BRLV implementation after the upgrade at Base block 70429854",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb?fields=all"
+          },
+          {
+            "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -1114,9 +1443,29 @@
         {
           "label": "Fact Finance Crown chain attribution; retrieved 2026-10-21",
           "url": "https://api.fact.finance/reserves/chains/crown"
+        },
+        {
+          "label": "Crown whitepaper, Base contract addresses and rewards program, read December 19",
+          "url": "https://docs.crown-brlv.com/whitepaper.md"
+        },
+        {
+          "label": "RewardsCertificate implementation after the upgrade at Base block 70432077",
+          "url": "https://basescan.org/address/0x5d194c6e48be89e9a251f05126c499d0548ff9cf#code"
+        },
+        {
+          "label": "Canonical gateway implementation after the upgrade at Base block 70426728",
+          "url": "https://basescan.org/address/0x0eb5e19c928bbea371e550ba25bcbec5dd36de7c#code"
+        },
+        {
+          "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+          "url": "https://base-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Base 72505500, same block hash. Independent role and proxy reads, account nonces and gateway runtime.",
+          "url": "https://api-base-mainnet-archive.n.dwellir.com"
         }
       ],
-      "evidence": "At Base block 50068610, the canonical BRLV proxy resolves through a zero EIP-1967 admin slot to verified implementation 0x1750731729b27cfd00ea55bc61e9dcfade2273f3; the shared DEFAULT_ADMIN EOA 0x239d4a can manage Base minters and grant UPGRADE_ROLE, while active Base UPGRADE_ROLE EOA 0xcdfc72 provides an immediate token upgrade path. Base's issuer relay directly mints, and BRLVRewards retains its canonical-domain surplus-bounded reward branch; the rewards proxy has active and role-admin upgrade EOAs with zero delay. Ethereum bridgedBRLV, the Base canonical gateway's remote mint/burn machinery, and their bridge administrators are retained as structured Bridge Risk controls rather than compiled into canonical Mint Authority. Crown backs BRLV with segregated Brazilian federal Treasury bonds and Tesouro Selic ETFs; Fact Finance performs daily independent reserve verification with full liability reconciliation published on Crown's transparency page, so supply is continuously reconciled. Reserve custody sits at BCB-regulated banks, but that is custodial regulation, not issuer supervision: no BCB or CVM registry names Crown/BRLV as a licensed stablecoin issuer, so supervision is attestation-only and BRLV remains in the high tier. R13's 2026-10-05 inventory correction at Base block 52199500 additionally authors BURNER_ROLE EOA 0x09dd8946662a9d60dbba9538d211cf45f819faba: arbitrary-from share burn and root collateral burn retain unbounded claim impairment in a complete 7702/direct-signer scope. The complete token census also identifies CLAIM_ROLE holder 0x38e47312ad5745c06fe097f997057dee31453737. This holder is explicitly excluded from executable native authority at this pin, not overlooked: verified inherited YieldStripping claimRewards, claimRewardsV2 and claimTax unconditionally revert, and BRLV's corresponding internal overrides also unconditionally revert. A CLAIM_ROLE grant alone cannot reactivate those entrypoints; native UUPS administrators can replace the implementation and are already inventoried with unrestricted root reach. No independent mint/burn/admin/upgrade authority is attributed to this dormant claim role. Primary-source correction 2026-10-21: the issuer-embedded Fact Finance dashboard does expose dated daily comparison rows, so absence of observable daily reports is not a valid withdrawal rationale. Its dailyhistorical API includes 2026-10-19 circulation BRL 372932800 versus reserves BRL 373324687.57 and 2026-10-20 circulation BRL 373116861 versus reserves BRL 373515974.98; info declares a 1 day heartbeat.",
+      "evidence": "Historical review at Base block 50068610 and subsequent October observations. At Base block 50068610, the canonical BRLV proxy resolves through a zero EIP-1967 admin slot to verified implementation 0x1750731729b27cfd00ea55bc61e9dcfade2273f3; the shared DEFAULT_ADMIN EOA 0x239d4a can manage Base minters and grant UPGRADE_ROLE, while active Base UPGRADE_ROLE EOA 0xcdfc72 provides an immediate token upgrade path. Base's issuer relay directly mints, and the then-current BRLVRewards implementation limited canonical rewards to surplus; the rewards proxy has active and role-admin upgrade EOAs with zero delay. Ethereum bridgedBRLV, the Base canonical gateway's remote mint/burn machinery, and their bridge administrators are retained as structured Bridge Risk controls rather than compiled into canonical Mint Authority. Crown backs BRLV with segregated Brazilian federal Treasury bonds and Tesouro Selic ETFs; Fact Finance performs daily independent reserve verification with full liability reconciliation published on Crown's transparency page, so supply is continuously reconciled. Reserve custody sits at BCB-regulated banks, but that is custodial regulation, not issuer supervision: no BCB or CVM registry names Crown/BRLV as a licensed stablecoin issuer, so supervision is attestation-only and BRLV remains in the high tier. R13's 2026-10-05 inventory correction at Base block 52199500 additionally authors BURNER_ROLE EOA 0x09dd8946662a9d60dbba9538d211cf45f819faba: arbitrary-from share burn and root collateral burn retain unbounded claim impairment in a complete 7702/direct-signer scope. The historical token census also identifies CLAIM_ROLE holder 0x38e47312ad5745c06fe097f997057dee31453737. The October exclusion applied to the token role alone. At that pin, verified inherited YieldStripping claimRewards, claimRewardsV2 and claimTax unconditionally revert, and BRLV's corresponding internal overrides also unconditionally revert. A CLAIM_ROLE grant alone cannot reactivate those entrypoints; native UUPS administrators can replace the implementation and are already inventoried with unrestricted root reach. That exclusion never covered the separate certificate permission. Primary-source correction 2026-10-21: the issuer-embedded Fact Finance dashboard does expose dated daily comparison rows, so absence of observable daily reports is not a valid withdrawal rationale. Its dailyhistorical API includes 2026-10-19 circulation BRL 372932800 versus reserves BRL 373324687.57 and 2026-10-20 circulation BRL 373116861 versus reserves BRL 373515974.98; info declares a 1 day heartbeat. December 19 correction at Base 72505500. BRLV no longer wraps BRLY. Rewards mint directly without a surplus check, including claims through RewardsCertificate. The token permits arbitrary holder burns. The six execution reviews cover the named controllers’ native powers only. Additional controls record the observed permissions separately, without certifying complete execution inventories or key independence. This correction does not renew reconciliation, supervision or incident coverage.",
       "reviewer": "Codex mint/bridge boundary migration; verified finding 2026-08-16",
       "reviewedAt": "2026-08-16",
       "scopedQuestions": [
@@ -1124,12 +1473,20 @@
           "controlRef": "base:0x239d4a24efa36a8987b86184c080ace26b3a8968",
           "question": "Does Crown’s disclosed Fireblocks virtual-asset custody infrastructure protect this specific native issuance or mint-logic upgrade key, and under which MPC/HSM and approval policy? The September 18 terms name the provider but do not bind it to this address.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2VMisc02)",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "sources": [
             {
               "label": "Crown September 18 binding platform terms, section VI",
               "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Base 72505500, BRLV Base DEFAULT_ADMIN / UPGRADE_ROLE manager - EOA 0x239d4a also holds the gateway upgrade role.",
+              "url": "https://basescan.org/block/72505500"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
             }
           ]
         },
@@ -1137,12 +1494,20 @@
           "controlRef": "base:0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea",
           "question": "Does Crown’s disclosed Fireblocks virtual-asset custody infrastructure protect this specific native issuance or mint-logic upgrade key, and under which MPC/HSM and approval policy? The September 18 terms name the provider but do not bind it to this address.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2VMisc02)",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "sources": [
             {
               "label": "Crown September 18 binding platform terms, section VI",
               "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Base 72505500, BRLV Base MINTER_ROLE — gasless relay EOA 0x8e7e9b.",
+              "url": "https://basescan.org/block/72505500"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
             }
           ]
         },
@@ -1150,12 +1515,20 @@
           "controlRef": "base:0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a",
           "question": "Does Crown’s disclosed Fireblocks virtual-asset custody infrastructure protect this specific native issuance or mint-logic upgrade key, and under which MPC/HSM and approval policy? The September 18 terms name the provider but do not bind it to this address.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2VMisc02)",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "sources": [
             {
               "label": "Crown September 18 binding platform terms, section VI",
               "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Base 72505500, BRLV Base active UPGRADE_ROLE - EOA 0xcdfc72.",
+              "url": "https://basescan.org/block/72505500"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
             }
           ]
         },
@@ -1163,12 +1536,20 @@
           "controlRef": "base:0x548634f237eae194f5e20982c9819d917fe17f04",
           "question": "Does Crown’s disclosed Fireblocks virtual-asset custody infrastructure protect this specific native issuance or mint-logic upgrade key, and under which MPC/HSM and approval policy? The September 18 terms name the provider but do not bind it to this address.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2VMisc02)",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "sources": [
             {
               "label": "Crown September 18 binding platform terms, section VI",
               "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Base 72505500, BRLVRewards active UPGRADE_ROLE - EOA 0x548634 also holds the certificate upgrade role.",
+              "url": "https://basescan.org/block/72505500"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
             }
           ]
         },
@@ -1176,12 +1557,104 @@
           "controlRef": "base:0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f",
           "question": "Does Crown’s disclosed Fireblocks virtual-asset custody infrastructure protect this specific native issuance or mint-logic upgrade key, and under which MPC/HSM and approval policy? The September 18 terms name the provider but do not bind it to this address.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-01",
-          "reviewer": "Sol curation pass 2026-10-01 (R2VMisc02)",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
           "sources": [
             {
               "label": "Crown September 18 binding platform terms, section VI",
               "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Base 72505500, BRLVRewards DEFAULT_ADMIN / UPGRADE_ROLE manager - EOA 0x7ecf4c.",
+              "url": "https://basescan.org/block/72505500"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "controlRef": "base:0xe4ebf321b9bcbc17d56e22c77cdea54865c5f703",
+          "question": "Who controls this key and which custody and approval policy applies? Section VI names Fireblocks for infrastructure without identifying this address or its signers.",
+          "subject": "key-custody-independence",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
+          "sources": [
+            {
+              "label": "Crown September 18 binding platform terms, section VI",
+              "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Direct rewards MINTER_ROLE grant at Base block 39688224",
+              "url": "https://basescan.org/tx/0xb2cfd0ddfc667b9a2c4397d172e4189cac99f086b26dfb5e32f3713b221299dd"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "controlRef": "base:0x38e47312ad5745c06fe097f997057dee31453737",
+          "question": "Who controls this key and which custody and approval policy applies? Section VI names Fireblocks for infrastructure without identifying this address or its signers.",
+          "subject": "key-custody-independence",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
+          "sources": [
+            {
+              "label": "Crown September 18 binding platform terms, section VI",
+              "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Certificate CLAIM_ROLE grant at Base block 43923821",
+              "url": "https://basescan.org/tx/0x32ea354c1df2afcf903e83126b7ac1df0eaf1d0bd668cedc1e8904176f843472"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "controlRef": "base:0x8ce4d15cdd2d19f8abdd51488ca77a28510d9056",
+          "question": "Who controls this key and which custody and approval policy applies? Section VI names Fireblocks for infrastructure without identifying this address or its signers.",
+          "subject": "key-custody-independence",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
+          "sources": [
+            {
+              "label": "Crown September 18 binding platform terms, section VI",
+              "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Certificate initialization and administrator grant at Base block 43920029",
+              "url": "https://basescan.org/tx/0xea800917c779a937fb0b01e20c8d83e26179937dc53f694215cd0152c984273c"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "controlRef": "base:0xc2f5fc350f579b8990180dab115ab6e0a3e118c3",
+          "question": "Who controls this key and which custody and approval policy applies? Section VI names Fireblocks for infrastructure without identifying this address or its signers.",
+          "subject": "key-custody-independence",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos #945 control review 2026-12-19",
+          "sources": [
+            {
+              "label": "Crown September 18 binding platform terms, section VI",
+              "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+            },
+            {
+              "label": "Gateway initialization and administrator grant at Base block 39687030",
+              "url": "https://basescan.org/tx/0xb9d5b8242271ac2018fb14bc2782553fd32c712b86d9476b80d728aec10de2fc"
+            },
+            {
+              "label": "Base 72505500, 2026-12-19T14:44:35Z, 0x3aa0cfdcbc5fe3f1f604627b50539019499fd12d77cd25e80aacc3b7b3e9ba07. Proxy slots, code, permissions and role admins. Grant, revocation, administration, initialization and upgrade logs from 32384535.",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
             }
           ]
         }

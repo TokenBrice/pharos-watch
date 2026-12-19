@@ -678,7 +678,6 @@ function formatPercent(value: number): string {
 const SCOPED_RESERVE_DENOMINATORS: Record<string, string> = {
   "nusd-nexus": "nominal pool balances",
   "satusd-river": "gross product deposits",
-  "xo-exodus": "measured holdings in scope",
 };
 
 function buildBackingAnswer(coin: StablecoinMeta): string {

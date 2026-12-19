@@ -1,3 +1,4 @@
+import saturn from "../../data/stablecoins/domains/reserves/usdat-saturn.json";
 import { describe, expect, it } from "vitest";
 import { buildDependencyGraphEdges, diagnoseDependencyGraph, filterDependencyGraphEdgesToLive, orderDependencyGraphNodes } from "../dependency-graph";
 import { deriveEffectiveDependencies, deriveEffectiveDependencySet } from "../dependency-derivation";
@@ -22,6 +23,21 @@ const edge = (from: string, to: string, weight: number, type: DepType = "collate
 const dep = (id: string, weight: number, type: DepType = "collateral") => ({ id, weight, type });
 
 describe("dependency-graph", () => {
+  it("derives only observed USDat collateral with MoonPay as the intermediary", () => {
+    const meta = { ...saturn, reserves: saturn.reserves.map(row => ReserveSliceSchema.parse(row)) };
+    const [base, usdc] = meta.reserves;
+    expect(deriveEffectiveDependencies(meta)).toEqual([]);
+    const live = (pct: number) => deriveEffectiveDependencies(meta, { liveReserveSlices: [
+      { ...base, pct: 100 - pct }, ...(pct ? [{ ...usdc, pct }] : []),
+    ] });
+    const pyusd = { ...dep("pyusd-paypal", 1), intermediary: base.intermediary };
+    expect(live(0)).toEqual([pyusd]);
+    expect(live(2.531427971443842)).toEqual([
+      { ...pyusd, weight: expect.closeTo(0.97468572028556, 12) },
+      dep("usdc-circle", expect.closeTo(0.02531427971444, 12)),
+    ]);
+  });
+
   it("withholds only untyped live identities and names and counts them", () => {
     const snapshot = StablecoinReservesResponseSchema.parse({
       stablecoinId: "dependent", mode: "live", estimated: false,

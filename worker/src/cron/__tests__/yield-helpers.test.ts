@@ -171,8 +171,8 @@ describe("computeApyFromRate", () => {
     expect(computeApyFromRate(1.05, 1.0, 30)).toBe(computeApyFromPrice(1.05, 1.0, 30));
   });
 
-  it("flags extreme deterministic annualization as outside the sanity envelope", () => {
-    const apy = computeApyFromRate(1.02, 1.0, 3);
+  it.each([[1.02, 1, 3], [1.02117, 0.990602, 182 / 24]])("flags extreme deterministic annualization at rate %s", (rate, previous, days) => {
+    const apy = computeApyFromRate(rate, previous, days);
     expect(apy).toBeGreaterThan(DETERMINISTIC_APY_SANITY_MAX);
     if (typeof apy !== "number") throw new Error(apy.reason);
     expect(isDeterministicApyWithinSanityBounds(apy)).toBe(false);

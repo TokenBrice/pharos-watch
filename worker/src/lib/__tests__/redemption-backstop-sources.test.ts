@@ -424,6 +424,7 @@ describe("buildRedemptionBackstopEntry", () => {
     ["usdcx-movement", "paused", undefined, "pause"],
     ["krusdc-keyrock", "paused", undefined, "pause"],
     ["usdat-saturn", "open", undefined, "mask"],
+    ["usdat-saturn", "paused", undefined, "pause"],
     ["reusd-re-protocol", "open", undefined, "mask"],
     ["usdfc-secured-finance", "open", undefined, "allow"],
     ["meusd-mezo", "open", undefined, "allow"],

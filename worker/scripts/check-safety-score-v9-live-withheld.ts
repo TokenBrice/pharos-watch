@@ -434,7 +434,7 @@ export function buildLiveWithheldCounterfactualReport(
     options.onProgress?.(`live-withheld-counterfactual: start asset=${assetId} completed=${completedCount} elapsedMs=${Math.round(assetStartedAt - startedAt)}`);
     normalizedInput ??= normalizeSafetyScoreV9CompilerInput(fixedInput);
     if (replay.pipeline.extension !== undefined) {
-      compilation ??= createSafetyScoreV9LiveWithheldCompilation(normalizedInput, replay.pipeline.extension);
+      compilation ??= createSafetyScoreV9LiveWithheldCompilation(normalizedInput, replay.pipeline.extension, metaById);
     }
     let counterfactual: SafetyScoreV9CandidatePipelineResult;
     try {

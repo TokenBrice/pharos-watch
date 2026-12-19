@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Hashnote USYC",
-      "pct": 1.9884,
+      "pct": 1.8176,
       "risk": "low",
       "coinId": "usyc-hashnote",
       "depType": "collateral",
@@ -20,7 +20,7 @@
     },
     {
       "name": "U0R bUSD0 Zero Rate Vault",
-      "pct": 82.4198,
+      "pct": 82.8937,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Usual U0R vault (USD0 loans collateralized by bUSD0)",
@@ -35,7 +35,7 @@
     },
     {
       "name": "EVK Vault eUSD0-4 (Euler)",
-      "pct": 2.8791,
+      "pct": 2.8963,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Euler eUSD0-4 vault (USD0 loans collateralized by bUSD0)",
@@ -50,7 +50,7 @@
     },
     {
       "name": "M by M0 (via UsualM wrapper)",
-      "pct": 6.4199,
+      "pct": 5.5446,
       "risk": "low",
       "coinId": "m-m0",
       "depType": "collateral",
@@ -67,7 +67,7 @@
     },
     {
       "name": "Spiko USTBL",
-      "pct": 6.2559,
+      "pct": 6.8106,
       "risk": "low",
       "coinId": "ustbl-spiko",
       "depType": "collateral",
@@ -86,7 +86,7 @@
     },
     {
       "name": "UsualUSDC",
-      "pct": 0.0369,
+      "pct": 0.0371,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -103,12 +103,16 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-19",
-    "reviewer": "GLM reserve renewal 2026-11-19 (stale-composition drain)",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos reserve review, issue #945, 2026-12-19",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Pinned Ethereum eth_call reads at block 26451129 (hash 0x1bb117bb…ea46): Usual collateral registry, treasury balanceOf per registry token, Usual oracle getPrice, U0R and eUSD0-4 asset/totalAssets/totalSupply",
+        "label": "Pinned eth_call batch at Ethereum block 26663700 (0x1f79952e8ac0515621d6022b94f9b8bcacf3944ffe0871fa31b3215efaaed072, 2026-12-19T10:05:59Z), observed 2026-12-19T12:48:41Z. Registry, treasury balances, decimals, oracle prices, both vaults and USD0 supply",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "Usual collateral registry 0x43882c864a406d55411b8c166bca604709fdf624, seven assets at block 26663700",
         "url": "https://etherscan.io/address/0x43882c864a406d55411b8c166bca604709fdf624"
       },
       {
@@ -132,9 +136,9 @@
         "url": "https://developers.circle.com/tokenized/usyc/overview"
       }
     ],
-    "rationale": "Renewed the expired 2026-07-14 single-slice composition from pinned reads at Ethereum block 26451129 (hash 0x1bb117bb14d52ccd3d0b15f274dc220817ae74a4345afbf5359445db65d8ea46, 2026-11-19T19:09:23Z). Usual's collateral registry 0x43882c864a406d55411b8c166bca604709fdf624 (the census the live adapter reads) lists seven tokens: USYC, UsualM, eUSD0-4, UsualUSDtb, UsualUSDC, USTBL and U0R. Treasury 0xdd82875f0840aad58a455a70b88eed9f59cec7c7 holds 444,700,000 U0R, 14,867,266.67 eUSD0-4, 34,667,969.26 UsualM, 30,614,944.19 USTBL, 9,385,175.32 USYC, 199,319.78 UsualUSDC and zero UsualUSDtb. Each balance is valued at Usual's oracle 0xb97e163ce6a8296f36112b042891cfe1e23c35bf getPrice at the same block (U0R 1.000835, equal to the vault's totalAssets/totalSupply; eUSD0-4 1.045744; USYC 1.144090; USTBL 1.103445; UsualUSDC 0.999750; UsualM 1.000000). The registry book is $540,005,354.89 against USD0 totalSupply 538,311,269.88 (coverage 1.0031), and each weight is the leg's value over that book. U0R (\"bUSD0 Zero Rate Vault\") and eUSD0-4 both return USD0 from asset(): they are USD0-denominated lending positions, not independent backing, so they carry high risk and self-reserve dispositions; about 85% of the book is a claim on USD0 itself. A WrappedM balance of 1,702.28 outside the registry, with no oracle price, is excluded as dust. An earlier explorer-based draft of this renewal overstated WrappedM by a factor of 1,000 and valued the vaults at stale or par rates; these pinned figures replace it.",
-    "compositionBasis": "Pinned Ethereum reads at block 26451129 (hash 0x1bb117bb14d52ccd3d0b15f274dc220817ae74a4345afbf5359445db65d8ea46, 2026-11-19T19:09:23Z): treasury balanceOf for every token in Usual's collateral registry, each valued at Usual's oracle getPrice at the same block, as a share of the registry book",
-    "compositionAsOf": "2026-11-19",
+    "rationale": "The registry returned the same seven assets as at block 26451129. Treasury 0xdd82875f0840aad58a455a70b88eed9f59cec7c7 held 8,506,225.69603 USYC, 29,772,336.794327 UsualM, 199,319.783167 UsualUSDC, 33,040,786.62084 USTBL, 14,867,266.666424154616700613 eUSD0-4, 444,700,000 U0R and zero UsualUSDtb. Oracle 0xb97e163ce6a8296f36112b042891cfe1e23c35bf returned respective USD marks of 1.147393610411361901, 1, 0.99977259, 1.10682, 1.046058327529321607, 1.000911204347535031 and 1. The registry total divided by 535,239,469.804481351901481407 USD0 outstanding gives gross coverage of 1.00321. Both vaults return USD0 from asset() and their totalAssets divided by totalSupply matches the oracle marks to 18 decimals. These own-liability positions account for 85.79% of gross value and provide no independent backing. The 1,702.276055 WrappedM outside the registry remains excluded. Independent rounding to four decimals gives 99.9999%.",
+    "compositionBasis": "Treasury balances for every registered token at Ethereum block 26663700 (0x1f79952e8ac0515621d6022b94f9b8bcacf3944ffe0871fa31b3215efaaed072, 2026-12-19T10:05:59Z), valued by the Usual oracle at the same block and divided by the $536,959,044.39 registry total",
+    "compositionAsOf": "2026-12-19",
     "scope": "full-composition",
     "knownUnknownExposure": "The treasury enumeration includes USD0-denominated claims in U0R and eUSD0-4, both backed by bUSD0 loans. Usual's UZR documentation supplies no circular-claim netting or independent-backing denominator. The pinned oracle values the treasury's USYC and USTBL shares. Their underlying fund holdings are outside the on-chain review, and Usual publishes no periodic attestation.",
     "knownUnknownExposurePct": 0,
@@ -142,7 +146,7 @@
       {
         "reserveIndex": 1,
         "reserveName": "U0R bUSD0 Zero Rate Vault",
-        "pct": 82.4198,
+        "pct": 82.8937,
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "U0R's underlying asset is USD0 itself (bUSD0 Zero Rate Vault, UIP-16): the treasury's U0R is a USD0-denominated lending claim, so linking it to a tracked coin would double-count USD0 rather than identify independent backing."
@@ -150,7 +154,7 @@
       {
         "reserveIndex": 2,
         "reserveName": "EVK Vault eUSD0-4 (Euler)",
-        "pct": 2.8791,
+        "pct": 2.8963,
         "disposition": "self-reserve",
         "ownLiability": true,
         "rationale": "The Euler eUSD0-4 vault's underlying asset is USD0: the position is a USD0-denominated lending claim against bUSD0 borrowers and cannot be linked to an independent tracked reserve asset."

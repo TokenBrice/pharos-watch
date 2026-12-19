@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.65",
+    "title": "Withdraw XO’s inherited price and preserve native supply observation times",
+    "date": "2026-12-19",
+    "effectiveAt": 1797706800,
+    "summary": "XO needs an independently admitted quote after its Solana mint authority changed. A complete native supply census now identifies when Pharos observed the chain allocation.",
+    "impact": [
+      "XO no longer inherits the tracked M price. With no usable quote of its own, XO shows an unavailable price. Other M conversions keep their existing rules.",
+      "For the six assets with independently pinned deployment inventories, a complete native stock read binds the oldest leg’s observation time to its exact chain amounts. Restoring those rows preserves that time. The source and total of the aggregate remain unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.64",
     "title": "Bound carried supply across missing-list restores",
     "date": "2026-12-18",

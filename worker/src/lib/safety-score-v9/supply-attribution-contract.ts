@@ -1,3 +1,4 @@
+import { economicPartitionInventoryDigest, chainSplitRowsSha256, economicProviderClockGap } from "@shared/lib/safety-score-v9/economic-partition";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { SUPPLY_ATTRIBUTION_RPC_URLS } from "@shared/lib/chain-rpc-registry";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
@@ -1460,6 +1461,30 @@ export function unreconciledProviderDestination(assetId: string, rows: Record<st
     ? "solana" : null;
 }
 
+/**
+ * The original split clock counts only when its provenance binds this capture's
+ * stablecoins generation and exact chain rows. Absent provenance reports
+ * `missing-split-clock`; present but unbound provenance reports
+ * `unbound-split-provenance`. Neither falls back to the aggregate clock.
+ */
+export function economicSplitClockStatus(fixedInput: Pick<SafetyScoreV9SupplyAttributionInput,
+  "clockSec" | "aggregateCirculatingById" | "chainCirculatingById" | "chainSplitProvenanceById" | "updatedAt">, assetId: string) {
+  const provenance = fixedInput.chainSplitProvenanceById?.[assetId] ?? null;
+  const bound = provenance !== null && provenance.sourceUpdatedAtSec === fixedInput.updatedAt &&
+    provenance.sourceUpdatedAtSec <= fixedInput.clockSec &&
+    !(provenance.basis === "onchain-native" && provenance.admission === "retained") &&
+    provenance.chainRowsSha256 === chainSplitRowsSha256(fixedInput.chainCirculatingById[assetId] ?? {});
+  const gap = economicProviderClockGap(fixedInput.clockSec, fixedInput.aggregateCirculatingById[assetId]?.observedAtSec ?? null,
+    bound ? provenance.originalSplitSec : null);
+  return {
+    splitProvenance: provenance && {
+      admission: provenance.admission, originalSplitSec: provenance.originalSplitSec,
+      sourceUpdatedAtSec: provenance.sourceUpdatedAtSec, bound,
+    },
+    clockGap: gap === "missing-split-clock" && provenance ? "unbound-split-provenance" : gap,
+  };
+}
+
 /** Full census coverage, not a positive subtotal, permits provider preference. */
 export function hasCompleteEligibleProviderSupply(input: {
   clockSec: number; aggregateCirculatingById: Record<string, { circulating: Record<string, number>; observedAtSec: number | null }>;
@@ -1477,7 +1502,11 @@ export function hasCompleteEligibleProviderSupply(input: {
   const routes = meta.bridgeRouteRisk?.routes ?? [];
   if (routes.length === 0) return false;
   const plan = REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId);
-  if (plan && (!buildReviewedEconomicDeploymentInventory(assetId, plan, meta) ||
+  const inventory = plan && buildReviewedEconomicDeploymentInventory(assetId, plan, meta);
+  const requiredDigest = economicPartitionInventoryDigest(assetId);
+  if (requiredDigest !== undefined && (inventory?.digest !== requiredDigest ||
+    Object.keys(providerRows).length !== inventory.plan.deployments.length)) return false;
+  if (plan && (!inventory ||
     plan.deployments.some(row => !rows.has(row.chainId) ||
       plan.deployments.filter(other => other.chainId === row.chainId).length !== 1))) return false;
   const routesPerChain = new Map<string, number>();

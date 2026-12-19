@@ -21,7 +21,7 @@
   "genius": {
     "applicability": "apparent-payment-stablecoin",
     "applicabilityBasis": {
-      "summary": "XO is a MoonPay-issued U.S. dollar payment token using M0 infrastructure with wallet-based consumer distribution.",
+      "summary": "XO is a MoonPay-issued U.S. dollar payment token with wallet-based consumer distribution.",
       "references": [
         {
           "label": "Exodus, MoonPay, and M0 XO announcement",

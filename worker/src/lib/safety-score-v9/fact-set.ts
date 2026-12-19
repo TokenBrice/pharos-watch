@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { streamValidatedV9FactSetDigestInput } from "@shared/lib/safety-score-v9/facts";
 import { assertV9FinalPublicationEvidenceHash, compileV9FactSetV3, createV9FactSetAssetValidator, createV9PublicationAssetCompactor, createV9PublicationResearchHashRebinder, safeParseV9AssetFactsV3 } from "@shared/lib/safety-score-v9/compile";
 import { sha256HexFromUtf8Chunks } from "../hash";
@@ -76,6 +77,7 @@ import {
 } from "./fact-set-peg-supply";
 import { buildWrapperLocalFacts, resolveWrapperForm } from "./fact-set-wrapper";
 import { buildLenderBookFact } from "./fact-set-lender-book";
+import { economicProviderProjectionGap } from "./extension-supply";
 import type { SafetyScoreV9BaselineExtensionSource } from "./extension";
 import type { SafetyScoreV9VerifiedEmptyExitWitness } from "./publication-assessment";
 
@@ -472,12 +474,17 @@ function evaluationQuarantineOutcome(
   );
 }
 
+interface CompilationEvidence {
+  verifiedEmptyExitByAssetId?: Readonly<Record<string, SafetyScoreV9VerifiedEmptyExitWitness>>;
+  metaById?: SafetyScoreV9BaselineExtensionSource["metaById"];
+}
+
 function compileAssetOutcome(
   fixedInput: SafetyScoreV9CompilerInput,
   extension: SafetyScoreV9FactSetExtensionV2,
   asset: AssetExtension,
   researchPayloadSha256: string,
-  verifiedEmptyExitByAssetId?: Readonly<Record<string, SafetyScoreV9VerifiedEmptyExitWitness>>,
+  { verifiedEmptyExitByAssetId, metaById = ACTIVE_META_BY_ID }: CompilationEvidence,
 ): {
   facts: V9AssetFactsV3;
   quarantine: V9AssetQuarantine | null;
@@ -517,6 +524,8 @@ function compileAssetOutcome(
       ),
     );
     facts = buildAssetFacts(context, dependencies, reserves);
+    const gap = economicProviderProjectionGap(fixedInput, facts, metaById.get(asset.assetId));
+    if (gap) throw new Error(`economic-partition-missing: ${gap}`);
   } catch (error) {
     return quarantinedAssetOutcome(
       context,
@@ -578,7 +587,7 @@ export function compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
   extension: SafetyScoreV9FactSetExtensionV2,
   evaluationFailures: ReadonlyMap<string, string> = new Map(),
   consumeExtensionAssets = false,
-  verifiedEmptyExitByAssetId?: Readonly<Record<string, SafetyScoreV9VerifiedEmptyExitWitness>>,
+  evidence: CompilationEvidence = {},
 ): Readonly<SafetyScoreV9FactCompilationResult> {
   return compileSafetyScoreV9FactSetWithIsolation(
     fixedInput,
@@ -587,7 +596,7 @@ export function compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
     consumeExtensionAssets,
     undefined,
     undefined,
-    verifiedEmptyExitByAssetId,
+    evidence,
   );
 }
 
@@ -657,7 +666,7 @@ export function compileSafetyScoreV9FactSetFromExtensionSource(
 ) {
   const { extension, stream, bridgeJoinDiagnostics } = prepareStreamedExtension(fixedInput, source);
   const compilation = compileSafetyScoreV9FactSetWithIsolation(
-    fixedInput, extension, evaluationFailures, true, undefined, stream, verifiedEmptyExitByAssetId,
+    fixedInput, extension, evaluationFailures, true, undefined, stream, { verifiedEmptyExitByAssetId, metaById: source.metaById },
   );
   return { ...compilation, bridgeJoinDiagnostics: bridgeJoinDiagnostics.sort((left, right) => compareText(left.assetId, right.assetId)) };
 }
@@ -699,7 +708,7 @@ function compileSafetyScoreV9FactSetWithIsolation(
   consumeExtensionAssets: boolean,
   reuseAsset?: (asset: AssetExtension, researchPayloadSha256: string) => V9AssetFactsV3 | undefined,
   streamed?: StreamedExtensionCompilation,
-  verifiedEmptyExitByAssetId?: Readonly<Record<string, SafetyScoreV9VerifiedEmptyExitWitness>>,
+  evidence: CompilationEvidence = {},
 ): Readonly<SafetyScoreV9FactCompilationResult> {
   assertCompilationInput(fixedInput, extension);
   if (streamed === undefined) assertSafetyScoreV9ExactExtensionAssets(fixedInput, extension);
@@ -723,7 +732,7 @@ function compileSafetyScoreV9FactSetWithIsolation(
     const reused = evaluationFailure === undefined ? reuseAsset?.(asset, researchPayloadSha256) : undefined;
     outcomes[index] = reused !== undefined ? { facts: reused, quarantine: null }
       : evaluationFailure === undefined
-        ? compileAssetOutcome(fixedInput, extension, asset, researchPayloadSha256, verifiedEmptyExitByAssetId)
+        ? compileAssetOutcome(fixedInput, extension, asset, researchPayloadSha256, evidence)
         : evaluationQuarantineOutcome(fixedInput, extension, asset, researchPayloadSha256, evaluationFailure);
     if (compactAsset !== null) outcomes[index]!.facts = compactAsset(outcomes[index]!.facts);
     // The materializer owns this array; assets themselves remain immutable.
@@ -852,6 +861,7 @@ export function* compileSafetyScoreV9AssetSlice(
   assertCompilationCohortIdentity(fixedInput, extension);
   const { validateAsset } = createV9FactSetAssetValidator(factHeader);
   const researchHash = factHeader.sourceFingerprints.researchOverlays.payloadSha256;
+  const evidence = { verifiedEmptyExitByAssetId, metaById: source.metaById };
   let index = 0;
   for (const rawAsset of source.assets(assetIds)) {
     if (rawAsset.assetId !== assetIds[index++]) throw new Error("V9 asset slice does not match its planned IDs");
@@ -859,7 +869,7 @@ export function* compileSafetyScoreV9AssetSlice(
       (value) => hydrateSafetyScoreV9ShockCoverageAsset(value, fixedInput.clockSec));
     const failure = evaluationFailures.get(asset.assetId);
     const outcome = failure === undefined
-      ? compileAssetOutcome(fixedInput, extension, asset, researchHash, verifiedEmptyExitByAssetId)
+      ? compileAssetOutcome(fixedInput, extension, asset, researchHash, evidence)
       : evaluationQuarantineOutcome(fixedInput, extension, asset, researchHash, failure);
     validateAsset(outcome.facts);
     for (const evidence of outcome.facts.evidence) assertV9FinalPublicationEvidenceHash(evidence.contentSha256);
@@ -904,6 +914,7 @@ export function planSafetyScoreV9FactSet(
 export function createSafetyScoreV9LiveWithheldCompilation(
   sourceInput: Readonly<SafetyScoreV9CompilerInput>,
   extensionValue: unknown,
+  metaById?: SafetyScoreV9BaselineExtensionSource["metaById"],
 ): SafetyScoreV9LiveWithheldCompilation {
   const extension = materializeSafetyScoreV9FactSetExtension(sourceInput, extensionValue);
   const commonInput = (input: Readonly<SafetyScoreV9CompilerInput>) => {
@@ -960,7 +971,9 @@ export function createSafetyScoreV9LiveWithheldCompilation(
           throw new Error(`Live-withheld compilation reuse changed the retained overlay for ${asset.assetId}`);
         }
       }
-      baseline ??= compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(sourceInput, extension);
+      baseline ??= compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
+        sourceInput, extension, undefined, false, { metaById },
+      );
       baselineAssets ??= new Map(baseline.factSet.assets.map(asset => [asset.assetId, asset]));
       // Parent deployment identities are the compiler's only cross-asset overlay
       // read. A rebuilt target changing that context requires ordinary compilation.
@@ -989,6 +1002,7 @@ export function createSafetyScoreV9LiveWithheldCompilation(
             }),
           };
         },
+        undefined, { metaById },
       );
     },
   };

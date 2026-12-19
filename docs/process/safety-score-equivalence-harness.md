@@ -470,12 +470,13 @@ jq '{pipeline:{candidate:{cards:.cards}}}' "$release_dir/publication.json" \
     "$release_dir/baseline.replay.json" "$release_dir/baseline-cards.json" <<'NODE'
 import { readFileSync, writeFileSync } from "node:fs";
 import { applySafetyScoreV9GradeHysteresis } from "./shared/lib/safety-score-v9/grade-hysteresis.ts";
+import { projectKeyedExitBreakdown } from "./worker/src/lib/report-cards-v9-projection.ts";
 import { resolveV9PublicWitnessTexts } from "./shared/types/safety-score-v9-public-witness-texts.ts";
 const [inputPath, outputPath] = process.argv.slice(2);
 const replay = JSON.parse(readFileSync(inputPath, "utf8"));
 if (replay.sourceAdmissionBaseline === undefined) throw new Error("accepted-publication-replay-baseline-unavailable");
 const candidate = applySafetyScoreV9GradeHysteresis(replay.pipeline.candidate, replay.sourceAdmissionBaseline);
-const cards = candidate.cards.map(({ reserveCompositionAdmission: _diagnostic, ...card }) => resolveV9PublicWitnessTexts(card));
+const cards = candidate.cards.map(projectKeyedExitBreakdown).map(({ reserveCompositionAdmission: _diagnostic, ...card }) => resolveV9PublicWitnessTexts(card));
 writeFileSync(outputPath, JSON.stringify({ pipeline: { candidate: { cards } } }));
 NODE
 )
@@ -558,7 +559,7 @@ Choose the checks by the reviewed release contract. A neutral release uses the p
    Confirm the matching generation: the publication's `safetyScoreIdentity.baseInputGenerationId` must equal the accepted capture's `fixedInput.baseInputGenerationId`, and its publication generation must match the capture's `publicationGenerationId`. If production advances, take a fresh pair rather than diffing across generations.
 
 3. Replay the post-cutover capture at the **pre-cutover** commit (step b).
-4. Project the served publication to the card array the diff CLI keys on. For the replay, restore publication-time grade hysteresis from its retained accepted baseline, omit `reserveCompositionAdmission`, and resolve witness texts to match the default API response. Run both helpers from the **pre-cutover** checkout.
+4. Project the served publication to the card array the diff CLI keys on. For the replay, restore publication-time grade hysteresis from its retained accepted baseline, project the keyed Exit breakdown, omit `reserveCompositionAdmission`, and resolve witness texts to match the default API response. Run the helpers from the **pre-cutover** checkout.
 
    ```sh
    jq '{pipeline:{candidate:{cards:.cards}}}' \
@@ -568,12 +569,13 @@ Choose the checks by the reviewed release contract. A neutral release uses the p
      agents/v9-captures/replay-cards-<stamp>.json <<'NODE'
    import { readFileSync, writeFileSync } from "node:fs";
    import { applySafetyScoreV9GradeHysteresis } from "./shared/lib/safety-score-v9/grade-hysteresis.ts";
+   import { projectKeyedExitBreakdown } from "./worker/src/lib/report-cards-v9-projection.ts";
    import { resolveV9PublicWitnessTexts } from "./shared/types/safety-score-v9-public-witness-texts.ts";
    const [inputPath, outputPath] = process.argv.slice(2);
    const replay = JSON.parse(readFileSync(inputPath, "utf8"));
    if (replay.sourceAdmissionBaseline === undefined) throw new Error("accepted-publication-replay-baseline-unavailable");
    const candidate = applySafetyScoreV9GradeHysteresis(replay.pipeline.candidate, replay.sourceAdmissionBaseline);
-   const cards = candidate.cards.map(({ reserveCompositionAdmission: _diagnostic, ...card }) => resolveV9PublicWitnessTexts(card));
+   const cards = candidate.cards.map(projectKeyedExitBreakdown).map(({ reserveCompositionAdmission: _diagnostic, ...card }) => resolveV9PublicWitnessTexts(card));
    writeFileSync(outputPath, JSON.stringify({ pipeline: { candidate: { cards } } }));
    NODE
 
@@ -631,7 +633,7 @@ Require an empty diff between replay at the **exact deployed code** and its acce
      --published-at <captured-clockSec>
    ```
 
-   Require replay candidate `publicationGenerationId`, `baseInputGenerationId`, `evaluationBuildDigest`, `candidateId`, `factSetDigest`, `resultDigest`, and `publishedAtSec` to equal the accepted live counterparts (the candidate/fact/result digests are also exposed under `source`, and the publication clock under `updatedAt`). Project the opted-in response and replay to cards. Restore publication-time grade hysteresis and resolve replay witness texts with the **exact deployed** checkout's helpers, then require an empty normalized diff.
+   Require replay candidate `publicationGenerationId`, `baseInputGenerationId`, `evaluationBuildDigest`, `candidateId`, `factSetDigest`, `resultDigest`, and `publishedAtSec` to equal the accepted live counterparts (the candidate/fact/result digests are also exposed under `source`, and the publication clock under `updatedAt`). Project the opted-in response and replay to cards. Use the **exact deployed** checkout to restore publication-time grade hysteresis, apply the keyed API’s Exit projection and resolve replay witness texts. Keep reserve-admission diagnostics for this opted-in comparison. Require an empty normalized diff.
 
    ```sh
    jq '{pipeline:{candidate:{cards:.cards}}}' \
@@ -642,12 +644,13 @@ Require an empty diff between replay at the **exact deployed code** and its acce
      agents/v9-captures/post-deploy-<stamp>/replay-cards.json <<'NODE'
    import { readFileSync, writeFileSync } from "node:fs";
    import { applySafetyScoreV9GradeHysteresis } from "./shared/lib/safety-score-v9/grade-hysteresis.ts";
+   import { projectKeyedExitBreakdown } from "./worker/src/lib/report-cards-v9-projection.ts";
    import { resolveV9PublicWitnessTexts } from "./shared/types/safety-score-v9-public-witness-texts.ts";
    const [inputPath, outputPath] = process.argv.slice(2);
    const replay = JSON.parse(readFileSync(inputPath, "utf8"));
    if (replay.sourceAdmissionBaseline === undefined) throw new Error("accepted-publication-replay-baseline-unavailable");
    const candidate = applySafetyScoreV9GradeHysteresis(replay.pipeline.candidate, replay.sourceAdmissionBaseline);
-   writeFileSync(outputPath, JSON.stringify({ pipeline: { candidate: { cards: candidate.cards.map(resolveV9PublicWitnessTexts) } } }));
+   writeFileSync(outputPath, JSON.stringify({ pipeline: { candidate: { cards: candidate.cards.map(projectKeyedExitBreakdown).map(resolveV9PublicWitnessTexts) } } }));
    NODE
    npm run safety-score-v9:diff -- \
      --baseline agents/v9-captures/post-deploy-<stamp>/replay-cards.json \

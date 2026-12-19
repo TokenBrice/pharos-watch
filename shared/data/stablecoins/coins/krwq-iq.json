@@ -46,12 +46,12 @@
     "cadence": "real-time",
     "provider": "KRWQ custodian-assets API with observable token balances",
     "latestReport": {
-      "periodEnd": "2026-09-14",
-      "publishedAt": "2026-09-14",
+      "periodEnd": "2026-12-19",
+      "publishedAt": "2026-12-19",
       "assuranceMethod": "self-verification",
       "scope": "assets-only",
       "liabilityReconciliation": "none",
-      "reviewer": "Pharos reserve recovery review: issuer API snapshot with Ethereum custodian balance reproduction; no independent liability examination",
+      "reviewer": "Pharos #945 assets-only review of the 2026-12-19T12:50:00.093Z issuer snapshot. All three raw balances matched. Cross-chain liabilities remain unreconciled.",
       "confidence": "verified",
       "sources": [
         {
@@ -61,6 +61,14 @@
         {
           "label": "KRWQ transparency dashboard",
           "url": "https://krwq.cash/transparency"
+        },
+        {
+          "label": "Ethereum custodian token bindings and USDC and frxUSD balances at block 26664513",
+          "url": "https://etherscan.io/block/26664513"
+        },
+        {
+          "label": "Base treasury USDC balance at block 72471000",
+          "url": "https://basescan.org/block/72471000"
         }
       ]
     }

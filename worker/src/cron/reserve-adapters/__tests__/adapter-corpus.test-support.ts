@@ -152,7 +152,7 @@ const CORPUS_BACKLOG_NAMES = [
   "sodax-sonic", "gho", "hive-hbd-protocol", "idle-cdo-epoch-variant", "infinifi", "initia-wrapper-vault",
   "kava-cdp", "hliquity-hedera", "krwq-custodian", "liquity-v1", "liquity-native-active-pool", "liquity-v2-branches",
   "m0", "m0-wrapper-underlying", "megausd-custody", "mento", "origin-vault-balances",
-  "quantoz-transparency", "re-metrics", "reserve-protocol-dtf", "sgforge-coinvertible", "saturn-pyusdx",
+  "quantoz-transparency", "re-metrics", "reserve-protocol-dtf", "sgforge-coinvertible",
   "solstice-attestation", "superstate-liquidity", "united-por", "usdgo-transparency",
   "usdai-proof-of-reserves", "usd1-bundle-oracle", "yamato", "youves-tezos", "zephyr-scanner", "djed-cardano",
   "dgld-gold-mapper", "matrixdock-frs", "icp-gldt", "avant-reserves-api", "onre-holdings-csv",

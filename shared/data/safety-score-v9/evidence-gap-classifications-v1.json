@@ -9946,37 +9946,7 @@
       "rationale": "The whole EURO3-held meUSDC, meUSDT, mewETH and mewstETH receipt positions have no published maximum realization horizon. Mendi discloses exchange-rate accounting, redeem interfaces, collateral/reserve factors and market identities, but not a bound on all deposited collateral becoming available. Executable token redemption and partial liquid cash do not prove whole-position liquidity."
     },
     {
-      "id": "uw-gldt-gold-dao-df16e419ba08e7d1",
-      "assetId": "gldt-gold-dao",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:physical-to-usd:gldt-gold-dao"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:16:31Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
-      "sourcesRefs": [
-        "source:779507f1d7936d45d16d67d0",
-        "source:dc71bc6e824b57aa0c0410e4"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:ddc05dec047abd9fbc1ab2b1",
-        "surface:2b454e7fa725f3113a963147",
-        "surface:3151abd155f23c208dfffe9e",
-        "surface:b825b97ca980bfc28f9d9974",
-        "surface:8980e6c22edd6174e2fb7aa6",
-        "surface:ac62fda287212feb56d6dd6d",
-        "surface:7475a7b6db5db64a642d7e3e"
-      ],
-      "rationale": "Neither the issuer physical-redemption route nor the composed physical-to-spendable-USD route publishes an end-to-end maximum. KYC, reverse swap, appointment and physical pickup are disclosed without deadlines. NFT buyback pays USDT after confirmation without a maximum; it is not a final spendable USD SLA."
-    },
-    {
-      "id": "uw-gldt-gold-dao-8e6db88665bf73b3",
+      "id": "gold-dao-20261219-offchain-issuer-settlement",
       "assetId": "gldt-gold-dao",
       "scope": {
         "componentKey": "exit-route",
@@ -9988,25 +9958,26 @@
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:16:31Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "reviewedAt": "2026-12-19T12:49:01Z",
+      "reviewer": "Pharos GLDT redemption review (D5)",
       "sourcesRefs": [
-        "source:779507f1d7936d45d16d67d0",
-        "source:dc71bc6e824b57aa0c0410e4"
+        "source:3d9d51020c7d23fb69cdcd8a",
+        "source:345a728668dac5fdf391dcc7",
+        "source:2bf2cf3e8bac9a0b22a0257d"
       ],
       "searchedSurfacesRefs": [
-        "surface:ddc05dec047abd9fbc1ab2b1",
-        "surface:2b454e7fa725f3113a963147",
+        "surface:372ce848a2404eb8e25c3154",
+        "surface:6987746369696053d13b3e7d",
+        "surface:501355d742e850e0b0bbdbfa",
         "surface:3151abd155f23c208dfffe9e",
         "surface:b825b97ca980bfc28f9d9974",
         "surface:8980e6c22edd6174e2fb7aa6",
-        "surface:ac62fda287212feb56d6dd6d",
-        "surface:7475a7b6db5db64a642d7e3e"
+        "surface:ac62fda287212feb56d6dd6d"
       ],
-      "rationale": "Neither the issuer physical-redemption route nor the composed physical-to-spendable-USD route publishes an end-to-end maximum. KYC, reverse swap, appointment and physical pickup are disclosed without deadlines. NFT buyback pays USDT after confirmation without a maximum; it is not a final spendable USD SLA."
+      "rationale": "The GLDT FAQ describes the reverse swap without a completion deadline. Bity advertises redemption without an end-to-end settlement limit. Its earlier pickup and resale instructions could not be verified after the operator change. The time to receive spendable USD remains unknown."
     },
     {
-      "id": "w1b01-20261206-gold-dao-offchain-issuer-exit-cost",
+      "id": "gold-dao-20261219-offchain-issuer-cost",
       "assetId": "gldt-gold-dao",
       "scope": {
         "pillar": "exit",
@@ -10018,19 +9989,23 @@
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-06T16:01:43Z",
-      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "reviewedAt": "2026-12-19T12:49:01Z",
+      "reviewer": "Pharos GLDT redemption review (D5)",
       "sourcesRefs": [
-        "source:24a262e328b5117b96e2ec83",
-        "source:a419e09725e42efcf612c91b",
-        "source:2384d19d9bb3738111aa9929"
+        "source:3d9d51020c7d23fb69cdcd8a",
+        "source:345a728668dac5fdf391dcc7",
+        "source:2bf2cf3e8bac9a0b22a0257d"
       ],
       "searchedSurfacesRefs": [
         "surface:372ce848a2404eb8e25c3154",
         "surface:6987746369696053d13b3e7d",
-        "surface:fa347c97157866567309e967"
+        "surface:501355d742e850e0b0bbdbfa",
+        "surface:3151abd155f23c208dfffe9e",
+        "surface:b825b97ca980bfc28f9d9974",
+        "surface:8980e6c22edd6174e2fb7aa6",
+        "surface:ac62fda287212feb56d6dd6d"
       ],
-      "rationale": "Live primary surfaces read 2026-12-06 publish one issuer swap fee but no all-in cost ceiling for redemption:gldt-gold-dao:offchain-issuer. The gldt.org FAQ (served from the live SPA bundle) states that reverse swapping GLDT to GLD NFT charges 1 GLDT for every GLD NFT unlocked from the swap canister, so the fee varies with NFT denomination and count rather than being a flat per-request fee or a USD rate. The Bity Gold page markets LBMA bars 'without any extra fees' and a guaranteed buyback but publishes no numeric physical pickup, vault or resale fee, and its linked help center (help.bity.com) no longer resolves (NXDOMAIN), so the previously catalogued CHF 300 Zurich pickup fee cannot be re-verified from a live primary source. Gold DAO's FAQ confirms GLDT moved to the ORIGYN DAO and gldt.org, and the former docs.gold-dao.org redemption guide now redirects to the GOLDAO governance docs. Physical-to-USD realization therefore remains unbounded and the catalog's documentedVariableFee (CHF 300 component plus 1 GLDT per NFT, no feeBpsMax) stands. The 2026-10-09 'required-data-public' row is superseded by a researched nondisclosure."
+      "rationale": "The documented reverse swap charges 1 GLDT per unlocked NFT. The current product pages do not bound total costs across denominations, pickup, sale and currency conversion. Both Bity help articles failed DNS resolution. Earlier fee quotes cannot establish current charges or a zero-cost exit."
     },
     {
       "id": "uw-gldt-gold-dao-3892111dfe422652",
@@ -34058,7 +34033,7 @@
         "surface:802ce9830a1c27a8f2ed399e",
         "surface:802ce9830a1c27a8f2ed399e:2"
       ],
-      "rationale": "Current public terms describe the distinct USDC order route and lack a guaranteed maximum completion time or funded whole-holder withdrawal bound. Direct funded PYUSDx wrapping and whitelisted minting are not interchangeable with this USDC output rail. Record the remaining unavailable bound as C, retaining unknown measuredUnwind for the producer."
+      "rationale": "Current public terms describe the distinct USDC order route and lack a guaranteed maximum completion time or funded whole-holder withdrawal bound. Direct funded wrapping, whitelisted minting and USDC held inside MultiMint cannot establish throughput on the separate USDC output rail. Record the remaining unavailable bound as C, retaining unknown measuredUnwind for the producer."
     },
     {
       "id": "campaign-lane06-v9g-2ab46cf55eeaabb1",
@@ -34164,7 +34139,7 @@
         "surface:a792ea74c4ebccb84724df95",
         "surface:10b14410ea7fb4b3596da2da"
       ],
-      "rationale": "The issuer publishes a reserve ratio updated every minute and on-chain reserve-location/funded-accounting claims. The successful current disclosure surfaces do not provide a dated complete USDat mint/burn/all-liability reconciliation procedure and its operating scope. Preserve that distinction: dashboard update cadence exists, but is not proof of complete operational reconciliation. A point-in-time balance equality or migration check also does not qualify. Keep the positive enum unknown and classify only this exact process question C."
+      "rationale": "The issuer publishes a reserve ratio updated every minute and on-chain reserve-location/funded-accounting claims. The successful current disclosure surfaces do not provide a dated complete USDat mint/burn/all-liability reconciliation procedure and its operating scope. Preserve that distinction: dashboard update cadence exists, but is not proof of complete operational reconciliation. A point-in-time comparison of hub token balances and liabilities, including any alternative assets, cannot establish a recurring process. Keep the positive enum unknown and classify only this exact process question C."
     },
     {
       "id": "campaign-Lane07Spiko-V9G-dc68ee940acce7f3",
@@ -34668,33 +34643,6 @@
         "surface:74abeba53bd6f0bfc8005151"
       ],
       "rationale": "The issuer's documentation now publishes the Arc (chain 5042) deployment identity — wCOP at the same CREATE2 address used on every EVM chain, plus the shared BridgeDeposit contract — narrowing this gap to the undisclosed control and liability facts. The contract pages publish addresses, decimals and networks only; bridge minting is described as operator-driven with a per-token daily cap exposed solely through on-chain getters, and no Arc role holders, controller entities, cap values or upgrade authority are published. Tempo's TIP-20 addresses are the only documented native-versus-representation variant, and no Arc reserve or liability census is disclosed, so the aggregate mint review remains bounded-unknown."
-    },
-    {
-      "id": "campaign-Lane10Kpk-V9G-d713c4ff0622ad48",
-      "assetId": "gldt-gold-dao",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "output",
-        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:gldt-gold-dao",
-        "exposureId": null,
-        "requiredDatum": "output"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-09T10:37:38Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane10Kpk)",
-      "sourcesRefs": [
-        "source:fcfbff78c13255a08dceb879",
-        "source:91068ecc2a25ee6b7fda6d5c",
-        "source:6ce9dfcfd8c55428c3129040"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:3151abd155f23c208dfffe9e",
-        "surface:8980e6c22edd6174e2fb7aa6",
-        "surface:b825b97ca980bfc28f9d9974"
-      ],
-      "rationale": "Physical gold/NFT identity and an alternative discretionary USDT buyback are public. The searched Gold DAO guide and Bity buyback/pickup terms do not disclose a guaranteed same-notional spendable-USD output after conversion, fixed charge, tax and final settlement. Do not substitute gold spot value or assume USDT is USD; this exact physical-to-usd output obligation is researched non-disclosure."
     },
     {
       "id": "campaign-Lane10Kpk-V9G-29255324dc3f2ba8",
@@ -55768,33 +55716,6 @@
       "rationale": "The reviewed surfaces establish the deployment but not the mint-authorization policy. Open Standard's launch post lists the four canonical token addresses and integration paths at a 1:1 mint/burn rate; Bridge's Open Issuance documentation asserts built-in compliance controls only generically; Solana Explorer serves no verified source for the Bridge program 8j1GB7MJ1xkbNnaHTboTGynzqQQbYfaRqKFh3NN67Q87 that derives the OUSD mint authority EBArgZpd8iv7QRgUFhCasaHxck5oujhHNCkonoa1kEKA. No issuer surface publishes the allowance, recipient-role and per-transaction-limit checks that govern this native mint, so the scoped question's required datum stays researched-nondisclosure. This grants no finding that the checks are absent, and no control-free or incident-free conclusion."
     },
     {
-      "id": "rs2-025-xo-deployment-controls-20261030",
-      "assetId": "xo-exodus",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "deployment-controls",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "deployment-controls"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:12:00Z",
-      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
-      "sourcesRefs": [
-        "source:0a35c97cf7e3b5332d4ab70d",
-        "source:ba0f766e546ce3b88bf56868",
-        "source:d665968c9924806198c466ac"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:a8816ee113ccbadacf4dea98",
-        "surface:53e8f0399ee91be4b9975b5a",
-        "surface:0c09fa29a0898bf3cdf96924"
-      ],
-      "rationale": "Reviewed XO metadata identifies three controls and prices the deployment-scoped bridge control at full supply share, but the aggregate inventory stays bounded by the unpublished incident state of the shared Solana upgrade keypair and of the Portal and Wormhole NTT route, together with unreviewed reconciliation, cap and economic-loss semantics for the extension representation. M0's Portal V2, deployment and address documentation and Exodus's launch release publish roles, addresses and design properties, not deployed incident state, controller approval policy or cap semantics. The aggregate is issuer-undisclosed on these surfaces, and the keypair's documented ability to replace both programs is retained."
-    },
-    {
       "id": "rs226-usdat-saturn-monad-control",
       "assetId": "usdat-saturn",
       "scope": {
@@ -67550,6 +67471,60 @@
         "surface:81a0f5063b70e1c36b44dd9f"
       ],
       "rationale": "Re-evaluated after Soroban RPC getLedgerEntries at ledger 65864572 (lastModifiedLedgerSeq 64147142) resolved the Stellar contract administrator to single-signer Ed25519 account GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U (recorded as structured control jaaa-stellar-soroban-admin). The deployed 89,735-byte Soroban WASM (hash 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959, lastModifiedLedgerSeq 63919101) exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, and get_existing_roles with no exported supply-cap method, and neither Centrifuge nor Anemoy publishes verified Soroban source code or supply-cap/cap-authority documentation. Because the deployed interface alone does not establish a cap and verified source is unpublished, capAuthority remains researched nondisclosure."
+    },
+    {
+      "id": "xo-migration-composition-20261219",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-19T14:11:12Z",
+      "reviewer": "Pharos XO migration review",
+      "sourcesRefs": [
+        "source:5ba920cf3851cc545eb6fbb4",
+        "source:a4e1d67d4952a41ac517ca2c",
+        "source:80e472da3f1991a0d57ab47f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:eea2296b5358351635fd92e6",
+        "surface:feadbd3b93ed7d944d20aaad"
+      ],
+      "rationale": "The December 17 Exodus guide names the types of assets backing XO. The guide, MoonPay terms and public examination portal give no dated, weighted breakdown of assets against outstanding XO after the Solana authority change. This finding concerns the public allocation disclosure. It draws no conclusion about the balance of the former vault or the adequacy of the replacement reserves."
+    },
+    {
+      "id": "xo-migration-claim-20261219",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:claimAndSegregation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:claimAndSegregation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-19T14:11:12Z",
+      "reviewer": "Pharos XO migration review",
+      "sourcesRefs": [
+        "source:5ba920cf3851cc545eb6fbb4",
+        "source:a4e1d67d4952a41ac517ca2c",
+        "source:80e472da3f1991a0d57ab47f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:eea2296b5358351635fd92e6",
+        "surface:feadbd3b93ed7d944d20aaad"
+      ],
+      "rationale": "MoonPay promises segregated reserves for holders under its general terms. The public terms, Exodus guide and public examination portal do not identify which segregated accounts or custody agreement secure the holder claim for the migrated Solana XO mint. The former M0 relationship no longer corroborates that connection. The gap concerns the specific claim and account coverage. It does not establish a breach of segregation."
     }
   ],
   "sourceObservations": [
@@ -103643,6 +103618,72 @@
         "excerpt": "Lists Stellar contract ID CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO without verified Soroban source code or supply-cap specification.",
         "assertion": "Centrifuge and Anemoy publish the Stellar contract address but do not publish verified Soroban contract source, supply-cap rules, or cap-raising authority documentation."
       }
+    },
+    {
+      "id": "source:3d9d51020c7d23fb69cdcd8a",
+      "value": {
+        "url": "https://gldt.org/",
+        "observedAt": "2026-12-19T12:44:59Z",
+        "datumAsOf": null,
+        "location": "GLDT swap FAQ, /assets/index-DJ1P6tgy.js",
+        "excerpt": "a fee of 1 GLDT is charged for every GLD NFT that is unlocked from the swap canister",
+        "assertion": "The fee depends on NFT count. The FAQ gives neither a completed delivery deadline nor an all-in USD cost."
+      }
+    },
+    {
+      "id": "source:345a728668dac5fdf391dcc7",
+      "value": {
+        "url": "https://bity.com/en/gold/",
+        "observedAt": "2026-12-19T12:44:46Z",
+        "datumAsOf": null,
+        "location": "Why Choose Bity Gold?",
+        "excerpt": "redeem as little as 1 gram",
+        "assertion": "The one-gram product description does not specify collection fees, a resale commission, a final settlement deadline or spendable USD proceeds."
+      }
+    },
+    {
+      "id": "source:2bf2cf3e8bac9a0b22a0257d",
+      "value": {
+        "url": "https://www.gold-dao.org/docs/faq/",
+        "observedAt": "2026-12-19T12:44:47Z",
+        "datumAsOf": null,
+        "location": "What happened to GLDT?",
+        "excerpt": "is run by the ORIGYN DAO since autumn 2026",
+        "assertion": "Gold DAO identifies the operator change. Its former redemption guide redirects to general governance documentation."
+      }
+    },
+    {
+      "id": "source:5ba920cf3851cc545eb6fbb4",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-12-19T14:10:19Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Scope of agreement and sections 1.2 and 5.1",
+        "excerpt": "We may modify our reserve management program from time to time.",
+        "assertion": "MoonPay promises segregated reserves for holders of covered stablecoins. The terms give neither a schedule of XO holdings nor an account designation tying those reserves to the migrated Solana mint."
+      }
+    },
+    {
+      "id": "source:a4e1d67d4952a41ac517ca2c",
+      "value": {
+        "url": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay",
+        "observedAt": "2026-12-19T14:11:12Z",
+        "datumAsOf": "2026-12-17",
+        "location": "What is XO Cash (XO)?",
+        "excerpt": "U.S. dollar deposits, U.S. Treasuries, and other cash equivalents held with regulated financial institutions",
+        "assertion": "Exodus identifies XO on Solana and names broad asset classes. It gives no allocation date, weights or custody agreement identifying the accounts held for XO holders."
+      }
+    },
+    {
+      "id": "source:80e472da3f1991a0d57ab47f",
+      "value": {
+        "url": "https://www.moonpay.com/business/transparency",
+        "observedAt": "2026-12-19T14:10:34Z",
+        "datumAsOf": null,
+        "location": "Public stablecoin transparency page and report access notice",
+        "excerpt": "Approved counterparties only.",
+        "assertion": "MoonPay describes monthly examinations. Public visitors cannot inspect an XO reserve schedule or an account-level beneficiary designation through this page. No restricted report was accessed."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -119233,6 +119274,14 @@
     {
       "id": "surface:1de0ba6a0b345a868983e4cd",
       "value": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
+    },
+    {
+      "id": "surface:501355d742e850e0b0bbdbfa",
+      "value": "https://www.gold-dao.org/docs/faq/"
+    },
+    {
+      "id": "surface:eea2296b5358351635fd92e6",
+      "value": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay"
     }
   ]
 }

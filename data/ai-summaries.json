@@ -1253,17 +1253,17 @@
   },
   "dai-makerdao": {
     "title": "CDP origins, shared Sky balance sheet",
-    "text": "DAI is MakerDAO's USD stablecoin, first minted from {{term:cdp}}CDP{{/term}}s and now mostly backed by PSM stablecoins and Sky's allocator books. The {{grade}} report card rests on public token governance, with discretionary expansion routed through a 48-hour delay, though the economic-control pillar is the weakest of the three: issuance remains economically unbounded and the voting stake is concentrated. The reserve composition has moved far from its crypto-collateral origins: roughly two-fifths USDC through the {{term:psm}}PSM{{/term}}, about a third in Spark's lending allocation, a sixth in Grove's real-world-asset book, and only a low single-digit sliver left in the crypto vaults that made DAI famous. It is functionally a hybrid fiat-credit dollar. The peg record is strong over four years of tracking, and the {{term:redemption}}redemption{{/term}} backstop, powered by atomic PSM access with fees not activated, earns an exit pillar at the top of the scale. DAI shares one balance sheet with its upgraded successor USDS, so its backing follows Sky's allocation choices for both tokens, which now lean on USDC and allocator credit rather than crypto vaults.",
-    "updatedAt": "2026-10-19",
+    "text": "DAI is MakerDAO's USD stablecoin, first minted from {{term:cdp}}CDP{{/term}}s and now mostly backed by PSM stablecoins and Sky's allocator books. Pharos rates DAI {{grade}} overall. On December 19, 2026, one delegate could cast 54.62% of the SKY deposited in Chief. The beneficial owners of those votes remain unverified. Discretionary changes still face a 48-hour execution delay. Formula interest and funded activity payments can proceed without it. The shared reserve includes USDC in the {{term:psm}}PSM{{/term}}, Spark loans, Grove credit and a smaller allocation to crypto vaults. The peg record is strong over four years of tracking, and the {{term:redemption}}redemption{{/term}} backstop, powered by atomic PSM access with fees not activated, earns an exit pillar at the top of the scale. DAI shares one balance sheet with its upgraded successor USDS, so its backing follows Sky's allocation choices for both tokens, which now lean on USDC and allocator credit.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -1285,17 +1285,17 @@
   },
   "tusd-trueusd": {
     "title": "Daily attestation, illiquid reserve",
-    "text": "TrueUSD is Techteryx's dollar stablecoin, and its paperwork is unusually frequent: Moore CPA signs a reasonable-assurance report on the reserve every day. What those reports disclose is the problem. Effectively the entire reserve sits at cost in a single First Digital Trust fund position, in instruments the report's management notes say cannot be readily converted to cash, against a backdrop of redemption litigation and a DIFC worldwide freezing order of up to $456 million. The reserve total still exceeds tokens issued, and most of the supply is held by Techteryx itself rather than the public float. Archblock's Chapter 11 filing, Kraken's delisting, and S&P's weakest stablecoin stability score sit in the notices. On the card, backing scores in the upper half because the attestation and reconciliation are strong even where the asset is illiquid, while exit is the weakest of the three pillars, with {{term:redemption}}redemption{{/term}} running through a single issuer. The peg itself has held near par for over a year. The daily {{term:attestation}}attestation{{/term}} measures that illiquidity precisely without resolving it. The {{grade}} overall grade reflects the durable constraint: par redemption depends on one issuer and a fund position its own disclosures describe as hard to turn into cash.",
-    "updatedAt": "2026-10-19",
+    "text": "TrueUSD is Techteryx's dollar stablecoin. Moore CPA issues a daily {{term:attestation}}attestation{{/term}} covering tokens issued and the cost of the assets backing them. On November 4, 2026, reserves at cost exceeded the face value of all TUSD issued. Almost the entire reserve was in a single First Digital Trust fund position. Moore's opinion excluded the fund's fair value. In notes outside that opinion, Techteryx described litigation over fund redemptions and said it could not readily convert the investments to cash. The notes cite an October 2025 freezing order from the Dubai International Financial Centre Courts covering up to $456 million in defendant assets. Management also reported separate liquidity to pay holders. Pharos rates TUSD {{grade}} overall, with no verified timetable for converting the fund position into cash. Eligible verified customers can request {{term:redemption}}redemption{{/term}} at one dollar per token. The daily examination does not establish how much cash Techteryx can raise or how quickly it can pay.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -1993,17 +1993,17 @@
   },
   "usds-sky": {
     "title": "PSM exit on a shared balance sheet",
-    "text": "USDS is Sky's successor to DAI, minted 1:1 from DAI or against the same Maker balance sheet. Its defining feature is the exit: a permissionless {{term:psm}}PSM{{/term}} swaps USDS for USDC atomically and without a fee, and Pharos measures a full stress-size request clearing through it at par. That route puts exit at the top of the scale on the {{grade}} card. The reserve behind it is a mixed book rather than a cash pile. Roughly two-fifths sits as USDC in the PSM, with Sky's allocations to Spark lending and Grove {{term:rwa}}RWA{{/term}} credit making up most of the rest, alongside smaller crypto-vault, staking and legacy RWA positions. Economic control is the weakest pillar. Discretionary expansion needs public token governance through a 48-hour delay, but formula interest and activity compensation can execute immediately, and the system has no hard supply ceiling. The peg has stayed at the calm end of the stress scale, with a long tail of brief deviations and none since January 2025. The structural tension remains the PSM itself: the route that makes USDS easy to leave depends on USDC, a centralized stablecoin that a DAO-governed system cannot control.",
-    "updatedAt": "2026-10-19",
+    "text": "USDS is Sky's successor to DAI, minted 1:1 from DAI or against the same Maker balance sheet. Its defining feature is the exit: a permissionless {{term:psm}}PSM{{/term}} swaps USDS for USDC atomically and without a fee, and Pharos measures a full stress-size request clearing through it at par. That route puts exit at the top of the scale on the {{grade}} card. The reserve behind it is a mixed book rather than a cash pile. Roughly two-fifths sits as USDC in the PSM, with Sky's allocations to Spark lending and Grove {{term:rwa}}RWA{{/term}} credit making up most of the rest, alongside smaller crypto-vault, staking and legacy RWA positions. On December 19, 2026, one delegate could cast 54.62% of the SKY deposited in Chief. The beneficial owners of those votes remain unverified. Discretionary changes still face a 48-hour execution delay. Formula interest and funded activity payments can proceed without it. The peg has stayed at the calm end of the stress scale, with a long tail of brief deviations and none since January 2025. The structural tension remains the PSM itself: the route that makes USDS easy to leave depends on USDC, a centralized stablecoin that a DAO-governed system cannot control.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -2417,17 +2417,17 @@
   },
   "usd1-world-liberty-financial": {
     "title": "World Liberty Financial dollar",
-    "text": "World Liberty Financial's USD1 is a Trump-affiliated dollar stablecoin issued by BitGo Bank & Trust under an OCC national trust charter, backed by a government money-market fund and bank deposits. KPMG examined the August 2026 reserve report, which put roughly three-quarters in money-market fund shares and the rest in demand-deposit cash, and Chainlink publishes a live reserve feed. The report does not name the deposit banks, and holders have a contractual {{term:redemption}}redemption{{/term}} right rather than a property interest in specific reserve assets, which keeps backing mid-card. Direct redemption is limited to registered BitGo clients in good standing; everyone else relies on secondary markets. That is why exit is the weakest of the three pillars: the deepest measured on-chain route covers only a small fraction of a stress-sized exit. Economic control scores highest, though several bridge routes and control identities across its many chains remain unresolved. The peg has held near par for over a year. Together the three pillars set the {{grade}} overall grade. The durable constraint is that most holders can leave only through secondary markets.",
-    "updatedAt": "2026-10-19",
+    "text": "World Liberty Financial's USD1 is a Trump-affiliated dollar stablecoin issued by BitGo Bank & Trust under a U.S. national trust bank charter. KPMG examined the reserve report for October 31, 2026. Government money market fund shares accounted for about 72% of reserves, with the rest in demand deposits and cash equivalents. The report did not name the deposit banks. Chainlink publishes a live feed of the reserve total. Pharos rates USD1 {{grade}} overall, with limited evidence of how much holders can redeem at once. Holders have a contractual {{term:redemption}}redemption{{/term}} right and no direct ownership of specific reserve assets. Direct redemption at one dollar per token is limited to registered BitGo clients in good standing. BitGo aims to process requests within two business days and allows for delays. Holders without a BitGo account rely on secondary markets.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -3361,17 +3361,17 @@
   },
   "zarp-zarp": {
     "title": "Rand reserves and limited trading depth",
-    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. Most of its cash reserve sits in an Old Mutual Wealth trust account, with the remainder at Standard Bank. Kempen checked the 31 October 2026 bank balances under agreed-upon procedures that provide no assurance opinion. Exit is the weakest pillar on the {{grade}} card as of 28 November. Pharos documents partner redemption for verified customers and treats that route as eventual. The exit score relies on a measured Ethereum pool that could fill only a small share of the modeled sale within the test's cost limit. ZARP's history of trading away from its rand peg also weighs on the overall score. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
-    "updatedAt": "2026-11-28",
+    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. On October 31, 2026, most of the cash reserve sat in an Old Mutual Wealth trust account, with the remainder at Standard Bank. Kempen Audit checked those balances under agreed-upon procedures that provide no assurance opinion. By December 19, the report was too old for Pharos to use those balances in scoring reserve composition. ZARP's history of trading away from its rand peg also weighs on the {{grade}} overall grade. Verified customers can redeem through issuing partners. ZARP's terms allow for compliance delays and set no deadline for the rand to reach the partner's bank account. On December 19, 2026, Pharos tested how much ZARP a holder could sell through an Ethereum pool. Only a small share of the modeled sale fit within the test's cost limit. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "gpt-6.2-sol",
-    "factsAsOf": "2026-11-28",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-11-28"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -3483,17 +3483,17 @@
   },
   "rusd-reservoir": {
     "title": "Reservoir's base dollar",
-    "text": "rUSD is the non-yielding base asset under Reservoir's savings tokens. It mints and redeems 1:1 against USDC, USDT, or USD1 through the protocol's {{term:psm}}PSM{{/term}}, while the balance sheet behind it is deployed into lending markets and credit strategies. The live reserve feed makes that stack visible. Pharos's late-September 2026 review put the largest shares in USDC positions and in USD1 and AUSD lending markets, with smaller GHO lending, a PYUSD deposit in Sentora's PRIME lending vault, and a small carry-vault holding. The permissionless PSM makes exit the strongest of rUSD's three pillars. The {{grade}} overall grade is instead set by a cap for economically unbounded minting: the PSM and the Credit Enforcer share one Reservoir admin EOA. Economic control is the weakest pillar, with bridge routes and control identities still unresolved across the bridged deployments. Reserves sit in protocol-controlled adapters with no third-party custodian or bankruptcy-remote structure, and reserve re-use is the yield model. The {{term:redemption}}redemption{{/term}} promise therefore depends on upstream stablecoin issuers, DeFi venues, and one admin key rather than a cash account.",
-    "updatedAt": "2026-10-19",
+    "text": "rUSD is the non-yielding base asset under Reservoir's savings tokens. Holders can mint and redeem it one for one against USDC, USDT or USD1 through Reservoir's {{term:psm}}Peg Stability Module{{/term}}. Reservoir lends out much of the backing. When Pharos checked the protocol's balance sheet on December 6, 2026, about three quarters of the assets were in USDC positions. Most of the rest was AUSD lent on Monad, with a small USDG deposit in a Morpho vault on Arbitrum. Concentrated control weighs on rUSD's {{grade}} overall grade. On Ethereum, one key administers both the USDC module and the Credit Enforcer contract that sets the issuance limit. Reservoir warns that {{term:redemption}}redemption{{/term}} can take longer if it has to sell assets or withdraw funds from lending markets.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -3755,17 +3755,17 @@
   },
   "gldt-gold-dao": {
     "title": "NFT gold, fungible wrapper",
-    "text": "GLDT is Gold DAO's fungible wrapper over GLD NFTs, each token standing for a hundredth of a gram of gold in Swiss vaults, minted when NFTs are locked in a swap canister on the Internet Computer and carried to Ethereum, Base, and Arbitrum through a single-operator lock-mint {{term:bridge}}bridge{{/term}}. Gold DAO's own terms state that GLDT is not legal ownership of gold and that redemption is not guaranteed; a holder must first reverse-swap into a GLD NFT, which alone is described as a deed to a bar. The independent evidence trail stops in September 2025. KPMG SA Neuchâtel's report from that month is a Swiss Auditing Standard 920 report of factual findings, expressly neither an audit nor a review, that counted 7.9 kilograms of gold at a Loomis vault in Kloten and reconciled it to GLD NFT certificates issued by Bity Tokenisation; GLDT supply itself was not reconciled. The card now carries a {{grade}} overall grade, with the backing pillar drawing on Pharos's live read of the locked NFTs, but its assurance component is marked stale. Exit is the weakest pillar: physical pickup needs Bity KYC and a vault charge in Zurich, and no score-eligible runtime exit route is compiled. The durable constraint is evidence: the record shows gold counted against NFT certificates in 2025, never against the GLDT a holder actually holds.",
-    "updatedAt": "2026-10-19",
+    "text": "Each GLDT represents a hundredth of a gram of gold in Swiss vaults. Locking GLD NFTs in a swap canister on the Internet Computer creates the fungible tokens. A {{term:bridge}}bridge{{/term}} carries them to Ethereum, Base and Arbitrum. ORIGYN DAO took over GLDT operations from Gold DAO in autumn 2026. Pharos tracks the locked NFTs as part of the token's {{grade}} overall assessment. KPMG's September 2025 report of factual findings matched 7.9 kilograms of gold at a Loomis vault in Kloten to certificates issued by Bity Tokenisation. The report gave no assurance and did not reconcile the certificates to GLDT outstanding. The swap fee depends on how many NFTs a holder unlocks, at 1 GLDT each. A holder can calculate the gold weight, but current dealer charges and settlement terms leave the timing and proceeds of a sale uncertain.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -3803,17 +3803,17 @@
   },
   "tryb-bilira": {
     "title": "Quarterly examined lira token",
-    "text": "TRYB is BiLira's Turkish-lira stablecoin, tracked across nine deployments, with issuer-held TRY cash in Turkish bank accounts and centralized mint and {{term:redemption}}redemption{{/term}}. Polygon carries a bridged lock-and-mint representation; the other deployments are the issuer's own. BiLira's reserve reports come from Corpus Denetim as a genuine examination with full asset-and-liability reconciliation, a stronger form of assurance than an agreed-upon-procedures letter. The August 2026 examination found lira balances exceeding tokens outstanding, and Pharos anchors composition to that examined date. The catch is cadence: on a quarterly cycle an honest examination goes stale between filings, so the backing pillar rises and falls with the calendar rather than with the reserve. The banks holding the cash are not named, and the auditor's notes on custody sit outside the assurance opinion. Exit is the weakest of the three pillars, because there is no comparable same-notional route out of the position beyond the issuer. The peg record adds a further drag, with a long tail of episodes measured on a low-volume fallback price source. Together they hold the {{grade}} overall grade down while economic control, run through 2-of-3 and 3-of-6 Safes, scores well. The durable constraint is that holders exit only through the issuer, against reserve evidence refreshed once a quarter.",
-    "updatedAt": "2026-10-19",
+    "text": "TRYB is BiLira's Turkish lira stablecoin. Pharos tracks ten deployments, including Arc. BiLira issues TRYB directly on nine networks. On Polygon, a bridge mints tokens against TRYB locked on Ethereum. BiLira offers verified customers direct {{term:redemption}}redemption{{/term}} at one lira per token, subject to fees. On Ethereum, two of three signers control the token's owner account and three of six control minting allowances. The {{grade}} overall grade reflects a gap in current reserve evidence. Corpus Denetim's quarterly examination found that lira balances exceeded the amount needed to cover outstanding TRYB on August 17, 2026. That snapshot is now too old for Pharos to use in scoring reserve composition. The accompanying notes describe segregated accounts at Turkish banks. The auditor's opinion excludes those notes, which name no banks and give no breakdown of deposits by bank.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -3906,17 +3906,17 @@
   },
   "mxnb-juno": {
     "title": "Peso stablecoin, new issuer jurisdiction",
-    "text": "MXNB is a 1:1 Mexican peso token deployed as the same FiatToken-style contract on Ethereum, Polygon, Arbitrum, Avalanche, Base and Arc. Since April 8, 2026 it has been issued by Nvio Pagos El Salvador, S.A. de C.V., registered with El Salvador's CNAD as a stablecoin issuer, so the regulatory owner is no longer Mexican even though the reserves remain peso assets. The {{grade}} overall grade rests on economic control and exit, and on a peg record with a single recorded depeg episode. Backing is the weakest pillar because of what the reserve evidence leaves out. The quarterly BDO Mexico report is a valuation engagement with no assurance opinion: it shows one aggregate line of bank-account reserves above circulating supply, expressly does not confirm those balances with the banks, and does not name the banks holding them. Control is concentrated as well. Pharos reads the same owner and master-minter address on all six deployments, confirmed as an EOA on Ethereum, Arbitrum and Arc, where a second EOA administers the upgradeable proxy. The durable constraint is that a CNAD registration does not substitute for bank-confirmed reserves.",
-    "updatedAt": "2026-10-19",
+    "text": "MXNB tracks the Mexican peso one for one on Ethereum, Polygon, Arbitrum, Avalanche, Base and Arc. Nvio Pagos El Salvador, S.A. de C.V. took over issuance on April 8, 2026. El Salvador's digital asset regulator, CNAD, lists the company as a stablecoin issuer. The same address holds the owner and master minter roles on all six networks. On Ethereum, Arbitrum and Arc, Pharos traced those roles to one externally owned account and upgrades to another. Pharos assigns MXNB an overall grade of {{grade}} with limited evidence of how much holders can redeem at once. Only verified businesses with funded Juno accounts can use its API to convert MXNB into USDC or USDT. BDO Mexico's quarterly valuation showed bank balances above the value of MXNB in circulation on September 30, 2026. BDO relied on figures supplied by management and gave no assurance opinion. It neither named the banks nor confirmed the balances with them. Holders cannot tell how much each bank holds or how quickly the issuer can withdraw it.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -3993,20 +3993,12 @@
     ]
   },
   "usdat-saturn": {
-    "title": "PYUSD underneath, Strategy preferred above",
-    "text": "Saturn's USDat is a permissioned dollar token whose reserve changed in August 2026. It launched as an M0 extension backed by the M token; at Ethereum block 25789911 Saturn upgraded the proxy to a MultiMint implementation and wound the M reserve down to zero. The proxy now holds PYUSDx, the MoonPay-issued M0 token backed by PayPal USD, and fixed-block reads reconcile it exactly to USDat supply. The base token is therefore a serial claim on PYUSD, and Pharos's parent cap keeps it from rating above that asset. Backing carries a disclosure caveat: Saturn publishes a self-reported reserve dashboard rather than an independent reconciliation. The {{grade}} overall grade is held down by economic control, the weakest of the three pillars, because the Chainlink CCIP representations on Monad and BNB carry bridge controls Pharos has not resolved, and Monad holds a large share of supply. The Strategy exposure sits one floor up in the sUSDat vault, which holds almost entirely STRCon, an Ondo structured note tracking Strategy's STRC preferred shares, behind a queued exit. USDat itself stays permissioned, with KYC-gated wrapping and compliance whitelist, freeze, and forced-transfer controls retained in the upgraded contract. The durable constraint is that base USDat is only as good as PYUSD, and the yield above it is only as good as Strategy's preferred.",
-    "updatedAt": "2026-10-19",
+    "title": "Saturn’s changing mix of PYUSDx and USDC",
+    "text": "Saturn’s USDat is a permissioned dollar token. Its Ethereum contract can accept both MoonPay’s PYUSDx, backed by PayPal USD, and Circle’s USDC. On December 19, Pharos observed the USDC share move from zero to about 2.5% and back to zero while the deposit cap stayed at 10 million USDC. That limit tells holders little about how much USDC they could receive on exit. Direct unwrapping requires an approved account and pays PYUSDx. Other eligible holders can request USDC through a separate order system where solvers can fill only part of an order. The contract balances let Pharos compare the backing with USDat supply at a specific block. They leave open how quickly a holder can convert a large position into USDC.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19"
   },
   "usdk-orki": {
     "title": "Stranded on a dead chain",
@@ -4134,19 +4126,11 @@
   },
   "xo-exodus": {
     "title": "Self-custody's custodial dollar",
-    "text": "XO Cash is a MoonPay-issued dollar token on Solana, built as an M0 extension and distributed through the Exodus self-custody wallet and Exodus Pay. Its reserve is M held in the extension's vault, and M in turn rests on collateral that M0's permissioned minters pledge and validators attest. Pharos's October 2026 on-chain read found the vault holding slightly more M than XO's supply, but the extension program is upgradeable and its deployed code is unverified, so Pharos does not yet treat XO as a pure wrapper. The Token-2022 mint carries freeze, pause, permanent-delegate, and transfer-hook authorities held by MoonPay, so self-custody describes the wallet while the token's controls stay with the issuer. MoonPay's terms require onboarding, exclude Canada, New York, Colorado, and the EEA, and promise only commercially reasonable redemption efforts with no settlement maximum. Backing is held down by what MoonPay does not publish: XO's reserve custodians, provider allocation, and an XO-specific reconciliation. Exit is the weakest pillar because the redemption route's settlement terms are not established. The score falls below the F threshold without a measured adverse fact, so the card publishes {{grade}}. The durable constraint is that XO borrows M0's reserve framework while leaving its own {{term:custody}}custody{{/term}} and exit terms undocumented.",
-    "updatedAt": "2026-10-19",
+    "text": "XO Cash is a MoonPay-issued dollar token on Solana distributed through Exodus Pay. Holders control their wallets, but the token still allows an administrator to freeze accounts and pause transfers. In December 2026, the mint and freeze authorities moved to the same account. Its owner is an upgradeable Solana program. The on-chain records leave open who can direct the program and what limits apply to new issuance. Pharos previously measured M in a vault associated with XO. That vault no longer establishes what backs the token. MoonPay’s terms require segregated reserves, but the available disclosures leave the allocation and {{term:custody}}custody{{/term}} arrangements unresolved. Direct redemption requires onboarding and carries geographic restrictions. Holders have no stated maximum wait for settlement, and Pharos has yet to verify the redemption path after the change.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19"
   },
   "jpysc-sbi-startale": {
     "title": "Japan trust-bank JPY stablecoin",
@@ -5642,17 +5626,17 @@
   },
   "srusd-reservoir": {
     "title": "Reservoir savings token",
-    "text": "srUSD is Reservoir's savings wrapper over rUSD, so the immediate asset is a yield-accruing share and the underlying risk is the Reservoir balance sheet. That balance sheet is a mixed book: stablecoin PSM liquidity, RWA allocations, Morpho and Euler lending vaults, and governance-approved credit strategies. The wrapper is minted by burning rUSD and redeemed by minting it back, so it adds exchange-rate and exit-to-rUSD mechanics while rUSD itself still depends on PSM liquidity and protocol risk controls for the actual stablecoin exit. Reservoir self-attests the parent book on a real-time reserve page, but Pharos does not compute srUSD backing from live reserves and inherits it from rUSD. Economic control is the weakest pillar and the main drag on the {{grade}} overall grade. Pharos scores effective minting as unbounded because no qualified governance, reconciliation or supervisory process limits it, the token's admin is a single externally owned account, and the share of supply carried over the LayerZero route to Berachain is still unresolved.",
-    "updatedAt": "2026-10-19",
+    "text": "srUSD is Reservoir's savings wrapper over rUSD. Each share accrues yield through an exchange rate that determines how much rUSD the holder can claim. On Ethereum, the savings module burns rUSD to mint srUSD. Redeeming reverses the process, burning srUSD and minting rUSD at the module's rate. The module's manager can change both the rate at which yield accrues and the redemption fee. The same account administers the srUSD token and the contracts that govern rUSD issuance on Ethereum. Pharos gives srUSD an overall grade of {{grade}}. Since each share is a claim on rUSD, the parent token sets a ceiling on srUSD's score. Getting USDC from Reservoir takes a second step. Holders exchange their rUSD through the Peg Stability Module, drawing on the same pool of USDC as everyone redeeming rUSD directly.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },
@@ -5770,17 +5754,17 @@
   },
   "iusd-initia": {
     "title": "Initia's iUSD wraps USDC across IBC",
-    "text": "iUSD is Initia's appchain dollar. After the November 2026 restart, the vault switched from bridged Agora AUSD to USDC.inj, an IBC voucher for Circle USDC on Injective. At the November 28 on-chain read, the vault held one USDC.inj for each iUSD outstanding, with zero of the legacy collateral. The reserve claim passes through the local vault and Injective's channel escrow to Circle USDC, so a problem with the vault, the IBC transfer path or an upstream Circle freeze can impair access even when the local balance covers supply. Initia's FAQ still describes the old AUSD withdrawal path, and Pharos has yet to verify the live {{term:redemption}}redemption{{/term}} route or its fees, eligibility and settlement time. A 3-of-4 multisig administers the vault, whose module can be upgraded to change mint-critical logic, while individual mints stay deposit-bound. Pharos grades iUSD a {{grade}} overall. The local backing is measurable, but turning iUSD into spendable USDC depends on the vault, the {{term:bridge}}bridge{{/term}} and an unverified exit.",
-    "updatedAt": "2026-12-07",
+    "text": "iUSD is Initia's appchain dollar. After the November 2026 restart, the vault switched from bridged Agora AUSD to USDC.inj, an IBC voucher for Circle USDC on Injective. On November 28, the vault held one USDC.inj for each iUSD outstanding and no legacy AUSD0. Initia halted again on December 16, after the last successful Pharos reserve check. The price Pharos displays for iUSD comes from USDC, so it can stay near a dollar even when holders cannot move funds on Initia. Pharos grades iUSD {{grade}} overall. Current backing and {{term:redemption}}redemption{{/term}} remain unverified. Even if the vault holds enough USDC.inj, getting USDC on Injective requires a working Initia chain and a separate transfer through the IBC {{term:bridge}}bridge{{/term}}.",
+    "updatedAt": "2026-12-19",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-19",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
+        "factsAsOf": "2026-12-19"
       }
     ]
   },

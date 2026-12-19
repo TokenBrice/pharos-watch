@@ -249,6 +249,7 @@
     "fflate": "0.8.4",
     "jsdom": "^31.1.0",
     "lossless-json": "4.3.4",
+    "parse5": "8.1.1",
     "playwright": "1.66.0",
     "satori": "0.33.5",
     "sharp": "0.35.6",

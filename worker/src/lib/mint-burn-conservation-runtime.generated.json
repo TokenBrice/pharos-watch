@@ -1438,6 +1438,36 @@
     },
     {
       "chainId": "ethereum",
+      "stablecoinId": "xauh-herculis",
+      "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "conservationOnlyEvents": [
+        {
+          "signature": "Upgraded(address)",
+          "topicHash": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "role": "guard",
+          "topicArity": 1
+        }
+      ],
+      "invariantParams": {
+        "boundaryViews": [
+          {
+            "name": "implementation",
+            "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+            "call": {
+              "kind": "eth_getStorageAt",
+              "slot": "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"
+            },
+            "expect": "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45"
+          }
+        ]
+      }
+    },
+    {
+      "chainId": "ethereum",
       "stablecoinId": "xaum-matrixdock",
       "address": "0x2103e845c5e135493bb6c2a4f0b8651956ea8682",
       "decimals": 18,

@@ -2,58 +2,142 @@
   "id": "xo-exodus",
   "mintAuthority": {
     "mintPath": "unknown",
-    "authorityPosture": "none-resolved-mint",
+    "authorityPosture": "unknown",
     "confidence": "unknown",
-    "summary": "XO Cash is authored only as a Solana M0 extension. M0 documents Solana as a hub-and-spoke representation reached by locking M on Ethereum and minting the corresponding Solana extension through the Portal; the authored XO deployment does not establish a separate native XO liability path. Portal, extension mint/burn, and program-upgrade controls are reviewed under Bridge Risk, while base M issuance remains assessed on m-m0.",
+    "summary": "The mint names a program-owned account that also controls freezing, delegation and pausing. The program is upgradeable. Account ownership alone cannot establish signing rules, key custody or reserve checks.",
     "economicCapSemantics": "unknown",
     "reconciliation": "unknown",
     "supervision": "unknown",
     "review": {
       "sources": [
         {
-          "label": "M0 cross-chain architecture",
-          "url": "https://docs.m0.org/build/cross-chain"
+          "label": "XO migration on Solana",
+          "url": "https://solscan.io/tx/49S4fx7dom8CsDBHLQ7JPKxLxcZzEB6xrWSc1fyegRiYSmDjFdn27yf6XVcHiPqa4hGStYbsGexxZex4FNbXky1P"
         },
         {
-          "label": "M0 on Solana technical documentation",
-          "url": "https://docs.m0.org/protocol/solana"
+          "label": "XO Token-2022 mint",
+          "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
         },
         {
-          "label": "M0 platform deployments",
-          "url": "https://docs.m0.org/resources/addresses/m0-platform"
+          "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+          "url": "https://solana-mainnet.g.alchemy.com"
         },
         {
-          "label": "Exodus XO Cash launch",
-          "url": "https://www.exodus.com/investors/news-events/press-releases/detail/112/exodus-launches-xo-cash-as-the-first-stablecoin-built-for-ai-agents"
+          "label": "Solana ProgramData for the program that owns the XO authority account",
+          "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
         }
       ],
-      "evidence": "Official M0 documentation describes Solana as a spoke with Ethereum as the hub: extensions are transferred by locking the source token on Ethereum, passing a Wormhole message, and minting an equivalent Solana extension through the Portal. Exodus identifies XO Cash as built on Solana with MoonPay and M0. The former Ethereum MinterGateway observation is parent M issuance assessed on m-m0, not a local XO mint authority; the Portal, XO mint PDA, and shared Solana upgrade-key observations are preserved in bridgeRouteRisk.controls[]. Queue convergence review 2026-10-03 re-read M0's cross-chain architecture: the Solana section still specifies HubPortal lock on Ethereum, Wormhole message, and Portal mint of the equivalent Solana extension. The reviewed external-only-representation exception covers the sole authored Solana deployment and no native XO mint control is authored, so adaptMintReview emits a known not-applicable mint review with null controlKey and no mint controls; the published posture is none-resolved. Annotate none-resolved-mint only for the absence of an independently authored native issuance surface. mintPath unknown, confidence unknown, the unresolved native-liability question, and all Bridge Risk powers remain unchanged. This does not assert fixed-unit pure-wrapper equivalence, close the unresolved source/executable correspondence of the extension program, or claim a new Solana observation; those uncertainties remain as recorded.",
-      "reviewer": "Sol v10.02 posture-queue convergence (QueueResolve)",
-      "reviewedAt": "2026-10-03",
+      "evidence": "Finalized getAccountInfo reads of xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y at slots 482659991 (2026-12-17T15:43:02Z, jUbi8FsTceWDgByLmwtpVGUaDhhkGb4GTgDC12SkYm1) and 483362580 (2026-12-19T10:06:07Z, 66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79) show a mint authority change from F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu to CcurmNKv1rVdUAvjVr4jsCN3eqXL5RhYeoxCjRGdG9if. The latter account belongs to 74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh. Its ProgramData records deployment slot 481520515. The December 19 reads establish the token authorities and loader settings only. They cannot establish a native or bridged liability model, program semantics, signer independence, limits or incident history.",
+      "reviewer": "Pharos XO migration review",
+      "reviewedAt": "2026-12-19",
       "disposition": "unresolved",
       "unresolvedQuestions": [
-        "No separately authored canonical native XO-liability deployment has been identified outside the reviewed Solana M0 extension route."
+        "Is XO issued directly or against a representation of another liability after the migration?"
       ],
-      "noLocalIssuance": {
-        "kind": "external-only-representation",
-        "reviewedAt": "2026-08-16",
-        "reviewer": "Codex mint-bridge-boundary migration RELOC-02",
-        "rationale": "The only authored XO deployment is the Solana extension token; M0's official architecture identifies extension issuance as a lock-and-mint representation of the Ethereum hub asset, not an independently authored native XO issuance deployment.",
+      "scopedQuestions": [
+        {
+          "controlRef": "solana:CcurmNKv1rVdUAvjVr4jsCN3eqXL5RhYeoxCjRGdG9if",
+          "question": "Which instructions and signers can exercise the mint authority, what caps apply, and how does issuance reconcile to distinct XO reserves?",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos XO migration review",
+          "sources": [
+            {
+              "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+              "url": "https://solana-mainnet.g.alchemy.com"
+            },
+            {
+              "label": "XO Token-2022 mint",
+              "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
+            }
+          ]
+        },
+        {
+          "controlRef": "solana:mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW",
+          "question": "Who controls the upgrade key, and can program changes alter minting or bypass issuance limits?",
+          "reviewedAt": "2026-12-19",
+          "reviewer": "Pharos XO migration review",
+          "sources": [
+            {
+              "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+              "url": "https://solana-mainnet.g.alchemy.com"
+            },
+            {
+              "label": "Solana ProgramData for the program that owns the XO authority account",
+              "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
+            }
+          ]
+        }
+      ]
+    },
+    "headline": "XO’s mint authority changed. Who can issue new tokens and what limits apply remain unresolved.",
+    "upgradeability": {
+      "model": "custom",
+      "implementationAddresses": [
+        "74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh"
+      ],
+      "adminAddresses": [
+        "mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW"
+      ],
+      "canChangeMintLogic": "unknown",
+      "controlRef": "Solana program upgrade authority",
+      "observedAt": "2026-12-19",
+      "observedBlock": 483362580,
+      "sources": [
+        {
+          "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+          "url": "https://solana-mainnet.g.alchemy.com"
+        },
+        {
+          "label": "Solana ProgramData for the program that owns the XO authority account",
+          "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
+        }
+      ]
+    },
+    "controls": [
+      {
+        "label": "XO Token-2022 mint authority",
+        "chain": "solana",
+        "address": "CcurmNKv1rVdUAvjVr4jsCN3eqXL5RhYeoxCjRGdG9if",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-19",
+        "observedBlock": 483362580,
         "sources": [
           {
-            "label": "M0 cross-chain architecture",
-            "url": "https://docs.m0.org/build/cross-chain"
+            "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+            "url": "https://solana-mainnet.g.alchemy.com"
           },
           {
-            "label": "M0 on Solana technical documentation",
-            "url": "https://docs.m0.org/protocol/solana"
-          },
-          {
-            "label": "Exodus XO Cash launch",
-            "url": "https://www.exodus.com/investors/news-events/press-releases/detail/112/exodus-launches-xo-cash-as-the-first-stablecoin-built-for-ai-agents"
+            "label": "XO Token-2022 mint",
+            "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
           }
-        ]
+        ],
+        "evidence": "The mint names this account as mint authority. Solana program 74TqqGgqLfq6MJ9oehcSBxkQTPvPmDYaQPUUm6AykAkh owns the account. Authority over the token does not prove the program’s issuance conditions."
+      },
+      {
+        "label": "Solana program upgrade authority",
+        "chain": "solana",
+        "address": "mtdMk1fmT9UuaE7NmqaVU6unuZ21F9AS9dpU4DyxYdW",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-19",
+        "observedBlock": 483362580,
+        "sources": [
+          {
+            "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
+            "url": "https://solana-mainnet.g.alchemy.com"
+          },
+          {
+            "label": "Solana ProgramData for the program that owns the XO authority account",
+            "url": "https://explorer.solana.com/address/5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM"
+          }
+        ],
+        "evidence": "The executable uses the Solana upgradeable loader. ProgramData 5SMbWyEkGDPnaJUmiE8zKtyuRYu69GjU5rV7c9ybK1UM names this on-curve, System Program-owned account as upgrade authority. Its signing arrangements and the reach of upgrades remain unknown."
       }
-    }
+    ]
   }
 }

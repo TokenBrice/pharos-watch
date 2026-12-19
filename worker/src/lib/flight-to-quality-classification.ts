@@ -8,7 +8,8 @@ import {
 import { isSafetyScoreV9SnapshotFresh } from "./safety-score-v9/consumer-freshness";
 import { RISKY_GRADES, SAFE_GRADES } from "@shared/lib/safety-grade-buckets";
 
-const TRACKED_IDS = new Set(MINT_BURN_CONFIGS.map((config) => config.stablecoinId));
+const TRACKED_IDS = new Set(MINT_BURN_CONFIGS
+  .filter((config) => config.enabled !== false).map((config) => config.stablecoinId));
 
 export interface FlightToQualityClassification {
   safeIds: Set<string>;

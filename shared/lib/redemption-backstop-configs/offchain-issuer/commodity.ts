@@ -145,6 +145,12 @@ export const XAUT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
   },
 };
 
+const gldtDocs = [
+  sourceRef("GLDT FAQ on reverse swaps and NFT fees", "https://gldt.org/", ["route", "fees"]),
+  sourceRef("Bity Gold product and denominations", "https://bity.com/en/gold/", ["route"]),
+  sourceRef("Gold DAO FAQ on the transfer to ORIGYN DAO", "https://www.gold-dao.org/docs/faq/", ["route"]),
+];
+
 export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   "paxg-paxos": PAXG_REVIEWED_REDEMPTION_TERMS.config,
   "xaut-tether": XAUT_REVIEWED_REDEMPTION_TERMS.config,
@@ -254,62 +260,28 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
   },
   "gldt-gold-dao": {
     ...commodityIssuerBase,
-    ...documentedBoundSupplyFull("2026-05-24"),
-    reviewedAt: "2026-09-21",
-    outputAssetType: "physical-commodity-delivery",
-    physicalCommodityDelivery: {
-      commodity: "XAU", deliverableOuncesPerToken: 0.01 / 31.1034768, minimumDeliveryTokens: 100,
-      deliveryTermsUnbounded: true,
-      feeModel: { bps: 0, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false,
+    reviewedAt: "2026-12-19",
+    routeStatus: "unknown",
+    holderEligibility: "unknown",
+    capacityModel: { kind: "unquantified" },
+    executionModel: "opaque",
+    unresolvedOutputAssetKeys: ["asset:icp:gld-nft"],
+    unresolvedOutputDisposition: "reviewed-external",
+    costModel: documentedVariableFee(
+      "The GLDT FAQ quotes 1 GLDT per GLD NFT unlocked. NFT count depends on denomination. Physical collection, resale and conversion costs remain unverified.",
+      "documented-variable",
+    ),
+    v9RouteReviewTerms: {
+      scoringDisposition: "bounded-terms-gap",
+      missingScoringFields: ["capacity", "settlement", "cost"],
+      reviewedAt: "2026-12-19",
+      rationale: "The reverse swap identifies an NFT and its unlock fee. The current product pages establish neither funded capacity nor a completion deadline or all-in cost for obtaining spendable dollars.",
+      docs: gldtDocs,
     },
-    physicalToUsd: {
-      metal: "XAU", fineTroyOuncesPerToken: 0.0003214753149397112,
-      lot: { minimumTokens: 100, incrementTokens: 100, bars: [{ barId: "gld-nft-one-gram-metalor", fineTroyOunces: 0.03214753149397112 }] },
-      vaultLocations: ["zurich"], barClass: "small-bar-or-coin",
-      saleLocation: "delivered", deliveryScope: "same-jurisdiction", fineness: 0.9999,
-      eligibility: "verified-customer",
-      // CHF300 is published, but no captured CHF/USD conversion bounds it in USD.
-      fees: { issuerFeeBps: 100, issuerFixedUsd: null, deliveryUsdPerLot: "unbounded", insuranceBps: null, assayUsdPerLot: null, taxBps: null, conversionBps: null },
-      settlementLegs: [
-        { leg: "gldt-reverse-swap-to-specific-gld-nft", maximumBusinessDays: null, typicalBusinessDays: null },
-        { leg: "bity-kyc-and-zurich-vault-pickup-appointment", maximumBusinessDays: null, typicalBusinessDays: null },
-      ],
-      bestEffortIssuerCashOut: {
-        operatingProcess: "Reverse-swap into a specific GLD NFT, complete Bity KYC and accept a 24-hour LBMA quote less 3%; Bity sends USDT after NFT transaction confirmation. USD conversion remains undocumented.",
-        lot: { minimumTokens: 100, incrementTokens: 100, bars: [{ barId: "gld-nft-one-gram-metalor", fineTroyOunces: 0.03214753149397112 }] },
-        fees: { issuerFeeBps: 400, issuerFixedUsd: null, deliveryUsdPerLot: 0, insuranceBps: 0, assayUsdPerLot: 0, taxBps: null, conversionBps: null },
-        settlementLegs: [
-          { leg: "gldt-reverse-swap-to-specific-gld-nft", maximumBusinessDays: null, typicalBusinessDays: null },
-          { leg: "bity-nft-buyback-to-usdt", maximumBusinessDays: null, typicalBusinessDays: null },
-          { leg: "usdt-to-spendable-usd", maximumBusinessDays: null, typicalBusinessDays: null },
-        ],
-      },
-      reviewedAt: "2026-10-01", reviewExpiresAt: "2026-12-30",
-      evidence: [
-        { url: "https://docs.gold-dao.org/how-to/redeem-physical-gold", quote: "Since GLDT is a fungible token representing fractional ownership (where 100 GLDT = 1g of gold), the core requirement is to perform a reverse swap via the GLDT Swap platform to reclaim a GLD NFT. They will guide you through the necessary KYC (Know Your Customer) protocols and coordinate the pickup of the specific bullion bars linked to your NFT." },
-        { url: "https://gldt.org/", quote: "For reverse swapping from GLDT to GLD NFT, a fee of 1 GLDT is charged for every GLD NFT that is unlocked from the swap canister. For example, if 500 GLDT are swapped to 5x 1g GLD NFT, 5x 1 GLDT fee are applied." },
-        { url: "https://bity.com/en/gold/", quote: "Bity Gold offers an innovative solution by tokenizing physical gold, offering seamless access to LBMA gold bars (highest standard, 999.9 purity) without any extra fees." },
-        { url: "https://help.bity.com/en/articles/9680077-how-can-i-redeem-the-physical-gold-bar-from-my-nfts", quote: "After sending your NFT to the provided address, you will receive another address to pay the CHF 300 fee (operational fees charged by the vault). This fee applies regardless of the size or quantity of gold. At present, physical gold can only be redeemed in Zurich, Switzerland." },
-        { url: "https://help.bity.com/en/articles/9680058-how-can-i-resell-my-gld-nft", quote: "Bity will provide a price based on the LBMA spot gold price, fixed for the next 24 hours, minus a 3% fee. The price will be quoted in USDT. Once the transaction is confirmed, we will send the agreed USDT amount to your specified address." },
-      ],
-    },
-    executionModel: "rules-based-nav",
-    costModel: {
-      ...documentedVariableFee(
-        "CHF 300 for the described Zurich pickup workflow plus 1 GLDT per unlocked GLD NFT; NFT denomination/count, repeat-pickup charges and complete physical-to-USD realization remain unbounded.",
-        "formula",
-      ),
-      feeComponents: [{ currency: "CHF", terms: { flatAmount: 300 } }],
-    },
-    docs: [
-      sourceRefFull("Gold DAO physical redemption and reverse swap", "https://docs.gold-dao.org/how-to/redeem-physical-gold"),
-      sourceRef("GLDT FAQ: 1 GLDT per NFT unlocked", "https://gldt.org/", ["fees"]),
-      sourceRefFull("Bity vault pickup: CHF 300 per visit", "https://help.bity.com/en/articles/9680077-how-can-i-redeem-the-physical-gold-bar-from-my-nfts"),
-    ],
+    docs: gldtDocs,
     notes: [
-      "Modeled route is GLDT's documented reverse-swap path into GLD NFT gold-denomination backing, not ordinary secondary-market liquidity.",
-      "Physical gold custody and delivery remain upstream of the GLD NFT system, so Pharos keeps the route in the delayed commodity issuer family.",
-      "Re-reviewed 2026-10-09: the FAQ charges 1 GLDT per unlocked NFT, not per reverse-swap batch. Its examples charge 5 GLDT for five 1g NFTs and 1 GLDT for one 10g NFT. The CHF 300 charge applies to the described Zurich pickup workflow regardless of gold size or quantity. Only that CHF component is structured; no feeBpsMax, universal token-fee rate, NFT count or complete USD realization bound is inferred. The separate physicalToUsd model and its original review/expiry dates remain unchanged; Bity's alternative buyback pays USDT and does not include physical pickup.",
+      "Each GLDT represents 0.01 grams of gold through locked GLD NFTs. The one-gram NFT denomination establishes no minimum cash proceeds or physical delivery timetable.",
+      "The former Gold DAO redemption guide now redirects to general documentation. Bity's pickup and resale articles were unreachable on 2026-12-19. Current dealer terms remain unverified.",
     ],
   },
   "vnxau-vnx": {

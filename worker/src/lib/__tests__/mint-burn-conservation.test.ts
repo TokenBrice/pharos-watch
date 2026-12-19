@@ -642,6 +642,27 @@ describe("reviewed alternative conservation laws", () => {
     });
   });
 
+  it("guards disabled XAUH with the ZeppelinOS slot and non-indexed upgrades", () => {
+    const token = tokenConfig("xauh-herculis", "ethereum");
+    const entry = runtimeEntry(token)!;
+    const address = "0xa9b17f572341219703bc951725bdb3ca756b1a65";
+    const implementation = "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45";
+    expect(token).toMatchObject({ enabled: false, startBlock: 25_904_429 });
+    expect(entry.invariantParams?.boundaryViews).toEqual([{
+      name: "implementation", address, expect: implementation,
+      call: { kind: "eth_getStorageAt", slot: "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3" },
+    }]);
+    const pin = { implementation: word(BigInt(implementation)) };
+    const boundary = { ...ready(0n), views: { from: pin, to: pin } };
+    const guard = entry.conservationOnlyEvents![0]!;
+    expect(guard).toEqual({ ...upgradeGuard, topicArity: 1 });
+    expect(audit(token, entry, [], boundary).status).toBe("ok");
+    expect(audit(token, entry, [], { ...boundary, views: { from: pin, to: { implementation: word(0n) } } })
+      .reason).toBe("invariant-view-mismatch");
+    const upgrade = customLog(UPGRADED_TOPIC, [], [1n], { address });
+    expect(audit(token, entry, [eventBatch(guard, upgrade)], boundary).reason).toBe("proxy-upgraded-in-range");
+  });
+
   it("admits config-events laws only for custom-events adapters with summed mint and burn defs", () => {
     expect(eligibilityFor(usdtConfig)).toEqual({ supported: true });
     expect(resolveEligibility(usdtLaw, usdtConfig)).toEqual({ supported: true });

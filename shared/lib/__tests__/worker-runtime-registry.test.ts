@@ -7,6 +7,7 @@ import {
   PRE_LAUNCH_STABLECOINS,
   READABLE_IDS,
   TRACKED_STABLECOINS,
+  TRACKED_SOURCE_COINS,
 } from "../stablecoins/registry";
 import {
   WORKER_ACTIVE_IDS,
@@ -17,6 +18,7 @@ import {
   WORKER_READABLE_IDS,
   WORKER_TRACKED_META_BY_ID,
 } from "../stablecoins/worker-runtime-registry";
+import { deriveEffectiveDependencies } from "../dependency-derivation";
 import { WORKER_RUNTIME_LINK_LABELS } from "../stablecoins/worker-runtime-projection";
 
 import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "../stablecoins/aggregate-registry";
@@ -43,6 +45,15 @@ describe("Worker runtime stablecoin registry", () => {
       }
       if (coin.liveReservesConfig) expect(projected?.reserveReview, coin.id).toEqual(coin.reserveReview);
     }
+  });
+
+  it("keeps XO active without the former vault reader or reserve link", () => {
+    const xo = WORKER_ACTIVE_META_BY_ID.get("xo-exodus")!;
+    expect(TRACKED_SOURCE_COINS.find((coin) => coin.id === xo.id)?.liveReservesConfig?.suspended?.reviewBy).toBeDefined();
+    expect(xo.liveReservesConfig).toBeUndefined();
+    expect(xo.reserveReview?.knownUnknownExposurePct).toBe(100);
+    expect(deriveEffectiveDependencies(ACTIVE_META_BY_ID.get(xo.id)!)).toEqual([]);
+    expect(WORKER_ACTIVE_META_BY_ID.get("usdk-kast")?.liveReservesConfig?.adapter).toBe("m0-solana-wrapper");
   });
 
   it("preserves replay-sidecar identity, dependency, peg-history, and documentation inputs", () => {

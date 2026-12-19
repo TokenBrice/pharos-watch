@@ -596,6 +596,8 @@ export async function guardChainDropouts(input: {
     asset.circulatingPrevWeek = null;
     asset.circulatingPrevMonth = null;
     asset.chainCirculating = toPublicChainCirculating(observed.chainCirculating);
+    delete asset.chainPartition;
+    asset.nativeChainPartition = observed.nativeChainPartition;
     asset.chains = Object.keys(asset.chainCirculating);
     asset.supplySource = observed.supplySource;
     asset.supplyObservedAt = observed.observedAt;

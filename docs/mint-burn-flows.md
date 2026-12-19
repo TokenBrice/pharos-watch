@@ -29,7 +29,9 @@ Mint and burn events measure token creation and destruction, not investor intent
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-burn-flow -->`v6.52`<!-- GENERATED-END: methodology-version-mint-burn-flow -->
+In v6.53 a contract disabled in the registry can retain a reviewed supply law for offline audits. It remains outside the scan, flow totals and flight-to-quality classification. An asset with only these entries retains the supply-history treatment it had before the audit. Temporarily pausing an enabled feed does not give it this exception.
+
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-mint-burn-flow -->`v6.53`<!-- GENERATED-END: methodology-version-mint-burn-flow -->
 - **Public changelog page:** `/methodology/mint-burn-flow-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/mint-burn-flow/`
 
@@ -208,6 +210,8 @@ Supply-burn admission uses the same sidecar's source-reviewed `supplyBurnProof` 
 
 SilverTimes Token (STT) uses the standard Ethereum Transfer law. The [reviewed implementation](https://etherscan.io/address/0x67a9499cc6fe9f87a48371fae95c6f221177e0e8#code) changes supply only through role-gated mint and burn. The audit checks the EIP-1967 implementation at both boundaries and rejects any intervening `Upgraded` event, including an upgrade followed by a rollback. The early issuance sample predates the scheduled coverage floor. Neither that sample nor the quiet review windows establish [publication coverage](#publication-admission).
 
+The Ethereum XAUH config is disabled for scheduled ingestion and publication. Its [proxy](https://etherscan.io/address/0xa9b17f572341219703bc951725bdb3ca756b1a65#code) uses the legacy `keccak256("org.zeppelinos.proxy.implementation")` slot. Both boundaries must match the [reviewed implementation](https://etherscan.io/address/0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45#code). An intervening `Upgraded(address)` invalidates the range even after rollback. Its address is in data, so the event has one topic. The opening supply and conservation windows cover Ethereum alone and cannot establish the supply perimeter behind CoinGecko's reported figure. Activation requires event-time price evidence and an extended-lane capacity review before ordinary publication admission. Disabled-only configurations leave DDR's supply-history fallback and flight-to-quality cohorts unchanged.
+
 ### Conditional range supply proof (v6.42)
 
 The reviewed `supplyBurnProof.range` capability uses law `paired-supply-zero-transfers-v1` for exact identities already carrying `zero-address-transfer-without-supply-change:`. Their unsupported reasons and receipt proofs remain intact. `source-only` means reviewed source excludes positive counterfeit mint-shaped Transfers; `require-empty` additionally requires no positive mint-shaped Transfers in the complete range. USYC uses `require-empty` because its administrator can emit both counterfeit zero-side directions without changing supply. A fake mint/burn cycle cannot pass that guard. Rebasing, computed-supply and unrelated unsupported laws remain ineligible.
@@ -228,7 +232,7 @@ Retained range repair uses its own progress cursor, never the live `last_block`.
 
 ### Unconditional conservation diagnostics
 
-The permanent admission CLI (`npm run audit:mint-burn-conservation-admission`) records a redacted RPC journal and can replay it offline. Audit-only operation and `--emit-sidecar-draft` do not alter the reviewed sidecar. Reviewer semantic files describe source/control/supply-law evidence; they do not substitute for complete passing audited windows. Only explicit `--merge-into-sidecar` mutates admission authority and regenerates its runtime lookup. Retain journals and restore the sidecar/lookup pair together; never bypass the conservation fence to undo a review.
+The permanent admission CLI (`npm run audit:mint-burn-conservation-admission`) records a redacted RPC journal and can replay it offline. Without a replacement semantic file it applies the committed law, including boundary pins and guard events. Audit-only operation and `--emit-sidecar-draft` do not alter the reviewed sidecar. Reviewer semantic files describe source/control/supply-law evidence; they do not substitute for complete passing audited windows. Only explicit `--merge-into-sidecar` mutates admission authority and regenerates its runtime lookup. Retain journals and restore the sidecar/lookup pair together; never bypass the conservation fence to undo a review.
 
 Historical conservation reviews for BRSRV, CHFSAFO and GLDon remain in the reviewed sidecar, though those Ethereum flow configs were retired when those assets were delisted under listing policy 2.0 (CHFSAFO and GLDon used the stored-supply `transfer-supply` law; BRSRV was unsupported with `total-supply-override` because its `StandardToken.totalSupply()` converted stored shares through an external rebasing-provider service). Audited-window counts, boundary blocks and sampled arithmetic are owned by the reviewed sidecar.
 

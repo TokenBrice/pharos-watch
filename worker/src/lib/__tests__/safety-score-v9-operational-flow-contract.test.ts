@@ -4,9 +4,11 @@ import { reviewedScope, SCOPE_CONTROLLER } from "@shared/lib/__tests__/safety-sc
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { deriveV9MintPosture } from "@shared/lib/safety-score-v9/control-primitives";
 import { evaluateV9EconomicControl } from "@shared/lib/safety-score-v9/control";
+import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
 import { makeEconomicControlArgs, makeReviewedMintInput } from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
 import { MintAuthorityProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import { V9AssetFactsV3Schema } from "@shared/types/safety-score-v9-facts";
+import { resolveV9PublicWitnessTexts } from "@shared/types/safety-score-v9-public-witness-texts";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
 import type { MintAuthorityProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { V1005ExecutionCertificates, V1005AuthorityGraph, V1005OperationalIssuance } from "@shared/types/safety-score-v9-control-scope";
@@ -16,6 +18,7 @@ import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import ghoSidecar from "@shared/data/stablecoins/domains/mint-authority/gho-aave.json";
 import daiSidecar from "@shared/data/stablecoins/domains/mint-authority/dai-makerdao.json";
 import usdsSidecar from "@shared/data/stablecoins/domains/mint-authority/usds-sky.json";
+import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { buildSafetyScoreV9BaselineExtension, buildSafetyScoreV9BaselineExtensionFromNormalizedInput } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSetFromFixedInput, compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
 import { admitSafetyScoreV9ExtensionAsset, admitSafetyScoreV9FactSetExtension, SafetyScoreV9FactSetExtensionV2Schema } from "../safety-score-v9/fact-set-schema";
@@ -915,7 +918,8 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const authoredUsds = MintAuthorityProfileSchema.parse(usdsSidecar.mintAuthority);
     const snapshot = metaMap({ ...ACTIVE_META_BY_ID.get("dai-makerdao")!, mintAuthority: dai },
       { ...ACTIVE_META_BY_ID.get("usds-sky")!, mintAuthority: authoredUsds });
-    const resolved = resolveV1005MintAuthorityProfile(authoredUsds, "usds-sky", snapshot, CLOCK, 90 * 86400);
+    const clockSec = Date.parse("2026-12-19T14:00:00Z") / 1000;
+    const resolved = resolveV1005MintAuthorityProfile(authoredUsds, "usds-sky", snapshot, clockSec, 90 * 86400);
     expect(resolved.diagnostics).toEqual([]);
     const usds = resolved.profile;
     expect(usds.controls!.every((control) => control.deploymentRefs?.length === 1 && control.deploymentRefs[0] === "ethereum:0xdc035d45d973e3ec169d2276ddab16f1e407384f")).toBe(true);
@@ -927,9 +931,29 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     expect(census.authoritativeMembers.length).toBeGreaterThan(0);
     expect(members(dai)).toHaveLength(census.authoritativeMembers.length);
     expect(members(usds)).toEqual(members(dai));
-    const projections = compileReviewedMintControlScopes(dai, "dai-makerdao", CLOCK, 90 * 86400);
+    const projections = compileReviewedMintControlScopes(dai, "dai-makerdao", clockSec, 90 * 86400);
     expect(projections).toHaveLength(dai.controls!.length);
     expect(dai.executionCertificates!.liabilityBookId).toBe(usds.executionCertificates!.liabilityBookId);
+    const { proofs, evidence } = dai.executionCertificates!;
+    const voting = dai.governedIssuance!.votingControl;
+    const withdrawal = proofs.find((proof) => proof.id === voting.controllerCensusProofRef)!;
+    expect(withdrawal.conclusion).toBe("open");
+    expect(proofs.find((proof) => proof.id === voting.pinnedVotingSupply.proofRef)?.conclusion).toBe("closed");
+    for (const id of withdrawal.evidenceRefIds) {
+      expect(evidence.find((row) => row.id === id)?.pin).toMatchObject({ chain: "ethereum", position: "26664583" });
+    }
+    for (const [assetId, meta] of snapshot) {
+      const fixedInput = makeV9FixedInput({ assetId, clockSec });
+      const { candidate, quarantines } = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec, registry: { metaById: snapshot } });
+      expect(quarantines).toEqual([]);
+      const { components, issuanceSummary } = resolveV9PublicWitnessTexts(candidate.cards[0]!).breakdowns!.control;
+      expect(issuanceSummary?.governance?.votingControl).toMatchObject({
+        observationState: "unknown", qualified: false, largestSingleControllerShareBps: null, affiliatedAggregateShareBps: null,
+      });
+      expect(issuanceSummary?.diagnostics).toContainEqual(expect.objectContaining({ gate: "D32", code: "voting-census-unreconciled" }));
+      expect(issuanceSummary?.process).toMatchObject({ coverage: "incomplete", minDiscretionaryPublicDelaySec: 172800 });
+      expect(findV9NativeMintComponent(components)?.posture).toBe(meta.mintAuthority!.authorityPosture);
+    }
   });
 });
 

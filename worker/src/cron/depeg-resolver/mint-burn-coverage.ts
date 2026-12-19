@@ -1,4 +1,5 @@
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 
-/** Stablecoins with mint/burn hourly coverage (single DDR membership owner). */
-export const MINT_BURN_COVERED_COIN_IDS = new Set(MINT_BURN_CONFIGS.map((config) => config.stablecoinId));
+/** A disabled-only conservation candidate must retain DDR's supply-history fallback. */
+export const MINT_BURN_COVERED_COIN_IDS = new Set(MINT_BURN_CONFIGS
+  .filter((config) => config.enabled !== false).map((config) => config.stablecoinId));

@@ -876,7 +876,9 @@ function buildSafetyScoreV9CandidatePipeline(
     extensionSource !== null
       ? compileSafetyScoreV9FactSetFromExtensionSource(fixedInput!, extensionSource, failures, verifiedEmptyExitByAssetId)
       : input.liveWithheldCompilation === undefined
-      ? compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput!, extension, failures, !retainIntermediates, verifiedEmptyExitByAssetId)
+      ? compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
+        fixedInput!, extension, failures, !retainIntermediates, { verifiedEmptyExitByAssetId, metaById: extensionOptions.metaById },
+      )
       : input.liveWithheldCompilation.source.compile(
         fixedInput!, extension, input.liveWithheldCompilation.assetId, failures, !retainIntermediates,
       );

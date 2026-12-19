@@ -295,8 +295,8 @@ const VERDICT_LAWS: Readonly<Record<string, { eventSet: "transfer" | "config-eve
 function candidateEntryFor(review: SemanticReview | undefined, config: MintBurnContractConfig): ReviewedConservationEntry {
   const committed = getMintBurnConservationRuntimeEntry(config);
   // A semantic review cannot establish a capability the chain's RPC does not serve.
-  if (committed?.unsupportedReason === "tron-historical-state-unavailable" ||
-    (review == null && committed?.disposition === "unsupported")) return committed;
+  // Without a replacement review, replay the entire committed law, including proxy guards.
+  if (committed && (review == null || committed.unsupportedReason === "tron-historical-state-unavailable")) return committed;
   const base = { chainId: config.chain.chainId, stablecoinId: config.stablecoinId,
     address: conservationIdentityAddress(config.chain.chainId, config.contractAddress), decimals: config.decimals };
   if (review?.semanticVerdict === "unsupported") {

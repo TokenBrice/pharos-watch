@@ -1072,7 +1072,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       reviewedAt: "2026-10-09",
-      rationale: "The documented holder route does not require Saturn address whitelisting, but still depends on a validated M0 route, supported wallet and applicable eligibility restrictions. M0 OrderBook escrows USDat and approved solvers may fill orders partially. No completion maximum, funded same-notional USDC throughput or wallet-gas-inclusive cost bound is disclosed; the PYUSDx backing balance cannot substitute for these route facts.",
+      rationale: "The documented holder route does not require Saturn address whitelisting, but still depends on a validated M0 route, supported wallet and applicable eligibility restrictions. M0 OrderBook escrows USDat and approved solvers may fill orders partially. No completion maximum, funded same-notional USDC throughput or wallet-gas-inclusive cost bound is disclosed. Neither PYUSDx nor USDC in the MultiMint hub establishes those route facts.",
       docs: [
         sourceRef("Saturn USDat mint and redeem (reviewed 2026-10-09)", "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md", ["route", "access", "fees", "settlement"]),
       ],

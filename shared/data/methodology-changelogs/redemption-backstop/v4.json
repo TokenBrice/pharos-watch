@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.69",
+    "title": "Separate GLDT's NFT unlock from a cash exit",
+    "date": "2026-12-19",
+    "effectiveAt": 1797706800,
+    "summary": "The verified GLDT reverse swap returns a GLD NFT. The fee for unlocking that NFT does not establish what a holder would receive after pickup or resale.",
+    "impact": [
+      "Withdraw the former pickup charge, dealer discount, settlement assumptions and full-supply redemption capacity. The reverse swap remains visible with unknown holder eligibility and no immediate or eventual score.",
+      "Leave the cost component unavailable when a route has unquantified capacity, opaque execution and an unresolved external payout without a usable fee. An observed zero fee remains valid."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.68",
     "title": "sfrxUSD v1.2.0 telemetry restore and 47 offchain-issuer settlement corrections",
     "date": "2026-12-18",

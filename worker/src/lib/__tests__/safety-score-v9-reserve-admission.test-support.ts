@@ -12,6 +12,7 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
+import { fixtureChainSupply } from "./fixtures/safety-score-v9-full-registry-input";
 
 export const LIVE_RESERVES_CONFIG: NonNullable<V9ExtensionRegistryMeta["liveReservesConfig"]> = {
   adapter: "curated-validated",
@@ -164,8 +165,12 @@ export const CEILING_BOOKS = {
 
 /** One meta through the candidate pipeline with no live-reserve snapshot (a registry asset without a producer). */
 export function compileCeilingCard(meta: V9ExtensionRegistryMeta, clockSec: number) {
+  const supply = fixtureChainSupply([meta], clockSec);
   const result = buildSafetyScoreV9Candidate({
-    fixedInput: makeV9FixedInput({ assetId: meta.id, clockSec, omitLiveReserve: true }),
+    fixedInput: makeV9FixedInput({
+      assetId: meta.id, clockSec, omitLiveReserve: true, chainSupplyByChain: supply.chainCirculatingById[meta.id],
+      chainSplitProvenanceById: supply.chainSplitProvenanceById,
+    }),
     registry: { metaById: new Map([[meta.id, meta]]) }, publishedAtSec: clockSec + 10, includeReserveCompositionAdmission: true,
   });
   if (result.quarantines.length > 0) throw new Error(`${meta.id} quarantined`);

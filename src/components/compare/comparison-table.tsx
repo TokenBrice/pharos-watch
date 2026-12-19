@@ -130,7 +130,6 @@ const NULL_VALUE = <span className="text-muted-foreground" title="No comparable 
 const SCOPED_REPORT_DENOMINATORS: Record<string, string> = {
   "nusd-nexus": "nominal pool balances",
   "satusd-river": "gross product deposits",
-  "xo-exodus": "measured holdings in scope",
 };
 
 function present(value: string | number | null | undefined, fallback: ReactNode = NULL_VALUE): ReactNode {

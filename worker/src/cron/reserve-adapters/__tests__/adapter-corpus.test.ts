@@ -51,6 +51,18 @@ interface NumericAdapterCorpusCase extends NumericCorpusFixture {
 }
 
 const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
+  "saturn-pyusdx": {
+    ...NUMERIC_CORPUS_FIXTURES["saturn-pyusdx"],
+    expected: {
+      slices: [
+        expect.objectContaining({ coinId: "pyusd-paypal", depType: "collateral", pct: expect.closeTo(97.46857202855615, 10),
+          intermediary: expect.objectContaining({ label: "MoonPay PYUSDx" }) }),
+        expect.objectContaining({ coinId: "usdc-circle", depType: "collateral", pct: expect.closeTo(2.531427971443842, 10) }),
+      ],
+      metadata: { sourceTimestamp: 1797667967, collateralizationRatio: 1, details: { deficitRaw: "0" } },
+      warnings: [], absentMetadata: ["redemption"],
+    },
+  },
   "saturn-susdat": { ...NUMERIC_CORPUS_FIXTURES["saturn-susdat"], expected: SATURN_SUSDAT_EXPECTED },
   "monolith-lender": {
     ...NUMERIC_CORPUS_FIXTURES["monolith-lender"],

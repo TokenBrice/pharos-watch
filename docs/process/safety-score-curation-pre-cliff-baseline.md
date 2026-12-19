@@ -19,5 +19,5 @@ The [review registry](../../shared/data/safety-score-v9/supply-attribution-revie
 
 ## Outstanding decisions
 
-- **gldt-gold-dao** moved to [ORIGYN DAO](https://gldt.org/) under proposals 317, 403 and 406. The old Bity help host returned NXDOMAIN. Keep the December 30, 2026 expiry under [#2700](https://github.com/TokenBrice/pharos-watch/issues/2700) until current physical redemption terms can be verified.
+- **gldt-gold-dao** moved to [ORIGYN DAO](https://gldt.org/) under proposals 317, 403 and 406. The old Bity help host returned NXDOMAIN. The [December 19 review](redemption-route-evidence.md#gold-dao-redemption-review-on-december-19-2026) withdrew the physical-to-USD model due December 30 under [#2700](https://github.com/TokenBrice/pharos-watch/issues/2700). Only the NFT swap terms could be verified.
 - **luausd-lumi-finance** remains quarantined for review by January 17, 2027. CoinGecko deactivated the asset, lumi.finance returned HTTP 404 and [tracked DEX reserves](https://api.geckoterminal.com/api/v2/networks/arbitrum/tokens/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c) fell to about $58 with no 24-hour volume. Evaluate freezing or cemetery listing under the [lifecycle policy](../listing-policy.md#lifecycle-policy).

@@ -88,6 +88,16 @@ export function SafetyScoresTechnicalDetails() {
           stays unknown.
         </p>
         <p>
+          For assets with a required deployment inventory, Pharos checks when it measured the chain split
+          and whether the amounts still match the original observation. Refreshing the total cannot refresh
+          that split. If no independent allocation qualifies, the affected rating is unavailable.
+        </p>
+        <p>
+          A collateral basket and a required parent affect a score differently. Saturn USDat uses measured
+          shares of PYUSDx and USDC for Backing. Staked USDat remains a claim on USDat, so its parent can
+          limit the final score. Neither balance establishes how much a holder can redeem immediately.
+        </p>
+        <p>
           An expired oracle review earns no credit. If it documented a weakness, its last assessment can limit
           the fallback score until new evidence supersedes it. Expiry alone cannot make the oracle safer.
         </p>

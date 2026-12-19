@@ -3,10 +3,10 @@
   "reserves": [
     {
       "name": "PYUSDx held by Saturn USDat",
-      "pct": 100,
+      "pct": 0,
       "risk": "low",
       "coinId": "pyusd-paypal",
-      "depType": "wrapper",
+      "depType": "collateral",
       "intermediary": {
         "kind": "wrapper-token",
         "label": "MoonPay PYUSDx",
@@ -25,23 +25,41 @@
         "counterparty",
         "concentration"
       ],
-      "liquidityHorizon": "immediate",
+      "liquidityHorizon": "unknown",
       "sourceKey": "saturn-pyusdx:pyusd"
+    },
+    {
+      "name": "USDC held by Saturn USDat",
+      "risk": "low",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "pct": 0,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle",
+      "riskFactors": [
+        "credit",
+        "custody",
+        "counterparty",
+        "liquidity",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "saturn-pyusdx:usdc"
+    },
+    {
+      "name": "USDat reserve allocation unknown without a current Ethereum observation",
+      "pct": 100,
+      "risk": "high",
+      "unclassifiedResidual": true,
+      "residualReason": "insufficient-evidence",
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "Claude evidence renewal 2026-10-27 (D02 d02-l2)",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos Saturn MultiMint review",
     "confidence": "verified",
     "sources": [
-      {
-        "label": "Saturn USDat and sUSDat mechanics",
-        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/how-usdat-and-susdat-works"
-      },
-      {
-        "label": "Saturn transparency and audits",
-        "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits"
-      },
       {
         "label": "Saturn Dollar current implementation and PYUSDx migration runbook",
         "url": "https://github.com/saturn-organization/saturn-dollar"
@@ -55,16 +73,42 @@
         "url": "https://www.m0.org/press-releases/moonpay-m0-and-paypal-announce-pyusdx-the-infrastructure-platform-for-pyusd-backed-stablecoins"
       },
       {
-        "label": "Ethereum public RPC: pyusdx(), PYUSDx balance and USDat supply at finalized block 26285088 (2026-10-27T15:57:11Z)",
+        "label": "Exact-match USDat and MultiMint implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x496a4a33b6181f4536203488d9a05ac1429e702c?fields=sources"
+      },
+      {
+        "label": "Ethereum block 26663505, 2026-12-19 09:26:47 UTC, hash 0xe813f2aa4bb538dc942deb41680cdd6da53a2d6130f70cae2cb04e2dec850814. USDat implementation, supply, asset balances, caps and token custody",
+        "url": "https://eth-mainnet.g.alchemy.com"
+      },
+      {
+        "label": "Alchemy Ethereum blocks 26660748 and 26663136, December 19 at 00:13:11 and 08:12:47 UTC. MultiMint cap, accounting and custody",
+        "url": "https://eth-mainnet.g.alchemy.com"
+      },
+      {
+        "label": "PublicNode Ethereum block 26664502, December 19 at 12:47:11 UTC. MultiMint cap, accounting and custody",
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "rationale": "Saturn's PYUSDx-backed MultiMint implementation replaced the former M reserve. At finalized Ethereum block 26285088 (2026-10-27T15:57:11Z), pyusdx() returned 0xebdb0942ce16386ab90718c7bd10c91cdb66b14d; the proxy held 112,631,890.386495 PYUSDx against exactly 112,631,890.386495 USDat Ethereum totalSupply. M0 documents PYUSDx as MoonPay's PayPal USD-backed extension. The canonical PYUSD wrapper dependency is retained with the immediate PYUSDx claim annotated; no separate tracked PYUSDx identity or independent reserve-solvency assurance is inferred.",
-    "compositionBasis": "Fixed-block (Ethereum finalized block 26285088, 2026-10-27) USDat pyusdx(), PYUSDx balance and USDat totalSupply reads, with M0 PYUSDx claim documentation",
-    "compositionAsOf": "2026-10-27",
-    "scope": "full-composition",
-    "knownUnknownExposure": "PYUSDx identity and the local USDat reserve reconciliation are verified. PYUSDx issuer custody and backing assurance remain separate from the local wrapper-balance check.",
-    "knownUnknownExposurePct": 0
+    "rationale": "At Ethereum block 26663505 the proxy held 73,614,732.409879 PYUSDx and recorded and held 1,808,287.176928 USDC against 75,423,019.586807 USDat. USDC accounted for all alternative assets, down from 1,909,279.414728 USDC at block 26663136. Legacy M had zero recorded and held balances and zero cap. The PYUSDx leg maps to PayPal USD through MoonPay. An observed local match leaves issuer solvency, legal rights and holder exit capacity unverified. At blocks 26660748 and 26664502 the recorded and held USDC balances were zero. The cap remained 10 million USDC across all four pins.",
+    "compositionBasis": "Only a fresh Ethereum MultiMint observation assigns current weights. The keyed rows identify reviewed claims for live matching.",
+    "compositionAsOf": "2026-12-19",
+    "scope": "classification-only",
+    "knownUnknownExposure": "Without a current accepted book the entire allocation is unknown. The keyed rows carry no static allocation and imply no observed balances.",
+    "knownUnknownExposurePct": 100,
+    "compositionSource": "live-adapter",
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 2,
+        "reserveName": "USDat reserve allocation unknown without a current Ethereum observation",
+        "pct": 100,
+        "disposition": "basket-needs-split",
+        "candidateCoinIds": [
+          "pyusd-paypal",
+          "usdc-circle"
+        ],
+        "rationale": "USDC intake and replacement change both weights. The cap cannot determine the split."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [
@@ -76,16 +120,20 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (CurA17EURSAFO)",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos Saturn MultiMint review",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Saturn transparency and audits",
-        "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits"
+        "label": "Exact-match USDat and MultiMint implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x496a4a33b6181f4536203488d9a05ac1429e702c?fields=sources"
+      },
+      {
+        "label": "Ethereum block 26663505, 2026-12-19 09:26:47 UTC, hash 0xe813f2aa4bb538dc942deb41680cdd6da53a2d6130f70cae2cb04e2dec850814. USDat implementation, supply, asset balances, caps and token custody",
+        "url": "https://eth-mainnet.g.alchemy.com"
       }
     ],
-    "uncertainty": "At Ethereum block 26095799, the USDat proxy held 85,981,412.404485 PYUSDx, equal to USDat totalSupply. This verifies the local reserve location, not downstream PYUSD custody or legal safeguards. Saturn's current terms name the BVI interface counterparty and disclaim deposit protection, but do not resolve USDat-specific legal ownership, segregation, insolvency treatment or rehypothecation of the PYUSDx position.",
+    "uncertainty": "Both balances were held by the Ethereum USDat proxy at block 26663505. Downstream custody, segregation, insolvency treatment and rehypothecation rights remain unverified for both legs.",
     "knownUnknownExposurePct": 100
   }
 }

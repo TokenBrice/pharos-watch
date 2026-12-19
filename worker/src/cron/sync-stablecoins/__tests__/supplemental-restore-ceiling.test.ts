@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { chainSplitRowsSha256 } from "@shared/lib/safety-score-v9/economic-partition";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
 import { CHAIN_META } from "@shared/types/chain-identity";
@@ -60,8 +61,8 @@ function xaut(input: Partial<PeggedAsset>) {
   return asset({ id: "xaut-tether", symbol: "XAUT", supplySource: "onchain-circulating-supply", ...input });
 }
 
-const chainRow = (current: number): Record<string, unknown> => ({ current, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 });
-const syrupChainCirculating = (overrides: Record<string, Record<string, unknown>> = {}): Record<string, Record<string, unknown>> => ({
+const chainRow = (current: number) => ({ current, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 });
+const syrupChainCirculating = (overrides: Record<string, ReturnType<typeof chainRow>> = {}) => ({
   Ethereum: chainRow(70_000_000), Plasma: chainRow(10_000_000), BSC: chainRow(10_000_000), Mantle: chainRow(10_000_000), Ink: chainRow(0), ...overrides,
 });
 // syrupUSDT's fresh CoinGecko fallback row and its last curated on-chain packet.
@@ -143,31 +144,17 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       chains: ["Ethereum"],
     });
 
+    const preferred = (previous: PeggedAsset) => restorePreferredNativeSupply(
+      asset({ id: previous.id, symbol: previous.symbol, supplySource: "onchain-supply-withheld" }), previous, NOW_SEC,
+    );
     for (const age of [60, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC]) {
       const previous = previousFor(age);
-      const [supplemental, tracked] = restores(previous);
-      const restored = restorePreferredNativeSupply(
-        asset({ id: previous.id, symbol: previous.symbol, supplySource: "onchain-supply-withheld" }),
-        previous,
-        NOW_SEC,
-      );
-      for (const row of [supplemental, tracked, restored]) {
-        expect(row).toMatchObject({
-          supplySource: "onchain-circulating-supply",
-          supplyObservedAt: NOW_SEC - age,
-          supplyRestored: true,
-          circulating: { peggedUSD: 4_040_000 },
-          chainCirculating: { Ethereum: { chainId: "ethereum", current: 4_040_000 } },
-        });
+      const { supplySource, supplyObservedAt, circulating, chainCirculating } = previous;
+      for (const row of [...restores(previous), preferred(previous)]) {
+        expect(row).toMatchObject({ supplySource, supplyObservedAt, circulating, chainCirculating, supplyRestored: true });
       }
     }
-
-    const expired = previousFor(SUPPLEMENTAL_RESTORE_MAX_AGE_SEC + 1);
-    expect(restorePreferredNativeSupply(
-      asset({ id: expired.id, symbol: expired.symbol, supplySource: "onchain-supply-withheld" }),
-      expired,
-      NOW_SEC,
-    ).supplyRestored).toBeUndefined();
+    expect(preferred(previousFor(SUPPLEMENTAL_RESTORE_MAX_AGE_SEC + 1)).supplyRestored).toBeUndefined();
   });
 
   it.each([
@@ -243,8 +230,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       chainPartition: { basis: "onchain-share", observedAt: NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1,
         onchainUsd: 100_000_000, ratio: 1, admission: "carried" },
     });
-    const [supplemental, missing] = restores(previous);
-    for (const restored of [supplemental, missing]) {
+    for (const restored of restores(previous)) {
       expect(restored.circulating).toEqual(previous.circulating);
       expect(restored.supplyObservedAt).toBe(NOW_SEC - 60);
       expect(restored.chainCirculating).toEqual({});
@@ -265,8 +251,7 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       priceObservedAt: NOW_SEC - age, priceObservedAtMode: "upstream",
       supplyObservedAt: NOW_SEC - 60, circulating: { peggedUSD: 123_456 },
     });
-    const [supplemental, missing] = restores(previous);
-    for (const restored of [supplemental, missing]) {
+    for (const restored of restores(previous)) {
       expect(restored.circulating).toEqual(previous.circulating);
       expect(restored.supplyObservedAt).toBe(NOW_SEC - 60);
       expect(restored.supplyRestored).toBe(true);
@@ -315,6 +300,18 @@ describe("mergeSupplementalLastKnownGood carry-forward ceiling", () => {
       }
     },
   );
+
+  it("carries the whole native census without granting share carry", () => {
+    const previous = syrupPacket({ nativeChainPartition: { basis: "onchain-native", observedAt: NOW_SEC - 900,
+      onchainUsd: 100_000_000, ratio: 1, admission: "entered", chainRowsSha256: chainSplitRowsSha256(syrupChainCirculating()) } });
+    for (const row of restores(previous)) {
+      expect(row.nativeChainPartition).toEqual({ ...previous.nativeChainPartition, admission: "carried" });
+      expect(row.chainCirculating).toEqual(previous.chainCirculating);
+    }
+    expect(restoreCuratedAggregateChainPartition(syrup(), previous, NOW_SEC, true)).toBeNull();
+    previous.nativeChainPartition!.chainRowsSha256 = "a".repeat(64);
+    expect(merge(syrup({ circulating: {} }), previous).restoredCount).toBe(0);
+  });
 
   it("does not implicitly restore a CG-detail partition without a current unreadable read", () => {
     const current = syrup({ price: 1.12, priceSource: "defillama", priceUpdatedAt: NOW_SEC,

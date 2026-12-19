@@ -460,7 +460,7 @@ describe("chain dropout guard", () => {
     const display = chainCirculatingForDisplay(published)!;
     expect(display.Tempo.current).toBe(tempoBaselineUsd);
     expect(Object.values(display).reduce((sum, row) => sum + row.current!, 0)).toBeCloseTo(headline, 2);
-    const reviewedAt = Date.parse("2026-12-16T17:10:00Z") / 1000;
+    const reviewedAt = Date.parse("2026-12-19T13:03:00Z") / 1000;
     const expiresAt = reviewedAt + 14 * DAY;
     const beforeReview = reviewedAt - 3 * DAY;
     const otherBaseline = observedTotal / 19 + 1;

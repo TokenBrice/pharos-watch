@@ -64,6 +64,11 @@ export function RedemptionBackstopMethodologySection() {
           Independent DEX alternatives retain their own clock, hash and FX gates; their absence is not redemption failure.
         </p>
         <p>
+          A fee for unlocking an asset may cover only the first step. A GLDT holder can unlock a GLD NFT for
+          1 GLDT per NFT, but the available terms do not establish a pickup cost or resale price. Without a
+          verifiable path to cash, Pharos leaves the cost component and redemption scores unrated.
+        </p>
+        <p>
           Methodology v4.5 withdraws unsupported capacity, completion and eligibility assumptions on reviewed
           existing routes. Avalon, Youves, hyUSD and wARS retain unquantified capacity; Solayer&apos;s USDC
           holder path is queued QLP fulfillment, not atomic redemption. pathUSD&apos;s processing target is

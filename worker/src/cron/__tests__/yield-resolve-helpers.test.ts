@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWeightedYieldPoolGroupSource } from "../yield-sync/resolve-returns";
+import { buildWeightedYieldPoolGroupSource, deriveOnChainRateObservation } from "../yield-sync/resolve-returns";
 import { enforceExternalOpportunityTvlEligibility, getLendingOpportunityAbsoluteTvlFloor, getRequiredLendingOpportunityTvlUsd, scanForNewVariants } from "../yield-sync/resolve-pools";
 import { resolveYieldRewardShare } from "../yield-sync/source-risk";
 import type { DlPool, ResolvedYield, ResolvedYieldEntry } from "../yield-sync/types";
@@ -7,6 +7,15 @@ import type { WeightedYieldPoolGroupConfig } from "../../lib/yield-config/yield-
 import type { YieldType } from "@shared/types/yield-vocabulary";
 import { derivePysSourceRiskPenalty } from "@shared/lib/yield-scoring";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
+
+it("rejects the Dec 19 sUSDat rate jump over the producer interval", () => {
+  const recordedAt = Date.parse("2026-12-11T18:55:48Z") / 1000;
+  expect(deriveOnChainRateObservation({
+    id: "susdat-saturn", symbol: "sUSDat", rate: 1.021170, previousRate: { exchangeRate: 0.990602, recordedAt },
+    startSec: Date.parse("2026-12-19T08:55:48Z") / 1000, nativePoolId: null, sourceTvlUsd: null,
+  })).toMatchObject({ source: null, rejection: { rejectionReason: "apy-sanity-envelope", anchorObservedAt: recordedAt,
+    computedApy: expect.closeTo(332.24, 2) } });
+});
 
 describe("lending opportunity TVL floors", () => {
   it("uses chain-specific floors and keeps unknown chains on the default floor", () => {

@@ -1,6 +1,9 @@
 import type { ReserveFreshnessView } from "../types/reserve-input";
 import { LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC } from "../types/live-reserve-adapter-policy";
 
+/** Latest-state RPC lag threshold at acquisition, separate from snapshot expiry. */
+export const OBSERVED_BLOCK_LAG_SEC = 10 * 60;
+
 /** Upstream clocks may lead Worker time; Worker fetch clocks have no allowance. */
 export const MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC = 10 * 60;
 

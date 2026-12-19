@@ -1060,6 +1060,15 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     const input = cohortFixture("xgld-unitas"), packet = derivePartition(input)!;
     expect(packet.aggregate.supplyUsd).toBe(100);
     expect(packet.deployments[2]!.currentSupplyUsd).toBe(0);
+    const id = input.plan.assetId;
+    const fixed = makeV9FixedInput({ assetId: id, clockSec: input.clockSec });
+    Object.assign(fixed, {
+      sourceGeneration: input.sourceGeneration, baseInputGenerationId: input.baseInputGenerationId, registryFingerprint: input.registryFingerprint,
+      chainCirculatingById: {}, safetyScoreV9SupplyAttributionById: { [id]: packet },
+      aggregateCirculatingById: { [id]: { circulating: { peggedUSD: 100 }, observedAtSec: input.aggregate.observedAtSec } },
+      navPriceById: { [id]: { sourceId: input.referencePrice.sourceId, priceUsd: 4000, observedAtSec: input.referencePrice.observedAtSec } },
+    });
+    expect(buildReview(fixed, id, input.meta.bridgeRouteRisk)?.selectedBridgeRoutes).toHaveLength(4);
     expect(packet.deployments[3]!.currentSupplyUsd).toBeGreaterThan(0);
     expect(packet.deployments.reduce((sum, row) => sum + row.currentSupplyUsd, 0)).toBeCloseTo(100);
     input.inFlight = [];

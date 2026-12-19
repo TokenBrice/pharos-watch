@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "partially-bounded-admin",
     "confidence": "verified",
-    "summary": "Initia iUSD wraps Circle USDC through the Injective IBC voucher USDC.inj. Users deposit registered collateral into the local iusd-vault and receive iUSD 1:1. Bridge Risk owns the USDC.inj voucher and escrow controls. Local economic cap semantics remain unknown pending deployed-source matching.",
+    "summary": "Initia iUSD wraps Circle USDC through the Injective IBC voucher USDC.inj. The reviewed vault design calls for one iUSD per unit of registered collateral deposited. Bridge Risk owns the USDC.inj voucher and escrow controls. Local economic cap semantics remain unknown pending deployed-source matching.",
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "custom",

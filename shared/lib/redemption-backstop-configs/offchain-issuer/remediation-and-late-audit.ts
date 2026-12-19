@@ -481,7 +481,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRef("Exodus Pay guide, October 26, 2026: XO Cash issued with MoonPay (identity reviewed 2026-11-06)", "https://www.exodus.com/support/en/articles/12626651-getting-started-with-exodus-pay", ["access"]),
     ],
     notes: [
-      "Solana SPL Token-2022 mint with pausable, permanent-delegate, and transfer-hook authorities held by MoonPay",
+      "The Solana mint authority changed in December 2026. Holder redemption after the migration remains unverified.",
     ],
   },
   "usdk-kast": {

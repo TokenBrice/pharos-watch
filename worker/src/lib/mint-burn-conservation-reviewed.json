@@ -12194,6 +12194,161 @@
     },
     {
       "chainId": "ethereum",
+      "stablecoinId": "xauh-herculis",
+      "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "conservationOnlyEvents": [
+        {
+          "signature": "Upgraded(address)",
+          "topicHash": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "role": "guard",
+          "topicArity": 1
+        }
+      ],
+      "invariantParams": {
+        "boundaryViews": [
+          {
+            "name": "implementation",
+            "address": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+            "call": {
+              "kind": "eth_getStorageAt",
+              "slot": "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"
+            },
+            "expect": "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45"
+          }
+        ]
+      },
+      "identity": {
+        "explorerSourceUrl": "https://etherscan.io/address/0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45#code",
+        "sourceVerified": true,
+        "contractName": "XAUHImplementation",
+        "proxy": {
+          "isProxy": true,
+          "kind": "zeppelinos",
+          "implementation": "0xcafe1ebf45f32b6302ff15e1e9c2026b54c0ec45",
+          "implementationSourceVerified": true,
+          "proxySourceUrl": "https://etherscan.io/address/0xa9b17f572341219703bc951725bdb3ca756b1a65#code",
+          "note": "AdminUpgradeabilityProxy stores the implementation at keccak256(\"org.zeppelinos.proxy.implementation\"). Upgraded(address) has no indexed arguments. No Upgraded logs from deployment at 25547158 through 26664428."
+        },
+        "externalMatches": [
+          {
+            "source": "https://pro-api.coingecko.com/api/v3/coins/herculis-gold-coin",
+            "value": "0xa9b17f572341219703bc951725bdb3ca756b1a65",
+            "matches": true,
+            "observedAt": "2026-12-19T12:47:40.247Z"
+          }
+        ],
+        "onChain": {
+          "rpcUrl": "https://eth-mainnet.g.alchemy.com/v2/",
+          "block": 26664428,
+          "blockHash": "0x28a3af7265ba64671b914ece78c2a5270f6bae201a5a6d11fc84ed008c47dd6c",
+          "observedAt": "2026-12-19T12:50:25.872Z",
+          "decimals": 18,
+          "totalSupplyRaw": "6108800000000000000000",
+          "codeSHA256": "c99a3851276c23907c00ed95186a7af735fa55108dc7fd0362cab08f3bc24333",
+          "implCodeSHA256": "0eb838955508450962c1c6055170acb3205e8e4bd192644835e510a93feec64b",
+          "openingBlock": 25904428,
+          "openingBlockHash": "0x601cc7a100edc88fe54ec2495f229577ca0c63edf95388fb43c6599b81538d8c",
+          "openingSupplyRaw": "4029200000000000000000",
+          "note": "SHA-256 over lowercase 0x-prefixed runtime hex. Proxy and implementation code, legacy slot, decimals and totalSupply checked by canonical block hash at all five boundaries. EIP-1967 implementation slot and assetProtectionRole were zero at each pin."
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "increaseSupply(uint256)",
+          "internal": "onlySupplyController adds to totalSupply_ and credits supplyController",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "decreaseSupply(uint256)",
+          "internal": "onlySupplyController debits supplyController and subtracts from totalSupply_",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "wipeFrozenAddress(address)",
+          "internal": "onlyAssetProtectionRole clears the frozen balance and subtracts it from totalSupply_",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "One-time initialization sets totalSupply_ to zero. Each subsequent change emits the same raw amount as a zero-side Transfer."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Ordinary and delegated transfers reject zero recipients. Fee recipient and supply controller setters reject zero. Ethereum supply only. CoinGecko confirms address identity, not the multi-chain supply perimeter or event valuation.",
+      "windows": [
+        {
+          "fromBlock": 26474428,
+          "fromBlockHash": "0x41640a0741852598943d8a551659f45d13c2f6dced1aea1dab6d5187e896a4b9",
+          "fromTimestamp": 1795395899,
+          "toBlock": 26664428,
+          "toBlockHash": "0x28a3af7265ba64671b914ece78c2a5270f6bae201a5a6d11fc84ed008c47dd6c",
+          "toTimestamp": 1797683543,
+          "mintRaw": "1999600000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "1999600000000000000000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "4c4203ff59720ca27a5010cd33aeca9994a8c72dc0f38bd245ceff5d42993ea5"
+        },
+        {
+          "fromBlock": 26284428,
+          "fromBlockHash": "0xcf7d0d0a0b5c9481489b2182d8606b61ec11cbcd9ad66a494a0ca66e25b507da",
+          "fromTimestamp": 1793108711,
+          "toBlock": 26474428,
+          "toBlockHash": "0x41640a0741852598943d8a551659f45d13c2f6dced1aea1dab6d5187e896a4b9",
+          "toTimestamp": 1795395899,
+          "mintRaw": "60000000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "60000000000000000000",
+          "residualRaw": "0",
+          "logCount": 2,
+          "journalSha256": "4c4203ff59720ca27a5010cd33aeca9994a8c72dc0f38bd245ceff5d42993ea5"
+        },
+        {
+          "fromBlock": 26094428,
+          "fromBlockHash": "0x682f7cebe51b782db1ece91b51dafd31a420fe7cf1bb54585342c86c2c2286ee",
+          "fromTimestamp": 1790821103,
+          "toBlock": 26284428,
+          "toBlockHash": "0xcf7d0d0a0b5c9481489b2182d8606b61ec11cbcd9ad66a494a0ca66e25b507da",
+          "toTimestamp": 1793108711,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "4cfaf1322cdfdb2ec1b0ae3e1b89f5335f189bab29048a3601a17e13d8a90443"
+        },
+        {
+          "fromBlock": 25904428,
+          "fromBlockHash": "0x601cc7a100edc88fe54ec2495f229577ca0c63edf95388fb43c6599b81538d8c",
+          "fromTimestamp": 1788530591,
+          "toBlock": 26094428,
+          "toBlockHash": "0x682f7cebe51b782db1ece91b51dafd31a420fe7cf1bb54585342c86c2c2286ee",
+          "toTimestamp": 1790821103,
+          "mintRaw": "20000000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "20000000000000000000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "4cfaf1322cdfdb2ec1b0ae3e1b89f5335f189bab29048a3601a17e13d8a90443"
+        }
+      ],
+      "reviewedAt": "2026-12-19",
+      "reviewer": "Codex XAUH Ethereum conservation review"
+    },
+    {
+      "chainId": "ethereum",
       "stablecoinId": "xaum-matrixdock",
       "address": "0x2103e845c5e135493bb6c2a4f0b8651956ea8682",
       "decimals": 18,

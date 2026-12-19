@@ -162,6 +162,7 @@ export interface V9FixedInputOptions {
   classifiedReserve?: boolean;
   omitLiveReserve?: boolean;
   reserves?: readonly ReserveSlice[];
+  chainSplitProvenanceById?: ReportCardsFixedInputDraft["chainSplitProvenanceById"];
   chainSupplyByChain?: Record<
     string,
     {
@@ -304,6 +305,7 @@ export function makeV9FixedInput(options: V9FixedInputOptions = {}) {
       : {
           [assetId]: { source: "fixture-reserve-api", fetchedAt: observedAtSec },
         },
+    ...(options.chainSplitProvenanceById ? { chainSplitProvenanceById: options.chainSplitProvenanceById } : {}),
     chainCirculatingById: {
       [assetId]: options.chainSupplyByChain ?? {
         ethereum: {

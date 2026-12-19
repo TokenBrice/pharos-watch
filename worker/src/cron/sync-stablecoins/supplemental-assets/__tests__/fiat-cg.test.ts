@@ -4,6 +4,8 @@ import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import type { MockRegistryStablecoin } from "../../../../test-helpers/cron/mock-registry";
 import * as evmRpc from "../../../../lib/evm-rpc";
 import type * as FetchRetry from "../../../../lib/fetch-retry";
+import syrup from "@shared/data/stablecoins/coins/syrupusdt-maple.json";
+import { StablecoinListResponseSchema } from "@shared/types/supply";
 import ftusd from "@shared/data/stablecoins/coins/ftusd-flying-tulip.json";
 import aa from "@shared/data/stablecoins/coins/aa-falconx-mev-capital.json";
 import zsd from "@shared/data/stablecoins/coins/zsd-zephyr-protocol.json";
@@ -35,7 +37,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
     { id: "susds-sky", name: "Savings USDS", symbol: "sUSDS", geckoId: "susds", detailProvider: "coingecko",
       contracts: [{ chain: "ethereum", address: "0x1111111111111111111111111111111111111111", decimals: 18 }],
       flags: { pegCurrency: "USD", backing: "rwa-backed", governance: "centralized", yieldBearing: true, navToken: true } },
-    ...[aa, zsd, zys].map(coin),
+    ...[aa, zsd, zys, syrup].map(coin),
     { ...ustb, flags: { ...ustb.flags, pegCurrency: "USD" } },
     { ...hbd, flags: { ...hbd.flags, pegCurrency: "USD" } },
     ...[buidl, usyc, reusd, dusd].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
@@ -88,6 +90,7 @@ import { fetchFiatCoinGeckoTokens, FIAT_CG_METAS } from "../fiat-cg";
 import { prevalidatePrices, applyConsensusResults, createValidationContextResolver } from "../../pricing";
 import { normalizeStablecoinsPayload, restoreMissingTrackedAssets, reviewedOnchainSupplyHoldFields } from "../../shared";
 import { overlayFallbackCuratedAggregateSupply } from "../../fallback-intake";
+import { captureChainSplitProvenance } from "../../../../lib/safety-score-v9/capture";
 import { validatePublishedAssetPrice } from "../../../../lib/price-publish-policy";
 
 function supplyReads() {
@@ -128,13 +131,17 @@ describe("fetchFiatCoinGeckoTokens", () => {
     fetchHiveHbdProtocolSupplyMock.mockReset().mockResolvedValue(null);
   });
 
-  it.each([0, 99_000_000])("publishes HBD native supply regardless of CoinGecko cap %s", async (cap) => {
-    fetchHiveHbdProtocolSupplyMock.mockResolvedValue({ supply: 8_737_126.658, observedAt });
+  async function readHbd(supply: number, usd?: number, usd_market_cap?: number) {
+    fetchHiveHbdProtocolSupplyMock.mockResolvedValue({ supply, observedAt });
     fetchWithRetryMock.mockImplementation(emptyPrices);
-    const assets = await fetchFiatCoinGeckoTokens({
-      [hbd.geckoId]: { usd: 1.53, usd_market_cap: cap, last_updated_at: observedAt },
+    const assets = await fetchFiatCoinGeckoTokens(usd == null ? {} : {
+      [hbd.geckoId]: { usd, usd_market_cap, last_updated_at: observedAt },
     });
-    expect(assets.find((asset) => asset.id === hbd.id)).toMatchObject({
+    return assets.find(row => row.id === hbd.id)!;
+  }
+
+  it.each([0, 99_000_000])("publishes HBD native supply regardless of CoinGecko cap %s", async (cap) => {
+    expect(await readHbd(8_737_126.658, 1.53, cap)).toMatchObject({
       circulating: { peggedUSD: 8_737_126.658 },
       price: null,
       supplySource: "onchain-circulating-supply", supplyObservedAt: observedAt,
@@ -145,29 +152,18 @@ describe("fetchFiatCoinGeckoTokens", () => {
   });
 
   it("values HBD units at an admitted market price", async () => {
-    fetchHiveHbdProtocolSupplyMock.mockResolvedValue({ supply: 1_000, observedAt });
-    fetchWithRetryMock.mockImplementation(emptyPrices);
-    const assets = await fetchFiatCoinGeckoTokens({
-      [hbd.geckoId]: { usd: 0.98, usd_market_cap: 0, last_updated_at: observedAt },
-    });
-    expect(assets.find((asset) => asset.id === hbd.id)?.circulating).toEqual({ peggedUSD: 980 });
+    expect((await readHbd(1_000, 0.98, 0)).circulating).toEqual({ peggedUSD: 980 });
   });
 
   it.each([0, 1_000])("admits observed HBD supply %s without inventing a market quote", async (supply) => {
-    fetchHiveHbdProtocolSupplyMock.mockResolvedValue({ supply, observedAt });
-    fetchWithRetryMock.mockImplementation(emptyPrices);
-    const assets = await fetchFiatCoinGeckoTokens({});
-    expect(assets.find((asset) => asset.id === hbd.id)).toMatchObject({
+    expect(await readHbd(supply)).toMatchObject({
       circulating: { peggedUSD: supply }, price: null, supplyObservedAt: observedAt,
       supplySource: "onchain-circulating-supply", chainCirculating: {},
     });
   });
 
   it("retains the original native supply clock through bounded restoration and then expires it", async () => {
-    fetchHiveHbdProtocolSupplyMock.mockResolvedValue({ supply: 1_000, observedAt: nowSec - 30 });
-    fetchWithRetryMock.mockImplementation(emptyPrices);
-    const assets = await fetchFiatCoinGeckoTokens({});
-    const previous = assets.find((asset) => asset.id === hbd.id)!;
+    const previous = await readHbd(1_000);
     const previousById = new Map([[hbd.id, previous]]);
     const restored = restoreMissingTrackedAssets([], previousById, nowSec);
     expect(restored.assets.find((asset) => asset.id === hbd.id)).toMatchObject({
@@ -386,6 +382,39 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(ftusd).toMatchObject({ id: "ftusd-flying-tulip", supplySource: "onchain-total-supply", supplyObservedAt: expect.any(Number),
       circulating: { peggedUSD: 1_937_497.543095 }, chainCirculating: { Ethereum: { current: 1_884_739.402999 }, Sonic: { current: 37_578.423196 }, BSC: { current: 15_179.7169 } } });
     expect(probeTrackedTokenSupplyMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("binds native syrupUSDT rows to the first actual census read", async () => {
+    fetchWithRetryMock.mockImplementationOnce(emptyPrices);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
+    probeTrackedTokenSupplyMock.mockImplementation(async (meta, input) => {
+      if (meta?.id !== syrup.id) return null;
+      clock.mockReturnValue((nowSec + 4) * 1000);
+      return input.chain === "ethereum" ? 100_000_000n : 10_000_000n;
+    });
+    const assets = await fetchFiatCoinGeckoTokens({ syrupusdt: { usd: 1.12, last_updated_at: nowSec } });
+    const list = StablecoinListResponseSchema.parse(normalizeStablecoinsPayload({ peggedAssets: assets }));
+    const asset = list.peggedAssets.find(row => row.id === syrup.id)!;
+    expect(asset.chainPartition).toBeUndefined();
+    const wrongField = { ...asset, chainPartition: asset.nativeChainPartition, nativeChainPartition: undefined };
+    const share = { basis: "onchain-share", admission: "entered", ratio: 1, observedAt: nowSec, onchainUsd: 1 };
+    for (const row of [wrongField, { ...asset, chainPartition: share }, { ...asset, supplyObservedAt: undefined }]) {
+      expect(StablecoinListResponseSchema.safeParse({ peggedAssets: [row] }).success).toBe(false);
+    }
+    expect(asset).toMatchObject({ supplySource: "onchain-total-supply",
+      nativeChainPartition: { basis: "onchain-native", admission: "entered", observedAt: nowSec, ratio: 1 } });
+    const rows = Object.fromEntries(Object.entries(asset.chainCirculating).map(([label, r]) => [label, { current: r.current! }]));
+    expect(Object.keys(rows)).toHaveLength(5);
+    const captured = captureChainSplitProvenance([asset], { [syrup.id]: rows }, nowSec - 1, nowSec + 4);
+    expect(captured.chainSplitProvenanceById[syrup.id]).toEqual({
+      basis: "onchain-native", admission: "entered", originalSplitSec: nowSec, sourceUpdatedAtSec: nowSec - 1,
+      chainRowsSha256: asset.nativeChainPartition!.chainRowsSha256,
+    });
+    const outage = { ...assets.find(row => row.id === syrup.id)!, nativeChainPartition: undefined, supplyRestored: true };
+    await overlayFallbackCuratedAggregateSupply([outage]);
+    expect(outage).toMatchObject({ nativeChainPartition: { observedAt: nowSec + 4, admission: "entered" } });
+    expect(outage.supplyRestored).toBeUndefined();
+    clock.mockRestore();
   });
 
   it("publishes DUSD from its Ethereum-canonical roster when the CoinGecko cap is stale", async () => {

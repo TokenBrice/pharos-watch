@@ -1,7 +1,11 @@
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { ListingClass } from "@shared/types/stablecoin-taxonomy";
 import type { NominalPriceReference, PriceConfidence, PriceDerivation, PriceObservedAtMode, PricePublicationReason, PriceSourceConfidenceProfile } from "@shared/types/price";
-import type { ChainPartitionProvenance, StablecoinData, SupplyChainGuardProvenance, SupplyGapFillProvenance, SupplyRestoreMode, SupplyUnavailableReason } from "@shared/types/supply";
+import { chainSupplyReconciles } from "@shared/lib/chains/circulating";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { chainSplitRowsSha256 } from "@shared/lib/safety-score-v9/economic-partition";
+import { matchesNativePartitionLineage, NativeChainPartitionProvenanceSchema } from "@shared/types/supply";
+import type { StablecoinData, SupplyChainGuardProvenance, SupplyGapFillProvenance, SupplyRestoreMode, SupplyUnavailableReason } from "@shared/types/supply";
 import type { SupplyChangeBaselines } from "@shared/lib/supply";
 import type { DefiLlamaListFillDefaultQuote } from "@shared/lib/pricing-source-policy";
 import type { SfraxStockPerimeterObservation } from "@shared/types/sfrax-supply";
@@ -11,7 +15,7 @@ import type { SfraxStockPerimeterObservation } from "@shared/types/sfrax-supply"
 export const pendingCarriedSupplyBaselines = Symbol("pending-carried-supply-baselines");
 export const producerSupplyBaselines = Symbol("producer-supply-baselines");
 
-export interface PeggedAsset extends Pick<StablecoinData, "circulatingNative" | "valuationPriceUsd" | "valuationObservedAtSec" |
+export interface PeggedAsset extends Pick<StablecoinData, "chainPartition" | "nativeChainPartition" | "circulatingNative" | "valuationPriceUsd" | "valuationObservedAtSec" |
   "priceQuoteBasis" | "upstreamKeys" | "pricePoolKeys" | "commodityEntitlement" | "parityQuoteUnit" | "supplyObservedAtKind"> {
   id: string;
   name: string;
@@ -52,7 +56,6 @@ export interface PeggedAsset extends Pick<StablecoinData, "circulatingNative" | 
   /** DEC-01 provenance when the aggregate was raised by the bounded CoinGecko gap-fill. */
   supplyGapFill?: SupplyGapFillProvenance;
   supplyChainGuard?: SupplyChainGuardProvenance;
-  chainPartition?: ChainPartitionProvenance;
   pegType?: string;
   pegMechanism?: string;
   listingClass?: ListingClass | null;
@@ -68,4 +71,24 @@ export interface PeggedAsset extends Pick<StablecoinData, "circulatingNative" | 
   priceSourceConfidenceProfile?: PriceSourceConfidenceProfile | null;
   frozen?: boolean;
   frozenAt?: string;
+}
+
+/** Previous-cache reads can bypass list decoding. Validate the original packet before changing its carry state. */
+export function readNativeChainPartition(asset: Pick<PeggedAsset,
+  "chainPartition" | "nativeChainPartition" | "supplySource" | "supplyObservedAt" | "supplyRestored" |
+  "supplyUnavailableReason" | "supplyGapFill" | "circulating" | "chainCirculating"
+>) {
+  const proof = NativeChainPartitionProvenanceSchema.safeParse(asset.nativeChainPartition);
+  if (!proof.success || !matchesNativePartitionLineage(asset) ||
+      proof.data.onchainUsd !== getCirculatingRawOrNull(asset)) return null;
+  const rows: Record<string, { current: number }> = {};
+  let total = 0;
+  for (const [label, row] of Object.entries(asset.chainCirculating ?? {})) {
+    const current = row?.current;
+    if (typeof current !== "number" || !Number.isFinite(current) || current < 0) return null;
+    rows[label] = { current };
+    total += current;
+  }
+  return total > 0 && chainSupplyReconciles(total, proof.data.onchainUsd) &&
+    chainSplitRowsSha256(rows) === proof.data.chainRowsSha256 ? proof.data : null;
 }

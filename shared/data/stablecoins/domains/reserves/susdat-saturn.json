@@ -28,7 +28,7 @@
       "coinId": "usdat-saturn",
       "depType": "collateral",
       "assetClass": "stablecoin",
-      "issuerOrObligor": "Saturn USDat; current backing is MoonPay PYUSDx/PayPal USD",
+      "issuerOrObligor": "Saturn USDat with variable MoonPay PYUSDx and Circle USDC backing",
       "riskFactors": [
         "credit",
         "liquidity",

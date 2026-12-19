@@ -494,6 +494,10 @@ async function observeReviewedEconomicDeploymentPartitionInternal(input: {
     const meta = ACTIVE_META_BY_ID.get(input.assetId);
     const inventory = buildReviewedEconomicDeploymentInventory(input.assetId, plan, meta);
     if (!inventory || !plan) return { status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null };
+    // Keep the inventory available for provider admission after the observer lapses.
+    if (input.scoringClockSec < plan.reviewedAtSec || input.scoringClockSec >= plan.expiresAtSec) {
+      return { status: "rejected", rejectionCode: "observation-stale", failedRouteId: null };
+    }
     const pinMaxAgeSec = supplyAttributionPinMaxAgeSec(plan.deployments.map(row => row.chainId));
     const aggregate = input.fixedInput.aggregateCirculatingById[input.assetId];
     const aggregateUsd = getCirculatingRawOrNull(aggregate ?? {});
