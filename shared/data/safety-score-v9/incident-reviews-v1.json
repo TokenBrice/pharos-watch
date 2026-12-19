@@ -31477,7 +31477,12 @@
         "source:3cb050d320211a40c31d1965",
         "source:17aa3db458b0f7b3636d47e9",
         "source:0ba12d9ada35584e591f8e9e"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-19",
+        "reviewer": "Pharos XO migration review",
+        "reason": "The November incident search covered the former Portal, extension mint and upgrade controls. It does not cover the new Solana mint authority or its program."
+      }
     },
     {
       "reviewId": "inc7-audf-forte-arc-20261124",

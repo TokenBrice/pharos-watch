@@ -3,17 +3,14 @@
   "name": "XO Cash",
   "symbol": "XO",
   "brand": "Exodus",
-  "oneLiner": "XO is MoonPay's Solana dollar token, issued through M0 infrastructure and backed by segregated U.S. dollars and other high-quality liquid assets.",
+  "oneLiner": "XO Cash is a dollar token issued by MoonPay on Solana for payments through Exodus Pay.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
     "rwa": true
   },
-  "infrastructures": [
-    "m0"
-  ],
-  "collateral": "Fully reserved 1:1 by U.S. dollars and other high-quality liquid USD-denominated assets held in segregated accounts for stablecoin holders; MoonPay's terms allow depository institutions, qualified custodians, and secure virtual-currency wallets but do not publish XO's current asset allocation",
-  "pegMechanism": "1:1 fiat-backed mint and redemption operated by MoonPay using M0 infrastructure on Solana; consumer access is provided through Exodus Pay and MoonPay's payment rails. MoonPay's Stablecoin Terms require onboarding, exclude customers in Canada, New York, Colorado, and the EEA, and promise commercially reasonable redemption efforts without a stated end-to-end settlement maximum. The Solana SPL Token-2022 mint includes pausable, permanent-delegate, and transfer-hook controls held by MoonPay.",
+  "collateral": "MoonPay requires segregated reserves in dollars and other high-quality liquid assets. XO’s current allocation and coverage remain unknown after the Solana mint authority changed.",
+  "pegMechanism": "MoonPay offers dollar redemption to eligible customers after onboarding. Its terms exclude customers in Canada, New York, Colorado and the EEA and give no maximum settlement time. Pharos has not verified an executable holder exit after the migration.",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "coingecko",
   "geckoId": "xo-cash",
@@ -31,8 +28,8 @@
       "url": "https://x.com/exodus"
     },
     {
-      "label": "M0 Dashboard",
-      "url": "https://dashboard.m0.org/stablecoins"
+      "label": "Exodus Pay guide, December 17",
+      "url": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay"
     },
     {
       "label": "Stablecoin Terms",
@@ -75,23 +72,28 @@
       "underlyingMint": "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
       "underlyingVault": "GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2",
       "assetLabel": "Indexed M held in XO's local Solana custody vault"
+    },
+    "suspended": {
+      "reason": "XO’s mint authority changed and the former M vault no longer establishes backing. Pharos reserve research must verify a dated allocation against distinct XO liabilities, custody, mint and upgrade controls, and an executable holder exit before enabling a matching reader and validating its output.",
+      "since": "2026-12-19",
+      "reviewBy": "2026-12-30"
     }
   },
   "launchDate": "2026-05-08",
   "notices": [
     {
       "type": "info",
-      "title": "Solana M0 extension bytecode unverified",
-      "message": "XO Cash runs on an upgradeable Solana M0 extension program whose deployed bytecode remains unverified on OtterSec. Even with funded M vault balances, unverified bytecode prevents proving source equivalence, so Pharos withholds pure-wrapper classification.",
-      "asOf": "2026-11-26",
+      "title": "XO reserves under review",
+      "message": "XO’s Solana mint and freeze authorities changed. Pharos suspended the former vault feed while it checks what backs XO and how holders can redeem it.",
+      "asOf": "2026-12-19",
       "sources": [
         {
-          "label": "OtterSec: verification check",
-          "url": "https://verify.osec.io/status/mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C"
+          "label": "XO migration on Solana",
+          "url": "https://solscan.io/tx/49S4fx7dom8CsDBHLQ7JPKxLxcZzEB6xrWSc1fyegRiYSmDjFdn27yf6XVcHiPqa4hGStYbsGexxZex4FNbXky1P"
         },
         {
-          "label": "M0: Solana extension source",
-          "url": "https://github.com/m0-foundation/solana-m-extensions"
+          "label": "XO Token-2022 mint",
+          "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y"
         }
       ]
     }

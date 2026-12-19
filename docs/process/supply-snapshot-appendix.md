@@ -105,6 +105,10 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 
 ## Coverage reviews
 
+### Freedom Dollar circulating supply
+
+On December 19, 2026, [CoinGecko](https://api.coingecko.com/api/v3/coins/freedom-dollar) reported 12 million fUSD for both total and circulating supply. [Freedom Dollar](https://www.freedomdollar.com/en) reported 12 million minted and about 5.4 million circulating after excluding its public audit wallet and Freedom Swap balance. The difference is about 6.6 million tokens. The [reserve verification instructions](https://www.freedomdollar.com/en/verify-reserves) do not reconcile both exclusions against issuance at one height. Pharos has no reviewed Zano reader for that reconciliation. Keep `fusd-freedom-dollar` on `coingecko-fallback` without subtracting issuer estimates or restating history.
+
 ### RWAUSDi price and circulation review
 
 **Reviewed 2026-11-10 (historical provenance; rwaUSDi delisted 2026-11-24 under listing policy 2.0).** While active, rwaUSDi retained the observed provider price and `navToken: false` ($1 was the reviewed denomination benchmark, not a permanent-par or redemption guarantee) and DefiLlama's already-USD list supply unchanged with no manual on-chain raise or holder subtraction. The catalog retains this historical 2026-11-10 review alongside the Policy 2.0 delisting record.

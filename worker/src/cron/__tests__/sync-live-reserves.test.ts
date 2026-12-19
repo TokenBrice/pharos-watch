@@ -10,13 +10,14 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { installAdapterNetwork } from "../reserve-adapters/__tests__/reserve-adapter.test-support";
 import { fetchEscrowBalanceReserves } from "../reserve-adapters/escrow-balance";
+import { fetchSaturnPyusdxReserves } from "../reserve-adapters/saturn-pyusdx";
 import { fetchCrvUsdReserves } from "../reserve-adapters/crvusd";
 import { fetchFlyingTulipFtUsdReserves } from "../reserve-adapters/flying-tulip-ftusd";
 import flyingTulipCapture from "../reserve-adapters/__tests__/fixtures/flying-tulip-ftusd-dashboard-2026-09-30.json";
 import { fetchJupUsdReserves } from "../reserve-adapters/jupusd";
 import { fetchKavaCdpReserves } from "../reserve-adapters/kava-cdp";
 import {
-  KAVA_LCD_FIXTURES, LATEST_BLOCK, TOTAL_COLLATERAL, TOTAL_COLLATERAL_URL, UNITED_POR_PAYLOAD,
+  NUMERIC_CORPUS_FIXTURES, KAVA_LCD_FIXTURES, LATEST_BLOCK, TOTAL_COLLATERAL, TOTAL_COLLATERAL_URL, UNITED_POR_PAYLOAD,
 } from "../reserve-adapters/__tests__/fixtures/numeric-corpus-fixtures";
 import { adaptUnitedPorPayload } from "../reserve-adapters/united-por";
 import { resolveReserveResult } from "../../lib/live-reserves/store-views";
@@ -255,6 +256,18 @@ describe("syncLiveReserves", () => {
       expect(d).not.toHaveProperty("yieldBasisCollateralUsd"); expect(d).not.toHaveProperty("yieldBasisCollateralPct");
     });
     expect(orig?.reserves.map((s) => s.pct)).toEqual([50, 50]);
+  });
+
+  it("retains the mixed Saturn book after unknown alternative backing appears", async () => {
+    const { network } = NUMERIC_CORPUS_FIXTURES["saturn-pyusdx"], nowSec = Math.floor(Date.now() / 1000);
+    let now = nowSec;
+    vi.spyOn(Date, "now").mockImplementation(() => now * 1000);
+    const net = installAdapterNetwork({ ...network, block: { ...network.block, timestamp: nowSec }, rpc: { ...network.rpc,
+      "totalAssets()": () => now === nowSec ? 1909279414728n : 1909279414729n } });
+    mockSingleAdapter("usdat-saturn", (c, cfg) => fetchSaturnPyusdxReserves(c, cfg, runController.signal, { chainRpcs: net.chainRpcs }));
+    const original = await expectRetainedBook("usdat-saturn", () => { now += 60; },
+      st => expect(st.last_error).toContain("unreconciled-alternatives"));
+    expect(original?.reserves.map(s => s.coinId)).toEqual(["pyusd-paypal", "usdc-circle"]);
   });
 
   it("retains the complete ftusd-flying-tulip book and original clocks after scope loss", async () => {

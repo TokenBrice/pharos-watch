@@ -270,6 +270,11 @@ function reviewedExtension(fixedInput = exactFixedInput("alpha")): SafetyScoreV9
   return extension;
 }
 
+function refreshDexIdentity(fixedInput: ReturnType<typeof exactFixedInput>) {
+  fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(fixedInput.dexLiqMap, fixedInput.dexGenerationId);
+  fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
+}
+
 function mergeFixtureAssetMaps(target: ReturnType<typeof exactFixedInput>, source: ReturnType<typeof exactFixedInput>) {
   for (const key of ["dexLiqMap", "pegDataById", "liveReserveMap", "liveReserveProvenanceMap",
     "chainCirculatingById", "aggregateCirculatingById", "resolvedBlacklistStatuses"] as const) {
@@ -302,8 +307,7 @@ function reserveParentCascadeFixture() {
     providerInaccessibleSupplyUsd: 0, unknownSupplyUsd: 0, observedSupplyRatio: 0,
     verifiedNoPoolsSupplyRatio: 1, providerInaccessibleSupplyRatio: 0, unknownSupplyRatio: 0, unknownChains: [],
   };
-  fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(fixedInput.dexLiqMap, fixedInput.dexGenerationId);
-  fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
+  refreshDexIdentity(fixedInput);
   const extension = reviewedExtension(fixedInput);
   const reviewedAssets = inputs.map((input) => reviewedExtension(input).assets[0]!);
   extension.assets = extension.assets.map((asset, index) => ({
@@ -334,15 +338,20 @@ function reserveParentCascadeFixture() {
 
 const V9_EVALUATION_TEST_TIMEOUT_MS = 30_000;
 
-/** Candidate built from `fixedInput` with its reviewed extension at the fixture publication clock. */
-const buildReviewedCandidate = (fixedInput: Parameters<typeof reviewedExtension>[0]) =>
-  buildSafetyScoreV9Candidate({ fixedInput, extension: reviewedExtension(fixedInput), publishedAtSec: PUBLISHED_AT_SEC });
+function reviewedInput(fixedInput = exactFixedInput("alpha"), extension = reviewedExtension(fixedInput)) {
+  return { fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC };
+}
+
+const buildReviewedCandidate = (fixedInput: ReturnType<typeof exactFixedInput>, extension?: SafetyScoreV9FactSetExtensionV2) =>
+  buildSafetyScoreV9Candidate(reviewedInput(fixedInput, extension));
 
 function dependencyMetadataFixture() {
   const fixedInput = exactFixedInput("alpha");
   const result = buildReviewedCandidate(fixedInput);
   const asset = structuredClone(result.compiledFacts.assets[0]!);
-  return { fixedInput, result, asset };
+  const project = (meta: Parameters<typeof publicDependencyMetadata>[3] = { id: "alpha" }) =>
+    publicDependencyMetadata(asset, result.compiledFacts, fixedInput, meta);
+  return { fixedInput, project, asset };
 }
 
 describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
@@ -374,7 +383,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("prefers the first unverified intermediary for a structural serial claim", () => {
-    const { fixedInput, result, asset } = dependencyMetadataFixture();
+    const { project, asset } = dependencyMetadataFixture();
     asset.dependencies.edges = [betaWrapperEdge()];
     const verified = { kind: "bridge" as const, label: "Verified bridge", verified: true };
     const unverified = { kind: "bridge" as const, label: "Unverified bridge", verified: false };
@@ -383,25 +392,25 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       { name: "Beta 2", pct: 30, risk: "low" as const, coinId: "beta", intermediary: unverified },
       { name: "Beta 3", pct: 30, risk: "low" as const, coinId: "beta", intermediary: { ...unverified, label: "Later unverified bridge" } },
     ] };
-    expect(publicDependencyMetadata(asset, result.compiledFacts, fixedInput, meta).dependencyProvenance.get("beta")).toMatchObject({ source: "variant", intermediary: unverified });
+    expect(project(meta).dependencyProvenance.get("beta")).toMatchObject({ source: "variant", intermediary: unverified });
     meta.reserves[1]!.intermediary = verified;
     meta.reserves[2]!.intermediary = verified;
-    expect(publicDependencyMetadata(asset, result.compiledFacts, fixedInput, meta).dependencyProvenance.get("beta")!.intermediary).toEqual(verified);
+    expect(project(meta).dependencyProvenance.get("beta")!.intermediary).toEqual(verified);
     asset.supply.circulatingUsd = null;
-    expect(publicDependencyMetadata(asset, result.compiledFacts, fixedInput, meta).supply).toEqual({ circulatingUsdAtEvaluation: null, asOfSec: null, generationId: null });
+    expect(project(meta).supply).toEqual({ circulatingUsdAtEvaluation: null, asOfSec: null, generationId: null });
   });
 
   it("keeps a mixed native and verified bridge aggregate unannotated, but preserves unverified risk", () => {
-    const { fixedInput, result, asset } = dependencyMetadataFixture();
+    const { fixedInput, project, asset } = dependencyMetadataFixture();
     asset.dependencies.edges = [betaWrapperEdge()];
     const bridge = { kind: "bridge" as const, label: "USDC.e", verified: true };
     fixedInput.liveReserveMap.alpha = [
       { sourceKey: "fixture:native", name: "Native USDC", pct: 72.5, risk: "low", coinId: "beta" },
       { sourceKey: "fixture:bridge", name: "USDC.e", pct: 27.5, risk: "low", coinId: "beta", intermediary: bridge },
     ];
-    expect(publicDependencyMetadata(asset, result.compiledFacts, fixedInput, { id: "alpha" }).dependencyProvenance.get("beta")!.intermediary).toBeNull();
+    expect(project().dependencyProvenance.get("beta")!.intermediary).toBeNull();
     bridge.verified = false;
-    expect(publicDependencyMetadata(asset, result.compiledFacts, fixedInput, { id: "alpha" }).dependencyProvenance.get("beta")!.intermediary).toEqual(bridge);
+    expect(project().dependencyProvenance.get("beta")!.intermediary).toEqual(bridge);
   });
 
   it("does not assign the Sky shared book to an unknown captured scope", () => {
@@ -412,7 +421,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("retains distinct keyed withheld slices sharing a label and preserves different reasons", () => {
-    const { fixedInput, result, asset } = dependencyMetadataFixture();
+    const { fixedInput, project, asset } = dependencyMetadataFixture();
     asset.dependencies.edges = [];
     asset.gaps = [];
     asset.dependencies.rejectionReasons = [{ sliceIndex: 0, reason: "expired" }, { sliceIndex: 1, reason: "no-match" }];
@@ -421,7 +430,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       { sourceKey: "fixture:first", name: "USDC reserves", pct: 40, risk: "low", coinId: "beta" },
       { sourceKey: "fixture:second", name: "USDC reserves", pct: 60, risk: "low", coinId: "gamma" },
     ];
-    const rows = publicDependencyMetadata(asset, result.compiledFacts, fixedInput, { id: "alpha" }).dependencyCoverage;
+    const rows = project().dependencyCoverage;
     expect(rows.map((row) => ({ id: row.upstreamAssetId, reason: row.reason, share: row.share }))).toEqual([
       { id: "beta", reason: "expired", share: 0.4 },
       { id: "gamma", reason: "no-match", share: 0.6 },
@@ -430,7 +439,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("discloses an untyped sibling even when the same upstream has a modeled edge", () => {
-    const { fixedInput, result, asset } = dependencyMetadataFixture();
+    const { fixedInput, project, asset } = dependencyMetadataFixture();
     asset.dependencies.edges = [betaWrapperEdge()];
     asset.gaps = [];
     asset.dependencies.diagnostics.issueCodes = [];
@@ -443,7 +452,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       { sourceKey: "fixture:typed", name: "Typed Beta", pct: 40, risk: "low", coinId: "beta", depType: "collateral" },
       { sourceKey: "fixture:expired", name: "Expired Beta", pct: 20, risk: "low", coinId: "beta" },
     ];
-    const rows = publicDependencyMetadata(asset, result.compiledFacts, fixedInput, { id: "alpha" }).dependencyCoverage;
+    const rows = project().dependencyCoverage;
     expect(rows).toEqual([{
       upstreamLabel: "Untyped Beta", upstreamAssetId: "beta", share: 0.4,
       reason: "coinId-without-depType", sourceAsOf: null, identityVerified: true,
@@ -451,7 +460,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("discloses withheld identities without inventing graph endpoints or treating cash as a relationship", () => {
-    const { fixedInput, result, asset } = dependencyMetadataFixture();
+    const { fixedInput, project, asset } = dependencyMetadataFixture();
     asset.dependencies.edges = [];
     asset.dependencies.rejectionReasons = [{ sliceIndex: 0, reason: "no-match" }, { sliceIndex: 1, reason: "expired" }];
     const sourceSlices = [
@@ -459,7 +468,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       { name: "Cash", pct: 60, risk: "very-low" as const, assetClass: "cash" as const },
     ];
     fixedInput.liveReserveMap.alpha = sourceSlices;
-    const metadata = publicDependencyMetadata(asset, result.compiledFacts, fixedInput, { id: "alpha" });
+    const metadata = project();
     expect(metadata.dependencyCoverage).toEqual([{
       upstreamLabel: "Unverified bridged Beta", upstreamAssetId: null, share: 0.4,
       reason: "no-match", sourceAsOf: null, identityVerified: false,
@@ -534,6 +543,30 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     if (!reason) expect(card.reasonCodes).not.toContain("missing-reserve-composition");
   });
 
+  it("withdraws XO's M claim without crediting the replacement allocation or backdating disclosure findings", () => {
+    const reviewedAt = Date.parse("2026-12-19T14:11:12Z") / 1000;
+    for (const clockSec of [reviewedAt - 1, reviewedAt]) {
+      const fixedInput = makeV9FixedInput({
+        assetId: "xo-exodus", clockSec, omitLiveReserve: true, includeDexObservations: false, includeDexCoverage: false,
+        chainSupplyByChain: { solana: { current: 10_000_000, circulatingPrevDay: 10_000_000,
+          circulatingPrevWeek: 10_000_000, circulatingPrevMonth: 10_000_000 } },
+      });
+      const result = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec });
+      const asset = result.compiledFacts.assets[0]!;
+      expect(result.quarantines).toEqual([]);
+      expect(asset.dependencies.edges).toEqual([]);
+      expect(asset.reserveExposures).toEqual([]);
+      for (const key of ["reserve-composition", "mechanism-review:claimAndSegregation"]) {
+        expect(asset.gaps.find((gap) => gap.causeScope?.componentKey === key)?.causeProof.cause)
+          .toBe(clockSec < reviewedAt ? "U" : "C");
+      }
+      const evaluated = result.evaluatedSet.assets[0]!;
+      if (clockSec === reviewedAt) {
+        expect([evaluated.backing.score, evaluated.exit.score, evaluated.control.score, evaluated.trace.finalScore]).toEqual([35, 50, 45, 42]);
+      }
+    }
+  });
+
   it.each([false, true])("diagnoses a rejected fallback only without live reserves (live=%s)", (live) => {
     const fixedInput = makeV9FixedInput({ clockSec: AS_OF_SEC, reserves: live ? FIXTURE_RESERVES : [] });
     const { reserves, reserveReview } = eligibleReserveMeta();
@@ -548,12 +581,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("is deterministic for the same exact generation and explicit publication inputs", () => {
-    const fixedInput = exactFixedInput("alpha");
-    const input = {
-      fixedInput,
-      extension: reviewedExtension(fixedInput),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    };
+    const input = reviewedInput();
     const left = buildSafetyScoreV9Candidate(input);
     const right = buildSafetyScoreV9Candidate(structuredClone(input));
 
@@ -600,37 +628,43 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     );
   });
 
-  it("quarantines one evaluation failure and still builds a conservative candidate", () => {
-    const fixedInput = exactFixedInput("alpha");
-    const evaluate = vi
-      .spyOn(evaluateSetModule, "evaluateValidatedV9FactSet")
-      .mockImplementationOnce(() => {
-        throw new V9AssetEvaluationError("alpha", {
-          issues: [
-            {
-              path: ["structuralSignals", 0, "materialSharePct"],
-            },
-          ],
-        });
-      });
-
-    const result = buildReviewedCandidate(fixedInput);
-
-    expect(result.quarantines).toEqual([
-      expect.objectContaining({
-        assetId: "alpha",
-        code: "evaluation-failed",
-        message: expect.stringContaining(
-          "structuralSignals[0].materialSharePct",
-        ),
+  for (const { name, failOnce, message } of [
+    {
+      name: "quarantines one evaluation failure and still builds a conservative candidate",
+      failOnce: () => vi.spyOn(evaluateSetModule, "evaluateValidatedV9FactSet").mockImplementationOnce(() => {
+        throw new V9AssetEvaluationError("alpha", { issues: [{ path: ["structuralSignals", 0, "materialSharePct"] }] });
       }),
-    ]);
-    expect(result.quarantineAffectedAssetIds).toEqual(["alpha"]);
-    expect(result.candidate.cards).toEqual([
-      expect.objectContaining({ id: "alpha", ratingStatus: "pipeline-gap", grade: null, score: null }),
-    ]);
-    evaluate.mockRestore();
-  });
+      message: "structuralSignals[0].materialSharePct",
+    },
+    {
+      name: "quarantines an asset whose public card violates its contract instead of failing the publication",
+      failOnce: () => vi.spyOn(publicModule, "buildSafetyScoreV9Response").mockImplementationOnce(() => {
+        throw new publicModule.V9PublicCardProjectionError([{ assetId: "alpha", issues: [{
+          code: "custom", input: undefined, message: "Scoring disposition must agree with controlling cause",
+          path: ["cards", 0, "breakdowns", "backing", "components", 4],
+        }] }]);
+      }),
+      message: "breakdowns.backing.components.4: Scoring disposition must agree with controlling cause",
+    },
+  ]) {
+    it(name, () => {
+      const fixedInput = exactFixedInput("alpha");
+      const spy = failOnce();
+      try {
+        const result = buildReviewedCandidate(fixedInput);
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(result.quarantines).toEqual([expect.objectContaining({
+          assetId: "alpha", code: "evaluation-failed", message: expect.stringContaining(message),
+        })]);
+        expect(result.quarantineAffectedAssetIds).toEqual(["alpha"]);
+        expect(result.candidate.cards).toEqual([
+          expect.objectContaining({ id: "alpha", ratingStatus: "pipeline-gap", grade: null, score: null }),
+        ]);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  }
 
   it.each(["evaluation", "projection"])("reloads released input for an isolated %s retry", (failure) => {
     const fixedInput = exactFixedInput("alpha");
@@ -659,41 +693,13 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     }
   });
 
-  it("quarantines an asset whose public card violates its contract instead of failing the publication", () => {
-    const fixedInput = exactFixedInput("alpha");
-    const build = vi
-      .spyOn(publicModule, "buildSafetyScoreV9Response")
-      .mockImplementationOnce(() => {
-        throw new publicModule.V9PublicCardProjectionError([{ assetId: "alpha", issues: [{
-          code: "custom", input: undefined, message: "Scoring disposition must agree with controlling cause",
-          path: ["cards", 0, "breakdowns", "backing", "components", 4],
-        }] }]);
-      });
-
-    const result = buildReviewedCandidate(fixedInput);
-
-    expect(build).toHaveBeenCalledTimes(2);
-    expect(result.quarantines).toEqual([
-      expect.objectContaining({
-        assetId: "alpha",
-        code: "evaluation-failed",
-        message: expect.stringContaining("breakdowns.backing.components.4: Scoring disposition must agree with controlling cause"),
-      }),
-    ]);
-    expect(result.candidate.cards).toEqual([
-      expect.objectContaining({ id: "alpha", ratingStatus: "pipeline-gap", grade: null, score: null }),
-    ]);
-    build.mockRestore();
-  });
-
   it("publishes known unbounded authority with its real U gap and isolates one malformed causal projection", () => {
     const inputs = ["alpha", "beta"].map((assetId) => exactFixedInput(assetId));
     const reviewedAssets = inputs.map((input) => reviewedExtension(input).assets[0]!);
     const fixedInput = inputs[0]!;
     fixedInput.activeAssetIds = ["alpha", "beta"];
     mergeFixtureAssetMaps(fixedInput, inputs[1]!);
-    fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(fixedInput.dexLiqMap, fixedInput.dexGenerationId);
-    fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
+    refreshDexIdentity(fixedInput);
     const extension = reviewedExtension(fixedInput);
     extension.assets = reviewedAssets;
     const alpha = extension.assets[0]!;
@@ -924,15 +930,14 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("fails immediately when a compilation-quarantined stub violates its public contract", () => {
-    const fixedInput = exactFixedInput("alpha");
-    const extension = reviewedExtension(fixedInput);
-    extension.assets[0]!.launchedAtSec = -1;
+    const input = reviewedInput();
+    input.extension.assets[0]!.launchedAtSec = -1;
     const failure = new publicModule.V9PublicCardProjectionError([{ assetId: "alpha", issues: [{
       code: "custom", message: "Stub projection failure", path: ["cards", 0, "scoreTrace"],
     }] }]);
     const build = vi.spyOn(publicModule, "buildSafetyScoreV9Response").mockImplementationOnce(() => { throw failure; });
     try {
-      expect(() => buildSafetyScoreV9Candidate({ fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC })).toThrow(failure);
+      expect(() => buildSafetyScoreV9Candidate(input)).toThrow(failure);
       expect(build).toHaveBeenCalledTimes(1);
     } finally {
       build.mockRestore();
@@ -940,15 +945,10 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it.each([false, true])("keeps strict, trusted, full, and compact paths identical with provenance guards (quarantined=%s)", (quarantined) => {
-    const fixedInput = exactFixedInput("alpha");
-    const extension = reviewedExtension(fixedInput);
-    if (quarantined) extension.assets[0]!.launchedAtSec = -1;
-    const full = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
-    const clockBoundPolicy = loadV9CandidateMethodologyPolicy(fixedInput.clockSec);
+    const input = reviewedInput();
+    if (quarantined) input.extension.assets[0]!.launchedAtSec = -1;
+    const full = buildSafetyScoreV9Candidate(input);
+    const clockBoundPolicy = loadV9CandidateMethodologyPolicy(input.fixedInput.clockSec);
     const strictEvaluation = evaluateV9FactSet(full.compiledFacts, clockBoundPolicy);
     const trustedEvaluation = evaluateValidatedV9FactSet(full.compiledFacts, clockBoundPolicy);
     const trustedCompilation = compileSafetyScoreV9FactSetFromValidatedExtension(
@@ -1000,16 +1000,8 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     const baseFixedInput = exactFixedInput("alpha", 12);
     const changedFixedInput = exactFixedInput("alpha", 13);
     const extension = reviewedExtension(baseFixedInput);
-    const base = buildSafetyScoreV9Candidate({
-      fixedInput: baseFixedInput,
-      extension,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
-    const changedGeneration = buildSafetyScoreV9Candidate({
-      fixedInput: changedFixedInput,
-      extension: reviewedExtension(changedFixedInput),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const base = buildReviewedCandidate(baseFixedInput, extension);
+    const changedGeneration = buildReviewedCandidate(changedFixedInput);
     const changedPublication = buildSafetyScoreV9Candidate({
       fixedInput: baseFixedInput,
       extension,
@@ -1027,29 +1019,15 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("changes candidate identity only when the frozen policy, build, or producer capability changes", () => {
-    const fixedInput = exactFixedInput("alpha");
-    const extension = reviewedExtension(fixedInput);
-    const base = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const input = reviewedInput();
+    const base = buildSafetyScoreV9Candidate(input);
     const changedPolicy = structuredClone(V9_CANDIDATE_POLICY_V1.policy);
     changedPolicy.policyId = "safety-score-v9";
     changedPolicy.semantic.formula.compensabilityHeadroom += 1;
-    const policyResult = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension,
-      policy: loadV9MethodologyPolicy(changedPolicy),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
-    const changedCapability = structuredClone(extension);
+    const policyResult = buildSafetyScoreV9Candidate({ ...input, policy: loadV9MethodologyPolicy(changedPolicy) });
+    const changedCapability = structuredClone(input.extension);
     changedCapability.routeFreshness.dexMaxAgeSec += 1;
-    const capabilityResult = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension: changedCapability,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const capabilityResult = buildSafetyScoreV9Candidate({ ...input, extension: changedCapability });
     const alternateBuildDigest =
       base.candidateIdentity.evaluationBuildDigest === "f".repeat(64) ? "e".repeat(64) : "f".repeat(64);
 
@@ -1068,16 +1046,8 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   it("does not treat transient observed DEX coverage as a producer capability declaration", () => {
     const observed = exactFixedInput("alpha");
     const unobserved = exactFixedInput("alpha", 12, { includeObservedDexCoverage: false });
-    const observedResult = buildSafetyScoreV9Candidate({
-      fixedInput: observed,
-      extension: reviewedExtension(observed),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
-    const unobservedResult = buildSafetyScoreV9Candidate({
-      fixedInput: unobserved,
-      extension: reviewedExtension(unobserved),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const observedResult = buildReviewedCandidate(observed);
+    const unobservedResult = buildReviewedCandidate(unobserved);
 
     expect(unobservedResult.fixedInput.baseInputGenerationId).not.toBe(observedResult.fixedInput.baseInputGenerationId);
     expect(unobservedResult.producerCapabilityIdentity.dexRouteCapabilityMatrixVersions).toEqual(
@@ -1088,12 +1058,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it("accepts only an explicit, validated release-candidate ID override", () => {
-    const fixedInput = exactFixedInput("alpha");
-    const args = {
-      fixedInput,
-      extension: reviewedExtension(fixedInput),
-      publishedAtSec: PUBLISHED_AT_SEC,
-    };
+    const args = reviewedInput();
 
     expect(buildSafetyScoreV9Candidate({ ...args, releaseCandidateId: "v9-rc-2" }).candidate.candidateId).toBe(
       "v9-rc-2",
@@ -1156,11 +1121,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     for (const review of extension.assets[0]!.routeReviews) {
       review.coverageClass = "diagnostic";
     }
-    const result = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const result = buildReviewedCandidate(fixedInput, extension);
     const card = resolveV9PublicWitnessTexts(result.candidate.cards[0]!);
 
     expect(card.grade).not.toBe("NR");
@@ -1199,11 +1160,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       ...point,
       executionCostBps: 20,
     }));
-    fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(
-      fixedInput.dexLiqMap,
-      fixedInput.dexGenerationId,
-    );
-    fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
+    refreshDexIdentity(fixedInput);
 
     const baselineExtension = buildSafetyScoreV9BaselineExtension(fixedInput, {
       metaById: new Map([["alpha", { id: "alpha", mechanismArchetype: "fiat-cash" }]]),
@@ -1218,16 +1175,8 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
         executionCostBps: point.maxCostBps,
       }));
 
-    const realized = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension: realizedExtension,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
-    const bounded = buildSafetyScoreV9Candidate({
-      fixedInput,
-      extension: boundedExtension,
-      publishedAtSec: PUBLISHED_AT_SEC,
-    });
+    const realized = buildReviewedCandidate(fixedInput, realizedExtension);
+    const bounded = buildReviewedCandidate(fixedInput, boundedExtension);
     const realizedInput = realized.evaluatedSet.assets[0]!.scoreInput;
     const boundedInput = bounded.evaluatedSet.assets[0]!.scoreInput;
 
@@ -1267,16 +1216,8 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       fixedInput.dexGenerationId = `dex-liquidity-${updatedAt}`;
       fixedInput.inputFreshness.dexLiquidity = { updatedAt, ageSeconds: ageSec, stale: ageSec > 14_400 };
       fixedInput.liquidityStale = ageSec > 14_400;
-      fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(
-        fixedInput.dexLiqMap,
-        fixedInput.dexGenerationId,
-      );
-      fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
-      return buildSafetyScoreV9Candidate({
-        fixedInput,
-        extension: reviewedExtension(fixedInput),
-        publishedAtSec: PUBLISHED_AT_SEC,
-      });
+      refreshDexIdentity(fixedInput);
+      return buildReviewedCandidate(fixedInput);
     };
 
     const boundary = withDexRowAge(14_400).candidate;
@@ -1309,7 +1250,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       const fixedInput = exactFixedInput("alpha");
       const extension = reviewedExtension(fixedInput);
       extension.routeFreshness.dexMaxAgeSec = 5_000;
-      const result = buildSafetyScoreV9Candidate({ fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC });
+      const result = buildReviewedCandidate(fixedInput, extension);
       expect(result.candidate.pillarFreshness?.dexMaxAgeSec).toBe(5_000);
       expect(spy).toHaveBeenCalledOnce();
     } finally { spy.mockRestore(); }
@@ -1342,8 +1283,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
         fundSlice("BUIDL share", fundA, 60),
         fundSlice("EUTBL share", fundB, 40),
       ];
-      fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(fixedInput.dexLiqMap, fixedInput.dexGenerationId);
-      fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
+      refreshDexIdentity(fixedInput);
       const extension = reviewedExtension(fixedInput);
       const reviewedById = new Map(inputs.map((input) => {
         const asset = reviewedExtension(input).assets[0]!;

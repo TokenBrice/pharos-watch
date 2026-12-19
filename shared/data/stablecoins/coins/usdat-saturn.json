@@ -2,7 +2,7 @@
   "id": "usdat-saturn",
   "name": "Saturn USDat",
   "symbol": "USDat",
-  "oneLiner": "USDat is Saturn's non-yield-bearing PYUSDx-backed dollar token, mintable and redeemable through KYC-gated Swap Facility flows.",
+  "oneLiner": "Saturn USDat is a dollar token backed by MoonPay PYUSDx and a variable share of USDC held on Ethereum.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -11,15 +11,15 @@
   "infrastructures": [
     "m0"
   ],
-  "collateral": "100% backed by PYUSDx held directly in the USDat proxy after Saturn's August 2026 migration from the legacy M-backed implementation; PYUSDx is M0's yield-bearing, non-rebasing token backed by PYUSD and issued by MoonPay",
-  "pegMechanism": "Permissioned 1:1 wrap and unwrap through the PYUSDx SwapFacility. The upgraded MultiMint implementation returns PYUSDx on unwrap and retains compliance whitelist, freeze, pause, and forced-transfer controls; the legacy M reserve was progressively replaced with PYUSDx and is now zero. A separate Ethereum USDat-to-USDC holder exit uses Saturn quotes and M0 limit orders without Saturn address whitelisting, subject to a validated route, supported wallet and eligibility restrictions. Approved solvers may fill orders partially; no completion maximum is disclosed.",
+  "collateral": "The Ethereum USDat contract holds MoonPay PYUSDx backed by PayPal USD and can also hold Circle USDC under a changeable cap. The mix varies with deposits and asset replacements.",
+  "pegMechanism": "Saturn's SwapFacility allows approved accounts to wrap PYUSDx or eligible alternative assets at par. Direct unwrapping pays PYUSDx and depends on available PYUSDx. The MultiMint contract retains whitelist, freeze, pause and forced-transfer controls. A separate Ethereum USDat-to-USDC holder exit uses Saturn quotes and M0 limit orders without Saturn address whitelisting, subject to a validated route, supported wallet and eligibility restrictions. Approved solvers may fill orders partially; no completion maximum is disclosed.",
   "mechanismArchetype": "fiat-cash",
   "implementationLaunchDate": "2026-08-19",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
-    "reviewedAt": "2026-08-31",
-    "reviewer": "Pharos USDat PYUSDx migration review",
-    "rationale": "Saturn's first-party migration runbook and the deployed proxy show that USDat upgraded at Ethereum block 25789911 from its legacy M-backed implementation to a MultiMint extension whose current reserve is entirely PYUSDx. M0 and MoonPay define PYUSDx as a stablecoin framework backed by PayPal USD, and current fixed-block balances reconcile USDat supply exactly to PYUSDx with no M remaining. The operative mechanism is therefore a stablecoin-backed fiat-cash claim inherited through PYUSDx/PYUSD, not the former M tokenized-Treasury path.",
+    "reviewedAt": "2026-12-19",
+    "reviewer": "Pharos Saturn MultiMint review",
+    "rationale": "Saturn upgraded the USDat proxy to MultiMint at Ethereum block 25789911. At block 26663505 the hub held MoonPay PYUSDx backed by PayPal USD and Circle USDC. USDC accounted for the entire alternative book and legacy M had zero balance and cap. Both observed legs are dollar stablecoin claims, supporting the fiat-cash classification.",
     "sources": [
       {
         "label": "Saturn Dollar current implementation and PYUSDx migration runbook",
@@ -32,6 +32,14 @@
       {
         "label": "Ethereum block 25789911",
         "url": "https://etherscan.io/block/25789911"
+      },
+      {
+        "label": "Exact-match USDat and MultiMint implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x496a4a33b6181f4536203488d9a05ac1429e702c?fields=sources"
+      },
+      {
+        "label": "Ethereum block 26663505, 2026-12-19 09:26:47 UTC, hash 0xe813f2aa4bb538dc942deb41680cdd6da53a2d6130f70cae2cb04e2dec850814. USDat implementation, supply, asset balances, caps and token custody",
+        "url": "https://eth-mainnet.g.alchemy.com"
       }
     ]
   },
@@ -41,7 +49,7 @@
   "proofOfReserves": {
     "type": "real-time",
     "url": "https://app.saturn.credit/insights/saturn-protocol",
-    "provider": "Saturn Protocol reserve analytics and on-chain USDat proxy balances; the August 2026 MultiMint upgrade replaced the legacy M reserve with PYUSDx",
+    "provider": "Saturn Protocol reserve analytics and Ethereum MultiMint contract balances",
     "attestorTier": "self",
     "cadence": "real-time"
   },
@@ -96,8 +104,8 @@
   "governanceQuality": "single-entity",
   "liveReservesConfig": {
     "adapter": "saturn-pyusdx",
-    "version": 2,
-    "semantics": "single-asset",
+    "version": 3,
+    "semantics": "collateral-mix",
     "breakerScope": "usdat-saturn",
     "display": {
       "url": "https://app.saturn.credit/insights/saturn-protocol",
@@ -118,14 +126,26 @@
         "name": "PYUSDx held by Saturn USDat",
         "risk": "low",
         "coinId": "pyusd-paypal",
-        "depType": "wrapper"
+        "depType": "collateral",
+        "intermediary": {
+          "kind": "wrapper-token",
+          "label": "MoonPay PYUSDx",
+          "chain": "ethereum",
+          "contract": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+          "verified": true,
+          "sourceUrl": "https://github.com/saturn-organization/saturn-dollar/blob/67a27eba1e7dcd944415d28b21bf107f119d47ee/plans/usdat-pyusdx-migration-runbook.md"
+        }
       },
-      "sourceUrls": [
-        "https://github.com/saturn-organization/saturn-dollar",
-        "https://docs.m0.org/build/pyusdx/deploy-extension",
-        "https://www.m0.org/press-releases/moonpay-m0-and-paypal-announce-pyusdx-the-infrastructure-platform-for-pyusd-backed-stablecoins"
-      ],
-      "rpcUrl": "https://ethereum.publicnode.com"
+      "rpcUrl": "https://ethereum.publicnode.com",
+      "usdcToken": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "decimals": 6,
+      "usdcCapRaw": "10000000000000",
+      "usdcSlice": {
+        "name": "USDC held by Saturn USDat",
+        "risk": "low",
+        "coinId": "usdc-circle",
+        "depType": "collateral"
+      }
     }
   },
   "launchDate": "2026-03-10"

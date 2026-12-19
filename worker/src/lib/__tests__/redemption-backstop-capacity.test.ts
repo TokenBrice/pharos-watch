@@ -16,7 +16,7 @@ import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fa
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
-import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
+import { buildFailedRedemptionBackstopEntry, buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import type { ExecutableRedemptionObservation } from "../redemption-backstop-capacity/observers/executable-redemption-read-client";
 import type { CapacityResolverContext } from "../redemption-backstop-capacity/profile";
 import { resolveExecutableObserverCapacity } from "../redemption-backstop-capacity/executable-observer";
@@ -27,6 +27,7 @@ import { RedemptionCapacityRejectionReasonSchema } from "@shared/types/redemptio
 
 const now = 1_780_000_000;
 const DB = {} as D1Database;
+const MISSING_CAPACITY = { resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null };
 const LIVE_BOUNDED = { capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" } as const;
 
 const baseSnapshot = (metadata: Record<string, unknown>) =>
@@ -362,7 +363,7 @@ describe("Theo no-fallback measured capacity", () => {
       id: "thusd-theo", model: { basis: "hot-buffer" }, supply: THEO_SUPPLY,
       snapshot: state === "missing" ? null : theoSnapshot({ capacityUsd: 220400 }, { fetchedAt: now - 3 * 86400 }),
     });
-    expect(result).toMatchObject({ resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null });
+    expect(result).toMatchObject(MISSING_CAPACITY);
   });
 });
 
@@ -372,7 +373,7 @@ describe("Theo rejected producer admission", () => {
       id: "thusd-theo", model: { basis: "hot-buffer" }, supply: THEO_SUPPLY,
       snapshot: theoSnapshot({ capacityUsd: 220400 }, { admission: { eligible: false, reasons: [reason], freshness: null } }),
     });
-    expect(result).toMatchObject({ resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null });
+    expect(result).toMatchObject(MISSING_CAPACITY);
   });
 });
 
@@ -447,7 +448,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
       resolutionState: "resolved", immediateCapacityUsd: 0, scoringCapacityUsd: 0, immediateCapacityRatio: 0, scoringCapacityRatio: 0,
     });
     const absent = await resolveReserveSync(null, { supply: 100 });
-    expect(absent).toMatchObject({ resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null });
+    expect(absent).toMatchObject(MISSING_CAPACITY);
     expect(await resolveRedemptionCapacity(DB, "test-coin", { kind: "supply-full" }, 0, now))
       .toMatchObject({ resolutionState: "resolved", eventualCapacityUsd: 0, eventualCapacityRatio: null });
     expect(await resolveRedemptionCapacity(DB, "test-coin", { kind: "supply-ratio", ratio: 0.5 }, 0, now))
@@ -461,7 +462,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
 
   it("cannot admit a positive capacity from a quarantined malformed nested packet", async () => {
     const result = await resolveReserveSync({ capacityUsd: 80, dailyLimitUsd: -1, ...LIVE_BOUNDED }, { supply: 100 });
-    expect(result).toMatchObject({ resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null });
+    expect(result).toMatchObject(MISSING_CAPACITY);
   });
 });
 
@@ -560,10 +561,7 @@ describe("capacity admission reasons and confidence honesty", () => {
     const config = getRedemptionBackstopConfig(id);
     expect(config).not.toBeNull();
     const result = await resolveRedemptionCapacity(DB, id, config!.capacityModel, 1_000_000, now);
-    expect(result.immediateCapacityUsd).toBeNull();
-    expect(result.scoringCapacityUsd).toBeNull();
-    expect(result.eventualCapacityUsd).toBeNull();
-    expect(result.resolutionState).toBe("missing-capacity");
+    expect(result).toMatchObject({ ...MISSING_CAPACITY, eventualCapacityUsd: null });
   });
 });
 
@@ -593,14 +591,19 @@ describe("async settlement flag survives every reserve capacity branch", () => {
   });
 });
 
+function observerModel(id: string) {
+  const model = getRedemptionBackstopConfig(id)?.capacityModel;
+  expect(model?.kind, id).toBe("executable-observer");
+  if (model?.kind !== "executable-observer") throw new Error("Expected direct observer configuration for " + id);
+  return model;
+}
+
 describe("registered executable observer dispatch", () => {
   it.each([null, 1_000_000_000])("cannot fill absent USDfr executable observation from supply/reserves (%s)", async (supplyUsd) => {
     const stablecoinId = "usdfr-forest-road";
-    const config = getRedemptionBackstopConfig(stablecoinId);
-    expect(config?.capacityModel.kind).toBe("executable-observer");
-    if (!config || config.capacityModel.kind !== "executable-observer") throw new Error("USDfr executable route must be registered");
+    const model = observerModel(stablecoinId);
     const throwingDb = { prepare: () => { throw new Error("Executable observer must not borrow reserve capacity"); } } as unknown as D1Database;
-    const result = await resolveRedemptionCapacity(throwingDb, stablecoinId, config.capacityModel, supplyUsd, now, {
+    const result = await resolveRedemptionCapacity(throwingDb, stablecoinId, model, supplyUsd, now, {
       reserveSnapshotMetadata: liveSnapshot(stablecoinId, {
         freshnessMode: "not-applicable",
         redemption: { capacityUsd: 500_000_000, capacityKind: "live-direct", freshnessKind: "same-run-onchain" },
@@ -647,16 +650,16 @@ describe("registered executable observer dispatch", () => {
 });
 
 describe("configured fallback cannot rescue adverse live routes", () => {
+  const degradedSnapshot = (routeStatus: string) => liveSnapshot("lusd-liquity", {
+    freshnessMode: "not-applicable",
+    redemption: { capacityUsd: 100, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus, routeStatusSource: "onchain", dailyLimitUsd: 5 },
+  }, { fetchedAt: now - 60, syncStatus: "degraded" });
+
   it.each(["paused", "degraded", "cohort-limited", "unknown"])("withholds fallback after non-allowlisted degraded %s", async (routeStatus) => {
-    const input = liveSnapshot("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      redemption: { capacityUsd: 100, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus, routeStatusSource: "onchain", dailyLimitUsd: 5 },
-    }, { fetchedAt: now - 60, syncStatus: "degraded" });
+    const input = degradedSnapshot(routeStatus);
     for (const model of [{ fallbackRatio: 0.1 }, { fallbackUsd: 50 }] as const) {
       const result = await resolveReserveSync(null, { model, supply: 1_000, snapshot: input });
-      expect(result.resolutionState).toBe("missing-capacity");
-      expect(result.immediateCapacityUsd).toBeNull();
-      expect(result.scoringCapacityUsd).toBeNull();
+      expect(result).toMatchObject(MISSING_CAPACITY);
       expect(result.capacityConfidence).toBe("heuristic");
       expect(result.routeStatus).toBe(routeStatus);
       expect(result.consumedReserveRouteStatus).toBe(true);
@@ -664,10 +667,7 @@ describe("configured fallback cannot rescue adverse live routes", () => {
   });
 
   it("retains a limiting daily cap when rejected positive telemetry uses a documented fallback", async () => {
-    const input = liveSnapshot("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      redemption: { capacityUsd: 100, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain", dailyLimitUsd: 5 },
-    }, { fetchedAt: now - 60, syncStatus: "degraded" });
+    const input = degradedSnapshot("open");
     const result = await resolveReserveSync(null, {
       model: { fallbackRatio: 0.1, confidence: "documented-bound" }, supply: 1_000, snapshot: input,
     });
@@ -709,6 +709,16 @@ async function resolve(id: string, supply: number | null = supplyUsd, clockSec =
   return { config, capacity, row };
 }
 
+function produceWithoutTelemetry(id: string, clock: number, config = getRedemptionBackstopConfig(id)!) {
+  return buildRedemptionBackstopEntry(mockD1Strict([]), id, config, supplyUsd, null, clock, {
+    reserveSnapshotMetadata: null, exitExecutionReviews: [],
+  });
+}
+
+function expectNoRetainedRoutes(id: string, row: RedemptionBackstopEntry, clock = rd2Now) {
+  expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row, clock), id)).toEqual([]);
+}
+
 function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId = "redemption:rd2", withRetained = true) {
   const assetId = row.stablecoinId;
   const draft = makeV9FixedInput({ assetId, clockSec });
@@ -743,7 +753,7 @@ function assertConsumerGaps(row: RedemptionBackstopEntry, clockSec = rd2Now) {
 describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
   it("keeps USDtb eventual-only without a BUIDL buffer", async () => {
     const id = "usdtb-ethena";
-    expect(await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!, supplyUsd, null, 1797638400, { reserveSnapshotMetadata: null, exitExecutionReviews: [] })).toMatchObject({
+    expect(await produceWithoutTelemetry(id, 1797638400)).toMatchObject({
       resolutionState: "resolved", capacitySemantics: "eventual-only", capacityConfidence: "documented-bound", settlementModel: "days", modelConfidence: "medium", immediateCapacityUsd: null, score: null,
       capacityProfile: { eventualUsd: supplyUsd, immediateUsd: null, scoringUsd: null, scoringHorizon: "eventual" },
     });
@@ -754,9 +764,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     ["usdk-kast", "m-m0"],
   ])("preserves %s's reviewed token endpoint through the real producer and Safety review", async (id, outputId) => {
     const config = getRedemptionBackstopConfig(id)!;
-    const row = await buildRedemptionBackstopEntry(
-      mockD1Strict([]), id, config, supplyUsd, null, rd2Now, { reserveSnapshotMetadata: null, exitExecutionReviews: [] },
-    );
+    const row = await produceWithoutTelemetry(id, rd2Now, config);
     expect(row.outputAssetType).toBe("stable-single");
     expect(row.immediateCapacityUsd).toBeNull();
     expect(row.capacityProfile?.scoringUsd).toBeNull();
@@ -778,15 +786,13 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
   it("retains Noble's reviewed wM endpoint without fabricating a funded quote or USDC payout", async () => {
     const id = "usdn-noble";
     const config = getRedemptionBackstopConfig(id)!;
-    const row = await buildRedemptionBackstopEntry(
-      mockD1Strict([]), id, config, supplyUsd, null, rd2Now, { reserveSnapshotMetadata: null, exitExecutionReviews: [] },
-    );
+    const row = await produceWithoutTelemetry(id, rd2Now, config);
     expect(config.outputAssets).toEqual(["wm-m0"]);
     expect(config.capacityModel).toEqual({ kind: "unquantified" });
     expect(row).toMatchObject({ outputAssetType: "stable-single", resolutionState: "missing-capacity", immediateCapacityUsd: null });
     expect(row.capacityProfile?.scoringUsd).toBeNull();
     expect(row.capacityProfile?.eventualUsd).toBeNull();
-    expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row), id)).toEqual([]);
+    expectNoRetainedRoutes(id, row);
     expect(buildSafetyScoreV9RouteReviews(fixedInput(row), id)).toEqual([]);
   });
 
@@ -830,9 +836,9 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     for (const id of ["mantrausd-mantra", "usdxl-last", "usdm-moneta", "iusd-initia"]) {
       const { capacity, row } = await resolve(id);
       expect(capacity).toMatchObject({
-        resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null, eventualCapacityUsd: null,
+        ...MISSING_CAPACITY, eventualCapacityUsd: null,
       });
-      expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row), id)).toEqual([]);
+      expectNoRetainedRoutes(id, row);
     }
   });
 
@@ -869,7 +875,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     const { capacity, row } = await resolve(id, null);
     expect(capacity).toMatchObject({ resolutionState: "missing-cache", immediateCapacityUsd: null, scoringCapacityUsd: null });
     expect(capacity.eventualCapacityUsd).toBeUndefined();
-    expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row), id)).toEqual([]);
+    expectNoRetainedRoutes(id, row);
   });
 
   it.each(["xgz-goldzip", "stbt-matrixdock", "gldy-streamex"])(
@@ -878,7 +884,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
         const { capacity, row } = await resolve(id, supply);
         expectNullCapacity(capacity, "null");
         expect(capacity.resolutionState).toBe("missing-capacity");
-        expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row), id)).toEqual([]);
+        expectNoRetainedRoutes(id, row);
       }
     },
   );
@@ -887,7 +893,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     "does not promote %s from conditional, historical, different-product or account-conversion context", async (id) => {
       const { capacity, row } = await resolve(id);
       expect(capacity).toMatchObject({ capacityConfidence: "heuristic", immediateCapacityUsd: null, scoringCapacityUsd: null });
-      expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row), id)).toEqual([]);
+      expectNoRetainedRoutes(id, row);
     },
   );
 });
@@ -921,6 +927,31 @@ describe("RD2 issuer-fee and output boundaries", () => {
       output: { kind: "unresolved-asset", assetKeys: ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"] },
     });
     expect(reviews).toMatchObject([{ settlementSlaSec: null }]);
+  });
+
+  it("keeps GLDT's NFT swap separate from delivery and spendable proceeds", async () => {
+    const id = "gldt-gold-dao", clock = Date.UTC(2026, 11, 21) / 1000;
+    const { config, observation, reviews } = await captured(id, clock);
+    expect(observation.output).toEqual({ kind: "unresolved-asset", assetKeys: ["asset:icp:gld-nft"] });
+    expect(reviews).toMatchObject([{ settlementSlaSec: null }]);
+    expect(config.physicalCommodityDelivery).toBeUndefined();
+    expect(config.physicalToUsd).toBeUndefined();
+    expect(config.costModel.feeComponents).toBeUndefined();
+    expect(config.costModel.feeDescription).toContain("1 GLDT per GLD NFT");
+    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, supplyUsd)).toBeNull();
+    const row = await produceWithoutTelemetry(id, clock, config);
+    expect(row).toMatchObject({ routeStatus: "unknown", holderEligibility: "unknown", resolutionState: "missing-capacity", feeBps: null,
+      costScore: null, score: null, eventualRedeemabilityScore: null, capacityProfile: { immediateUsd: null, scoringUsd: null, eventualUsd: null } });
+    expect(buildFailedRedemptionBackstopEntry(id, config, clock)).toMatchObject({ feeBps: null, costScore: null });
+    expect(buildFailedRedemptionBackstopEntry(id, { ...config, costModel: { kind: "fee-bps", feeBps: 0 } }, clock))
+      .toMatchObject({ feeBps: 0, costScore: 100 });
+    expect(row.costScenarioScores).toBeUndefined();
+    expect(row.capacityProfile?.exitRouteObservations ?? []).toEqual([]);
+    expectNoRetainedRoutes(id, row, clock);
+    expect(compileV9Asset(row, clock).exitRoutes.filter((r) => r.lane === "redemption")).toMatchObject([{
+      scoreEligible: false, capacityCurve: [], settlementSlaSec: null, output: { valuation: null },
+      factorStatuses: { cost: { observationState: "bounded-unknown" }, capacity: { observationState: "missing" } },
+    }]);
   });
 
   it("retains GoldZip physical delivery without inventing USD proceeds or free delivery", async () => {
@@ -962,9 +993,10 @@ function context(overrides: Partial<ExecutableRedemptionObservation> = {}): Capa
 }
 
 describe("standalone executable observer capacity admission", () => {
+  const measuredCapacity = (input: CapacityResolverContext) => resolveExecutableObserverCapacity(measuredModel, input);
+
   it("never borrows decoy reserve capacity or supply when the registered direct observer is absent", () => {
-    const model = getRedemptionBackstopConfig("usdfr-forest-road")!.capacityModel;
-    if (model.kind !== "executable-observer") throw new Error("Expected direct observer configuration");
+    const model = observerModel("usdfr-forest-road");
     const input = context();
     input.options.executableRedemptionObservation = null;
     input.options.reserveSnapshotMetadata = { metadata: { redemption: { capacityUsd: 9_000_000 } } } as CapacityResolverContext["options"]["reserveSnapshotMetadata"];
@@ -974,8 +1006,7 @@ describe("standalone executable observer capacity admission", () => {
   });
 
   it("keeps APY's funded receipt bound queued rather than immediate same-notional capacity", () => {
-    const model = getRedemptionBackstopConfig("apyusd-apyx")!.capacityModel;
-    if (model.kind !== "executable-observer") throw new Error("Expected direct observer configuration");
+    const model = observerModel("apyusd-apyx");
     const input = context({ outputAssetKeys: ["apxusd-apyx"], settlementDelaySec: 20 * 86400 });
     input.stablecoinId = "apyusd-apyx";
     input.options.executableObserverValuation = { outputAssetKey: "apxusd-apyx", priceUsd: 0.98, observedAt: observerNow };
@@ -992,19 +1023,19 @@ describe("standalone executable observer capacity admission", () => {
   });
 
   it("values exact native output at the admitted generation price and clamps only after admission", () => {
-    expect(resolveExecutableObserverCapacity(measuredModel, context())).toMatchObject({
+    expect(measuredCapacity(context())).toMatchObject({
       immediateCapacityUsd: 490, immediateCapacityRatio: 0.49,
       scoringCapacityUsd: 490, capacityConfidence: "live-direct", sourceMode: "dynamic", provider: "executable-observer",
     });
     const capped = context();
     capped.supplyUsd = 100;
-    expect(resolveExecutableObserverCapacity(measuredModel, capped).immediateCapacityUsd).toBe(100);
+    expect(measuredCapacity(capped).immediateCapacityUsd).toBe(100);
   });
 
   it("distinguishes a measured zero from a placeholder zero", () => {
-    expect(resolveExecutableObserverCapacity(measuredModel, context({ capacityRaw: 0n })).scoringCapacityUsd).toBe(0);
-    expect(resolveExecutableObserverCapacity(measuredModel, context({ capacityRaw: 0n, capacityState: "unquantified" })).scoringCapacityUsd).toBeNull();
-    expect(resolveExecutableObserverCapacity(measuredModel, context({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" })).scoringCapacityUsd).toBe(0);
+    expect(measuredCapacity(context({ capacityRaw: 0n })).scoringCapacityUsd).toBe(0);
+    expect(measuredCapacity(context({ capacityRaw: 0n, capacityState: "unquantified" })).scoringCapacityUsd).toBeNull();
+    expect(measuredCapacity(context({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" })).scoringCapacityUsd).toBe(0);
   });
 
   it("never values diagnostic Lido liquidity even if a producer reports positive raw amounts", () => {
@@ -1025,7 +1056,7 @@ describe("standalone executable observer capacity admission", () => {
     { feeBps: null, allInFeeBps: null }, { feeBps: 0, allInFeeBps: null },
     { settlementDelaySec: undefined }, { settlementBoundUnproven: true },
   ] satisfies Partial<ExecutableRedemptionObservation>[])("withholds unavailable or inadmissible evidence %#", (overrides) => {
-    expect(resolveExecutableObserverCapacity(measuredModel, context(overrides)).scoringCapacityUsd).toBeNull();
+    expect(measuredCapacity(context(overrides)).scoringCapacityUsd).toBeNull();
   });
 
   it.each([
@@ -1041,14 +1072,14 @@ describe("standalone executable observer capacity admission", () => {
   ] as const)("withholds mismatched, stale or absent output valuation %#", (row) => {
     const input = context();
     input.options.executableObserverValuation = row === null ? null : { outputAssetKey: row[0], priceUsd: row[1], observedAt: row[2] };
-    expect(resolveExecutableObserverCapacity(measuredModel, input)).toMatchObject({
+    expect(measuredCapacity(input)).toMatchObject({
       scoringCapacityUsd: null, capacityRejectionReason: "output-valuation-unobserved", notes: ["output-valuation-unobserved"],
     });
   });
 
   it.each([null, undefined, Number.NaN, -1, 10_001])("names unavailable all-in execution cost independently (%s)", (allInFeeBps) => {
     expect(RedemptionCapacityRejectionReasonSchema.parse("all-in-cost-unobserved")).toBe("all-in-cost-unobserved");
-    expect(resolveExecutableObserverCapacity(measuredModel, context({ allInFeeBps }))).toMatchObject({
+    expect(measuredCapacity(context({ allInFeeBps }))).toMatchObject({
       immediateCapacityUsd: null, eventualCapacityUsd: null, scoringCapacityUsd: null,
       capacityRejectionReason: "all-in-cost-unobserved", notes: ["all-in-cost-unobserved"],
     });
@@ -1058,7 +1089,7 @@ describe("standalone executable observer capacity admission", () => {
     "admits fresh positive cached-generation clocks without relabelling them as the run clock (%s)", (observedAt) => {
       const input = context();
       input.options.executableObserverValuation = { outputAssetKey: "usdc-circle", priceUsd: 0.98, observedAt };
-      expect(resolveExecutableObserverCapacity(measuredModel, input).scoringCapacityUsd).toBe(490);
+      expect(measuredCapacity(input).scoringCapacityUsd).toBe(490);
     },
   );
 
@@ -1066,6 +1097,6 @@ describe("standalone executable observer capacity admission", () => {
     observerNow - EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC,
     observerNow + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC,
   ])("uses shared source-age and source-skew boundaries (%s)", (sourceTimestamp) => {
-    expect(resolveExecutableObserverCapacity(measuredModel, context({ sourceTimestamp })).scoringCapacityUsd).toBe(490);
+    expect(measuredCapacity(context({ sourceTimestamp })).scoringCapacityUsd).toBe(490);
   });
 });

@@ -65,7 +65,15 @@ The retained boundary separates issuer processing from completed payout and a re
 
 ### September 21 terms pass
 
-The September 21 terms pass structures XAUt, PAXG, KAU, KAG, GGBR, PGOLD, XAUm, DGLD, XAGm, CGO and GLDT. CGO conservatively uses the contractual 1,000-token minimum rather than the FAQ's 10; both sources remain attached. XAUt's 430-token deposit is a conservative threshold, not a fixed bar weight. GLDT's CHF 300 vault-pickup charge is an authored CHF `costModel.feeComponents` component, not an invented USD delivery deduction; without a complete fee ceiling it cannot establish all-in cost. GLDY stays unstructured because no reviewed primary source publishes a physical minimum; contradictory secondary fees do not establish one.
+The September 21 terms pass covered XAUt, PAXG, KAU, KAG, GGBR, PGOLD, XAUm, DGLD, XAGm, CGO and GLDT. CGO conservatively uses the contractual 1,000-token minimum rather than the FAQ's 10; both sources remain attached. XAUt's 430-token deposit is a conservative threshold, not a fixed bar weight. The [December review](#gold-dao-redemption-review-on-december-19-2026) supersedes the GLDT delivery terms. GLDY stays unstructured because no reviewed primary source publishes a physical minimum; contradictory secondary fees do not establish one.
+
+### Gold DAO redemption review on December 19, 2026
+
+[Gold DAO](https://www.gold-dao.org/docs/faq/) identifies ORIGYN DAO as the current operator. The [GLDT FAQ](https://gldt.org/) still documents 100 GLDT per gram and 1 GLDT per unlocked NFT. A one-gram NFT and a ten-gram NFT each incur the same unlock charge, so the fee has no single percentage equivalent.
+
+The [former delivery guide](https://docs.gold-dao.org/how-to/redeem-physical-gold) redirects to general documentation. [Bity Gold](https://bity.com/en/gold/) advertises redemption from one gram and a buyback policy. Its [pickup](https://help.bity.com/en/articles/9680077-how-can-i-redeem-the-physical-gold-bar-from-my-nfts) and [resale](https://help.bity.com/en/articles/9680058-how-can-i-resell-my-gld-nft) articles failed DNS resolution. The earlier CHF 300 pickup fee and 3% resale commission remain historical observations. This check establishes neither current prices nor discontinuation.
+
+Pharos withdrew the delivery and USD sale models, including the alternative USDT quote, and removed their settlement and output classifications. The issuer route keeps a GLD NFT as an unpriced external output. Restore delivery or sale terms only when current primary evidence establishes the applicable channel, lot, fees and settlement conditions. A sale model also needs evidence for conversion to spendable dollars.
 
 ### October 2026 Output and Coverage Review
 

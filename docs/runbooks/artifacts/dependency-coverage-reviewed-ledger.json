@@ -2876,6 +2876,146 @@
       "sentinels": [],
       "nextReviewTrigger": "A new qualifying BtcUSD-to-JPYC dependency reference in the audited live or published graph, or a BTCfi handler classification or publication change for handler 5 (JPYC).",
       "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261219:yzusd-yuzu:reusd",
+      "taskIds": [
+        "#2705"
+      ],
+      "dependentId": "yzusd-yuzu",
+      "upstreamId": "reusd-re-protocol",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "claim and denominator require reconciliation",
+      "firstSeenAt": "2026-12-19",
+      "reviewedAt": "2026-12-19",
+      "reviewer": "Pharos Yuzu dependency review",
+      "evidence": [
+        {
+          "url": "https://cache.accountable.capital/dashboard/yuzu",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-17T10:13:56Z"
+        },
+        {
+          "url": "https://etherscan.io/block/26649389",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-17T10:13:47Z"
+        },
+        {
+          "url": "https://etherscan.io/tx/0x60d7a695054036485c7c469dd9c2832fea0b753fd7c494a575a974132ac4e741",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-18T03:08:11Z"
+        },
+        {
+          "url": "https://sourcify.dev/server/v2/contract/1/0x9b3207736dbf0a04d292071b814821032152605a?fields=abi",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": null
+        },
+        {
+          "url": "https://etherscan.io/block/26664930",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-19T14:12:47Z"
+        }
+      ],
+      "rationale": "The December 17 [Re]_reUSD bucket was $3,108,453.57 of $24,197,979.51 in positive positions. The direct balance of 2,775,404.977374 reUSD moved into Fluid vault 160 on December 18 against 1,000,000 USDC borrowed. Alchemy and Dwellir agreed on eight operations on position 20480 through Ethereum block 26664930 and zero direct reUSD in the disclosed EVM wallets at that pin. The direct holding no longer explains current exposure. The existing reUSD LP mapping is separate.",
+      "changeRefs": [],
+      "sentinels": [
+        "No contemporaneous value for the new collateral, debt and residual position."
+      ],
+      "nextReviewTrigger": "Recheck at the next Accountable split after the transfer, with the same-clock collateral, accrued debt and positive-bucket denominator.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261219:yzusd-yuzu:pt-usdat",
+      "taskIds": [
+        "#2705"
+      ],
+      "dependentId": "yzusd-yuzu",
+      "upstreamId": "usdat-saturn",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "claim and denominator require reconciliation",
+      "firstSeenAt": "2026-12-19",
+      "reviewedAt": "2026-12-19",
+      "reviewer": "Pharos Yuzu dependency review",
+      "evidence": [
+        {
+          "url": "https://cache.accountable.capital/dashboard/yuzu",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-17T10:13:56Z"
+        },
+        {
+          "url": "https://rpc.xlayer.tech",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-17T10:13:56Z"
+        },
+        {
+          "url": "https://app.morpho.org/xlayer/variable/0x098d6d36afa41af228719f57ae4a0c91b29ba24f188c5bf072fb6c074d580a5b/usdc-pt-usdat-24jun2027",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": null
+        },
+        {
+          "url": "https://app.pendle.finance/trade/markets/0x31724d0ab2be85b521fecbfad657541c79908f5c/swap?chain=xlayer&view=pt",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Accountable reported $311,683.46 of $24,197,979.51 for [Saturn]_PT-USDat_Loop. At X Layer block 78733400, the disclosed wallet held 2,088,793.638962 June 2027 principal tokens as Morpho collateral. The oracle marked them at 1,959,295.08 USDC against approximately 1,701,065.26 USDC of accrued debt. The resulting 258,229.81 USDC estimate cannot establish the reported dollar weight. The wrapper’s underlying address on X Layer also lacks a reviewed USDat deployment binding.",
+      "changeRefs": [],
+      "sentinels": [
+        "Missing matched redemption claim, dollar valuation and debt reconciliation."
+      ],
+      "nextReviewTrigger": "Recheck when Yuzu identifies its mark and reconciles the loan, accrued interest, exit terms and X Layer token to the reported net amount.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261219:yzusd-yuzu:mglo",
+      "taskIds": [
+        "#2705"
+      ],
+      "dependentId": "yzusd-yuzu",
+      "upstreamId": "mglo-midas-fasanara",
+      "workType": "target-disposition",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "status": "resolved",
+      "decision": "evidence-refreshed",
+      "deferState": null,
+      "firstSeenAt": "2026-12-19",
+      "reviewedAt": "2026-12-19",
+      "reviewer": "Pharos Yuzu dependency review",
+      "evidence": [
+        {
+          "url": "https://cache.accountable.capital/dashboard/yuzu",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-17T10:13:56Z"
+        },
+        {
+          "url": "https://api.pharos.watch/api/report-cards/v9",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": "2026-12-19T14:18:37Z"
+        },
+        {
+          "url": "https://midas.app/mglo",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": null
+        },
+        {
+          "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json",
+          "accessedAt": "2026-12-19",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Yuzu’s existing [Fasanara]_mGLO_Loop is the only published non-fund link to this target. Its $1,801,555.56 of $24,197,979.51 matches the accepted 7.4451% basket weight. Midas lists mGLO and mGLOBAL separately. The active mGLO fund remains ungraded by design. Retain this target for transparency without changing the producer mapping or granting a stablecoin score.",
+      "changeRefs": [
+        "shared/data/coverage-dispositions/dependency-target-dispositions.ts"
+      ],
+      "sentinels": [],
+      "nextReviewTrigger": "Recheck when the loop is removed or changes identity, or the target becomes scoreable.",
+      "factsClosed": 1
     }
   ]
 }

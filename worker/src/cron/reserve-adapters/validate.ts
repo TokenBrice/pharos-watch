@@ -11,7 +11,7 @@ import {
 import type { ReserveAdapterDefinition } from "./types";
 import { isReserveRisk, PCT_SUM_ERROR_TOLERANCE } from "./helpers";
 import { reserveDegradedWarning, reserveFatalWarning, reserveInfoWarning } from "./warnings";
-import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, OBSERVED_BLOCK_LAG_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 
 export interface ValidationInput {
   slices: ReserveSlice[];
@@ -169,7 +169,7 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
   const now = options?.now ?? Math.floor(Date.now() / 1000);
   const observedBlock = getMetadataObject(input.metadata, "observedBlock");
   const blockTimestamp = getFiniteMetadataNumber(observedBlock ?? undefined, "timestamp");
-  if (blockTimestamp != null && now - blockTimestamp > 10 * 60) {
+  if (blockTimestamp != null && now - blockTimestamp > OBSERVED_BLOCK_LAG_SEC) {
     warnings.push(reserveInfoWarning(
       "observed-block-lag",
       `Observed block is ${now - blockTimestamp}s older than the reserve attempt`,

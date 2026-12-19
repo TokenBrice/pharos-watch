@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USDat has one native PYUSDx-backed issuance route on Ethereum and two Chainlink CCIP burn/mint representations on Monad and BNB. Ethereum's LockReleaseTokenPool is the canonical-side escrow/egress rail, while the Monad and BNB pools mint and burn the destination representations under configured CCIP peers; representation token upgrades and token-level roles remain Bridge Risk failure domains.",
+    "summary": "USDat has one native MultiMint issuance route backed by PYUSDx and eligible alternative assets on Ethereum and two Chainlink CCIP burn/mint representations on Monad and BNB. Ethereum's LockReleaseTokenPool is the canonical-side escrow/egress rail, while the Monad and BNB pools mint and burn the destination representations under configured CCIP peers; representation token upgrades and token-level roles remain Bridge Risk failure domains.",
     "reviewedAt": "2026-08-16",
     "reviewer": "OpenAI Codex RELOC-12 usdat-saturn migration",
     "confidence": "verified",
@@ -71,7 +71,7 @@
         "destinationChain": "ethereum",
         "canonicalChain": "ethereum",
         "contractAddress": "0x23238f20b894f29041f48d88ee91131c395aaa71",
-        "protocol": "Saturn USDat PYUSDx extension",
+        "protocol": "Saturn USDat MultiMint extension",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
         "riskTier": "single-chain-or-native",

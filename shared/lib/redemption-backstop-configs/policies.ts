@@ -237,9 +237,9 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     kind: "unused-live-redemption-telemetry",
     stablecoinId: "usdat-saturn",
     reason:
-      "USDat's MultiMint wrapper measures PYUSDx backing, not executable holder throughput through the configured USDC redemption rail. Backing balances, downstream conversion descriptions and unmeasured liquidity cannot establish exact same-notional USDC output capacity; this telemetry remains rejected for that route.",
+      "USDat's MultiMint hub measures PYUSDx and USDC collateral. Hub balances cannot establish same-notional throughput, fees or availability on the separate USDC holder order rail. Reject unbound telemetry while retaining adverse pause signals.",
     owner: POLICY_OWNER,
-    reviewedAt: "2026-10-07",
+    reviewedAt: "2026-12-19",
   },
   {
     kind: "unused-live-redemption-telemetry",

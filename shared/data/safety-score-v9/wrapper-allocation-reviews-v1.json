@@ -5201,41 +5201,44 @@
     {
       "assetId": "usdat-saturn",
       "scopeKind": "whole-allocation",
-      "reviewedAt": "2026-10-03",
+      "reviewedAt": "2026-12-19",
       "expiresAt": "2027-01-01",
-      "reviewer": "Unknown wave W1R52",
+      "reviewer": "Pharos Saturn MultiMint review",
       "custody": "fully-onchain-no-offchain-custodian",
       "localLeverage": "no-borrowing-surface",
       "capitalReuse": "none",
-      "rationale": "Canonical USDat holds PYUSDx directly. At Ethereum block 26114896, PYUSDx balance equals totalSupply 91356083161065 (six-decimal units) and MultiMint totalAssets (alternative-asset accounting) is zero. The EIP1967 implementation is verified USDat 0x496a4a33b6181f4536203488d9a05ac1429e702c. Exact USDat/MultiMint/YieldToOne/Extension source wraps funded tokens, keeps collateral at the token, and exposes no borrowing, strategy delegatecall or lending allocation; replaceAsset requires incoming PYUSDx and removes alternative assets. Native token logic disables version pin/unpin; proxy replacement risk remains in its existing upgrade controls. This is local token custody/accounting only: MoonPay/PYUSD/Paxos offchain custody, legal claim, insolvency and reuse risks are not asserted absent. CCIP representations are not additional independent reserve books.",
+      "rationale": "At Ethereum block 26663505 the USDat hub held PYUSDx and USDC directly. Its USDC balance matched the alternative book. MultiMint pulls funded tokens before minting and requires incoming PYUSDx for alternative asset replacement. The reviewed implementation has no local borrowing, lending or strategy delegation path. This assessment covers local custody only. Downstream issuer risks, mutable caps and proxy upgrades remain separate. CCIP representations draw on the same native book. No fixed allocation or executable withdrawal capacity follows from this observation.",
       "observations": [
         {
           "chain": "ethereum",
           "address": "0x23238f20b894f29041f48d88ee91131c395aaa71",
           "function": "totalSupply()/totalAssets()/EIP1967 implementation",
-          "value": "totalSupply=91356083161065; totalAssets=0; implementation=0x496a4a33b6181f4536203488d9a05ac1429e702c",
-          "block": 26114896
+          "value": "totalSupply=75423019586807, totalAssets=1808287176928, implementation=0x496a4a33b6181f4536203488d9a05ac1429e702c",
+          "block": 26663505
         },
         {
           "chain": "ethereum",
           "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
           "function": "balanceOf(USDat)",
-          "value": "91356083161065",
-          "block": 26114896
+          "value": "73614732409879",
+          "block": 26663505
+        },
+        {
+          "chain": "ethereum",
+          "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "function": "balanceOf(USDat)",
+          "value": "1808287176928",
+          "block": 26663505
         }
       ],
       "sources": [
         {
-          "label": "Verified USDat including full MultiMint, YieldToOne and Extension source",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x496a4a33b6181f4536203488d9a05ac1429e702c"
+          "label": "Exact-match USDat and MultiMint implementation",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x496a4a33b6181f4536203488d9a05ac1429e702c?fields=sources"
         },
         {
-          "label": "Pinned Ethereum RPC observation block 26114896",
-          "url": "https://ethereum-rpc.publicnode.com"
-        },
-        {
-          "label": "Saturn backing custody statement",
-          "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md"
+          "label": "Ethereum block 26663505, 2026-12-19 09:26:47 UTC, hash 0xe813f2aa4bb538dc942deb41680cdd6da53a2d6130f70cae2cb04e2dec850814. USDat implementation, supply, asset balances, caps and token custody",
+          "url": "https://eth-mainnet.g.alchemy.com"
         }
       ]
     },

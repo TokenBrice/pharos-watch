@@ -18,6 +18,7 @@ import { StrictIsoDateOrUtcInstantSchema, StrictIsoDateSchema } from "./safety-s
 import { ReserveNavSupplyAdmissionReviewSchema } from "./reserve-nav-supply";
 import {
   ReserveAssetClassSchema,
+  ReserveIntermediarySchema,
   ReserveRiskFactorSchema,
   ReserveRiskSchema,
   ReserveSliceSchema,
@@ -924,23 +925,31 @@ const reserveSliceDescriptorSchema = z
   })
   .strict();
 
-// Saturn USDat's reviewed MultiMint wrapper pins both the implementation and
-// the PYUSDx underlying, and the emitted slice is always the canonical PayPal
-// USD dependency: M0 documents PYUSDx extensions as 1:1 PYUSDx wrappers and
-// PYUSDx as MoonPay's PYUSD-backed tokenization framework (reviewed 2026-09).
-const saturnPyusdxParamsSchema = z
-  .object({
-    wrapperAddress: EvmAddressSchema,
-    expectedImplementation: EvmAddressSchema,
-    underlyingToken: EvmAddressSchema,
-    slice: reserveSliceDescriptorSchema.extend({
-      coinId: z.literal("pyusd-paypal"),
-      depType: z.literal("wrapper"),
+// Only the reviewed Ethereum book is admissible. There is exactly one alternative
+// asset, so the config cannot duplicate a token or redirect either dependency.
+const saturnPyusdx = z.literal("0xebdb0942ce16386ab90718c7bd10c91cdb66b14d");
+const saturnCollateral = z.object({
+  name: z.string().trim().min(1),
+  risk: z.literal("low"),
+  depType: z.literal("collateral"),
+}).strict();
+const saturnPyusdxParamsSchema = z.object({
+  wrapperAddress: z.literal("0x23238f20b894f29041f48d88ee91131c395aaa71"),
+  expectedImplementation: z.literal("0x496a4a33b6181f4536203488d9a05ac1429e702c"),
+  underlyingToken: saturnPyusdx,
+  usdcToken: z.literal("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"),
+  decimals: z.literal(6),
+  usdcCapRaw: z.literal("10000000000000"),
+  slice: saturnCollateral.extend({
+    coinId: z.literal("pyusd-paypal"),
+    intermediary: ReserveIntermediarySchema.extend({
+      kind: z.literal("wrapper-token"), label: z.literal("MoonPay PYUSDx"),
+      chain: z.literal("ethereum"), contract: saturnPyusdx, verified: z.literal(true),
     }),
-    ...OptionalSourceUrlsFields,
-    ...OptionalEvmRpcFields,
-  })
-  .strict();
+  }),
+  usdcSlice: saturnCollateral.extend({ coinId: z.literal("usdc-circle") }),
+  ...OptionalEvmRpcFields,
+}).strict();
 
 const redemptionRateProbeSchema = z
   .object({
@@ -3083,10 +3092,10 @@ const ADAPTER_DECLARATIONS = {
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: DISCLOSURE_VALIDATION,
   },
-  "saturn-pyusdx": declareAdapter(saturnPyusdxParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
-    sourceOriginClass: "onchain-observation",
-    // V2 binds the implementation slot and wrapper state to the same block.
-    configValidation: CONFIG_SINGLE_ASSET_V2,
+  "saturn-pyusdx": declareAdapter(saturnPyusdxParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    configValidation: configPolicy(["collateral-mix"], [3]),
+    preferredFreshnessMode: "verified",
+    validation: VERIFIED_ONLY_VALIDATION,
   }),
   "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "verified",

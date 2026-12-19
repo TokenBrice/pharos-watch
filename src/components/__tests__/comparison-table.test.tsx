@@ -142,7 +142,7 @@ describe("ComparisonTable", () => {
     ["lisusd-lista", "slisBNB (Lista BNB LST) GemJoin 98% of scoped reserve report"],
     ["nusd-nexus", "USDT in the Ethereum Synapse nexus pool 57% of nominal pool balances"],
     ["satusd-river", "Prime Vault custodial BTC collateral (bfBTC on BNB Chain, uniBTC on Base and BOB) 63% of gross product deposits"],
-    ["xo-exodus", "M0 M held in the XO extension vault 100% of measured holdings in scope"],
+    ["xo-exodus", "Allocation unavailable"],
     ["stusd-stoneyield", "Selected holdings only"],
     ["dusd-alto", "frxUSD held by the DUSD USM and mint-market collateral 84% of reviewed nominal issuance paths"],
     ["avusd-avant", "Allocation unavailable"],

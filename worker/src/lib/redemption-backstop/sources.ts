@@ -43,7 +43,7 @@ import {
   type RedemptionBackstopBuildOptions,
 } from "./capacity";
 import { mergeRedemptionRouteStatus, type DirectObserverExecutionEvent, type RedemptionRouteStatusEvidence } from "./route-status";
-import { REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE, resolveRedemptionStaticFields } from "./cost";
+import { REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE, resolveRedemptionStaticFields, type RedemptionStaticFields } from "./cost";
 import {
   maskUnboundRouteOutput,
   matchesRedemptionOutputs,
@@ -122,6 +122,14 @@ export function applyOutputDependencyResolution(
     const { outputDependencyResolution: _previousDisclosure, ...withoutDisclosure } = entry;
     return withoutDisclosure;
   });
+}
+
+/** An opaque external payout with no capacity or priceable fee cannot support a cost contribution. */
+function publishedCostScore(config: RedemptionBackstopConfig, fields: RedemptionStaticFields): number | null {
+  if (config.capacityModel.kind === "unquantified" && config.executionModel === "opaque" &&
+      config.unresolvedOutputDisposition === "reviewed-external" &&
+      fields.feeBps == null && fields.costScenarioScores?.activeUser == null) return null;
+  return fields.costScore;
 }
 
 function resolveStaticFields(
@@ -495,7 +503,7 @@ export async function buildRedemptionBackstopEntry(
     executionCertaintyScore: staticFields.executionCertaintyScore,
     capacityScore: constrainedCapacityScoring.score,
     outputAssetQualityScore: staticFields.outputAssetQualityScore,
-    costScore: staticFields.costScore,
+    costScore: publishedCostScore(config, staticFields),
     routeFamily: config.routeFamily,
     accessModel: config.accessModel,
     settlementModel,
@@ -661,7 +669,7 @@ export function buildFailedRedemptionBackstopEntry(
     executionCertaintyScore: staticFields.executionCertaintyScore,
     capacityScore: null,
     outputAssetQualityScore: staticFields.outputAssetQualityScore,
-    costScore: staticFields.costScore,
+    costScore: publishedCostScore(config, staticFields),
     routeFamily: config.routeFamily,
     accessModel: config.accessModel,
     settlementModel,

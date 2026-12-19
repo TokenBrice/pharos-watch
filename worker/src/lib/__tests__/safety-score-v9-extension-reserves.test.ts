@@ -64,6 +64,15 @@ function draftOf(base: ReturnType<typeof makeV9TwoAssetFixedInput>) {
   return draft;
 }
 
+it("uses Saturn classifications without granting a static book any scoring weight", () => {
+  const meta = TRACKED_META_BY_ID.get("usdat-saturn")!, clock = 1797667967;
+  const live = meta.reserves!.slice(0, 2).map(({ sourceKey, name, coinId, depType, risk }, i) =>
+    ({ sourceKey, name, coinId, depType, risk, pct: i ? 2.531427971443842 : 97.46857202855615 }));
+  expect(reviewedClassifications(live, meta, clock).map(row => row.trackedAssetId).sort()).toEqual(["pyusd-paypal", "usdc-circle"]);
+  expect(dependencyReserveSlices(live, meta, clock)).toMatchObject({ slices: live, rejectionReasons: [] });
+  expect(curatedFallbackRows(meta, clock + 86400)).toBeNull();
+});
+
 it.each([
   ["frax-frax", /^(Legacy FRAX \(|sFRAX$|LFRAX$)/],
   ["usdu-usdu-finance", /^(Morpho USDU Core|USDU constituent|TermMax)/],
