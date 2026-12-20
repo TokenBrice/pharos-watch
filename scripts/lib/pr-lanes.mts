@@ -240,3 +240,15 @@ export function buildPrLaneCommandArgs(
   }
   return args;
 }
+
+/** Resolve the same manifest command and shard coordinates the hosted runner used. */
+export function hostedLaneCommand(env: NodeJS.ProcessEnv) {
+  if (env.PR_LANE_ID === "docs-inline") return { id: "docs-inline", cmd: "node scripts/maintenance/generate-pr-workflow-matrix.ts --run" };
+  const command = getPrLane(env.PR_LANE_ID as PrLaneId).commands[0];
+  const args = buildPrLaneCommandArgs(command, {
+    base: env.PR_BASE_SHA, head: env.PR_HEAD_SHA,
+    shard: env.PR_LANE_SHARD ? Number(env.PR_LANE_SHARD) : undefined,
+    shardCount: env.PR_LANE_SHARD_COUNT ? Number(env.PR_LANE_SHARD_COUNT) : undefined,
+  });
+  return { id: command.id, cmd: [command.program, ...args].join(" ") };
+}

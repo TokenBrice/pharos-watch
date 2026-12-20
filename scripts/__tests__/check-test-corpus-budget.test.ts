@@ -250,7 +250,7 @@ describe("test corpus budget CLI", () => {
     expect(() => check(root, [])).toThrow("need the frozen PR base");
   });
 
-  it("requires a justified owner override above the net file cap", () => {
+  it("requires a justified override above the net file cap", () => {
     const { root, write, commit } = createRepo();
     write(testFile("owner"), "x");
     write(testFile("retired"), "x");
@@ -285,6 +285,7 @@ describe("test corpus budget CLI", () => {
     expect(check(root, [`--base=${base}`], overCapErr)).toBe(1);
     expect(overCapErr.text).toContain("[new-test-files] 3 net new test files > cap 2 (4 added, 1 deleted)");
 
+    expect(overCapErr.text).toMatch(/cross-model review.*test-budget-override.*Test-Budget-Justification:/);
     const budgetBefore = readBudget(root);
     const overridden = capture();
     const args = [`--base=${base}`, "--override"];
@@ -309,7 +310,7 @@ describe("test corpus budget CLI", () => {
     expect(flat.text).toContain(`frozen base ${base}:`);
     expect(flat.text).toContain("test corpus budget: OK");
 
-    // Raising the ceiling in the PR tree fails without the owner label.
+    // Raising the ceiling in the PR tree fails without the override label.
     seedBudget(root, metrics({ testFiles: 5, testBytes: 500 }));
     commit("raise the ceiling");
     const raisedErr = capture();

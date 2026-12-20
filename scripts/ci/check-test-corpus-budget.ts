@@ -23,7 +23,7 @@
  * skipping the cap there must be explicit rather than an empty-diff guess. A
  * missing base without `--metrics-only` is a usage error, never a pass.
  *
- * Only the owner label with a structured justification waives findings for
+ * Only the override label with a cross-model reviewed justification waives findings for
  * one run. Report waived violations alongside the remaining PR allowance.
  *
  * The globs below are the single definition for both the metrics and the cap.
@@ -100,7 +100,7 @@ export type TestCorpusMetrics = Record<TestCorpusMetricKey, number>;
  * Authoring headroom per metric (R5: defined once). `test-corpus:update` writes
  * `min(existing ceiling, current + slack)`, so the ceiling still only moves down
  * while a fix may add its regression case — `docs/testing.md#extending-tests`
- * allows up to 40 test lines — without needing the owner label. The PR byte
+ * allows up to 40 test lines — without needing the override label. The PR byte
  * allowance is independent of this nightly slack.
  */
 export const TEST_CORPUS_SLACK: TestCorpusMetrics = {
@@ -135,8 +135,8 @@ Options:
       --head=<ref>      Head under test (default: PR_HEAD_SHA, GITHUB_HEAD_SHA, HEAD)
       --metrics-only    Check H2 only, against the checked-out file; skip H3 (nightly and main runs, which have no PR base)
       --timings=<path>  Nightly timings for touched PR tests (default: .ci/test-timings.json, limit ${MAX_TEST_DURATION_MS} ms)
-      --override        ${TEST_BUDGET_OVERRIDE_LABEL} owner label; waivers require TEST_BUDGET_JUSTIFICATION
-                        or a Test-Budget-Justification: line in TEST_BUDGET_PR_BODY
+      --override        ${TEST_BUDGET_OVERRIDE_LABEL} label with cross-model review and a Test-Budget-Justification:
+                        line in TEST_BUDGET_PR_BODY or a non-empty TEST_BUDGET_JUSTIFICATION
       --update          Rewrite the ceilings as min(current + slack, existing); never evaluates H3
   -h, --help            Show this help
 
@@ -347,7 +347,7 @@ export interface TestCorpusEvaluationInput {
   readonly budgetDeleted?: boolean;
 }
 
-/** Keep all findings visible, even when the owner waives them. */
+/** Keep all findings visible, even when waived. */
 export function evaluateTestCorpusBudget({
   metrics,
   budget,
@@ -374,7 +374,7 @@ export function evaluateTestCorpusBudget({
       detail:
         `${key}: ceiling raised ${base} → ${budget[key]} (+${budget[key] - base}) against the frozen base. ` +
         "`npm run test-corpus:update` never raises a ceiling; a raise needs the " +
-        `\`${TEST_BUDGET_OVERRIDE_LABEL}\` label or an owner-approved base edit.`,
+        `\`${TEST_BUDGET_OVERRIDE_LABEL}\` label and cross-model review of the Test-Budget-Justification: line.`,
     });
   }
   for (const key of METRIC_KEYS) {
@@ -674,7 +674,7 @@ export function runTestCorpusBudgetCheck({
   for (const finding of findings) stderr.write(`  - [${finding.code}] ${finding.detail}\n`);
   stderr.write(`\n${findings.length} violation(s) found.\n`);
   stderr.write(
-    `A waiver requires the ${TEST_BUDGET_OVERRIDE_LABEL} owner label and a non-empty Test-Budget-Justification: line in the PR body or TEST_BUDGET_JUSTIFICATION.\n`,
+    `A waiver requires cross-model review, the ${TEST_BUDGET_OVERRIDE_LABEL} label and a non-empty Test-Budget-Justification: line in the PR body or TEST_BUDGET_JUSTIFICATION.\n`,
   );
   stderr.write(
     "Hint: extend the owning suite or retire tests, then run `npm run test-corpus:update` to lock in the smaller corpus.\n",
