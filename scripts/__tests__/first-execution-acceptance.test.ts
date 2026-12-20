@@ -294,6 +294,20 @@ describe("post-deploy first-execution monitor", () => {
     })).toMatchObject({ status: "unavailable", jobs: expect.arrayContaining([expect.objectContaining({ job, reason: "cron-runs-truncated" })]) });
     expect(check({ ...args, publishedStablecoins: null, cronRuns: byJob(recent, error, healthy, { ...v9, started_at: later }) }))
       .toMatchObject({ status: "unavailable", reason: "publication-input-unavailable", canCloseIssue: false });
+    // A historical queue pagination gap strictly older than the active deploy does not mark it truncated.
+    const oldQueueGap = {
+      first: Array.from({ length: 100 }, (_, i) => ({ id: i + 1, job: "pharos-v9-continuation", started_at: notBefore + i, status: "ok", duration_ms: 100, worker_version: heavy, metadata: null })),
+      latest: Array.from({ length: 100 }, (_, i) => ({ id: 500 + i, job: "pharos-v9-continuation", started_at: later - 500 + i, status: "ok", duration_ms: 100, worker_version: heavy, metadata: null })),
+    };
+    const freshHeavy = workerVersion.replace("aaaa", "dddd");
+    const freshVerdict = check({
+      deployments: { ...deployments, "stablecoin-heavy": [deploy(freshHeavy, later + 10), deploy(heavy, later - 1000)] },
+      nowSec: later + 30, publishedStablecoins: publication(later + 20),
+      cronRuns: { ...byJob({ ...coins, started_at: later + 20, metadata: { ...metadata, syncStartSec: later + 20 } }, { ...dex, started_at: later + 20, worker_version: freshHeavy }, { ...v9, started_at: later + 20, worker_version: freshHeavy }),
+        "pharos-v9-continuation": oldQueueGap },
+    });
+    expect(freshVerdict.jobs.find((entry) => entry.deployment?.workerVersion === freshHeavy && entry.job === "pharos-v9-continuation"))
+      .toMatchObject({ outcome: "skip", reason: "no-queue-delivery" });
   });
 
   it("keeps known failures actionable when publication evidence is unavailable", () => {

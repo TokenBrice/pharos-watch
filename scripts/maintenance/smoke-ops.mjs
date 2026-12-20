@@ -99,11 +99,24 @@ export function assertNonceProtectedHtml(response, body, label, { requireInline 
 
 // Probe the same immutable deployment as the verified release marker. Redirects
 // could otherwise send the probe to an older deployment on the public host.
-export async function verifyPagesDeploymentNonces(origin, fetchImpl = fetch) {
+// Retry transient 404/5xx on 200-expected routes briefly while Cloudflare Pages
+// finishes propagating newly uploaded static assets to the edge.
+export async function verifyPagesDeploymentNonces(
+  origin,
+  fetchImpl = fetch,
+  { attempts = 6, delayMs = 3_000, sleepImpl = sleep } = {},
+) {
   for (const [path, status] of [["/", 200], ["/404", 404], ["/stablecoin/usdt-tether/", 200]]) {
     const url = new URL(path, origin);
-    const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
-    const body = await response.text();
+    let response;
+    let body = "";
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+      body = await response.text();
+      const retryable = status === 200 && (response.status === 404 || response.status >= 500);
+      if (!retryable || attempt === attempts) break;
+      await sleepImpl(delayMs);
+    }
     assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
     assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
     assertNonceProtectedHtml(response, body, url.href, { requireInline: true });

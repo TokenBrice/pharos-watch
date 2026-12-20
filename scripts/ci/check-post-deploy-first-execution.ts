@@ -243,8 +243,9 @@ function evaluateJob(
     (run.metadata.workerVersion === workerVersion || !run.metadata.workerVersion) && !neutralSkip(run));
   if (QUEUES.get(job)) {
     // An event-driven consumer has no due slot. An idle queue cannot prove recovery.
-    if (!served.length && mode === "unconfirmed" && !gap) return null;
-    if (!served.length) return gap ? { outcome: "unavailable", reason: "queue-evidence-truncated" }
+    const windowGap = gap !== null && gap.to >= activationAtSec && gap.from < window.until;
+    if (!served.length && mode === "unconfirmed" && !windowGap) return null;
+    if (!served.length) return windowGap ? { outcome: "unavailable", reason: "queue-evidence-truncated" }
       : { outcome: "skip", reason: "no-queue-delivery" };
     const delivery = recovering ? served.at(-1)! : served[0];
     if (gap && !recovering && gap.from < delivery.startedAt && gap.to >= activationAtSec) {
