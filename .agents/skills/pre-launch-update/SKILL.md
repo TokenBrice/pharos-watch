@@ -52,7 +52,7 @@ Ask again for any other addition, a promotion, or another scope change.
 
 A credible primary-source announcement of an in-scope stablecoin gets a pre-launch stub within 72 hours under the [72-hour pre-launch stub lane](../../../docs/process/adding-a-stablecoin.md#72-hour-pre-launch-stub-lane), which owns the minimum content and records the maintainer’s standing approval. Ship it as a stub-only pull request, at most one open at a time: confirm none is open first. A candidate known only from secondary reporting gets no stub; report it and wait. Queue the coin for full research at the next tracked refresh instead of blocking the stub on it.
 
-A stub is a normal pre-launch addition and carries its coupled files:
+Preview `npm run scaffold:pre-launch-stub -- --id <id> --symbol <symbol> --name "<name>" --peg <currency>`. Verify the centralized, RWA-backed defaults against primary evidence. `--write` creates only a new coin file. Complete all coupled files:
 
 - Headroom under `SAFETY_SCORE_V9_CATALOG_MAX_ASSETS` in `shared/lib/safety-score-v9-capacity-limits.ts`.
 - The coin file, its `blacklistabilityReview` sidecar, `shared/data/stablecoins/canonical-order.json`, and an authored class in `shared/data/stablecoins/listing-decisions.json` (`core-stablecoin`; a pre-launch row cannot declare `variantOf` or the `stablecoin-variant` class until its post-launch promotion).

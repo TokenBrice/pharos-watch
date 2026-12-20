@@ -46,6 +46,8 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Coupled artifacts (active coin, approved edit):** when backing, dependencies or bounds change, check `shared/data/safety-score-v9/reserve-bound-facts-v1.json`, `shared/data/safety-score-v9/evidence-gap-classifications-v1.json`, the base `collateral` prose, and `shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json`. A reserve `coinId` link is also what keeps a tokenized fund listed ([Tokenized Fund Retention](../../../docs/listing-policy.md#tokenized-fund-retention)): say so before adding or removing one. Hand score verification to [safety-score-curation](../safety-score-curation/SKILL.md).
 - **Coordinated addition:** return the reserve portion of the [addition/evidence handoff packet](../../../docs/process/adding-a-stablecoin.md#additionevidence-handoff-packet); generation and checks follow its [Phase 7 pass](../../../docs/process/adding-a-stablecoin.md#phase-7---validate).
 
+Before integration, run `npm run validate:sidecar-candidate -- --domain reserves --file <candidate.json>` on the complete proposed sidecar. Resolve field errors and verify evidence separately.
+
 ## Checks Owned By The Verifier
 
 Standalone approved edits only; research-only work generates nothing.

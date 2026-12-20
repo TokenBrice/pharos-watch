@@ -32,6 +32,8 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - Candidate `contracts[]` with chain, address, decimals
 - Peg currency and commodity metadata, if applicable
 
+Run `npm run gate:runtime -- --symbol <symbol> --peg <currency> --gecko-id <id> --json` with the available identifiers. Use `--llama-id <numeric-id>` or `--address <chain:address>` alongside or instead of the Gecko ID. Record each path, URL, warning and error. A non-admit verdict needs investigation. Independently verify issuer identity, market depth and any custom supply path before the final verdict.
+
 ## Accepted Paths
 
 ### 1. DefiLlama stablecoins path

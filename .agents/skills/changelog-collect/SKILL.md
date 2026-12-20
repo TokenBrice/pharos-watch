@@ -24,12 +24,7 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 
 ## Collect And Curate
 
-1. Treat `from` and `to` as inclusive UTC calendar days (derive today in UTC too). Collect newest-first, non-merge commits with eight-character hashes:
-
-```bash
-git log --no-merges --abbrev=8 --since="<from> 00:00:00 +0000" --until="<to> 23:59:59 +0000" --format="%h %s"
-```
-
+1. Run `npm run changelog:collect -- --week YYYY-Www --json` for the ISO week, or use `--since YYYY-MM-DD --until YYYY-MM-DD` for its inclusive UTC Monday and Sunday. Review the draft, groups, prior manifest and coverage warnings against the newest-first non-merge history. The collector writes no entry.
 2. Remove operational noise from both analysis and the manifest using the [noise filter](references/changelog-guide.md#noise-filter). Scan subject frequencies first so new dominant automation wording is not mistaken for product work. If more than half is filtered, warn the reviewer.
 3. Cluster surviving work by story and user impact, normally 6–9 groups: one summary item per methodology lane whose version moved, labelled `<Lane> <version>`, plus the product, coverage, infrastructure and design stories. Check stablecoin-count crossings, methodology versions, reserve/source additions, and security/auth milestones against their source files. A new external source also needs about-page coverage.
 4. Write a ≤120-character factual headline; 45–80 words of interpretive `fieldNotes`; and a summary item per cluster with a 2–4 word noun label, allowed tag from `shared/types/editorial-content.ts`, ≤220-character description, and, when one applies, an internal route `href` from `PUBLIC_ROUTE_PATHS`: the methodology changelog or the owning public page.

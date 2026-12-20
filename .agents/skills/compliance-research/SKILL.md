@@ -47,6 +47,8 @@ Choose regime `genius`, `mica`, or `both`, then the operation: single-coin resea
 - **Regime state:** read [Regime state & effective date](../../../docs/genius-tracker.md#regime-state--effective-date). `GENIUS_REGIME_STATE` moves only by an explicitly reviewed update that records the qualifying issuance, source dates and statutory calculation; calendar time alone changes nothing, and per-coin statuses do not move with it.
 - **Coordinated addition:** keep the primary-source and pre-edit schema validation duties, and return evidence, changed source paths, observed validation and unexercised integration checks in the [addition/evidence handoff packet](../../../docs/process/adding-a-stablecoin.md#additionevidence-handoff-packet); generation and checks follow its [Phase 7 pass](../../../docs/process/adding-a-stablecoin.md#phase-7---validate).
 
+Before integration, run `npm run validate:sidecar-candidate -- --domain compliance --file <candidate.json>` on the complete proposed sidecar. Resolve field errors and verify evidence separately.
+
 ## Checks Owned By The Verifier
 
 Standalone approved edits:

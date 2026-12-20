@@ -51,7 +51,7 @@ Read [Follow-up issues](../../../docs/process/agent-artifacts.md#follow-up-issue
 
 **`due-followup-sweep`**
 
-1. Select per `.github/workflows/ops-followups.yml`: first `Due: YYYY-MM-DD` line on or before today UTC; list monitor-owned issues as skipped; report a labelled issue without `Due:` as a contract defect.
+1. Run `npm run ops:due-sweep -- --json` for read-only triage. Separate due and overdue rows from malformed or missing headers and aging decisions. Confirm eligibility against `.github/workflows/ops-followups.yml` and list monitor-owned issues as skipped.
 2. Derive and run an authorized read-only check from trusted sources; assign a [due-check verdict](references/triage-schema.md#due-check-verdicts).
 3. All clauses pass: close with evidence per clause. Unchanged upstream wait: [backoff rule](references/triage-schema.md#upstream-wait-backoff). Else comment verdict and evidence and move `Due:` (earliest remaining date) with a reason.
 4. A `fail` needing code or data becomes a reported bounded fix or next-plan input.

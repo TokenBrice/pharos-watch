@@ -56,14 +56,12 @@ Run specialists in this order; later ones read what earlier ones wrote.
 
 ## Checks Owned By The Verifier
 
-Specialists return changed sources and unexercised checks; they never regenerate shared artifacts. After every base, sidecar, overlay and downstream edit lands, own one [Phase 7](../../../docs/process/adding-a-stablecoin.md#phase-7---validate) pass, in this order:
+Specialists return changed sources and unexercised checks. Only the coordinator regenerates shared artifacts. After all edits, run `npm run check:addition -- --coin <id>` for [Phase 7](../../../docs/process/adding-a-stablecoin.md#phase-7---validate). Preview with `--dry-run`.
 
-1. `npm run logos:compact` when a raster logo changed (`npm run bootstrap:generated` does not run it).
-2. `npm run bootstrap:generated`, then `npm run check:stablecoin-data`, the Phase 7 focused tests and `npm run check:generated-artifacts`.
-3. For an active listing or promotion only, after the last coin, overlay or scorer edit: `npm run safety-score-v9:admit-receipt` and `npm run check:new-asset-evidence-packet` per [5j](../../../docs/process/adding-a-stablecoin.md#5j-safety-score-admission-receipt-new-asset-evidence-packet). A receipt emitted before step 2 is stale. Run `npm run test:v9-resource` when headroom under either cap is thin.
-4. A later source edit invalidates steps 2–3; rerun them instead of reusing the result.
+1. Confirm changed raster compaction, bootstrap, catalog checks, stablecoin tests, Worker types and generated checks pass. Run remaining Phase 7 focused tests and review editorial gaps separately.
+2. Active listings and promotions require [5j](../../../docs/process/adding-a-stablecoin.md#5j-safety-score-admission-receipt-new-asset-evidence-packet). Include `--supply-observations <file>` to generate the receipt after checks, otherwise the command verifies the existing receipt. Rerun after source changes. Run `npm run test:v9-resource` when headroom is thin.
 
-[Phase 8](../../../docs/process/adding-a-stablecoin.md#phase-8---push-merge-deploy-then-backfill) release and backfill and [Phase 9](../../../docs/process/adding-a-stablecoin.md#phase-9---post-deploy-verification) verification need separate release authorization.
+[Phase 8](../../../docs/process/adding-a-stablecoin.md#phase-8---push-merge-deploy-then-backfill) and [Phase 9](../../../docs/process/adding-a-stablecoin.md#phase-9---post-deploy-verification) need separate release authorization. After active deployment run `npm run verify:coin-live -- --coin <id>` for detail, price, supply, card and health. Verify each producer separately.
 
 ## Completion Evidence
 

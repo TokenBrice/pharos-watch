@@ -33,21 +33,7 @@ For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../
 
 ## Recover And Review
 
-The issue holds excerpts, not the backlog. Before a sweep, download every retained run since the last handoff (include failed runs with partial artifacts), from the repository root with GitHub read access:
-
-```bash
-history_dir=agents/annotation-history
-mkdir -p "$history_dir"
-since_date=$(node -e 'process.stdout.write(new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10))')
-run_ids=$(gh api --paginate -X GET 'repos/{owner}/{repo}/actions/workflows/agent-maintenance-candidates.yml/runs' \
-  -f created=">=$since_date" -f status=completed -f per_page=100 --jq '.workflow_runs[].id') || exit 1
-gaps=()
-for run_id in $run_ids; do
-  gh run download "$run_id" --pattern 'agent-maintenance-candidates-*' --dir "$history_dir/$run_id" || gaps+=("$run_id")
-done
-npm run candidates:annotations -- --replay "$history_dir"
-if ((${#gaps[@]})); then echo "coverage gaps (expired or missing artifacts): ${gaps[*]}" >&2; fi
-```
+Run `npm run candidates:annotations -- --fetch-history` from the repository root with GitHub read access. It downloads and replays 90 days of completed runs, including failed runs with partial artifacts. Missing artifacts leave gaps and a nonzero exit. For offline review, run `npm run candidates:annotations -- --replay agents/annotation-history`.
 
 A failed run listing stops the sweep; it is not an empty history. Every listed gap is unreviewed coverage to report, never a silent skip. Reuse existing download directories. `--replay` is offline: it merges every retained `annotation-candidates.json` with the local queue, keeping legacy rows and deferrals, and writes no decisions. Decisions are read from the tracked ledger; `--review-ledger <path>` is only for tests or migration. If `agents/annotation-candidates.legacy.md` exists, read it for deferral evidence the row parser cannot interpret and keep it in the handoff.
 

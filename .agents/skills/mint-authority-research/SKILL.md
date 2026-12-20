@@ -52,6 +52,8 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Intentional gap:** leave the profile absent or the question open, and state the unanswered control, path or member in the report.
 - **Standalone edit:** the author owns the single generation and check pass in [Phase 7](../../../docs/process/adding-a-stablecoin.md#phase-7---validate) after all coupled edits land.
 
+Before integration, run `npm run validate:sidecar-candidate -- --domain mint-authority --file <candidate.json>` on the complete proposed sidecar. Resolve field errors and verify evidence separately.
+
 ## Checks Owned By The Verifier
 
 - `npm run bootstrap:generated`, then `npm run check:stablecoin-data` and `npm run check:generated-artifacts`.
