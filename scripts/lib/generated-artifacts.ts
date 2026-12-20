@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { writeFileResolved } from "./cli-args.mjs";
 
 interface GeneratedArtifact {
@@ -15,6 +16,14 @@ interface SyncGeneratedArtifactsOptions {
   encoding?: BufferEncoding;
 }
 
+export const DRIFT_PREFIX = "PHAROS_ARTIFACT_DRIFT=";
+
+export function driftedArtifactPaths(artifacts: readonly GeneratedArtifact[], encoding: BufferEncoding = "utf8"): string[] {
+  return artifacts
+    .filter(({ path, contents }) => !existsSync(path) || readFileSync(path, encoding) !== contents)
+    .map(({ path }) => relative(process.cwd(), path).replaceAll("\\", "/"));
+}
+
 export function syncGeneratedArtifacts({
   artifacts,
   check,
@@ -24,11 +33,9 @@ export function syncGeneratedArtifacts({
   encoding = "utf8",
 }: SyncGeneratedArtifactsOptions): void {
   if (check) {
-    const staleArtifact = artifacts.find((artifact) => (
-      !existsSync(artifact.path) || readFileSync(artifact.path, encoding) !== artifact.contents
-    ));
-
-    if (staleArtifact) {
+    const paths = driftedArtifactPaths(artifacts, encoding);
+    if (paths.length) {
+      if (process.env.PHAROS_REPORT_ARTIFACT_DRIFT === "1") console.error(DRIFT_PREFIX + JSON.stringify(paths));
       console.error(staleMessage);
       process.exit(1);
     }
