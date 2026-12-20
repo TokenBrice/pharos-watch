@@ -44,8 +44,8 @@
   ],
   "launchDate": "2026-11-03",
   "listingStatusReview": {
-    "changedAt": "2026-11-15",
-    "reason": "Missing lanes: price and supply. Safirum has not published the CHF-S mint address, and neither CoinGecko nor DefiLlama lists the token.",
-    "reviewBy": "2027-01-14"
+    "changedAt": "2026-12-20",
+    "reason": "Missing lanes: price and supply. Re-checked 2026-12-20: Safirum still has not published the CHF-S mint address, and neither CoinGecko nor DefiLlama lists the token.",
+    "reviewBy": "2027-02-18"
   }
 }

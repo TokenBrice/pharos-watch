@@ -4,7 +4,7 @@
   "symbol": "MUSD",
   "brand": "Mercado Pago",
   "status": "pre-launch",
-  "oneLiner": "MUSD is Mercado Libre's Ethereum dollar stablecoin issued by Bermuda-licensed Meli ISAC Ltd. for Mercado Pago users, awaiting an admitted price and supply lane.",
+  "oneLiner": "MUSD is Mercado Libre's Ethereum dollar stablecoin issued by Bermuda-licensed Meli ISAC Ltd. for Mercado Pago, tracked on DefiLlama and awaiting a price lane.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -13,6 +13,7 @@
     "navToken": false
   },
   "mechanismArchetype": "fiat-cash",
+  "llamaId": "504",
   "collateral": "Meli ISAC Ltd. states that MUSD is fully backed by liquid, bankruptcy-remote reserves, with monthly audits referenced on melidolar.com. Named custodians, asset-class breakdown and public attestation reports were not retrievable without portal access.",
   "pegMechanism": "Meli ISAC Ltd. issues MUSD on Ethereum for 1:1 U.S. dollar parity within Mercado Pago and Mercado Libre flows. Verified contract bytecode permits open-loop ERC-20 transfers to external Ethereum wallets subject to denylist and pause controls; direct non-app redemption terms remain unverified.",
   "proofOfReserves": {
@@ -66,7 +67,7 @@
   "governanceQuality": "single-entity",
   "launchDate": "2024-02-20",
   "launchPhase": "launched",
-  "launchPhaseDetail": "MUSD is live on Ethereum with open-loop ERC-20 transfers verified in the deployed MeliDolar implementation. Operations migrated from Uruguay to Bermuda-licensed Meli ISAC Ltd. in September 2025. Pharos keeps MUSD outside live monitoring because no admitted price or supply lane is available.",
+  "launchPhaseDetail": "MUSD is live on Ethereum with open-loop ERC-20 transfers verified in the deployed MeliDolar implementation, though Mercado Pago's user FAQ states in-app trades cannot transfer to external wallets (transfer scope warrants re-check before promotion). Operations migrated from Uruguay to Bermuda-licensed Meli ISAC Ltd. in September 2025. DefiLlama began tracking MUSD (id 504, Meli Dolar) on December 17, 2026 at $63.6M circulating against 65,001,000 MUSD on-chain at Ethereum block 26670500, with a null price. Pharos keeps MUSD outside live monitoring because no admitted price lane is available.",
   "milestones": [
     {
       "date": "2024-02-20",
@@ -95,15 +96,22 @@
       "title": "BMA extends Meli ISAC Ltd. Class M license through February 2027",
       "description": "The Bermuda Monetary Authority extends the Class M Digital Asset Business licenses of Meli ISAC Ltd. and Meli ISA Ltd. for six months through February 18, 2027.",
       "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1099590/000109959026000029/meli-20260930.htm"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "milestone",
+      "title": "DefiLlama begins tracking MUSD supply",
+      "description": "DefiLlama adds Meli Dolar (id 504) at Ethereum contract 0x9d64324644cf6deb25731c7344ce9ef6607a7a47, showing $63.6M circulating supply with a null price.",
+      "sourceUrl": "https://stablecoins.llama.fi/stablecoin/504"
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "No admitted price or supply lane: MUSD is absent from DefiLlama stablecoins and CoinGecko, its DefiLlama exact-contract quote is empty, and DexScreener reports zero pools. Pinned Ethereum totalSupply is positive.",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-20",
+    "reason": "Missing lane: price (and transfer-scope re-check). DefiLlama 504 began tracking MUSD on 2026-12-17 ($63.6M vs 65.00M on-chain at block 26670500) with null price; CoinGecko returns 404 and DexScreener has zero pools. FAQ app-only transfer wording also warrants re-check.",
+    "reviewBy": "2027-02-18",
     "source": {
-      "label": "Meli Dólar website",
-      "url": "https://melidolar.com/"
+      "label": "DefiLlama Meli Dolar entry",
+      "url": "https://stablecoins.llama.fi/stablecoin/504"
     }
   }
 }

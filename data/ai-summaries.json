@@ -6810,11 +6810,11 @@
   },
   "bils-bitsofgold": {
     "title": "Israel's first regulated shekel",
-    "text": "BILS is the first shekel stablecoin to clear an Israeli regulator. Bits of Gold, a Tel Aviv crypto broker and custodian, spent two years in a sandbox before the Capital Market, Insurance and Savings Authority approved a limited launch on April 28, 2026. The approval conditions are concrete: 1:1 New Israeli Shekel backing in segregated bank accounts inside Israel with foreign custody excluded, an Ernst & Young audit, Fireblocks issuance infrastructure, and QEDIT zero-knowledge privacy, all on Solana via token extensions. The regulator also required a deliberately gradual, small-scale rollout. Bits of Gold announced in July 2026 that the pilot was complete and BILS was moving to wide distribution, but the on-chain record has not followed. The published Solana mint still held 100,000 BILS on November 1, 2026, unchanged since August 6. The issuer's transparency page shows the same 100K ILS in circulation and 105K ILS in reserves, with its Q3 2026 Ernst & Young report listed as pending. Pharos also tracks the peg as OTHER until shekel support exists, so BILS stays in pre-launch. The approval sits under the CMISA rulebook; Israel's broader Stablecoin Law is still in draft. Until the Ernst & Young report is published, the approval is better documented than the token.",
-    "updatedAt": "2026-11-01",
+    "text": "BILS is the first shekel stablecoin to clear an Israeli regulator. Bits of Gold, a Tel Aviv crypto broker and custodian, spent two years in a sandbox before the Capital Market, Insurance and Savings Authority approved a limited launch on April 28, 2026. Approval conditions require 1:1 New Israeli Shekel backing in segregated Israeli bank accounts with foreign custody excluded, an Ernst & Young audit, Fireblocks issuance infrastructure, and QEDIT zero-knowledge privacy on Solana Token-2022 extensions. Following its July 1, 2026 move to wide distribution via bils.co.il, supply on the Solana mint doubled from 100,000 to 200,000 BILS on November 15, 2026, matching the 200K ILS circulation and 201K ILS reserves shown on the issuer's transparency page on December 20, 2026. Token accounts open unfrozen without a transfer hook, while permanent delegate, pause, and freeze powers remain active. Pharos tracks BILS as launched awaiting data because no market price source or native shekel peg reference exists, and no Ernst & Young reserve report has been published yet.",
+    "updatedAt": "2026-12-20",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-01"
+    "model": "gemini-4-neon",
+    "factsAsOf": "2026-12-20"
   },
   "autousd-auto-finance": {
     "title": "An autopool dollar wrapper",
@@ -7482,19 +7482,19 @@
   },
   "bancomat-coin-flowpay": {
     "title": "Italian bank payment network euro stablecoin proposal",
-    "text": "BANCOMAT Coin is a planned euro stablecoin unveiled by Italy's domestic payment network BANCOMAT S.p.A. in November 2026 after technical trials with nine Italian banks under the EUR.BANK project name. Initial issuance is assigned to wholly owned open-banking subsidiary FlowPay, targeting market entry in early 2027 once regulatory authorization under MiCA is completed. BANCOMAT names Arbitrum as the public blockchain infrastructure alongside Italian distribution and custody partners Hercle, Young Platform, CheckSig, and Conio, with reserves intended to remain inside the European banking system. No mainnet Arbitrum contract, exchange ticker, white paper, or direct holder {{term:redemption}}redemption{{/term}} schedule has been published yet.",
-    "updatedAt": "2026-11-27",
+    "text": "BANCOMAT Coin is a planned euro stablecoin unveiled by Italy's domestic payment network BANCOMAT S.p.A. in November 2026 after technical trials with nine Italian banks under the EUR.BANK project name. Initial issuance is assigned to wholly owned open-banking subsidiary FlowPay, which received Banca d'Italia authorisation as an electronic money institution (IMEL) on December 17, 2026, targeting market entry in early 2027. BANCOMAT names Arbitrum as the public blockchain infrastructure alongside Italian distribution and custody partners Hercle, Young Platform, CheckSig, and Conio, with reserves intended to remain inside the European banking system. No mainnet Arbitrum contract, exchange ticker, MiCA white paper, or direct holder {{term:redemption}}redemption{{/term}} schedule has been published yet, and holder-control powers remain unresolved pending contract deployment.",
+    "updatedAt": "2026-12-20",
     "authoredBy": "ai",
     "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "factsAsOf": "2026-12-20"
   },
   "gbp-monee": {
-    "title": "UK settlement stablecoin proposal in FCA sandbox",
-    "text": "Monee Financial Technologies Ltd is one of four firms selected by the UK Financial Conduct Authority in February 2026 for its Regulatory Sandbox Stablecoins Cohort, alongside Revolut, ReStabilise, and VVTX. Incorporated in London in April 2025, Monee also participates in the joint Bank of England and FCA Digital Securities Sandbox, the Bank of England RTGS Synchronisation Lab, and the Central Bank of Ireland Innovation Sandbox. Its FCA proposition centers on a UK stablecoin for cross-border issuance, trading, and atomic delivery-versus-payment settlement of digital securities; exact currency denomination is not yet published, so Pharos assumes GBP from the UK FCA cohort and uses GBP-MONEE as a descriptive label. Sandbox selection does not grant issuance authorization, and reserve terms, blockchain rails, and redemption mechanics remain unpublished.",
-    "updatedAt": "2026-11-27",
+    "title": "Institutional sterling stablecoin on Canton Network",
+    "text": "Sterling Monee (£M) is a planned British pound stablecoin from London-based Monee Financial Technologies Ltd, one of four firms selected by the UK Financial Conduct Authority in February 2026 for its Regulatory Sandbox Stablecoins Cohort. Monee also participates in the joint Bank of England and FCA Digital Securities Sandbox, the Bank of England RTGS Synchronisation Lab, and the Central Bank of Ireland Innovation Sandbox. On December 17, 2026, Monee secured FCA registration under the Money Laundering Regulations (FRN 1061477) and published product details confirming £M as a 1:1 sterling token built on Canton Network for verified institutional holders, backed by cash, gilts, bonds, or qualifying digital assets held at an unnamed global bank. The token is not yet issued, and commercial launch awaits FSMA authorisation, Digital Securities Sandbox Gate 2 approval, and published contract and {{term:redemption}}redemption{{/term}} terms.",
+    "updatedAt": "2026-12-20",
     "authoredBy": "ai",
     "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "factsAsOf": "2026-12-20"
   },
   "thslvr-theo": {
     "title": "One-ounce silver token backed by leased metal",
