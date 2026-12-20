@@ -20,6 +20,7 @@
  * `shared/data/annotations/review-ledger.json` close individual event IDs.
  */
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,8 +31,7 @@ import {
   DEFAULT_MAINTENANCE_API_BASE_URL,
   buildMaintenanceApiRequest,
 } from "../lib/maintenance-api";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
-import { assertCliUsage, parseStrictCliArgs, requireCliString, runCliEntrypoint } from "../lib/cli-args.mjs";
+import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import {
   OPEN_REVIEW_LEDGER_STATUSES,
@@ -527,9 +527,34 @@ function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly
   return `${message} in ${ledgerPath}\n`;
 }
 
-export async function runAnnotationCandidates(argv: string[], root = ROOT): Promise<void> {
+function downloadHistory(directory: string, gh: (args: string[]) => string) {
+  const since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const output = gh(["api", "--paginate", "-X", "GET", "repos/{owner}/{repo}/actions/workflows/agent-maintenance-candidates.yml/runs",
+    "-f", "created=>=" + since, "-f", "status=completed", "-f", "per_page=100", "--jq", ".workflow_runs[].id"]);
+  const ids = output.trim().split(/\s+/).filter(Boolean);
+  if (!ids.length || ids.some(id => !/^\d+$/.test(id))) throw new Error("Missing or invalid annotation run listing");
+  const gaps: string[] = [];
+  for (const id of ids) {
+    const dir = join(directory, id);
+    try {
+      if (!existsSync(dir) || !readdirSync(dir).length) gh(["run", "download", id, "--pattern", "agent-maintenance-candidates-*", "--dir", dir]);
+      readSnapshotHistory(dir);
+    } catch (error) {
+      process.stderr.write(`Annotation history gap for run ${id}: ${String(error)}\n`);
+      gaps.push(id);
+    }
+  }
+  return gaps;
+}
+
+export async function runAnnotationCandidates(argv: string[], root = ROOT,
+  gh = (args: string[]) => execFileSync("gh", args, { encoding: "utf8" }),
+): Promise<void> {
   const { values } = parseStrictCliArgs(argv, {
     options: {
+      "fetch-history": { type: "boolean" },
+      "history-dir": { type: "string" },
+      json: { type: "boolean" },
       replay: { type: "string" },
       "review-ledger": { type: "string" },
       "record-decision": { type: "string" },
@@ -540,19 +565,21 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT): Prom
       "reviewed-by": { type: "string" },
       "decided-at": { type: "string" },
     },
-    conflicts: [["replay", "record-decision"], ["replay", "record-quarterly-review"], ["record-decision", "record-quarterly-review"]],
+    conflicts: [["replay", "fetch-history", "record-decision", "record-quarterly-review"]],
   });
   if (values.help) {
-    process.stdout.write("Usage: candidates:annotations [--replay <downloaded-artifact-directory>] [--review-ledger <ledger.json>]\n" +
+    process.stdout.write("Usage: candidates:annotations [--replay <directory> | --fetch-history [--history-dir <dir>]] [--json] [--review-ledger <ledger.json>]\n" +
       "       candidates:annotations --record-decision <row-id> --status <promoted|dismissed|deferred|watched> --reason <text>\n" +
       "         [--trigger <text>] [--reviewed-by <name>] [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
       "       candidates:annotations --record-quarterly-review [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
       "Default: collect a bounded 14-day tape window and local launch signals.\n" +
+      "--fetch-history: download and replay 90 days of completed candidate runs in agents/annotation-history by default.\n" +
       "--replay: merge all retained annotation snapshots offline, preserving local rows and ledger decisions.\n" +
       `Reads decisions from ${DEFAULT_REVIEW_LEDGER_PATH}; deferred and watched rows need --trigger.\n` +
       "Queue runs write agents/annotation-candidates.{md,json} only; record runs write only the ledger.\n");
     return;
   }
+  assertCliUsage(!values["history-dir"] || values["fetch-history"], "--history-dir requires --fetch-history");
   const explicitLedger = typeof values["review-ledger"] === "string";
   const ledgerPath = resolve(root, explicitLedger ? String(values["review-ledger"]) : DEFAULT_REVIEW_LEDGER_PATH);
   const recording = values["record-decision"] !== undefined || values["record-quarterly-review"] === true;
@@ -562,7 +589,8 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT): Prom
   assertCliUsage(values["decided-at"] === undefined || recording, "--decided-at requires --record-decision or --record-quarterly-review");
   if (recording) {
     // Recording may create a ledger at an explicit migration or test path.
-    process.stdout.write(recordReview(ledgerPath, readReviewLedger(ledgerPath, false), values));
+    const message = recordReview(ledgerPath, readReviewLedger(ledgerPath, false), values);
+    process.stdout.write(values.json ? JSON.stringify({ ledgerPath, message }) + "\n" : message);
     return;
   }
   const ledger = readReviewLedger(ledgerPath, explicitLedger);
@@ -575,7 +603,12 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT): Prom
     ? [AnnotationSnapshotSchema.parse(JSON.parse(readFileSync(snapshotPath, "utf8")))]
     : [];
   const generatedAt = new Date().toISOString();
-  if (typeof values.replay === "string") {
+  let historyGaps: string[] = [];
+  if (values["fetch-history"]) {
+    const directory = resolve(root, String(values["history-dir"] ?? "agents/annotation-history"));
+    historyGaps = downloadHistory(directory, gh);
+    snapshots.push(...readSnapshotHistory(directory));
+  } else if (typeof values.replay === "string") {
     snapshots.push(...readSnapshotHistory(resolve(root, values.replay)));
   } else {
     const untilMs = Date.parse(generatedAt);
@@ -619,10 +652,13 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT): Prom
   writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
   writeFileSync(outputPath, body, "utf8");
   const { status, unresolvedGaps, missingSources } = snapshot.collection;
+  if (historyGaps.length) process.exitCode = 1;
+  if (values.json) {
+    process.stdout.write(JSON.stringify({ ...snapshot, historyGaps }) + "\n");
+    return;
+  }
   process.stdout.write(`Annotation candidates: ${readQueueCandidates(body).length} pending row(s); collection ${status} ` +
     `(${unresolvedGaps.length} unresolved window(s), ${missingSources.length} missing source(s)). Full queue: ${outputPath}\n`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => runAnnotationCandidates(process.argv.slice(2)), { label: "Failed to build annotation candidates" });
-}
+runDirectCli(import.meta.url, () => runAnnotationCandidates(process.argv.slice(2)), { label: "Failed to build annotation candidates" });

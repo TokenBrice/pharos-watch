@@ -188,7 +188,7 @@ describe("retained annotation replay", () => {
       const path = join(history, run); mkdirSync(path, { recursive: true });
       writeFileSync(join(path, "annotation-candidates.json"), JSON.stringify(snapshot));
     };
-    writeSnapshot("run-1", first);
+    writeSnapshot("1", first);
     const queue = join(root, "agents/annotation-candidates.md");
     const legacy = "## 2026-08-20\n- legacy-usd | depeg | old deferred event | source: issuer | deferred: await postmortem\n" +
       "  Await source: https://issuer.example/postmortem — revisit when final.\n\n" +
@@ -197,7 +197,11 @@ describe("retained annotation replay", () => {
     writeFileSync(queue, legacy);
     const fetch = vi.fn(() => { throw new Error("replay must remain offline"); });
     vi.stubGlobal("fetch", fetch);
-    await runAnnotationCandidates(["--replay", history], root);
+    const gh = vi.fn((args: string[]) => { if (args[0] === "api") return "1\n2"; writeSnapshot("2", first); return ""; });
+    await expect(runAnnotationCandidates(["--fetch-history", "--replay", history], root, gh)).rejects.toThrow();
+    await expect(runAnnotationCandidates(["--fetch-history"], root, () => { throw new Error("listing failed"); })).rejects.toThrow("listing failed");
+    await runAnnotationCandidates(["--fetch-history", "--history-dir", history], root, gh);
+    expect(gh.mock.calls[1][0]).toContain("download");
     expect(readFileSync(queue, "utf8")).toContain("event 179");
     expect(readFileSync(queue, "utf8")).toContain("deferred: await postmortem");
     const decide = (id: string, ...status: string[]) => runAnnotationCandidates(["--record-decision", id, "--reason", "R", "--status", ...status], root);
