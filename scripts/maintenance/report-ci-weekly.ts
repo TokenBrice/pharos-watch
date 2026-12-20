@@ -17,7 +17,7 @@
  * identity belong to `docs/testing.md#scheduled-validation`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { argv as processArgv, env, execPath } from "node:process";
 import { fileURLToPath } from "node:url";
@@ -39,7 +39,7 @@ import {
 } from "../lib/change-contract-routing.ts";
 import { PR_LANES, PR_PREPARE_BUDGET_SECONDS } from "../lib/pr-lanes.mts";
 
-const USAGE = `Usage: node --experimental-strip-types scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>]
+const USAGE = `Usage: node --import tsx scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>] [--json]
 
 Renders the weekly CI report from inputs the weekly workflow already fetched.
 --runs/--jobs are the GitHub runs and jobs of "Pull Request Checks"; --timings
@@ -55,14 +55,20 @@ const REPORTED_SLOW_FILES = 10;
 const REPORTED_ADDED_FILES = 10;
 const CODE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 const FAILED_RUN_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure"]);
-const STANDING_TRACKER_LABELS = new Set(["ci:weekly-report", "ci:nightly-red", "ci:weekly-red"]);
-const STANDING_TRACKER_TITLES = new Set([
-  "Safety Score curation expiry sweep",
-  "Agent maintenance candidates",
-  "Worker capacity headroom",
-  "Scheduled delivery incident",
-  "Post-deploy first-execution failure",
-]);
+const STANDING_TRACKER_LABELS = new Set(["ops:tracker", "ci:weekly-report", "ci:nightly-red", "ci:weekly-red"]);
+
+// Older snapshots predate ops:tracker. Read the producers' literal titles only
+// for that transition, keeping each workflow authoritative for its own title.
+function legacyTrackerTitles() {
+  const dir = resolve(REPO_ROOT, ".github/workflows");
+  const titles = new Set<string>();
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".yml"))) {
+    const source = readFileSync(resolve(dir, file), "utf8");
+    const title = /gh issue create --title (["'])([^"'$\n]+)\1/.exec(source)?.[2];
+    if (title && (source.includes("issue list") || source.includes(".title =="))) titles.add(title);
+  }
+  return titles;
+}
 const CALENDAR_DEFER_WINDOW_MS = 7 * 86_400_000;
 const TRACKED_ISSUE_LABELS = [
   "ops:followup",
@@ -525,10 +531,10 @@ function dedupeByNumber<T extends { number: number }>(items: readonly T[]): T[] 
   return unique;
 }
 
-function isStandingTracker(issue: OpenIssueSnapshot): boolean {
+function isStandingTracker(issue: OpenIssueSnapshot, legacy: Set<string>): boolean {
   return (
     issue.labels.some((label) => STANDING_TRACKER_LABELS.has(label)) ||
-    STANDING_TRACKER_TITLES.has(issue.title.trim())
+    legacy.has(issue.title.trim())
   );
 }
 
@@ -549,6 +555,7 @@ export function summarizeIssueHygiene(
   const opened = dedupeByNumber(data.openedInWindow).filter((issue) => inWindow(issue.createdAt)).length;
   const closed = dedupeByNumber(data.closedInWindow).filter((issue) => inWindow(issue.closedAt)).length;
   const openIssues = dedupeByNumber(data.openNow);
+  const legacy = legacyTrackerTitles();
   let standingTrackers = 0;
   let calendarOpen = 0;
   let upstreamWaitOpen = 0;
@@ -566,7 +573,7 @@ export function summarizeIssueHygiene(
     }
     const dueMs = issue.due ? Date.parse(`${issue.due}T00:00:00Z`) : Number.NaN;
     const isDeferredCalendar = labels.has("ops:calendar") && Number.isFinite(dueMs) && dueMs > untilMs + CALENDAR_DEFER_WINDOW_MS;
-    if (isStandingTracker(issue)) {
+    if (isStandingTracker(issue, legacy)) {
       standingTrackers += 1;
     } else if (isDeferredCalendar) {
       calendarOpen += 1;
@@ -825,6 +832,7 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
       "added-test-log": { type: "string" },
       issues: { type: "string" },
       jobs: { type: "string" },
+      json: { type: "boolean" },
       "measure-route-budgets": { type: "boolean" },
       output: { type: "string" },
       "repo-root": { type: "string" },
@@ -931,9 +939,9 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
     unavailable,
     notes,
   });
-  const markdown = renderWeeklyReport(report);
-  if (typeof values.output === "string" && values.output) writeFileResolved(values.output, markdown);
-  else process.stdout.write(markdown);
+  const output = values.json ? JSON.stringify(report) + "\n" : renderWeeklyReport(report);
+  if (typeof values.output === "string" && values.output) writeFileResolved(values.output, output);
+  else process.stdout.write(output);
   return 0;
 }
 
