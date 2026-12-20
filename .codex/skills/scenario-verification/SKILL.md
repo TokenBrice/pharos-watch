@@ -11,6 +11,15 @@ Run at least monthly, and after a known governance, custody, role, or contract c
 
 Not for approving, editing or retiring records. Approval is one-time and content-bound ([One-time maintainer approval](../../../docs/process/failure-scenarios.md#one-time-maintainer-approval)); a monthly read never renews it.
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** re-reads pinned facts and source fingerprints and reports drift; never edits or approves.
+- **Cross-model review:** verifier tooling changes.
+- **Operator:** owns content-bound scenario approval; drift reports go to them.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 Corpus re-read, focused single-coin re-read, or a deliberate document-baseline refresh after a human reviewed a changed source.

@@ -3,8 +3,6 @@ name: funding-update
 description: Reconcile inbound funding transfers, reject self-activity and spam, price receipts, and append approved donation rows. Use for the weekly funding ledger update. Not for costs.json edits or publishing.
 ---
 
-Read `docs/editorial-style.md` before writing; its `technical-evidence` register governs prose.
-
 # Funding Donations Update
 
 Maintain `shared/data/funding/donations.json` for the `pharos-watch.eth` Safe at `0x5d698362edb8aea1c2b2483096bdee3265d860db` on the chains admitted by `DonationSchema` in `shared/lib/funding/schema.ts` (the source file wins). The run is weekly, on Sunday: public copy promises that a donation becomes claimable once that reconciliation ships ([Funding](../../../docs/funding-page.md#supporter-key)).
@@ -12,6 +10,15 @@ Maintain `shared/data/funding/donations.json` for the `pharos-watch.eth` Safe at
 Never edit `shared/data/funding/costs.json` or historical donation rows without explicit approval. When an approved correction leaves an address below `DONOR_API_KEY_MIN_USD` in counted donations, the operator must also deactivate the `donor` API key issued to that address (`POST /api/api-keys/:id/deactivate`, `docs/api-reference-admin.md`): eligibility is checked only at claim time, so the ledger edit revokes nothing by itself. Preserve its claim row to prevent reissuance. Later Safety Score changes alone do not revoke issued keys.
 
 For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** reconciles, prices and proposes rows; never auto-approves.
+- **Cross-model review:** schema, pricing-rule and eligibility-logic changes.
+- **Operator:** approves every appended row, unclear `revenue` classifications, historical corrections and the `donor` key deactivation they trigger.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Safety And Inputs
 

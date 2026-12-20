@@ -1,6 +1,6 @@
 ---
 name: stablecoin-runtime-price-marketcap-gate
-description: Prove a proposed active stablecoin has a fetchable price and market-cap or supply path. Use before additions, promotions and re-admissions. Read-only; not for pre-launch drafts or listing class.
+description: Prove a proposed active stablecoin has a fetchable price and market-cap or supply path. Use before additions, promotions and re-admissions. Read-only. Not for pre-launch drafts or listing class.
 ---
 
 # Runtime Price + Market-Cap Gate
@@ -15,6 +15,15 @@ For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../
 - It proves runtime fetchability for the exact asset, not scope: the instrument test and listing class are decided under [Listing Classes](../../../docs/listing-policy.md#listing-classes). A `tokenized-fund` still needs this gate; a PASS never makes a fund share a stablecoin.
 - Also run it to re-check an incumbent whose runtime coverage is in doubt ([Ongoing Runtime Review](../../../docs/listing-policy.md#ongoing-runtime-review)) or before reactivating a quarantined row.
 - Supply-gap reconciliation (`worker/src/cron/sync-stablecoins/supply-gap-reviewed-pairs.ts`) repairs one missing chain on an already DefiLlama-listed coin. It is never an admission path.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** runs the read-only gate and reports PASS or FAIL with evidence.
+- **Cross-model review:** none; the gate edits nothing.
+- **Operator:** decides the path after a FAIL (keep pre-launch, defer or decline); never force an active listing.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Inputs
 

@@ -4,9 +4,7 @@
 
 Hard stops: observe only. Never deploy, write D1, clear a lease, reset a checkpoint, or loosen an identity, freshness or score gate to obtain a green row. A defect found here becomes a `bug` issue or goes to [pharos-ci-failure-triage](../../pharos-ci-failure-triage/SKILL.md).
 
-## Before Activation
-
-For a nonurgent Worker release, activate after the hourly `:22` Safety Score publication rather than between `:16` preparation and compilation; the owner section states the preference and its urgent-fix exception. A paired Liquidity/Pricing methodology release has its own window there.
+Risk classification, signoff and the activation window are settled at the release runner's pre-merge gate; this page starts after activation.
 
 ## Anchor The Release
 

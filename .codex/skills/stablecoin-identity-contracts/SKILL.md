@@ -11,6 +11,15 @@ Not for the price and supply admission proof ([stablecoin-runtime-price-marketca
 
 For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** verifies identities and deployments and populates verified contracts on request.
+- **Cross-model review:** catalog-ownership and collision-rule changes.
+- **Operator:** identity conflicts that change which asset a listing denotes.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Order In An Addition
 
 For a proposed asset, identity comes from primary deployment evidence under the shared rules, before the runtime gate and before any registry edit. The `verify` CLI knows only catalogued IDs, so it is a confirmation run after the approved entry is authored, never a pre-edit step.

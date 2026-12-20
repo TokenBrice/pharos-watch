@@ -9,6 +9,15 @@ description: Diagnose and fix failed GitHub Actions, PR checks, Cloudflare deplo
 
 Use for failed gates/runs, a red nightly, or authorized repair loops. Not for routine readiness or publishing ([pharos-release-runner](../pharos-release-runner/SKILL.md)) or lane-budget trimming ([ci-slim-pass](../ci-slim-pass/SKILL.md)). Local success never clears an external prerequisite.
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** diagnoses every failed leaf and fixes the causes on the branch it was given.
+- **Cross-model review:** test-budget justifications, lane, tier or gate changes and any guard weakening.
+- **Operator:** only when a fix would change methodology, grades, listings or public copy; never for CI mechanics.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 For PR checks, start with `npm run ci:failures -- --run <id>` (also `npm run ci:failures -- <run>`). Check setup failures and unavailable artifacts in the job logs.

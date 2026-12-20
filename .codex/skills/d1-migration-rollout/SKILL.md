@@ -9,6 +9,15 @@ description: Author reviewed DML, squash the baseline, run destructive cleanup, 
 
 Use for reviewed row-mutating DML, baseline squash, destructive cleanup, and production migration deploy or rollback. A routine additive migration needs only `npm run agent:route -- --file worker/migrations/<file>`: the router already returns the authoring rules and checks, so load this skill for one only when it ships with a rollout. Not for database queries or schema reads.
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** authors migrations, rehearsals and evidence; touches remote D1 only with explicit authorization.
+- **Cross-model review:** reviewed DML, baseline-squash and destructive-cleanup plans.
+- **Operator:** authorizes production migration deploys, destructive cleanup, rollback and D1 restore.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 Select additive SQL, reviewed row-mutating DML, baseline squash, destructive cleanup, deployment, or rollback before reading branch context; combine only the applicable branches.

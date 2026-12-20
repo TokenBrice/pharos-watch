@@ -2,7 +2,7 @@
 
 ## Review (read-only)
 
-Your cwd is the integration worktree for the wave. You review the commits named by the orchestrator (`git show <sha> --stat`, `git show <sha> -- <path>`), each produced by an implementation lane whose report is in the scratch directory. Rules the lanes worked under: `AGENTS.md`; `docs/testing.md` "Conventions", "Test-lane gate protocol", "Test evidence rules", "Anti-creep"; and the [rubric](rubric.md).
+Your cwd is the wave's integration worktree. Review the commits the orchestrator names (`git show <sha>`), each with a lane report in scratch. Lanes worked under `AGENTS.md`, the `docs/testing.md` sections the [lane brief](lane-brief.md) names plus "Conventions", and the [rubric](rubric.md).
 
 Do not modify files. Verify by reading code, `git show` and read-only probes; if a suite cannot run in your sandbox, say so rather than assuming it passed.
 
@@ -16,13 +16,13 @@ Hunt for real defects only:
 6. Tier and project placement: a demotion without its header or PR-tier guard, or inside the safety net; a merge whose project or environment changed in a way that breaks the moved cases; `worker-shared` files gaining module-level mutable state or env writes the selector misses.
 7. CONVERT/guard edits: the new rule fails on a violation, runs at PR time for the files it governs, and does not weaken existing rules; no production edits beyond the allowed export removal.
 
-For each finding: severity (blocker/major/minor), file:line, concrete failure scenario, suggested fix. No style nits. Say explicitly which areas you checked and found fine.
+Per finding: severity (blocker/major/minor), file:line, failure scenario, fix. No style nits; name the areas checked and fine.
 
 Return markdown ≤ 600 words: "Blockers", "Major", "Minor", "Checked and fine".
 
 ## Fix Lane (write mode)
 
-Fix exactly the reviewer items the orchestrator assigns, under the rubric's lane hygiene. Each fix closes the reviewer's concrete failure scenario with a regression case or row in the owning suite (no new test files unless the module itself is new), and updates the owning docs where behaviour or wording changes. Keep fail-closed semantics: when unsure, select or run more, never less.
+Fix exactly the assigned reviewer items under the rubric's lane hygiene. Each fix closes the failure scenario with a regression case or row in the owning suite (no new test file unless the module is new) and updates owning docs where behaviour or wording changes. Keep fail-closed semantics: when unsure, select or run more, never less.
 
 Validate as an area lane does ([lane brief](lane-brief.md)), plus `npm run check:doc-sync` when docs changed.
 

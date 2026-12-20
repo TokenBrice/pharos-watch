@@ -17,6 +17,15 @@ Not for:
 - A native roster or perimeter fix that would end a supply carry, re-baseline or omitted-chain exclusion: [supply-plan-authoring](../supply-plan-authoring/SKILL.md).
 - Quarantine, freeze or delist decisions and their `reviewBy` dates: the owner decides under the [lifecycle policy](../../../docs/listing-policy.md#lifecycle-policy).
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** renews existing entries within their cap from fresh evidence and retires expired ones.
+- **Cross-model review:** renewal tooling and calendar changes.
+- **Operator:** quarantine, freeze and delist decisions, permanent exclusions and net-new waivers or acknowledgements.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 Pick the entry point, then give every entry exactly one decision: `retire`, `renew`, or `escalate`.

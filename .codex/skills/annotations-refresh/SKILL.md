@@ -3,13 +3,22 @@ name: annotations-refresh
 description: Review the annotation candidate queue and curate per-coin editorial history. Use weekly in active periods, monthly otherwise, or on queue warnings. Not for restoring the retired chart overlay.
 ---
 
-Read `docs/editorial-style.md`; its `technical-evidence` register governs prose, and [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) governs annotation titles.
+Annotation prose follows the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) governs titles. Read only those sections.
 
 # Annotation Refresh
 
 ## Trigger And Exclusions
 
 `npm run candidates:annotations` writes machine-found events to ignored `agents/annotation-candidates.{md,json}`. Classify each row as promoted, dismissed, deferred, or watched in the tracked ledger `shared/data/annotations/review-ledger.json`; never auto-publish a producer signal. The chart overlay is retired and stays retired. Retention of artifacts, queues and review files follows [Recurring Maintenance](../../../docs/process/agent-artifacts.md#recurring-maintenance).
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** runs the queue, classifies every row in the review ledger and drafts promoted rows.
+- **Cross-model review:** producer heuristics and ledger-schema changes.
+- **Operator:** promoted rows are public copy: batch them into one brief for approval before they publish.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 

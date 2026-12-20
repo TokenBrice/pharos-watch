@@ -3,7 +3,7 @@ name: mint-authority-research
 description: Research and author Mint Authority profiles and coupled Bridge Risk controls from primary sources and pinned reads. Use for additions, promotions, or re-reviews. Not for blacklist or oracle reviews.
 ---
 
-Read `docs/editorial-style.md`; its `technical-evidence` register governs prose.
+Sidecar prose follows only the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); do not read the whole style guide.
 
 # Mint Authority Research
 
@@ -17,6 +17,15 @@ Not for:
 - Deployment discovery or `contracts[]` edits: [stablecoin-identity-contracts](../stablecoin-identity-contracts/SKILL.md).
 - Incident reviews, gap classifications, replay and manifest work: [safety-score-curation](../safety-score-curation/SKILL.md).
 - Scoring, posture derivation or display changes: methodology work under [Mint authority entry](../../../docs/mint-authority-scoring.md#mint-authority-entry).
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** researches with pinned reads and authors the profile and coupled Bridge Risk controls inside the approved scope.
+- **Cross-model review:** scorer, schema and reader changes.
+- **Operator:** approves score-affecting profile or control changes, with grades before and after.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

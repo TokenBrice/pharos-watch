@@ -3,15 +3,24 @@ name: pre-launch-update
 description: Refresh tracked pre-launch stablecoins, ship primary-source 72-hour stubs, and run weekly Search Console discovery. Use for upcoming-assets reviews and daily discovery. Not for executing promotions.
 ---
 
-Read `docs/editorial-style.md`; its `pre-launch` and `coin-summary` registers govern prose.
+The `pre-launch` and `coin-summary` rows of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface), the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns) and [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) govern prose; read only those sections.
 
 # Pre-Launch Update
 
-`docs/process/adding-a-stablecoin.md` owns lifecycle fields, schemas, promotion requirements, edits, and validation. Read [Phase 0](../../../docs/process/adding-a-stablecoin.md#phase-0---decide-what-you-are-adding), [Phase 1](../../../docs/process/adding-a-stablecoin.md#phase-1---eligibility-check), and [Phase 7](../../../docs/process/adding-a-stablecoin.md#phase-7---validate). [Stablecoin Listing Policy](../../../docs/listing-policy.md) owns scope and listing classes; `LAUNCH_PHASE_VALUES` in `shared/types/stablecoin-lifecycle.ts` owns the phase vocabulary. The field table, date-history example, discovery lanes and image conventions are in [reference.md](reference.md).
+`docs/process/adding-a-stablecoin.md` owns lifecycle fields, schemas, promotion requirements, edits, and validation. Read [Phase 0](../../../docs/process/adding-a-stablecoin.md#phase-0---decide-what-you-are-adding), [Phase 1](../../../docs/process/adding-a-stablecoin.md#phase-1---eligibility-check), and [Phase 7](../../../docs/process/adding-a-stablecoin.md#phase-7---validate). [Stablecoin Listing Policy](../../../docs/listing-policy.md) owns scope and listing classes; `LAUNCH_PHASE_VALUES` in `shared/types/stablecoin-lifecycle.ts` owns the phase vocabulary. The field table, date-history example, discovery lanes and image conventions are in [pre-launch guide](references/pre-launch-guide.md).
 
 ## Trigger And Exclusions
 
 Use for the recurring review of `status: "pre-launch"` rows and for discovery of untracked candidates. This skill never executes a promotion, never edits an active row, and never creates a page, redirect or metadata for an untracked or out-of-scope coin to capture its searches.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** researches tracked refreshes and ships primary-source 72-hour stubs under the standing approval.
+- **Cross-model review:** none by default.
+- **Operator:** approves every other addition, each promotion, delisting proposals and scope changes; a prior explicit cohort instruction stays valid for its coins.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -52,7 +61,7 @@ A stub is a normal pre-launch addition and carries its coupled files:
 
 ### Weekly Search Console discovery
 
-Pull three months of queries with `npm run fetch:gsc-search-analytics -- --out agents/<dir>` (needs `GOOGLE_APPLICATION_CREDENTIALS`, loaded from the ignored `.env.local`), or use a UI export. Take each query with 50+ impressions that matches no registry `id`, `name` or `symbol`, drop the noise classes in the reference, and research the rest under the listing policy: a qualifying asset becomes an addition candidate; an alias of a tracked coin is recorded only once a primary source ties the name to it; anything else is reported with its reason.
+Pull three months of queries with `npm run fetch:gsc-search-analytics -- --out agents/<dir>` (needs `GOOGLE_APPLICATION_CREDENTIALS`, loaded from the ignored `.env.local`), or use a UI export. Take each query with 50+ impressions that matches no registry `id`, `name` or `symbol`, drop the [noise classes](references/pre-launch-guide.md#search-console-noise), and research the rest under the listing policy: a qualifying asset becomes an addition candidate; an alias of a tracked coin is recorded only once a primary source ties the name to it; anything else is reported with its reason.
 
 ### Apply approved changes
 

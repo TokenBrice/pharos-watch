@@ -3,7 +3,7 @@ name: changelog-collect
 description: Generate the weekly changelog entry from git history and stop for review unless a commit was requested. Use for the weekly /changelog update. Not for methodology changelogs or releases.
 ---
 
-Read `docs/editorial-style.md`; its `release-note` register governs prose. Read [Blog Publishing §Changelog](../../../docs/process/blog-publishing.md#changelog) for where the entry lands and [reference.md](reference.md) for the editorial models.
+The `release-note` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and [Banned constructions](../../../docs/editorial-style.md#banned-constructions) govern prose; read only those sections. Read [Blog Publishing §Changelog](../../../docs/process/blog-publishing.md#changelog) for where the entry lands and [changelog guide](references/changelog-guide.md) for the editorial models.
 
 # Changelog Collection
 
@@ -13,6 +13,15 @@ Accept an optional ISO `week` (any date inside the target week) and `--commit` o
 
 Before writing a new week, re-collect the previous entry's week. If its filtered count or newest-20 manifest changed (commits landed after it was written), refresh that entry first: `stats.totalCommits`, `commits[]`, and the summary when a missed commit changes the story.
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** collects, curates and drafts the weekly entry; commits only when `--commit` was authorized.
+- **Cross-model review:** noise-filter or registry-generator changes.
+- **Operator:** approves the entry's public wording; publication follows the release runner.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Collect And Curate
 
 1. Treat `from` and `to` as inclusive UTC calendar days (derive today in UTC too). Collect newest-first, non-merge commits with eight-character hashes:
@@ -21,7 +30,7 @@ Before writing a new week, re-collect the previous entry's week. If its filtered
 git log --no-merges --abbrev=8 --since="<from> 00:00:00 +0000" --until="<to> 23:59:59 +0000" --format="%h %s"
 ```
 
-2. Remove operational noise from both analysis and the manifest using the include/exclude table in reference.md. Scan subject frequencies first so new dominant automation wording is not mistaken for product work. If more than half is filtered, warn the reviewer.
+2. Remove operational noise from both analysis and the manifest using the [noise filter](references/changelog-guide.md#noise-filter). Scan subject frequencies first so new dominant automation wording is not mistaken for product work. If more than half is filtered, warn the reviewer.
 3. Cluster surviving work by story and user impact, normally 6–9 groups: one summary item per methodology lane whose version moved, labelled `<Lane> <version>`, plus the product, coverage, infrastructure and design stories. Check stablecoin-count crossings, methodology versions, reserve/source additions, and security/auth milestones against their source files. A new external source also needs about-page coverage.
 4. Write a ≤120-character factual headline; 45–80 words of interpretive `fieldNotes`; and a summary item per cluster with a 2–4 word noun label, allowed tag from `shared/types/editorial-content.ts`, ≤220-character description, and, when one applies, an internal route `href` from `PUBLIC_ROUTE_PATHS`: the methodology changelog or the owning public page.
 5. Set `stats.totalCommits` to the full filtered count. Store only the newest `min(totalCommits, 20)` filtered commits, unchanged and newest-first; git history remains the archive.
