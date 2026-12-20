@@ -1,9 +1,7 @@
 name: Ops Follow-up Reminders
 
-# Checks daily for open `ops:followup`, `ops:calendar`, and `ops:upstream-wait` issues whose
-# `Due: YYYY-MM-DD` line has passed and comments at most once a week on each (the six-day marker
-# window below), so the issue author gets a GitHub notification within a day of the date
-# (docs/process/agent-artifacts.md#follow-up-issues).
+# Check dated issues daily, with a six-day cooldown per due date. Flag missing
+# dates and summarize outstanding decisions (docs/process/agent-artifacts.md).
 
 on:
   schedule:
@@ -20,30 +18,82 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Comment on overdue follow-ups
+      - name: Remind on due dates and summarize outstanding decisions
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          marker='<!-- ops-followup-overdue -->'
-          today=$(date -u +%F)
-          recent=$(date -u -d '6 days ago' +%FT%TZ)
-          {
-            for label in ops:followup ops:calendar ops:upstream-wait; do
-              gh issue list --label "$label" --state open --limit 200 --json number,body,comments
-            done
-          } | jq -sr --arg today "$today" --arg recent "$recent" --arg marker "$marker" '
-                (add // [])
-                | unique_by(.number)
-                | .[]
-                | ((.body // "") | capture("(?m)^Due:[ \\t]*(?<due>\\d{4}-\\d{2}-\\d{2})[ \\t\\r]*$") | .due) as $due
-                | select($due != null and $due <= $today)
-                | select([.comments[] | select((.body | contains($marker)) and .createdAt >= $recent)] | length == 0)
-                | "\(.number) \($due)"' \
-            | while read -r number due; do
-                gh issue comment "$number" --body "$marker
-          Overdue since $due. Run the **Check**, then close this issue or move its \`Due:\` line."
-                echo "Reminded #$number (due $due)"
-              done
+          python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone, date
+          import json
+          import os
+          import re
+          import subprocess
+
+          now = datetime.now(timezone.utc).replace(microsecond=0)
+          recent = (now - timedelta(days=6)).strftime("%Y-%m-%dT%H:%M:%SZ")
+          repo = os.environ["GH_REPO"]
+          dated = {"ops:followup", "ops:calendar", "ops:upstream-wait"}
+          invalid, decisions, reminders = [], [], []
+
+          def pages(endpoint):
+              raw = subprocess.check_output(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/issues{endpoint}"])
+              return (item for page in json.loads(raw) for item in page)
+
+          def due_date(body):
+              for line in (body or "").splitlines():
+                  match = re.fullmatch(r"Due:[ \t]+([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*", line)
+                  if match:
+                      try:
+                          return date.fromisoformat(match[1])
+                      except ValueError:
+                          continue
+              return None
+
+          # One paginated scan handles multi-label issues once and excludes PRs.
+          for issue in pages("?state=open&per_page=100"):
+              if "pull_request" in issue:
+                  continue
+              labels = {label["name"] for label in issue["labels"]}
+              number = issue["number"]
+              if "ops:decision" in labels and datetime.fromisoformat(issue["created_at"]) < now - timedelta(days=2):
+                  decisions.append(number)
+              if dated.isdisjoint(labels):
+                  continue
+
+              due = due_date(issue["body"])
+              if due is None:
+                  invalid.append(number)
+                  marker = "<!-- ops-followup-reminder:missing-due -->"
+                  message = "Please add a valid calendar date on its own line in the issue body using `Due: YYYY-MM-DD`."
+              elif due <= now.date():
+                  marker = f"<!-- ops-followup-reminder:due={due} -->"
+                  message = f"Overdue since {due}. Run the **Check**, then close this issue or move its `Due:` line."
+              else:
+                  continue
+
+              if issue["comments"] and any(
+                  comment["user"]["login"] == "github-actions[bot]" and comment["created_at"] >= recent
+                  and (comment["body"] or "").startswith(marker)
+                  for comment in pages(f"/{number}/comments?since={recent}&per_page=100")
+              ):
+                  continue
+              subprocess.run(["gh", "issue", "comment", str(number), "--body", f"{marker}\n{message}"], check=True)
+              reminders.append(number)
+
+          def links(numbers):
+              return ", ".join(f"[#{n}]({os.environ['GITHUB_SERVER_URL']}/{repo}/issues/{n})" for n in numbers) or "None"
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("## Ops follow-ups", file=summary)
+              print(f"- Reminders posted — {links(reminders)}", file=summary)
+              print(f"- **Open decisions older than 2 days** — {links(decisions)}", file=summary)
+              print(f"- **Missing or invalid standalone `Due: YYYY-MM-DD`** — {links(invalid)}", file=summary)
+          if decisions:
+              print("::warning::Open decisions older than 2 days —", *decisions)
+          if invalid:
+              print("::error::Missing or invalid standalone Due: YYYY-MM-DD —", *invalid)
+              raise SystemExit(1)
+          PY

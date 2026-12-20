@@ -654,11 +654,13 @@ describe("CI workflow scope", () => {
     expect(steps.indexOf(stepById(steps, "registry")!)).toBeLessThan(steps.indexOf(sentinels));
     expect(renewals.run).toContain("--days 14 --by-week");
     expect(calendar.run).toContain('--horizon "$RENEWAL_HORIZON" --by-week');
-    expect(calendar.env?.RENEWAL_HORIZON).toBe("2027-01-19");
+    expect(calendar.env?.RENEWAL_HORIZON).toBe("${{ inputs.renewal_horizon }}");
+    expect(calendar.run).toContain("date -u -d '+45 days' +%F");
     expect(steps.indexOf(sentinels)).toBeLessThan(steps.indexOf(renewals));
     expect(steps.indexOf(renewals)).toBeLessThan(steps.indexOf(calendar));
     for (const step of [sentinels, renewals, calendar]) expect(step["timeout-minutes"]).toBe(10);
-    expect(stepById(steps, "snapshots")!.with?.path).toBe("agents/sweep/");
+    expect(steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@")).map((s) => s.with?.name))
+      .toEqual(["curation-queues", "curation-replay-raw"]);
   });
 
   it("rolls the validation archive with a retry slot, dry-run dispatch and step-scoped secrets", () => {
@@ -941,43 +943,61 @@ describe("CI workflow scope", () => {
     }
   });
 
-  it("scans ops:followup, ops:calendar, and ops:upstream-wait in ops-followups with dedup", () => {
+  it("deduplicates reminders per due date, flags invalid dates and summarizes overdue decisions", () => {
     const workflow = readWorkflow("ops-followups.yml") as Workflow;
     expect(workflow.permissions).toEqual({ issues: "write" });
-    const step = workflow.jobs.remind.steps?.[0];
-    for (const fragment of [
-      "ops:followup ops:calendar ops:upstream-wait",
-      "unique_by(.number)",
-      "<!-- ops-followup-overdue -->",
-    ]) expect(step?.run).toContain(fragment);
     const root = mkdtempSync(join(tmpdir(), "pharos-ops-followups-"));
-    const log = join(root, "gh.log"), gh = join(root, "gh");
+    const log = join(root, "gh.log"), summary = join(root, "summary");
     const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-    writeFileSync(join(root, "fixtures.json"), JSON.stringify({
-      "ops:followup": [
-        { number: 11, body: "Due: 2020-01-01\nCheck: dual", comments: [] },
-        { number: 12, body: "Due: 2020-01-01", comments: [{ body: "<!-- ops-followup-overdue -->", createdAt: now }] },
-      ],
-      "ops:calendar": [
-        { number: 11, body: "Due: 2020-01-01\nCheck: dual", comments: [] },
-        { number: 13, body: "Due: 2099-01-01", comments: [] },
-      ],
-      "ops:upstream-wait": [{ number: 14, body: "Due: 2020-01-02", comments: [] }],
+    const issue = (number: number, body: string | null, ...labels: string[]) => ({
+      number, body, labels: labels.map((name) => ({ name })), comments: 1, created_at: "2020-01-01T00:00:00Z",
+    });
+    const comment = (marker: string, created_at = now) => ({
+      body: `<!-- ops-followup-reminder:${marker} -->`, created_at, user: { login: "github-actions[bot]" },
+    });
+    const pages = [[
+      issue(11, "Due: 2020-01-02\r\nCheck: dual", "ops:followup", "ops:calendar"),
+      issue(12, "Due: 2020-01-01", "ops:calendar"),
+      issue(13, "Due: 2099-01-01", "ops:upstream-wait"),
+      issue(14, "Due: 2020-01-01", "ops:upstream-wait"),
+    ], [
+      issue(15, null, "ops:followup"),
+      issue(16, "Due: 2026-02-29", "ops:calendar"),
+      issue(17, "Due: 2020-01-01 trailing", "ops:upstream-wait"),
+      issue(18, "", "ops:decision"),
+      { ...issue(19, "", "ops:decision"), created_at: now },
+      { ...issue(20, null, "ops:followup"), pull_request: {} },
+    ]];
+    writeFileSync(join(root, "comments"), JSON.stringify({
+      11: [comment("due=2020-01-01")], 12: [comment("due=2020-01-01")],
+      14: [comment("due=2020-01-01", "2020-01-01T00:00:00Z")], 15: [comment("missing-due")],
     }));
-    writeFileSync(gh, [
+    writeFileSync(join(root, "gh"), [
       "#!/usr/bin/env bash",
-      'if [[ "$1" == "issue" && "$2" == "list" ]]; then jq -c --arg l "$4" \'.[$l] // []\' "$FIXTURES"; exit 0; fi',
-      'printf "%s\\n" "$*" >> "$GH_LOG"',
+      'if [[ "$1" == api && "$4" =~ issues/([0-9]+)/comments ]]; then jq --arg n "${BASH_REMATCH[1]}" \'[.[$n] // []]\' comments',
+      'elif [[ "$1" == api ]]; then cat issues',
+      'else printf "%s\\n" "$*" >> gh.log; fi',
       "",
     ].join("\n"), { mode: 0o755 });
     try {
-      const result = spawnSync("bash", ["-c", step!.run!], {
-        env: { ...process.env, PATH: `${root}:${process.env.PATH ?? ""}`, GH_LOG: log, FIXTURES: join(root, "fixtures.json") },
-        encoding: "utf8",
+      const run = () => spawnSync("bash", ["-c", workflow.jobs.remind.steps![0].run!], {
+        cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${root}:${process.env.PATH}`, GH_REPO: "example/pharos",
+          GITHUB_SERVER_URL: "https://github.com", GITHUB_STEP_SUMMARY: summary },
       });
-      expect(result.status, result.stderr).toBe(0);
-      const commented = readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("issue comment "));
-      expect(commented.map((l) => l.split(" ")[2])).toEqual(["11", "14"]);
+      writeFileSync(join(root, "issues"), JSON.stringify(pages));
+      const result = run();
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stdout).toContain("::error::");
+      const comments = readFileSync(log, "utf8");
+      expect([...comments.matchAll(/^issue comment (\d+)/gm)].map((m) => m[1])).toEqual(["11", "14", "16", "17"]);
+      expect(comments).toContain("<!-- ops-followup-reminder:due=2020-01-02 -->");
+      expect(comments).toContain("Due: YYYY-MM-DD");
+      const report = readFileSync(summary, "utf8");
+      expect(report).toMatch(/decisions older than 2 days.*#18/);
+      expect(report).toMatch(/invalid standalone.*#15.*#16.*#17/);
+      expect(report).not.toMatch(/#19|#20/);
+      writeFileSync(join(root, "issues"), JSON.stringify([pages[0]]));
+      expect(run().status).toBe(0);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

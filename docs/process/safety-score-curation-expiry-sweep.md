@@ -16,13 +16,15 @@ procedure every Tuesday at 05:45 UTC and on manual dispatch from `main` with the
 deploy pipeline's Cloudflare credentials. The `sweep` job requires
 `refs/heads/main` before checkout or credential use, so a feature-branch dispatch
 skips it. It updates or creates the "Safety Score curation expiry sweep" issue
-with registry counts, the artifact link and all eight generator statuses on its
-`Command status` and `Process status` lines before the renewals, ledger-sentinel,
-live-withheld/expiry and Dependencies/Backing excerpts; its complete body,
-including truncation marker and run footer, is capped at 60,000 UTF-8 bytes
-without splitting characters. All reports, logs, capture and replay, including
-partial outputs, are retained together in a 30-day run/attempt artifact. The
-sentinel check, the 14-day renewal view and the renewal calendar each have a
+with registry counts, both artifact links and all eight generator statuses on its
+`Command status` and `Process status` lines. The issue groups open tasks by asset
+and owner domain, then summarizes 14-day renewals by UTC week, asset and family
+with the earliest deadlines. It also excerpts sentinel verdicts, live-withheld
+results, reserve expiries and the DEP/RESV streams. The complete body, including
+truncation marker and run footer, is capped at 60,000 UTF-8 bytes without splitting
+characters. See [Artifact hygiene](#artifact-hygiene) for retention and full reports.
+
+The sentinel check, the 14-day renewal view and the renewal calendar each have a
 10-minute ceiling; the live-withheld step has a 25-minute ceiling inside the
 unchanged 40-minute job budget. Missing status outputs count as failures;
 generator failures fail the run, but green generation does not attest cache
@@ -376,8 +378,12 @@ stays byte-identical:
 ```bash
 npm run safety-score-v9:expiry-queue -- --replay "${replay}" --days 14 --by-week
 npm run safety-score-v9:expiry-queue -- --replay "${replay}" \
-  --horizon 2027-01-19 --by-week --output agents/sweep/expiry-queue-calendar.md
+  --horizon "$(date -u -d '+45 days' +%F)" --by-week --output agents/sweep/expiry-queue-calendar.md
 ```
+
+The scheduled horizon rolls forward each run to midnight UTC 45 calendar days
+after the run date. Manual dispatch uses the same default unless the operator
+supplies `renewal_horizon` as `YYYY-MM-DD`. The capture clock still governs admission.
 
 `--horizon D` selects upcoming rows whose last admitted second falls in `[clock, D)` UTC.
 An exclusive expiry at D's UTC midnight qualifies. D must be a real UTC date after the capture clock, and it conflicts with
@@ -389,11 +395,11 @@ supply-attribution families (plan, partition, row exclusion, native single route
 a lead-time class today, and every other family renders `—` until an owner assigns one.
 Curated reserve compositions are not week-bucketed: their boundary stays owned by
 `resolveReviewedReserveAdmission()` and they remain in the reserve queue under the same
-window. Keep the horizon calendar a 30-day artifact, never the issue body.
+window. Use the raw archive for the complete horizon calendar.
 
 The separate C → U table counts current researched nondisclosure classifications for active assets by pillar and UTC month of the last admitted second. The full calendar stays visible for planning. Only deadlines inside the selected window list individual review IDs. A scope can revert to U if the gap remains unresolved after the reviewed research budget expires.
 
-**Renewal SLA.** Every score-eligible record whose boundary falls before 2027-01-19 is
+**Renewal SLA.** Every score-eligible record whose boundary falls before the selected horizon is
 renewed from current primary sources, or listed as an issuer wait with a date or event
 trigger, within 48 hours of the sweep. A renewal re-verifies its evidence and writes its
 own `reviewedAt`; an unchanged fact still needs a new dated source, and a composition
@@ -625,11 +631,22 @@ counterfactual report.
 | Pre-expiry review | Every listed composition was refreshed, received a live snapshot, or has a documented blocker before its applicable production admission bound closes. |
 | Live-withheld review | Each high-supply grade-drop row has a reviewed fallback path, a current producer action, or a documented blocker/escalation in the sweep issue. |
 | Missing-data registry | Every reviewed claim group has a promote/reject/defer ledger entry; promoted facts count only after their exact sentinel disappears on a fresh production replay. |
-| Renewal calendar | Every boundary before 2027-01-19 has a renewed record, a live snapshot, or a dated issuer wait; no record moved by a date-bump. |
+| Renewal calendar | Every boundary before the selected horizon has a renewed record, a live snapshot, or a dated issuer wait; no record moved by a date-bump. |
 | Ledger sentinels | Every `closed` group is booked through the applier PR or carries a recorded blocker; no `spp-admission-failed` row was booked as a reject. |
 | Measurement | The closing worklist, pre-expiry list, and counterfactual report come from one fresh capture replayed with its own `clockSec`. |
 
 ## Artifact hygiene
+
+Each automated run publishes two artifacts.
+
+- `curation-queues` (30 days, under 2 MB) contains Markdown reports, a missing-data
+  queue with counts by asset and owner domain, and a sentinel summary in JSON.
+  Oversized reports end with an excerpt notice.
+- `curation-replay-raw` (7 days) contains `curation-replay-raw.tar.gz` with the
+  full contents of `agents/sweep/`, including partial outputs, logs, captures,
+  replay, the typed registry and sentinel resolutions. Extract it into
+  `agents/sweep/` for the applier commands. After expiry, regenerate from a fresh
+  capture before booking closures.
 
 For manual runs, keep captures, replays, worklists, the full missing-data registry, and
 queue output under `agents/v9-captures/`; automation uses ephemeral `agents/sweep/`.
