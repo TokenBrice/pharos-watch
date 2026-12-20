@@ -12,8 +12,9 @@ import {
   type MarkdownSections,
 } from "../lib/doc-markdown.mts";
 import { getVerifiedDocFiles } from "../lib/doc-files.mts";
-import { createOwnershipGlobMatcher, enumerateDocReferences, type DocReference, type DocOwnershipRegistry } from "../lib/doc-ownership-registry.mts";
+import { PATH_FAMILIES, unmatchedOwnershipGlobs, createOwnershipGlobMatcher, enumerateDocReferences, type DocReference, type DocOwnershipRegistry } from "../lib/doc-ownership-registry.mts";
 import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
+import { editOwnership } from "../maintenance/doc-ownership-edit.ts";
 import { parseArchitectureAdrs } from "../lib/architecture-adrs.mts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
@@ -69,6 +70,18 @@ describe("Markdown section ranges", () => {
     expect(() => resolveMarkdownSectionRange(document, "fake")).toThrow("Missing Markdown anchor: #fake");
   });
 
+  it("scans formatted headings, link targets and images outside code only", () => {
+    const content = [
+      "# **Café** [__docs__](a(b)) `__id__` ###", "![label](image.png \"title\") ``[skip](a)``",
+      "~~~~", "~~~", "## Fake", "[skip](b)", "~~~~", "```", "![skip](c)", "```",
+      "## Same", "### Same", "###### Same",
+    ].join("\r\n");
+    const refs = collectMarkdownReferences(content);
+    expect([...refs.anchors]).toEqual(["café-docs-__id__", "same", "same-1", "same-2"]);
+    expect(refs.links).toEqual(["a(b)", "image.png"]);
+    expect(parseMarkdownSections(content).sections.get("same")?.start).toBe(content.indexOf("## Same"));
+  });
+
   it("preserves the legacy join-without-final-newline section budget convention", () => {
     const document = parseMarkdownSections("# Guide\n## One\né\n## Two\nlast\n");
     const range = resolveMarkdownSectionRange(document, "one");
@@ -112,6 +125,26 @@ describe("ownership reference enumeration", () => {
 });
 
 describe("doc-ownership registry integrity", () => {
+  it("rejects dead mapping, selector and test globs, including derived endpoints", () => {
+    expect(unmatchedOwnershipGlobs(ownership, trackedFiles)).toEqual([]);
+    const api = PATH_FAMILIES.find((family) => family.id === "worker-api-auth")!;
+    expect(unmatchedOwnershipGlobs({ mappings: [{ ...api, sources: api.sourceGlobs }] }, trackedFiles)).toEqual([]);
+    expect(api.required).toEqual(ownership.refSets?.integrity);
+    expect(() => enumerateDocReferences({ docs: [], requiredRefSets: ["missing"] })).toThrow("missing");
+  });
+
+  it("edits one ownership array without reformatting the rest or accepting typos", () => {
+    const text = readRepo("docs/doc-ownership.json");
+    const id = "agent-hooks-process";
+    const item = { sources: ["scripts/lib/doc-markdown.mts"], local: [{ path: "docs/README.md" }] };
+    const added = editOwnership(text, id, "reading", item, true);
+    expect(editOwnership(added.result, id, "reading", item, false).result).toBe(text);
+    expect(() => editOwnership(text, id, "reading", { ...item, typo: [] }, true)).toThrow();
+    expect(() => editOwnership(text, id, "sources", "scripts/lib/doc-markdown.mts", true)).toThrow("already exists");
+    expect(unmatchedOwnershipGlobs(editOwnership(text, id, "sources", "missing/**", true).updated, trackedFiles))
+      .toEqual([id + ": missing/**"]);
+  });
+
   it("keeps unconditional root guidance and hints out of the routing model", () => {
     expect(ownership).not.toHaveProperty("baseDocs");
     expect(ownership).not.toHaveProperty("coreRules");
@@ -292,14 +325,8 @@ describe("doc-ownership registry integrity", () => {
     expect(specPct, `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
     expect(fbPct, `Uncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(95);
   });
-  it("intersects each live reading glob with its parent and owns every skill input", () => {
+  it("owns every skill input", () => {
     const failures: string[] = [];
-    for (const m of mappings) {
-      for (const s of m.reading?.flatMap((r) => r.sources) ?? []) {
-        const files = tracked(s);
-        if (files.length && !files.some((f) => matchesAny(f, m.sources))) failures.push(`${m.id}: ${s}`);
-      }
-    }
     for (const { skill, sources } of ownership.skills ?? []) {
       if (!existsSync(resolve(REPO_ROOT, ".codex/skills", skill, "SKILL.md"))) failures.push(skill);
       for (const s of sources) {
