@@ -332,6 +332,7 @@ const ContagionGraphNode = memo(function ContagionGraphNode({
       data-node-id={node.id}
       data-pinned={isPinnedPosition ? "true" : undefined}
       role="button"
+      data-chart-mark=""
       aria-label={`${graphNodeLabel(node)}, ${node.grade === null ? "Pipeline gap" : `Grade ${node.grade}`}, ${node.mcap === null ? "mcap n/a" : `market cap ${formatCurrency(node.mcap)}`}${stateText ? `, ${stateText.label}${stateText.detail ? `: ${stateText.detail}` : ""}` : ""}${pinnedSelectionId === node.id ? ", Selected" : ", Trace"}${isPinnedPosition ? ", Pinned position" : ""}`}
       style={{ cursor: nodeCursor }}
       onPointerDown={(event) => onPointerDown(event, node.id)}

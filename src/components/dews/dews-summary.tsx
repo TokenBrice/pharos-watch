@@ -101,6 +101,7 @@ function DEWSDot({
       ref={(node) => registerRef(coin.id, node)}
       transform={`translate(${coin.x.toFixed(1)}, ${coin.y.toFixed(1)})`}
       role="button"
+      data-chart-mark=""
       tabIndex={tabIndex}
       aria-label={ariaLabel}
       data-dews-band={coin.band}

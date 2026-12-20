@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import ts from "typescript";
+import { OwnerRulingsRegistrySchema } from "@shared/types/owner-rulings";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const usage = "Usage: npm run check:review-registry-wiring -- [--json]";
@@ -56,6 +57,10 @@ export function checkWiring(root: string, registries: readonly Registry[], diges
       const file = relative(root, join(entry.parentPath, entry.name));
       if (/\/(?:__tests__|__fixtures__|test-helpers)\/|\.(?:test|spec|generated)\.|\/coins\.client\//.test(file)) continue;
       const text = readFileSync(resolve(root, file), "utf8");
+      if (file === "shared/data/owner-rulings.json") {
+        const result = OwnerRulingsRegistrySchema.safeParse(JSON.parse(text));
+        if (!result.success) errors.push(`${file}: ${result.error.message}`);
+      }
       if (!/\b(?:reviewBy|expiresAt|nextReviewAt)\b/.test(text)) continue;
       if (file.endsWith(".json")) {
         const coin = /^shared\/data\/stablecoins\/(coins|domains)\//.test(file);

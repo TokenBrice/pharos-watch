@@ -346,11 +346,12 @@ export function reconcileReplayArtifacts(beforeArtifact: unknown, afterArtifact:
   const sameGradeMaterialChanges = movers
     .filter((m) => !m.gradeFlipped && m.scoreBefore !== null && m.scoreAfter !== null && Math.abs(m.scoreAfter - m.scoreBefore) >= 2)
     .map(({ id, gradeBefore, scoreBefore, scoreAfter, scoreDelta }) => ({ id, gradeBefore, scoreBefore, scoreAfter, scoreDelta }));
-  const reconciled = !undeclaredFlips.length && !absentDeclarations.length && !wrongDirections.length &&
+  const emptyProjections = [before.size ? "" : "before", after.size ? "" : "after"].filter(Boolean);
+  const reconciled = !emptyProjections.length && !undeclaredFlips.length && !absentDeclarations.length && !wrongDirections.length &&
     censusChanges.every((change) => change.explained);
   return {
     movers, appeared, disappeared, flips, undeclaredFlips, absentDeclarations, wrongDirections,
-    censusChanges, sameGradeMaterialChanges, reconciled, unchangedScoreIds,
+    censusChanges, sameGradeMaterialChanges, reconciled, unchangedScoreIds, emptyProjections,
   };
 }
 
@@ -515,7 +516,9 @@ export async function runMoverCli(argv: string[]): Promise<void> {
   if (values["strict-reconcile"] === true) {
     for (const [index, run] of pairRuns.entries()) {
       if (!run.reconciled) gateErrors.push(
-        `capture ${index + 1} reconciliation failed: ${run.undeclaredFlips.length} undeclared, ` +
+        `capture ${index + 1} reconciliation failed: ` +
+        (run.emptyProjections.length ? `0 admitted cards in ${run.emptyProjections.join(" and ")} projection, ` : "") +
+        `${run.undeclaredFlips.length} undeclared, ` +
         `${run.absentDeclarations.length} absent, ${run.wrongDirections.length} wrong directions, ` +
         `${run.censusChanges.filter((change) => !change.explained).length} unexplained census changes`,
       );

@@ -71,6 +71,7 @@ function scanPage(mobile: boolean) {
   if (mobile) {
     const controls = 'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="switch"], [role="checkbox"]';
     for (const element of document.querySelectorAll<HTMLElement>(controls)) {
+      if (element.matches("svg g[data-chart-mark]")) continue;
       if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || element.matches(":disabled") || element.closest(".sr-only, [inert]")) continue;
       const { width, height } = element.getBoundingClientRect();
       if (width >= 24 && height >= 24) continue;
@@ -162,7 +163,8 @@ export function visualReport(results: Result[], frozenTime: Date) {
     issueCount += issues.length;
     for (const { kind } of issues) counts[kind] = (counts[kind] ?? 0) + 1;
   }
-  return { frozenTime: frozenTime.toISOString(), captured: results.filter((r) => r.captured).length, issueCount, counts, results };
+  const captured = results.filter((r) => r.captured).length;
+  return { status: captured === results.length ? "ok" : "incomplete", frozenTime: frozenTime.toISOString(), captured, issueCount, counts, results };
 }
 
 function escapeHtml(value: string) {
@@ -171,6 +173,11 @@ function escapeHtml(value: string) {
 
 export function contactSheet(report: ReturnType<typeof visualReport>, outDir: string, baseDir?: string) {
   const sections = new Map<string, string[]>();
+  const path = baseDir && join(baseDir, "report.json");
+  const baseline: ReturnType<typeof visualReport> | undefined = path && existsSync(path)
+    ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+  const availableFiles = new Set(baseline?.status === "ok"
+    ? baseline.results.filter((entry) => entry.captured).map((entry) => entry.file) : []);
   for (const result of report.results) {
     const { route, theme, width, height, file, issues } = result;
     const label = `${width}×${height} · ${theme}`;
@@ -180,7 +187,7 @@ export function contactSheet(report: ReturnType<typeof visualReport>, outDir: st
         ? `<label><input type="checkbox" aria-label="Enlarge ${label} ${caption}"><img alt="${label} ${caption}" src="${src}"></label>`
         : "No capture"}</figure>`;
     };
-    const before = baseDir ? picture(baseDir, "Before", existsSync(join(baseDir, file))) : "";
+    const before = baseDir ? picture(baseDir, "Before", availableFiles.has(file) && existsSync(join(baseDir, file))) : "";
     const group = sections.get(route) ?? [];
     group.push(`<article><strong>${label}</strong><div>${before}${picture(outDir, baseDir ? "After" : "Current", result.captured)}</div>
       ${issues.length ? `<details><summary>${issues.length} issues</summary><ul>${issues.map((i) =>

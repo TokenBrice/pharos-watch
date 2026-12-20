@@ -47,6 +47,9 @@ describe("strict mover reconciliation", () => {
       expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({
         attributionSemantics, captures: [{ reconciled: true }, first],
       });
+      writeFileSync(before, JSON.stringify(replay()));
+      await expect(runMoverCli([...args, "--strict-reconcile"])).rejects.toThrow("0 admitted cards in before");
+      expect(reconcileReplayArtifacts(replay(), replay(), null).reconciled).toBe(false);
     } finally {
       log.mockRestore();
       rmSync(dir, { recursive: true, force: true });
@@ -74,6 +77,22 @@ describe("curation impact", () => {
   const base = "shared/data/stablecoins/coins/cash.json";
   const bills = { name: "US T-Bills", pct: 80, risk: "low" } as const;
   const bank = { name: "Bank", pct: 20, risk: "medium" } as const;
+
+  it("attributes shards, shared observations and rating availability changes", () => {
+    const root = "shared/data/safety-score-v9/";
+    const data = new Map<string, unknown>([
+      [root + "incident-reviews/global.json", { sourceObservations: [1] }],
+      [root + "evidence-gap-classifications/back.json", { searchedSurfaceObservations: [1] }],
+      [root + "mechanism-review-overlays/gone.json", { overlays: [{}] }],
+    ]);
+    const gap = (id: string) => ({ id, score: null, grade: null });
+    const result = reconcileReplayArtifacts(replay(gap("back"), rated("gone")), replay(rated("back"), gap("gone")), null);
+    const impact = buildImpact(new Map(), data, new Set(data.keys()), result);
+    expect(impact.assets.map((a) => [a.id, a.scoreNeutral])).toEqual([["back", false], ["gone", false]]);
+    const md = renderMarkdown(impact);
+    for (const title of ["incident reviews (shared observations)", "evidence gap classifications (shared observations)", "mechanism review overlays added"]) expect(md).toContain(title);
+    expect(md).not.toContain("No comparable scores");
+  });
 
   it("matches reserve slices independent of order, preserves zero, and reports risk and composition changes", () => {
     const before = { ...coin, reserves: [bills, bank] };

@@ -348,6 +348,16 @@ describe("scenario approval brief and hash-bound recording", () => {
     expect(brief.recommendation.decision).toBe("do-not-approve");
   });
 
+  it("reports reordered branch steps and sources even when every keyed value matches", () => {
+    const scenario = records["usds-sky"]!;
+    const baseline = { scenario, commit: "abc", reviewedBy: "Owner", reviewedAt: "2026-12-01" };
+    const revised = structuredClone(scenario);
+    revised.branchPoint!.branches[0]!.stages.reverse();
+    expect(renderScenarioBrief(buildScenarioBrief(revised, baseline))).toContain("stage order");
+    expect(renderScenarioBrief(buildScenarioBrief({ ...scenario, sources: [...scenario.sources].reverse() }, baseline)))
+      .toContain("sources structure or ordering");
+  });
+
   it("finds the approved baseline in history and skips unapproved or mismatched revisions", () => {
     const approved = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: hash } } });
     const tampered = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: "f".repeat(64) } } });
@@ -371,9 +381,13 @@ describe("scenario approval brief and hash-bound recording", () => {
     const rulings = (decision: string) => JSON.stringify({ schemaVersion: 1, rulings: [{
       id: "DEC-20261220-1", date: "2026-12-20", domain: "failure-scenarios", question: "Approve the EURC scenario?", decision, bindsTo: ["data/failure-scenarios.json"],
     }] });
-    expect(() => assertApprovalReference("Maintainer", hash, null)).not.toThrow();
-    expect(() => assertApprovalReference("DEC-20261220-1", hash, rulings(`Approve eurc-circle content ${hash}.`))).not.toThrow();
-    expect(() => assertApprovalReference("DEC-20261220-1", hash, rulings("Approve eurc-circle."))).toThrow(/does not quote/);
-    expect(() => assertApprovalReference("DEC-20261220-2", hash, rulings(`Approve ${hash}.`))).toThrow(/not recorded/);
+    for (const action of ["Reject", "Denied", "Decline", "Defer", "Hold", "Revoke", "Do not approve", "Reviewed", "Approve usds-sky instead of"]) {
+      expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings(`${action} eurc-circle content ${hash}.`)))
+        .toThrow(/explicitly approve/);
+    }
+    expect(() => assertApprovalReference("Maintainer", "eurc-circle", hash, null)).not.toThrow();
+    expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings(`Approve eurc-circle content ${hash}.`))).not.toThrow();
+    expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings("Approve eurc-circle."))).toThrow(/does not quote/);
+    expect(() => assertApprovalReference("DEC-20261220-2", "eurc-circle", hash, rulings(`Approve ${hash}.`))).toThrow(/not recorded/);
   });
 });
