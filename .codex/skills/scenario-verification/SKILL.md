@@ -19,7 +19,7 @@ Corpus re-read, focused single-coin re-read, or a deliberate document-baseline r
 
 - Read `docs/process/failure-scenarios.md` first. Authorities: the record in `data/failure-scenarios.json`, schemas and the publication selector in `shared/lib/failure-scenarios.ts`, checks in `shared/lib/failure-scenario-checks/`, and reviewed document baselines in `shared/data/failure-scenario-documents.json`.
 - Enumerate the current registry and records; never hard-code a coin roster. The verifier includes drafts so checks can run before publication: keep them distinct from approved notes.
-- `scenarios:approve` is maintainer-only; never invoke it, even with prior approval of research work. The verifier never writes `data/failure-scenarios.json` and must never broadcast a transaction.
+- `scenarios:approve -- --render-brief --coin <id>` renders a plain-language domain diff and `contentSha256` for the operator; `--record-approval --coin <id> --approved-by <ref> --content-sha256 <hash>` writes approval ONLY after explicit operator signoff quoting that exact fingerprint (never self-approve, even with prior research authorization). The verifier never writes `data/failure-scenarios.json` and must never broadcast a transaction.
 - Exit `0` is not complete verification. Unavailable reads, figure drift, observations and document watches never fail the run; inspect every unavailable item and never treat it as holds, zero, or proof the note remains valid.
 - Ignored `agents/` scratch is evidence, not publication authority. When retained evidence is absent, reconstruct the read from the record's cited sources and disclose the missing baseline.
 

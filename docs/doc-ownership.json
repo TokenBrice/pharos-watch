@@ -69,6 +69,8 @@
         "shared/data/stablecoins/coins/**",
         "shared/data/stablecoins/canonical-order.json",
         "shared/data/stablecoins/listing-decisions.json",
+        "shared/data/owner-rulings.json",
+        "shared/types/owner-rulings.ts",
         "shared/data/stablecoins/domains/**",
         "shared/lib/stablecoins/**",
         "shared/lib/stablecoin-id-registry.ts",
@@ -1180,6 +1182,8 @@
         "shared/types/safety-score-v9*.ts",
         "shared/types/digest*.ts",
         "shared/data/safety-score-v9/**",
+        "scripts/maintenance/curation-impact.ts",
+        "worker/scripts/diff-safety-score-v9-movers.ts",
         "worker/src/lib/safety-score-v9/**",
         "worker/src/cron/sync-v9-supply-attribution.ts",
         "worker/src/lib/digest-safety-map.ts",
@@ -1335,6 +1339,12 @@
           "local": [
             { "path": "docs/process/report-cards-appendix.md", "anchor": "incident-review-authoring-and-research" }
           ]
+        },
+        {
+          "sources": ["scripts/maintenance/curation-impact.ts", "worker/scripts/diff-safety-score-v9-movers.ts"],
+          "local": [
+            { "path": "docs/process/safety-score-equivalence-harness.md", "anchor": "when-to-use-it" }
+          ]
         }
       ],
       "background": [
@@ -1356,6 +1366,10 @@
       ],
       "checks": ["npm run audit:mint-authority-review", "npx vitest run shared/lib/safety-score-v9 worker/src/lib"],
       "testOwnership": [
+        {
+          "sources": ["scripts/maintenance/curation-impact.ts", "worker/scripts/diff-safety-score-v9-movers.ts"],
+          "tests": ["worker/scripts/__tests__/diff-safety-score-v9-movers.test.ts"]
+        },
         {
           "sources": ["shared/**", "worker/src/lib/**", "worker/wrangler*.toml", "package.json", "scripts/lib/safety-score-v9-evaluation-inputs.mts", "scripts/lib/package-imports.mts", "scripts/lib/automation-registry.mjs", "scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts"],
           "tests": ["scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts"]
@@ -1726,6 +1740,10 @@
             "scripts/lib/safety-scores-replay.ts",
             "scripts/maintenance/smoke-static-export-ui.ts",
             "scripts/maintenance/serve-static-export.ts",
+            "scripts/maintenance/preview-agent.ts",
+            "scripts/maintenance/qa-visual.ts",
+            "scripts/maintenance/dev.ts",
+            "scripts/maintenance/dev-api-proxy.ts",
             "scripts/maintenance/static-export-replay/**",
             "scripts/maintenance/lighthouse-replay/**"
           ],
@@ -1763,6 +1781,14 @@
         "npx vitest run scripts/maintenance/__tests__/probe-page-performance.test.ts scripts/maintenance/__tests__/report-build-size.test.ts scripts/maintenance/__tests__/analyze-web-vitals.test.ts"
       ],
       "testOwnership": [
+        {
+          "sources": ["scripts/maintenance/preview-agent.ts", "scripts/maintenance/qa-visual.ts"],
+          "tests": ["scripts/__tests__/smoke-ui-runners.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/dev.ts", "scripts/maintenance/dev-api-proxy.ts"],
+          "tests": ["scripts/__tests__/dev-api-proxy.test.ts"]
+        },
         {
           "sources": [".ci/test-corpus-budget.json"],
           "tests": ["scripts/__tests__/check-test-corpus-budget.test.ts"]

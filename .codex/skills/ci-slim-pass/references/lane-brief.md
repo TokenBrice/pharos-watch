@@ -2,7 +2,7 @@
 
 Your cwd is a worktree of the slim pass's integration branch. Apply the [rubric](rubric.md) in full: action definitions, protected classes, nightly tier, retirement tooling and lane hygiene. Read `docs/testing.md` sections "Test-lane gate protocol", "Test evidence rules" and "Anti-creep" before deleting or merging anything.
 
-Input: your area manifest, produced by the finder → verifier → backlog pipeline. Each row carries a `verdict` of CONFIRMED or PARTIAL; for PARTIAL, `corrected_scope`/verify reason override the finder's scope. Findings were made against an older tree: re-verify every row against the tree you will edit and skip (with a one-line reason) anything that no longer applies.
+Input: your area manifest, produced by the finder → verifier → backlog pipeline. Each row carries a `verdict` of CONFIRMED or PARTIAL; for PARTIAL, `corrected_scope`/verify reason override the finder's scope. `DEFERRED` rows are excluded from area lane manifests and never appear here. Findings were made against an older tree: re-verify every row against the tree you will edit and skip (with a one-line reason) anything that no longer applies.
 
 Hard rules:
 

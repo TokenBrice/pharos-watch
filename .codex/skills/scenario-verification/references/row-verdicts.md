@@ -21,9 +21,7 @@ The JSON summary separates decisive `falsifiers` counts (path-breaking rows only
 Normal verification never writes `shared/data/failure-scenario-documents.json`. After a human reads a changed source, diffs the baseline's saved `normalizedText` against the current source, and decides what it means for the scenario, deliberately run:
 
 ```bash
-npm run verify:failure-scenarios -- --refresh-documents
-# Limit the reviewed refresh to one coin when appropriate:
-npm run verify:failure-scenarios -- --coin <id> --refresh-documents
+npm run verify:failure-scenarios -- --coin <id> --refresh-documents --source-id <id1,id2> --expect-fingerprint <id1=sha256,id2=sha256>
 ```
 
 This flag records today's successful fingerprints and normalized text in the separate document baseline file, keyed by coin and falsifier ID, retaining every cited source. The report still compares against the pre-refresh baseline and names each `recorded` or `unavailable` refresh result. Failed fetches never overwrite an existing reviewed fingerprint; a source without any successful baseline retains its explicit unavailable reason. The next normal run compares against the deliberate refresh. Refreshing fingerprints is **not** approval, does not re-decide a condition, and never edits `data/failure-scenarios.json`. If source changes require scenario wording/status edits, use the normal maintainer review and re-approval path instead of masking that drift with a refresh.
