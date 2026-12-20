@@ -17,11 +17,10 @@ import {
   type ExecutionResult,
   type NpmScriptCommand,
 } from "../lib/command-runner.mts";
-import { runGateLanes } from "../lib/gate-lanes.mts";
+import { appendGateSummary, gateFailure, type GateLeaf } from "../lib/gate-lanes.mts";
 import {
   formatFailureTail,
   reportGateResult,
-  type GateLaneReport,
   type GateReport,
   type OutputWriter,
 } from "../lib/report-violations.mts";
@@ -287,6 +286,19 @@ function selectsRootTypecheck(changedFiles: readonly string[], cwd = process.cwd
   return needsProgram.some((file) => programFiles.has(resolve(cwd, file)));
 }
 
+function staticLeaf(command: NpmScriptCommand, result: ExecutionResult & { durationMs: number }): GateLeaf {
+  return {
+    id: command.scriptName,
+    command: command.cmd,
+    durationMs: result.durationMs,
+    status: result.aborted ? "skipped" : result.status === 0 ? "passed" : "failed",
+    failureTail: result.status === 0 || result.aborted ? "" : formatFailureTail(
+      result.output || result.error?.message || formatNpmFailure(result),
+    ),
+    ...(result.status !== 0 && !result.aborted ? { firstError: gateFailure(result) } : {}),
+  };
+}
+
 async function runStructuralChecks({
   env = process.env,
   runCommandImpl = runSpawnCommand,
@@ -294,7 +306,7 @@ async function runStructuralChecks({
 }: Pick<PrStaticCheckOptions, "env" | "runCommandImpl" | "stdout"> = {}): Promise<number> {
   const log = (message: string) => stdout.write(`[check:structural] ${message}\n`);
   const result = await runParallelExecutionUnits(
-    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([createNpmScriptCommand(name)])),
+    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([{ ...createNpmScriptCommand(name), captureOutput: Boolean(env.GITHUB_STEP_SUMMARY) }])),
     {
       continueOnError: true,
       maxParallel: resolveStructuralConcurrency(env),
@@ -302,7 +314,9 @@ async function runStructuralChecks({
       runCommandImpl,
     },
   );
+  appendGateSummary(env.GITHUB_STEP_SUMMARY, result.results.map((outcome) => staticLeaf(outcome.unit.commands[0], outcome)));
   for (const outcome of result.results) {
+    if (outcome.output) stdout.write(outcome.output);
     const command = outcome.unit.commands[0];
     log(`${command.scriptName}: ${outcome.status === 0 ? "passed" : formatNpmFailure(outcome)}`);
   }
@@ -603,72 +617,29 @@ export async function runPrStaticChecks({
   const reporter = {
     start: (cmd: string) => log(`[check:pr:static] ${cmd}`),
   };
-  const laneReports: GateLaneReport[] = runnableCommands.map((command) => ({
-    id: command.name,
-    command: createPrStaticLeafCommand(command, command.args ?? []).cmd,
-    status: "skipped",
-    durationMs: 0,
-    failureTail: "",
-  }));
-  const laneIndexes = new WeakMap<NpmScriptCommand, number>();
-  const createTrackedCommand = (command: PrStaticCheckCommand): NpmScriptCommand => {
-    const index = runnableCommands.findIndex((candidate) => candidate === command);
-    const npmCommand = createPrStaticLeafCommand(command, command.args ?? []);
-    const trackedCommand = json ? { ...npmCommand, captureOutput: true } : npmCommand;
-    laneIndexes.set(trackedCommand, index);
-    return trackedCommand;
-  };
-  const sequentialCommands = sequential.map(createTrackedCommand);
-  const parallelUnits = parallel.map((command) => createExecutionUnit([
-    createTrackedCommand(command),
-  ]));
-  const runTrackedLanes = async (
-    trackedCommands: readonly NpmScriptCommand[],
-    signal: AbortSignal,
-    reportStarts: boolean,
-  ): Promise<ExecutionResult> => {
-    let executionResult: ExecutionResult = { status: 0, failedCmd: null, aborted: false };
-    const reports = await runGateLanes(trackedCommands, {
-      command: (command) => command.cmd,
-      failureTail: (result, command) => result.status === 0 || result.aborted
-        ? ""
-        : formatFailureTail(result.output ?? formatNpmFailure({ ...result, failedCmd: command.cmd })),
-      id: (command) => command.scriptName,
-      onResult: (result, command) => {
-        if (result.status !== 0) executionResult = { ...result, failedCmd: command.cmd };
-      },
-      run: (command) => {
-        if (signal.aborted) return { status: 130, aborted: true };
-        if (reportStarts) reporter.start(command.cmd);
-        return runCommandImpl(command, { ...env, PR_BASE_SHA: base, PR_HEAD_SHA: head } as Record<string, string>, { signal });
-      },
-      status: (result) => result.status === 0 ? "passed" : result.aborted ? "skipped" : "failed",
-    });
-    for (const [index, command] of trackedCommands.entries()) {
-      const laneIndex = laneIndexes.get(command);
-      if (laneIndex !== undefined) laneReports[laneIndex] = reports[index];
-    }
-    return executionResult;
-  };
-  const controller = new AbortController();
-  const trackedRunner: CommandImplementation<NpmScriptCommand> = (command, _extraEnv, options) =>
-    runTrackedLanes([command], options?.signal ?? controller.signal, false);
-  const stopOnFailure = <T extends ExecutionResult>(promise: Promise<T>): Promise<T> => promise.then((result) => {
-    if (result.status !== 0) controller.abort();
-    return result;
-  });
-  const [sequentialResult, parallelResult] = await Promise.all([
-    stopOnFailure(runTrackedLanes(sequentialCommands, controller.signal, true)),
-    stopOnFailure(runParallelExecutionUnits(parallelUnits, {
-      getCommandEnv: () => env as Record<string, string>,
-      maxParallel,
+  // Each leaf is independent. Preserve the separate lint lane and bounded
+  // compile pool, collecting outcomes in plan order even after a failure.
+  const runPool = (pool: readonly PrStaticCheckCommand[], concurrency: number) =>
+    runParallelExecutionUnits(pool.map((command) => createExecutionUnit([{
+      ...createPrStaticLeafCommand(command, command.args ?? []),
+      captureOutput: json || Boolean(env.GITHUB_STEP_SUMMARY),
+    }], { command })), {
+      continueOnError: true,
+      getCommandEnv: () => ({ ...env, PR_BASE_SHA: base, PR_HEAD_SHA: head }) as Record<string, string>,
+      maxParallel: concurrency,
       reporter,
-      runCommandImpl: trackedRunner,
-      signal: controller.signal,
-    })),
-  ]);
-  const failed = laneReports.some((lane) => lane.status === "failed") ||
-    [sequentialResult, parallelResult].some((result) => result.status !== 0 && !result.aborted);
+      runCommandImpl,
+    });
+  const pools = await Promise.all([runPool(sequential, 1), runPool(parallel, maxParallel)]);
+  const outcomes = new Map(pools.flatMap((pool) => pool.results.map((result) => [result.unit.command, result] as const)));
+  const laneReports = runnableCommands.map((command) => {
+    const outcome = outcomes.get(command);
+    if (!outcome) throw new Error(`Missing static result for ${command.name}`);
+    if (!json && outcome.output) stdout.write(outcome.output);
+    return staticLeaf(outcome.unit.commands[0], outcome);
+  });
+  appendGateSummary(env.GITHUB_STEP_SUMMARY, laneReports);
+  const failed = pools.some((pool) => pool.status !== 0);
   const report: GateReport<typeof classification> = {
     base,
     head,
@@ -678,10 +649,11 @@ export async function runPrStaticChecks({
     status: failed ? "failed" : "passed",
     durationMs: Math.max(0, Date.now() - startedAt),
   };
-  const failure = [sequentialResult, parallelResult].find(
-    (result) => result.status !== 0 && !result.aborted,
-  );
-  if (!json && failure) throw new Error(formatNpmFailure(failure));
+  if (!json) {
+    for (const lane of laneReports) {
+      if (lane.status !== "passed") stderr.write(`[check:pr:static] ${lane.status}: ${lane.command} — ${lane.firstError ?? "cancelled"}\n`);
+    }
+  }
   reportGateResult(report, { json, label: "check:pr:static", stderr, stdout });
   return failed ? 1 : 0;
 }

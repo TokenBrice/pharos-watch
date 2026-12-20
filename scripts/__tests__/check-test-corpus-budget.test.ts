@@ -421,11 +421,16 @@ describe("nightly test tier guard", () => {
   it.each([
     ["no header", "it(\"sweep\", () => {});\n", "missing-pr-pointer"],
     ["self-referential header", `${HEADER} ${SWEEP}\nit(\"sweep\", () => {});\n`, "nightly-pr-pointer"],
+    ...["docs/guide.md", "scripts/__tests__", "scripts/ci/unregistered.ts", "docs/outside.test.ts"]
+      .map((path) => [path, `${HEADER} ${path}\n`, "invalid-pr-pointer-target"]),
     ["unknown PR-tier owner", `${HEADER} scripts/__tests__/absent.test.ts\nit(\"sweep\", () => {});\n`, "missing-pr-pointer-target"],
   ])("rejects a nightly file with %s", (_label, source, kind) => {
     const violations = withTempRepo("pharos-test-tier", {
       [OWNER]: "it(\"owner\", () => {});\n",
       [SWEEP]: source,
+      "docs/guide.md": "guide",
+      "docs/outside.test.ts": "",
+      "scripts/ci/unregistered.ts": "",
     }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [SWEEP], safetyNet: [] }));
     expect(violations.map((violation) => violation.kind)).toEqual([kind]);
   });

@@ -11,21 +11,21 @@ import { PR_DOC_COMMANDS } from "./pr-lanes.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
 export { ALWAYS_RUN_TEST_FILES };
 
-const GZIP_FIXTURE_SEARCH_ROOTS = ["functions", "scripts", "shared", "src", "worker"] as const;
-const GZIP_LITERAL_PATTERN = /["'`]([^"'`\n]+\.gz)["'`]/g;
+const COMPRESSED_FIXTURE_SEARCH_ROOTS = ["functions", "scripts", "shared", "src", "worker"] as const;
+const COMPRESSED_LITERAL_PATTERN = /["'`]([^"'`\n]+\.(?:gz|br))["'`]/g;
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const GZIP_FIXTURE_SCAN_EXCLUDED_TESTS = new Set([
+const COMPRESSED_FIXTURE_SCAN_EXCLUDED_TESTS = new Set([
   "scripts/__tests__/adaptive-pr-checks.test.ts",
   "scripts/__tests__/check-html-fixture-age.test.ts",
   "scripts/__tests__/pr-import-graph.test.ts",
   "scripts/__tests__/run-gitleaks.test.ts",
 ]);
 
-let cachedGzipFixtureIndex: { cwd: string; byFixture: Map<string, string[]> } | null = null;
+let cachedCompressedFixtureIndex: { cwd: string; byFixture: Map<string, string[]> } | null = null;
 
-function buildGzipFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[]> {
-  if (cachedGzipFixtureIndex?.cwd === cwd) return cachedGzipFixtureIndex.byFixture;
-  const files = collectSourceFilesUnderRoots(GZIP_FIXTURE_SEARCH_ROOTS, cwd, {
+function buildCompressedFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[]> {
+  if (cachedCompressedFixtureIndex?.cwd === cwd) return cachedCompressedFixtureIndex.byFixture;
+  const files = collectSourceFilesUnderRoots(COMPRESSED_FIXTURE_SEARCH_ROOTS, cwd, {
     extensions: [".ts", ".tsx", ".mts", ".mjs"],
     excludedDirs: ["node_modules", ".next", "out", "coverage"],
   }).map(normalizeOwnershipPath);
@@ -33,7 +33,7 @@ function buildGzipFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[
   const supportRefs: Array<{ fixture: string; supportFile: string }> = [];
 
   for (const file of files) {
-    if (GZIP_FIXTURE_SCAN_EXCLUDED_TESTS.has(file)) continue;
+    if (COMPRESSED_FIXTURE_SCAN_EXCLUDED_TESTS.has(file)) continue;
     const isTest = TEST_FILE_PATTERN.test(file);
     const isSupport = !isTest && (
       /(?:^|\/)(?:__tests__|test-helpers|test-utils|fixtures)\//.test(file)
@@ -46,9 +46,9 @@ function buildGzipFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[
     } catch {
       continue;
     }
-    if (!source.includes(".gz")) continue;
+    if (!source.includes(".gz") && !source.includes(".br")) continue;
     const dir = dirname(file).replaceAll("\\", "/");
-    for (const match of source.matchAll(GZIP_LITERAL_PATTERN)) {
+    for (const match of source.matchAll(COMPRESSED_LITERAL_PATTERN)) {
       const raw = (match[1] ?? "").replaceAll("\\", "/");
       if (!raw || raw.includes("${")) continue;
       let resolvedPaths: string[] = [];
@@ -58,7 +58,7 @@ function buildGzipFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[
         resolvedPaths = [normalizeOwnershipPath(posix.normalize(raw.replace(/^@shared\//, "shared/")))];
       } else if (raw.startsWith("@/")) {
         resolvedPaths = [normalizeOwnershipPath(posix.normalize(raw.replace(/^@\//, "src/")))];
-      } else if (GZIP_FIXTURE_SEARCH_ROOTS.some((root) => raw.startsWith(`${root}/`))) {
+      } else if (COMPRESSED_FIXTURE_SEARCH_ROOTS.some((root) => raw.startsWith(`${root}/`))) {
         resolvedPaths = [normalizeOwnershipPath(posix.normalize(raw))];
       } else {
         // Handle join(import.meta.dirname, "fixtures", "foo.json.gz") or bare filename,
@@ -95,20 +95,23 @@ function buildGzipFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[
   const normalized = new Map<string, string[]>(
     [...byFixture.entries()].map(([fixture, tests]) => [fixture, [...tests].sort()]),
   );
-  cachedGzipFixtureIndex = { cwd, byFixture: normalized };
+  cachedCompressedFixtureIndex = { cwd, byFixture: normalized };
   return normalized;
 }
 
-export function collectGzipFixtureConsumers(changedSourceFiles: readonly string[], cwd = process.cwd()): string[] {
-  const changedGz = changedSourceFiles.map(normalizeOwnershipPath).filter((file) => file.endsWith(".gz"));
-  if (changedGz.length === 0) return [];
-  const index = buildGzipFixtureConsumerIndex(cwd);
+export function collectCompressedFixtureConsumers(changedSourceFiles: readonly string[], cwd = process.cwd()): string[] {
+  const fixtures = changedSourceFiles.map(normalizeOwnershipPath).filter((file) => /\.(?:gz|br)$/.test(file));
+  if (fixtures.length === 0) return [];
+  const index = buildCompressedFixtureConsumerIndex(cwd);
   const matched = new Set<string>();
-  for (const fixture of changedGz) {
+  for (const fixture of fixtures) {
     for (const test of index.get(fixture) ?? []) matched.add(test);
   }
   return [...matched].sort();
 }
+
+// Compatibility for callers that only select gzip fixtures.
+export { collectCompressedFixtureConsumers as collectGzipFixtureConsumers };
 
 /**
  * Test files the docs owner already reruns through `PR_DOC_COMMANDS`. A
@@ -137,6 +140,8 @@ export interface SelectPrTestFilesOptions {
    * other doc-owned test keeps its place in the plan.
    */
   docsChanged?: boolean;
+  /** Focused plans can have only non-Vitest checks. A PR partition cannot. */
+  allowEmpty?: boolean;
 }
 
 export function selectPrTestFiles(
@@ -145,7 +150,7 @@ export function selectPrTestFiles(
   changedSourceFiles: readonly string[] = [],
   ownership: CriticalOwnership = CRITICAL_OWNERSHIP,
   exists: (path: string) => boolean = existsSync,
-  { docsChanged = false }: SelectPrTestFilesOptions = {},
+  { docsChanged = false, allowEmpty = false }: SelectPrTestFilesOptions = {},
 ): string[] {
   if (criticalFiles.length > 0) assertExecutableTestFiles(criticalFiles, { exists });
   const nightlyCritical = criticalFiles.filter(isNightlyTestFile);
@@ -156,7 +161,7 @@ export function selectPrTestFiles(
   for (const test of collectOwningTests(changedSourceFiles, ownership)) {
     if (exists(test)) selected.add(test);
   }
-  for (const test of collectGzipFixtureConsumers(changedSourceFiles)) {
+  for (const test of collectCompressedFixtureConsumers(changedSourceFiles)) {
     if (exists(test)) selected.add(test);
   }
   for (const declaration of DECLARED_TEST_OWNERSHIP) {
@@ -181,6 +186,6 @@ export function selectPrTestFiles(
     .map(normalizeOwnershipPath)
     .filter((file) => !isNightlyTestFile(file))
     .sort();
-  assertExecutableTestFiles(files, { exists });
+  if (files.length || !allowEmpty) assertExecutableTestFiles(files, { exists });
   return files;
 }
